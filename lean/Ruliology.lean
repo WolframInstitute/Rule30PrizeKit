@@ -332,6 +332,7 @@ public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
 public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
 public import Ruliology.CellularAutomata.Rule30OuterCover
+public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
 
 /-!
 # Rule 30 Prize: Lean snapshot
