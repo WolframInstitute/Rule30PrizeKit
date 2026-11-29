@@ -1,7 +1,6 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Ether
-public import Ruliology.CellularAutomata.Rule30EtherSingleCell
 public import Ruliology.CellularAutomata.Rule30Prize
 
 /-!
@@ -19,6 +18,11 @@ with arbitrarily large onset (`periodic_limit_with_unbounded_delays`).
 This strengthens the kit's partial absorption results in `Rule30EtherSingleCell`
 (`singleCell_absorption`, `absorption_high`) by supplying exact unbounded
 settling times for an explicit carrier family. Full Absorption / Lock remain open.
+
+The module's evolution is the kit's driven half: `evol_eq_drv` identifies it with
+`Rule30Ether.drv (wordAt w0001)` from column `1`, and `observed_eq_drv` makes the mask
+`wordAt w0001 t || drv (wordAt w0001) x t 1`, so the onset theorems are statements about
+column `1` of that driven half.
 -/
 @[expose] public section
 
@@ -3992,6 +3996,37 @@ theorem exact_of_last_discrepancy {α : Type} {x : Nat → α} {d : Nat}
     last (period_onset_rigidity hp h tail d (by omega))
 
 def observed (r : Row) (t : Nat) : Bool := clock t || evol clock t r 0
+
+theorem wordAt_w0001_eq (t : Nat) :
+    Rule30Ether.wordAt Rule30Ether.w0001 t = decide (t % 4 = 3) := by
+  have h : t % 4 = 0 ∨ t % 4 = 1 ∨ t % 4 = 2 ∨ t % 4 = 3 := by omega
+  rcases h with h | h | h | h <;> simp [Rule30Ether.wordAt, Rule30Ether.w0001, h]
+
+theorem clock_eq_wordAt (t : Nat) : clock t = Rule30Ether.wordAt Rule30Ether.w0001 t := by
+  rw [clock_0001, wordAt_w0001_eq]
+
+/-- The evolution of a right half `r` (site `+1` at index `0`) under the `0001` clock is column
+`j + 1` of the kit's driven half `Rule30Ether.drv (wordAt w0001)` started from the same right half. -/
+theorem evol_eq_drv (r : Nat → Bool) (t j : Nat) :
+    OrdinaryEther80.evol OrdinaryEther80.clock t r j =
+      Rule30Ether.drv (Rule30Ether.wordAt Rule30Ether.w0001) (fun p => r (p - 1)) t (j + 1) := by
+  induction t generalizing j with
+  | zero => simp [OrdinaryEther80.evol, Rule30Ether.drv]
+  | succ t ih =>
+    have h0 := Rule30Ether.drv_col0 (Rule30Ether.wordAt Rule30Ether.w0001) (fun p => r (p - 1)) t
+    cases j with
+    | zero =>
+      simp only [OrdinaryEther80.evol, OrdinaryEther80.step, Rule30Ether.drv, Rule30Jen.rule,
+        ih 0, ih 1, h0, clock_eq_wordAt]
+    | succ k =>
+      simp only [OrdinaryEther80.evol, OrdinaryEther80.step, Rule30Ether.drv, Rule30Jen.rule,
+        ih k, ih (k + 1), ih (k + 2)]
+
+/-- The observed mask is the clock or column `1` of the kit's driven half. -/
+theorem observed_eq_drv (r : Nat → Bool) (t : Nat) :
+    observed r t = (Rule30Ether.wordAt Rule30Ether.w0001 t ||
+      Rule30Ether.drv (Rule30Ether.wordAt Rule30Ether.w0001) (fun p => r (p - 1)) t 1) := by
+  rw [observed, evol_eq_drv, clock_eq_wordAt]
 
 theorem restart (c : Nat → Bool) (a t : Nat) (r : Row) :
     evol c (a+t) r = evol (fun u => c (a+u)) t (evol c a r) := by
