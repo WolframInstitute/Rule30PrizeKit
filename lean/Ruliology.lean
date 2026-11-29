@@ -220,6 +220,7 @@ public import Ruliology.CellularAutomata.Rule30TopCoefficient
 public import Ruliology.CellularAutomata.Rule30HealingBound
 public import Ruliology.CellularAutomata.Rule30EtherEdgeZero
 public import Ruliology.CellularAutomata.Rule30RootedFront
+public import Ruliology.CellularAutomata.Rule30EtherDefectTransport
 public import Ruliology.CellularAutomata.Rule30ClosingLaw
 public import Ruliology.CellularAutomata.Rule30MovingWall
 public import Ruliology.CellularAutomata.Rule30EpisodeBridge
