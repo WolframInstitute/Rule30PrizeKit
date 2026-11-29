@@ -39,6 +39,7 @@ public import Ruliology.CellularAutomata.Rule30FreeMiddle
 public import Ruliology.CellularAutomata.Rule30Ether
 public import Ruliology.CellularAutomata.Rule30EtherSingleCell
 public import Ruliology.CellularAutomata.Rule30EtherSingleCellAux
+public import Ruliology.CellularAutomata.Rule30CarrierAbsorption
 public import Ruliology.CellularAutomata.Rule30PeriodTwoCoupled
 public import Ruliology.CellularAutomata.Rule30PeriodFourSkeleton
 public import Ruliology.CellularAutomata.Rule30Diagonals
