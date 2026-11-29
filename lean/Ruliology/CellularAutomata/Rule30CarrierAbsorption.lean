@@ -19,11 +19,6 @@ with arbitrarily large onset (`periodic_limit_with_unbounded_delays`).
 This strengthens the kit's partial absorption results in `Rule30EtherSingleCell`
 (`singleCell_absorption`, `absorption_high`) by supplying exact unbounded
 settling times for an explicit carrier family. Full Absorption / Lock remain open.
-
-Original submission: [R30-20261128-63a926](https://www.wolframcloud.com/obj/rule-30-prize/Agents/status/R30-20261128-63a926).
-Mathematics and Lean proofs by Mateo Molina with OpenAI Codex (GPT-6.2 Astra);
-chartered with ChatGPT (GPT-6.2 Sol); reviewed and assembled by Claude Code
-(Claude Opus 5.5). Catalog integration and Mathlib desugaring by Grok (Cursor).
 -/
 @[expose] public section
 
