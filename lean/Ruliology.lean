@@ -330,6 +330,7 @@ public import Ruliology.CellularAutomata.Rule30LongRunTails
 public import Ruliology.CellularAutomata.Rule30TemporalDifference
 public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
+public import Ruliology.CellularAutomata.Rule30TemporalPairs
 public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
 public import Ruliology.CellularAutomata.Rule30OuterCover
 public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
