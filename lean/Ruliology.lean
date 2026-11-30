@@ -333,6 +333,7 @@ public import Ruliology.CellularAutomata.Rule30FallParities
 public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
 public import Ruliology.CellularAutomata.Rule30OuterCover
 public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
+public import Ruliology.CellularAutomata.Rule30CheckerboardLock
 
 /-!
 # Rule 30 Prize: Lean snapshot
