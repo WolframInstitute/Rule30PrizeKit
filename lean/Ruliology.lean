@@ -330,6 +330,8 @@ public import Ruliology.CellularAutomata.Rule30LongRunTails
 public import Ruliology.CellularAutomata.Rule30TemporalDifference
 public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
+public import Ruliology.CellularAutomata.Rule30NineBlackWall
+public import Ruliology.CellularAutomata.Rule30SparsePulseWall
 
 /-!
 # Rule 30 Prize: Lean snapshot
