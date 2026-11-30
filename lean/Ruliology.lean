@@ -7,6 +7,7 @@ public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30CommonGauge
 public import Ruliology.CellularAutomata.Rule30LocalConservation
+public import Ruliology.CellularAutomata.Rule30IterateConservation
 public import Ruliology.CellularAutomata.Rule30LocalFactor
 public import Ruliology.CellularAutomata.Rule30SourceObservables
 public import Ruliology.CellularAutomata.Rule30ProductParity
