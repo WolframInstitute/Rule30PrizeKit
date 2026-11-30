@@ -337,6 +337,7 @@ public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
 public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
 public import Ruliology.CellularAutomata.Rule30OuterCover
+public import Ruliology.CellularAutomata.Rule30FastBand
 public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
 public import Ruliology.CellularAutomata.Rule30CheckerboardLock
 public import Ruliology.CellularAutomata.Rule30NineBlackWall
