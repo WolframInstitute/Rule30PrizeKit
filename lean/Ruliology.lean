@@ -339,6 +339,7 @@ public import Ruliology.CellularAutomata.Rule30CheckerboardLock
 public import Ruliology.CellularAutomata.Rule30NineBlackWall
 public import Ruliology.CellularAutomata.Rule30SparsePulseWall
 public import Ruliology.CellularAutomata.Rule30TemporalPairs
+public import Ruliology.CellularAutomata.Rule30FallParityBands
 
 /-!
 # Rule 30 Prize: Lean snapshot
