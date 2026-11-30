@@ -30,6 +30,7 @@ public import Ruliology.CellularAutomata.Rule30FiveColumnBound
 public import Ruliology.CellularAutomata.Rule30FactorWindow
 public import Ruliology.CellularAutomata.Rule30PeriodTwo
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
+public import Ruliology.CellularAutomata.Rule30SidewaysColumns
 public import Ruliology.CellularAutomata.Rule30SpatialPeriodLifting
 public import Ruliology.CellularAutomata.Rule30DelayedDefectPeriods
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryStripe
@@ -129,6 +130,7 @@ public import Ruliology.CellularAutomata.Rule30EventReturns
 public import Ruliology.CellularAutomata.Rule30SpacingRenormalization
 public import Ruliology.CellularAutomata.Rule30PackedReconstruction
 public import Ruliology.CellularAutomata.Rule30SpacingGapCounterexample
+public import Ruliology.CellularAutomata.Rule30ZeroBoundaryWallCuts
 public import Ruliology.CellularAutomata.Rule30DrivenPrefix
 public import Ruliology.CellularAutomata.Rule30ExactReturn
 public import Ruliology.CellularAutomata.Rule30WallDeadlines
@@ -142,6 +144,7 @@ public import Ruliology.CellularAutomata.Rule30FiniteClockCertificate
 public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
+public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
 public import Ruliology.CellularAutomata.Rule30ResetFreeCore
 public import Ruliology.CellularAutomata.Rule30ResetFreeRuns
 public import Ruliology.CellularAutomata.Rule30ResetFreeStrip
@@ -245,6 +248,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoNoFloor
 public import Ruliology.CellularAutomata.Rule30ConeTip
 public import Ruliology.CellularAutomata.Rule30PeriodTwoLadder
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWidth13
+public import Ruliology.CellularAutomata.Rule30PeriodTwoExclusions
 public import Ruliology.CellularAutomata.Rule30ZeroCoastBridge
 public import Ruliology.CellularAutomata.Rule30ResetSwap
 public import Ruliology.CellularAutomata.Rule30WallRecordAncestry
@@ -330,6 +334,14 @@ public import Ruliology.CellularAutomata.Rule30LongRunTails
 public import Ruliology.CellularAutomata.Rule30TemporalDifference
 public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
+public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
+public import Ruliology.CellularAutomata.Rule30OuterCover
+public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
+public import Ruliology.CellularAutomata.Rule30CheckerboardLock
+public import Ruliology.CellularAutomata.Rule30NineBlackWall
+public import Ruliology.CellularAutomata.Rule30SparsePulseWall
+public import Ruliology.CellularAutomata.Rule30TemporalPairs
+public import Ruliology.CellularAutomata.Rule30FallParityBands
 public import Ruliology.CellularAutomata.Rule30DiagonalWords
 
 /-!
