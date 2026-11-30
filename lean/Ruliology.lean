@@ -155,6 +155,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteTailErosion
 public import Ruliology.CellularAutomata.Rule30XorRigidity
 public import Ruliology.CellularAutomata.Rule30StripeMeeting
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedBlackTails
 public import Ruliology.CellularAutomata.Rule30PaddedWords
 public import Ruliology.CellularAutomata.Rule30CoupledEmptyRight
 public import Ruliology.CellularAutomata.Rule30FrozenRuler

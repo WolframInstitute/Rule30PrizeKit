@@ -10,6 +10,7 @@ public import Ruliology.CellularAutomata.Rule30GrammarRuns
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedBlackTails
 
 /-!
 # Padded words: one bound for every tail
@@ -17,14 +18,19 @@ public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
 The center column of the single seed is never eventually the repeating word `0^r u`, a white run
 of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `u`.
 `paddedBound u` retains the sharper catalog bounds for tails of at most six cells, adds bounds
-7 for `1111` and 17 for other pure black tails of length at least three, and uses
+7 for `1111`, 13, 14, 16 and 16 for `1^5`, `1^6`, `1^7` and `1^8`, and 17 for other pure black tails of
+length at least three, and uses
 `Rule30ArbitraryWhitePadding.paddingThreshold` for longer tails. `no_padded_word` covers every
 tail, including empty and all-white tails:
 
 | Tail `u` | Bound | Proof |
 |---|---|---|
 | `1111` | 7 | `not_eventuallyWord_zeros_1111`, from the uniform grammar |
-| `1^k`, `k ≥ 3`, `k ≠ 4` | 17 | `no_padded_word_black` (any length) |
+| `1^5` | 13 | strip certificates at `r = 13, 14`, `paramStripCert` width 10 from 15 (`Rule30Certificates/PaddedBlackTails`) |
+| `1^6` | 14 | strip certificate at `r = 14`, `paramStripCert` width 8 from 15 |
+| `1^7` | 16 | strip certificate at `r = 16`, then the 17 bound |
+| `1^8` | 16 | `paramStripCert`, width 8 |
+| `1^k`, `k = 3` or `k ≥ 9` | 17 | `no_padded_word_black` (any length) |
 | `11` | 8 | `Rule30WhiteRunEight.no_white_run_11_ge8` |
 | `1011` | 9 | `Rule30ParametricStripCertificates.paramStripCert`, width 6 |
 | `10011` | 9 | `Rule30ParametricStripCertificates.paramStripCert`, width 6 |
@@ -48,6 +54,11 @@ namespace Ruliology.CellularAutomata.Rule30PaddedWords
 
 open Rule30StripCertificates
 
+/-- The white-padding bound for the pure black tail `1^k`: 13, 14, 16 and 16 for `k = 5, 6, 7, 8`,
+and 17 otherwise (`1111` has its own bound 7 in `paddedBound`). -/
+def blackBound (k : Nat) : Nat :=
+  if k = 5 then 13 else if k = 6 then 14 else if k = 7 then 16 else if k = 8 then 16 else 17
+
 /-- A white-padding bound for every tail, retaining the sharper bounds for length at most six. -/
 def paddedBound (u : List Bool) : Nat :=
   if u = [true, true] then 8
@@ -59,7 +70,7 @@ def paddedBound (u : List Bool) : Nat :=
   else if u = [true] then 9
   else if u = [true, true, false, true] then 11
   else if u = [true, true, true, true] then 7
-  else if u = List.replicate u.length true ∧ 3 ≤ u.length then 17
+  else if u = List.replicate u.length true ∧ 3 ≤ u.length then blackBound u.length
   else if u.length ≤ 4 then 49
   else if u.length ≤ 5 then 69
   else if u.length ≤ 6 then 74
@@ -103,12 +114,83 @@ theorem not_eventuallyWord_zeros_11 (r : Nat) (hr : 8 ≤ r) :
       List.getElem?_append_right (by simp)]
     simp
 
-/-- All pure black tails of length at least three, including lengths beyond the six-cell API. -/
-theorem no_padded_word_black (k : Nat) (hk : 3 ≤ k) (q : Nat) (hq : 17 ≤ q) :
+/-- `0^r 1^5` for every `r ≥ 15`, by a parametric strip certificate at width 10. -/
+theorem not_eventuallyWord_zeros_black5 (r : Nat) (hr : 15 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ List.replicate 5 true) :=
+  Rule30ParametricStripCertificates.not_eventually_param_word false 15 (List.replicate 5 true) 10 4
+    (by decide) (by decide) param_black5 r hr
+
+/-- `0^r 1^6` for every `r ≥ 15`, by a parametric strip certificate at width 8. -/
+theorem not_eventuallyWord_zeros_black6 (r : Nat) (hr : 15 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ List.replicate 6 true) :=
+  Rule30ParametricStripCertificates.not_eventually_param_word false 15 (List.replicate 6 true) 8 3
+    (by decide) (by decide) param_black6 r hr
+
+/-- `0^r 1^8` for every `r ≥ 16`, by a parametric strip certificate at width 8. -/
+theorem not_eventuallyWord_zeros_black8 (r : Nat) (hr : 16 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ List.replicate 8 true) :=
+  Rule30ParametricStripCertificates.not_eventually_param_word false 16 (List.replicate 8 true) 8 2
+    (by decide) (by decide) param_black8 r hr
+
+/-- `0^13 1^5`, by a bitmask strip certificate at width 10. -/
+theorem not_eventuallyWord_zeros13_black5 :
+    ¬ EventuallyWord (List.replicate 13 false ++ List.replicate 5 true) :=
+  not_eventually_word_strip _ 10 5 (by decide) (by decide) strip_13_black5
+
+/-- `0^14 1^5`, by a bitmask strip certificate at width 11. -/
+theorem not_eventuallyWord_zeros14_black5 :
+    ¬ EventuallyWord (List.replicate 14 false ++ List.replicate 5 true) :=
+  not_eventually_word_strip _ 11 3 (by decide) (by decide) strip_14_black5
+
+/-- `0^14 1^6`, by a bitmask strip certificate at width 10. -/
+theorem not_eventuallyWord_zeros14_black6 :
+    ¬ EventuallyWord (List.replicate 14 false ++ List.replicate 6 true) :=
+  not_eventually_word_strip _ 10 3 (by decide) (by decide) strip_14_black6
+
+/-- `0^16 1^7`, by a bitmask strip certificate at width 11. -/
+theorem not_eventuallyWord_zeros16_black7 :
+    ¬ EventuallyWord (List.replicate 16 false ++ List.replicate 7 true) :=
+  not_eventually_word_strip _ 11 4 (by decide) (by decide) strip_16_black7
+
+/-- All pure black tails of length at least three, including lengths beyond the six-cell API:
+white padding from `blackBound k` on, which is 13, 14, 16, 16 for `k = 5, 6, 7, 8` and 17 otherwise. -/
+theorem no_padded_word_black (k : Nat) (hk : 3 ≤ k) (q : Nat) (hq : blackBound k ≤ q) :
     ¬ EventuallyWord (List.replicate q false ++ List.replicate k true) := by
-  intro h
-  exact Rule30White17Runs.not_eventually_black_white k q (by omega) hq
-    (eventuallyWord_swap (by simp; omega) h)
+  by_cases h17 : 17 ≤ q
+  · intro h
+    exact Rule30White17Runs.not_eventually_black_white k q (by omega) h17
+      (eventuallyWord_swap (by simp; omega) h)
+  · unfold blackBound at hq
+    by_cases h5 : k = 5
+    · subst h5
+      simp only [ite_true] at hq
+      by_cases h15 : 15 ≤ q
+      · exact not_eventuallyWord_zeros_black5 q h15
+      · have hq' : q = 13 ∨ q = 14 := by omega
+        rcases hq' with rfl | rfl
+        · exact not_eventuallyWord_zeros13_black5
+        · exact not_eventuallyWord_zeros14_black5
+    by_cases h6 : k = 6
+    · subst h6
+      simp only [ite_true, show ¬ (6 = 5) by decide, ite_false] at hq
+      by_cases h15 : 15 ≤ q
+      · exact not_eventuallyWord_zeros_black6 q h15
+      · have hq' : q = 14 := by omega
+        subst hq'
+        exact not_eventuallyWord_zeros14_black6
+    by_cases h7 : k = 7
+    · subst h7
+      simp only [ite_true, show ¬ (7 = 5) by decide, show ¬ (7 = 6) by decide, ite_false] at hq
+      have hq' : q = 16 := by omega
+      subst hq'
+      exact not_eventuallyWord_zeros16_black7
+    by_cases h8 : k = 8
+    · subst h8
+      simp only [ite_true, show ¬ (8 = 5) by decide, show ¬ (8 = 6) by decide,
+        show ¬ (8 = 7) by decide, ite_false] at hq
+      exact not_eventuallyWord_zeros_black8 q hq
+    · simp only [h5, h6, h7, h8, ite_false] at hq
+      exact absurd hq h17
 
 /-- The singleton four-black grammar block, rotated to start at its white run. -/
 theorem not_eventuallyWord_zeros_1111 (q : Nat) (hq : 7 ≤ q) :
@@ -201,7 +283,7 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
   · subst h1111
     exact not_eventuallyWord_zeros_1111 r (by simpa [paddedBound, h11, h1011, h10011, h10111, h11011, h101111, h1, h1101] using hr)
   by_cases hblack : u = List.replicate u.length true ∧ 3 ≤ u.length
-  · have hq : 17 ≤ r := by
+  · have hq : blackBound u.length ≤ r := by
       simpa only [paddedBound, ite_eq_right h11, ite_eq_right h1011, ite_eq_right h10011,
         ite_eq_right h10111, ite_eq_right h11011, ite_eq_right h101111, ite_eq_right h1,
         ite_eq_right h1101, ite_eq_right h1111, ite_eq_left hblack] using hr
