@@ -4,7 +4,7 @@ public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
-# Rule 30: the words on right diagonals, exactly, through length nine
+# Rule 30: six forbidden words on right diagonals
 
 Read a configuration of rule 30 down and to the right at one cell per step, the direction in which
 the rule carries information at full speed: `diag x p t = evol x t (p + t)`. These are the *right
@@ -17,28 +17,25 @@ word occurs for a suitable start (rule 30 is left-permutive). Along a right diag
 * `run_triangle`, `diag_run_white`: **the white triangle, for every `k`.** If a diagonal is constant
   on `k` consecutive readings, white or black, the cells to its right at the first of those times
   are white at the offsets `1, …, 2 k - 2`, and so is the triangle below them.
-* `no_00100`, `no_11011`, `no_000111`, `no_111000`, `no_000001101`, `no_111110010`: no right
-  diagonal of any configuration reads one of these six words, anywhere, at any time.
-* `realizable_iff`: **the language through length nine.** A word of length at most `9` is read on
-  some right diagonal of some configuration if and only if it has none of the six words above as a
-  factor. So these are all the minimal forbidden words of length at most `9`, and the numbers of
-  words of length `1, …, 9` are `2, 4, 8, 16, 30, 54, 96, 170, 302` (`word_counts`).
+* `no_00100`, `no_11011`, `no_000111`, `no_111000`, `no_000001101`, `no_111110010`
+  (`not_reads_mfw`): no right diagonal of any configuration reads one of these six words, anywhere,
+  at any time. These six are minimal forbidden words: every proper factor of each of them is read
+  on some right diagonal. So a word read on a right diagonal has none of them as a factor
+  (`avoids_of_realizable`), at every length.
 * `center_forced_black`, `center_forced_white`: for the single cell, the four cells up and to the
   left of the centre cell `center (T + 4)` force it when they read `0010` (black) or `1101` (white).
 
 **Proof.** A diagonal and the diagonals to its right form a triangular array (`Tri`), and `L`
 readings depend on `2 L - 1` cells of one row (`reads_spec`). The words of length 5 and 6 are
 excluded by `decide` over those cells. A constant run of length 5 whitens nine cells by
-`run_triangle`, which leaves `2 ^ 8` rows for the words of length 9. Conversely `seedTable` holds,
-for each of the 302 allowed words of length 9, a row of 17 cells whose diagonal reads it
-(`table_ok`), and every allowed shorter word extends to an allowed word of length 9 (`extend_ok`).
+`run_triangle`, which leaves `2 ^ 8` rows for the words of length 9.
 
 The words `00100` and `000111`, and the question whether longer forbidden words all stem from
 shorter ones, are from Trevor Cappallo's earlier notes. The list does not stop at six: outside
 Lean, 2, 14, 11, 13 and 19 further minimal forbidden words are found, up to complement, at
 lengths 10 to 14, and nothing here bounds them. Formalized with Claude (Anthropic), November
-2026. The language is the set of one-bit traces of the T-function `x ↦ x xor (2 x or 4 x)`.
-Nothing here decides a prize problem.
+2026. The words read on right diagonals are the one-bit traces of the T-function
+`x ↦ x xor (2 x or 4 x)`. Nothing here decides a prize problem.
 -/
 
 @[expose] public section
@@ -427,157 +424,6 @@ theorem avoids_of_realizable {w : List Bool} (h : Realizable w) : avoids w = tru
     obtain ⟨i, h1, h2⟩ := hasFactor_spec f w hfw
     refine not_reads_mfw x p (s + i) f hf (fun t ht => ?_)
     rw [← h2 t ht, ← hr (i + t) (by omega), Nat.add_assoc]
-
-/-! ### The words that occur -/
-
-/-- The `k` low bits of `n`, lowest first. -/
-def bits : Nat → Nat → List Bool
-  | 0, _ => []
-  | k + 1, n => decide (n % 2 = 1) :: bits k (n / 2)
-
-/-- The number whose low bits are `l`, lowest first. -/
-def code : List Bool → Nat
-  | [] => 0
-  | b :: l => (if b then 1 else 0) + 2 * code l
-
-theorem length_bits : ∀ k n, (bits k n).length = k
-  | 0, _ => rfl
-  | k + 1, n => by simp [bits, length_bits k]
-
-theorem bits_code : ∀ l : List Bool, bits l.length (code l) = l
-  | [] => rfl
-  | b :: l => by
-    have ih := bits_code l
-    cases b
-    · simp [bits, code, ih]
-    · have h1 : (1 + 2 * code l) % 2 = 1 := by omega
-      have h2 : (1 + 2 * code l) / 2 = code l := by omega
-      simp [bits, code, h1, h2, ih]
-
-theorem code_lt : ∀ l : List Bool, code l < 2 ^ l.length
-  | [] => by simp [code]
-  | b :: l => by
-    have ih := code_lt l
-    have : 2 ^ (b :: l).length = 2 * 2 ^ l.length := by simp [Nat.pow_succ, Nat.mul_comm]
-    rw [this]
-    cases b <;> simp [code] <;> omega
-
-/-- For each word of length 9, by its code, the code of a row of 17 cells whose diagonal from cell
-`0` reads it; `0` at the forbidden words. -/
-def seedTable : List Nat := [
-  0, 65535, 9362, 37449, 0, 3803, 7606, 0, 0, 0, 2210, 1105, 552, 4421, 0, 0,
-  0, 0, 0, 0, 1200, 245, 1966, 2497, 2400, 983, 1798, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 928, 927, 38, 2321, 2280, 1235, 1086, 257,
-  3712, 1855, 4036, 617, 464, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  3840, 127, 530, 265, 56, 71, 1054, 577, 5088, 143, 28, 0, 1864, 275, 510, 7169,
-  3584, 255, 1060, 457, 0, 635, 14, 481, 288, 287, 132, 113, 0, 0, 0, 0,
-  0, 0, 498, 5017, 2424, 973, 0, 0, 0, 1975, 236, 0, 14920, 7315, 4094, 57345,
-  8192, 8191, 1170, 585, 0, 475, 2166, 0, 0, 0, 34, 305, 920, 69, 0, 0,
-  0, 0, 0, 0, 312, 75, 30, 961, 224, 471, 156, 0, 7880, 933, 1918, 0,
-  512, 1279, 36, 73, 0, 67, 246, 993, 32, 79, 2, 121, 136, 115, 62, 897,
-  1152, 607, 242, 153, 16, 125, 0, 0, 0, 119, 58, 0, 3656, 293, 1022, 4097,
-  2048, 5119, 146, 1097, 0, 571, 270, 0, 0, 0, 230, 505, 8, 581, 318, 129,
-  2304, 479, 18, 233, 984, 117, 462, 65, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 123, 534, 1249, 448, 1071, 60, 601, 0, 0, 0, 0,
-  0, 0, 1220, 3993, 2064, 139, 0, 0, 0, 951, 1900, 0, 4680, 2341, 16382, 32769,
-  32768, 16383, 2340, 4681, 0, 1901, 950, 0, 0, 0, 138, 2065, 3992, 1221, 0, 0,
-  0, 0, 0, 0, 600, 61, 1070, 449, 1248, 535, 122, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 64, 463, 116, 985, 232, 19, 478, 2305,
-  128, 319, 580, 9, 504, 231, 0, 0, 0, 271, 570, 0, 1096, 147, 5118, 2049,
-  4096, 1023, 292, 3657, 0, 59, 118, 0, 0, 0, 124, 17, 152, 243, 606, 1153,
-  896, 63, 114, 137, 120, 3, 78, 33, 992, 247, 66, 0, 72, 37, 1278, 513,
-  0, 1919, 932, 7881, 0, 157, 470, 225, 960, 31, 74, 313, 0, 0, 0, 0,
-  0, 0, 68, 921, 304, 35, 0, 0, 0, 2167, 474, 0, 584, 1171, 8190, 8193,
-  57344, 4095, 7314, 14921, 0, 237, 1974, 0, 0, 0, 972, 2425, 5016, 499, 0, 0,
-  0, 0, 0, 0, 112, 133, 286, 289, 480, 15, 634, 0, 456, 1061, 254, 3585,
-  7168, 511, 274, 1865, 0, 29, 142, 5089, 576, 1055, 70, 57, 264, 531, 126, 3841,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 465, 616, 4037, 1854, 3713,
-  256, 1087, 1234, 2281, 2320, 39, 926, 929, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 1799, 982, 2401, 2496, 1967, 244, 1201, 0, 0, 0, 0,
-  0, 0, 4420, 553, 1104, 2211, 0, 0, 0, 7607, 3802, 0, 37448, 9363, 65534, 1]
-
-/-- Every allowed word of length 9 is read from its row of the table. -/
-theorem table_ok : (List.range 512).all (fun c =>
-    !avoids (bits 9 c) || decide (reads (bits 17 (seedTable.getD c 0)) 9 = bits 9 c)) = true := by
-  decide +kernel
-
-/-- Every allowed word of length less than 9 stays allowed with one more letter. -/
-theorem extend_ok : (List.range 9).all (fun L => (List.range (2 ^ L)).all (fun c =>
-    !avoids (bits L c) || avoids (bits L c ++ [false]) || avoids (bits L c ++ [true]))) = true := by
-  decide +kernel
-
-/-- The configuration with the row `l` at the positions `0, …, l.length - 1`, white elsewhere. -/
-def rowConfig (l : List Bool) (i : Int) : Bool := decide (0 ≤ i) && l.getD i.toNat false
-
-theorem reads_rowConfig (l : List Bool) (L : Nat) (hL : 2 * L ≤ l.length + 1) :
-    Reads (rowConfig l) 0 0 (reads l L) := by
-  have hD := tri_diag (rowConfig l) 0 0
-  have hA : Agrees (fun j t => diag (rowConfig l) (0 + j) (0 + t)) 0 l := by
-    intro j hj
-    show evol (rowConfig l) (0 + 0) (0 + (j : Int) + ((0 + 0 : Nat) : Int)) = _
-    show rowConfig l (0 + (j : Int) + ((0 + 0 : Nat) : Int)) = _
-    rw [show (0 : Int) + (j : Int) + ((0 + 0 : Nat) : Int) = (j : Int) by omega]
-    simp [rowConfig]
-  have hr := reads_spec hD hA L hL
-  intro t ht
-  have ht' : t < L := by simpa [reads] using ht
-  rw [hr]
-  show diag (rowConfig l) 0 (0 + t) = (word _ L).getD t false
-  simp only [word, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range ht',
-    Option.map_some, Option.getD_some]
-  show _ = diag (rowConfig l) (0 + ((0 : Nat) : Int)) (0 + t)
-  rw [show (0 : Int) + ((0 : Nat) : Int) = 0 by omega]
-
-theorem realizable_nine (w : List Bool) (hw : w.length = 9) (ha : avoids w = true) :
-    Realizable w := by
-  have hc : code w < 512 := by have := code_lt w; rw [hw] at this; exact this
-  have hb : bits 9 (code w) = w := by rw [← hw]; exact bits_code w
-  have h := List.all_eq_true.mp table_ok (code w) (List.mem_range.mpr hc)
-  rw [hb, ha] at h
-  have h' : reads (bits 17 (seedTable.getD (code w) 0)) 9 = w := by simpa using h
-  refine ⟨rowConfig (bits 17 (seedTable.getD (code w) 0)), 0, 0, ?_⟩
-  have hlen := length_bits 17 (seedTable.getD (code w) 0)
-  have := reads_rowConfig (bits 17 (seedTable.getD (code w) 0)) 9 (by omega)
-  rwa [h'] at this
-
-theorem realizable_prefix {w u : List Bool} (h : Realizable (w ++ u)) : Realizable w := by
-  obtain ⟨x, p, s, hr⟩ := h
-  refine ⟨x, p, s, fun t ht => ?_⟩
-  rw [hr t (by simp; omega)]
-  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left ht]
-
-/-- An allowed word of length at most 9 is a prefix of an allowed word of length 9. -/
-theorem extend_to_nine : ∀ (n : Nat) (w : List Bool), w.length + n = 9 → avoids w = true →
-    ∃ u, (w ++ u).length = 9 ∧ avoids (w ++ u) = true
-  | 0, w, hw, ha => ⟨[], by simpa using hw, by simpa using ha⟩
-  | n + 1, w, hw, ha => by
-    have hL : w.length < 9 := by omega
-    have hc : code w < 2 ^ w.length := code_lt w
-    have h := List.all_eq_true.mp (List.all_eq_true.mp extend_ok w.length (List.mem_range.mpr hL))
-      (code w) (List.mem_range.mpr hc)
-    rw [bits_code, ha] at h
-    simp only [Bool.not_true, Bool.false_or, Bool.or_eq_true] at h
-    rcases h with h | h
-    · obtain ⟨u, h1, h2⟩ := extend_to_nine n (w ++ [false]) (by simp; omega) h
-      exact ⟨false :: u, by simpa using h1, by simpa using h2⟩
-    · obtain ⟨u, h1, h2⟩ := extend_to_nine n (w ++ [true]) (by simp; omega) h
-      exact ⟨true :: u, by simpa using h1, by simpa using h2⟩
-
-/-- **The right-diagonal language through length nine.** A word of length at most 9 is read on a
-right diagonal of some configuration exactly when none of the six words is a factor of it. -/
-theorem realizable_iff (w : List Bool) (hw : w.length ≤ 9) : Realizable w ↔ avoids w = true := by
-  refine ⟨avoids_of_realizable, fun ha => ?_⟩
-  obtain ⟨u, h1, h2⟩ := extend_to_nine (9 - w.length) w (by omega) ha
-  exact realizable_prefix (realizable_nine (w ++ u) h1 h2)
-
-/-- The numbers of words of length `1, …, 9` with none of the six factors, hence
-(`realizable_iff`) of words read on right diagonals. -/
-theorem word_counts : (List.range 9).map (fun L =>
-    ((List.range (2 ^ (L + 1))).filter (fun c => avoids (bits (L + 1) c))).length) =
-    [2, 4, 8, 16, 30, 54, 96, 170, 302] := by
-  decide +kernel
 
 /-! ### The centre column of the single cell -/
 
