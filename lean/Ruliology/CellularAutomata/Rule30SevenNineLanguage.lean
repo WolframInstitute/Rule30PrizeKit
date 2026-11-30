@@ -867,4 +867,720 @@ theorem clock_779 : ¬ EventuallyWord (blocks [7, 7, 9]) :=
 theorem clock_7799 : ¬ EventuallyWord (blocks [7, 7, 9, 9]) :=
   excludes_language _ (by simp) (by decide) (clean_of_cleanB (by decide) (by decide))
 
+/-! ## Exact `Clean` Decidability, Shift/Repetition Invariance, and $7 \times 7$ Trace Recurrence -/
+
+/-- **Exact finite-window decidability of `Clean`:** checking the `qs.length` cyclic windows
+in one period is both necessary and sufficient for all-time `Clean`. -/
+theorem cleanB_eq_true_iff {qs : List Nat} (hn : 0 < qs.length) :
+    cleanB qs = true ↔ Clean qs := by
+  constructor
+  · intro h i
+    have e : ∀ d, gapAt qs (i + d) = gapAt qs (i % qs.length + d) := fun d => by
+      unfold gapAt; rw [Nat.mod_add_mod]
+    have h1 := List.all_eq_true.mp h (i % qs.length) (List.mem_range.mpr (Nat.mod_lt _ hn))
+    simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, beq_eq_false_iff_ne] at h1
+    have e0 := e 0; have e1 := e 1; have e2 := e 2; have e3 := e 3
+    simp only [Nat.add_zero] at e0
+    rw [e0, e1, e2, e3]
+    constructor
+    · rintro ⟨a, b, c⟩; rcases h1.1 with (x | x) | x <;> simp_all
+    · rintro ⟨a, b, c, d⟩; rcases h1.2 with ((x | x) | x) | x <;> simp_all
+  · intro hcl
+    unfold cleanB
+    apply List.all_eq_true.mpr
+    intro i _
+    obtain ⟨h3, h4⟩ := hcl i
+    cases e1 : (gapAt qs i == 7) <;> cases e2 : (gapAt qs (i + 1) == 7) <;>
+      cases e3 : (gapAt qs (i + 2) == 7) <;>
+      cases e4 : (gapAt qs (i + 1) == 9) <;> cases e5 : (gapAt qs (i + 3) == 9) <;>
+      simp_all [beq_iff_eq]
+
+private theorem getD_append_mod (qs : List Nat) (hn : 0 < qs.length) :
+    ∀ (k r : Nat), r < k * qs.length →
+      ((List.replicate k qs).flatten).getD r 0 = qs.getD (r % qs.length) 0
+  | 0, _, hr => by simp at hr
+  | k + 1, r, hr => by
+    simp only [List.replicate_succ, List.flatten_cons]
+    by_cases hlt : r < qs.length
+    · rw [Nat.mod_eq_of_lt hlt]
+      simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt]
+    · have hge : qs.length ≤ r := by omega
+      have hsub : r - qs.length < k * qs.length := by rw [Nat.add_mul, Nat.one_mul] at hr; omega
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right hge]
+      have ih := getD_append_mod qs hn k (r - qs.length) hsub
+      simp only [List.getD_eq_getElem?_getD] at ih
+      rw [ih, Nat.mod_eq_sub_mod hge]
+
+private theorem flatten_replicate_length (qs : List Nat) :
+    ∀ k, ((List.replicate k qs).flatten).length = k * qs.length
+  | 0 => by simp
+  | k + 1 => by
+    simp only [List.replicate_succ, List.flatten_cons, List.length_append,
+      flatten_replicate_length qs k, Nat.add_mul, Nat.one_mul]
+    omega
+
+/-- **Repetition invariance of `Clean`:** `k`-fold period repetition preserves `Clean` iff `Clean qs`. -/
+theorem clean_replicate_iff (qs : List Nat) {k : Nat} (hk : 0 < k) :
+    Clean ((List.replicate k qs).flatten) ↔ Clean qs := by
+  cases qs with
+  | nil =>
+    clear hk
+    have hempty : (List.replicate k ([] : List Nat)).flatten = [] := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [List.replicate_succ, List.flatten_cons, ih]; rfl
+    rw [hempty]
+  | cons q rest =>
+    have hn : 0 < (q :: rest).length := by simp
+    have hlen := flatten_replicate_length (q :: rest) k
+    have hkpos : 0 < k * (q :: rest).length := Nat.mul_pos hk hn
+    have hgap : ∀ i, gapAt ((List.replicate k (q :: rest)).flatten) i = gapAt (q :: rest) i := by
+      intro i
+      unfold gapAt
+      rw [hlen, getD_append_mod (q :: rest) hn k _ (Nat.mod_lt _ hkpos),
+          Nat.mod_mod_of_dvd _ (Nat.dvd_mul_left _ _)]
+    simp only [Clean, hgap]
+
+def rot1 (qs : List Nat) : List Nat := qs.drop 1 ++ qs.take 1
+
+private theorem gapAt_rot1 (qs : List Nat) (i : Nat) :
+    gapAt (rot1 qs) i = if qs.length = 0 then 0 else gapAt qs (i + 1) := by
+  cases qs with
+  | nil => simp [rot1, gapAt]
+  | cons a tl =>
+    simp only [List.length_cons, Nat.succ_ne_zero, ↓reduceIte, rot1, List.drop_succ_cons,
+      List.drop_zero, List.take_succ_cons, List.take_zero]
+    unfold gapAt
+    have hlen : (tl ++ [a]).length = tl.length + 1 := by simp
+    rw [hlen, List.length_cons]
+    have he : (i + 1) % (tl.length + 1) = (i % (tl.length + 1) + 1) % (tl.length + 1) := by
+      conv => lhs; rw [← Nat.div_add_mod i (tl.length + 1)]
+      rw [show (tl.length + 1) * (i / (tl.length + 1)) + i % (tl.length + 1) + 1 =
+          (i % (tl.length + 1) + 1) + (tl.length + 1) * (i / (tl.length + 1)) by omega,
+          Nat.add_mul_mod_self_left]
+    rw [he]
+    by_cases hlt : i % (tl.length + 1) < tl.length
+    · have hlt1 : i % (tl.length + 1) + 1 < tl.length + 1 := by omega
+      rw [Nat.mod_eq_of_lt hlt1]
+      simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt, List.getElem?_eq_getElem hlt]
+    · have hr : i % (tl.length + 1) < tl.length + 1 := Nat.mod_lt _ (by omega)
+      have heq : i % (tl.length + 1) = tl.length := by omega
+      rw [heq, Nat.mod_self]
+      simp [List.getD_eq_getElem?_getD]
+
+/-- **Cyclic rotation invariance of `Clean`.** -/
+theorem clean_rot1_iff (qs : List Nat) : Clean (rot1 qs) ↔ Clean qs := by
+  cases qs with
+  | nil => simp [rot1]
+  | cons a tl =>
+    have hnz : (a :: tl).length ≠ 0 := by simp
+    constructor
+    · intro h i
+      have hshift : ∀ d, gapAt (a :: tl) (i + d) = gapAt (rot1 (a :: tl)) (i + tl.length + d) := by
+        intro d
+        rw [gapAt_rot1, ite_eq_right hnz]
+        unfold gapAt
+        have hm : (i + tl.length + d + 1) % (a :: tl).length = (i + d) % (a :: tl).length := by
+          simp only [List.length_cons]
+          rw [show i + tl.length + d + 1 = (i + d) + (tl.length + 1) by omega, Nat.add_mod_right]
+        rw [hm]
+      have s0 := hshift 0; simp only [Nat.add_zero] at s0
+      rw [s0, hshift 1, hshift 2, hshift 3]
+      simpa [Nat.add_assoc] using h (i + tl.length)
+    · intro h i
+      have hstep : ∀ d, gapAt (rot1 (a :: tl)) (i + d) = gapAt (a :: tl) (i + 1 + d) := by
+        intro d; rw [gapAt_rot1, ite_eq_right hnz]; congr 1; omega
+      have s0 := hstep 0; simp only [Nat.add_zero] at s0
+      rw [s0, hstep 1, hstep 2, hstep 3]
+      simpa [Nat.add_assoc] using h (i + 1)
+
+def words79 : Nat → List (List Nat)
+  | 0 => [[]]
+  | n + 1 => (words79 n).map (7 :: ·) ++ (words79 n).map (9 :: ·)
+
+def countClean79 (n : Nat) : Nat := (words79 n).countP cleanB
+
+def states7 : List Nat := [0, 1, 2, 3, 4, 5, 6]
+
+abbrev Mat7 := Nat → Nat → Nat
+
+def matMul (A B : Mat7) : Mat7 := fun i j =>
+  states7.foldr (fun k acc => A i k * B k j + acc) 0
+
+def matAdd (A B : Mat7) : Mat7 := fun i j => A i j + B i j
+def matScale (c : Nat) (A : Mat7) : Mat7 := fun i j => c * A i j
+def matId : Mat7 := fun i j => if i = j then 1 else 0
+
+def matPow (A : Mat7) : Nat → Mat7
+  | 0 => matId
+  | n + 1 => matMul A (matPow A n)
+
+def matTrace (A : Mat7) : Nat :=
+  states7.foldr (fun i acc => A i i + acc) 0
+
+def memVec : Nat → List Nat
+  | 0 => [7, 7, 9]
+  | 1 => [7, 9, 7]
+  | 2 => [7, 9, 9]
+  | 3 => [9, 7, 7]
+  | 4 => [9, 7, 9]
+  | 5 => [9, 9, 7]
+  | _ => [9, 9, 9]
+
+/-- Deterministic 7-state `mems` transition (`0..6`), sending forbidden steps to dead state `7`. -/
+def stepMem : Nat → Nat → Nat
+  | 0, 7 => 1 | 0, 9 => 2
+  | 1, 7 => 3
+  | 2, 7 => 5 | 2, 9 => 6
+  | 3, 9 => 0
+  | 4, 7 => 1 | 4, 9 => 2
+  | 5, 7 => 3 | 5, 9 => 4
+  | 6, 7 => 5 | 6, 9 => 6
+  | _, _ => 7
+
+def cleanMat : Mat7 := fun i j =>
+  if i < 7 ∧ j < 7 then
+    (if stepMem i 7 == j then 1 else 0) + (if stepMem i 9 == j then 1 else 0)
+  else 0
+
+def walkMem : Nat → List Nat → Nat
+  | s, [] => s
+  | s, q :: qs => walkMem (stepMem s q) qs
+
+private theorem walkMem_seven : ∀ (w : List Nat), walkMem 7 w = 7
+  | [] => rfl
+  | _ :: qs => walkMem_seven qs
+
+private theorem walkMem_append : ∀ (u v : List Nat) (s : Nat),
+    walkMem s (u ++ v) = walkMem (walkMem s u) v
+  | [], _, _ => rfl
+  | q :: u, v, s => walkMem_append u v (stepMem s q)
+
+private theorem countP_map_append {α β : Type} (f g : α → β) (p : β → Bool) (l : List α) :
+    (l.map f ++ l.map g).countP p = l.countP (p ∘ f) + l.countP (p ∘ g) := by
+  rw [List.countP_append, List.countP_map, List.countP_map]
+
+private theorem foldr_sum_add (f g : Nat → Nat) :
+    ∀ (l : List Nat),
+      l.foldr (fun k acc => (f k + g k) + acc) 0 =
+      l.foldr (fun k acc => f k + acc) 0 + l.foldr (fun k acc => g k + acc) 0
+  | [] => rfl
+  | k :: ks => by simp [foldr_sum_add f g ks]; omega
+
+private theorem foldr_indicator7 (t : Nat) (ht : t ≤ 7) (val : Nat → Nat) :
+    states7.foldr (fun k acc => (if t == k then 1 else 0) * val k + acc) 0 =
+    if t < 7 then val t else 0 := by
+  have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 ∨ t = 7 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [states7]
+
+private theorem stepMem_le7 (i q : Nat) : stepMem i q ≤ 7 := by
+  by_cases hi : i < 7
+  · have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega
+    by_cases hq : q = 7 ∨ q = 9
+    · rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rcases hq with rfl|rfl <;> decide
+    · rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> (unfold stepMem; split <;> omega)
+  · have : stepMem i q = 7 := by
+      match i, q with
+      | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ => omega
+      | _ + 7, _ => rfl
+    omega
+
+private theorem walk_count_eq_matPow : ∀ (n i j : Nat), i < 7 → j < 7 →
+    (words79 n).countP (fun w => walkMem i w == j) = matPow cleanMat n i j
+  | 0, i, j, hi, hj => by
+    have h1 : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega
+    have h2 : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 := by omega
+    rcases h1 with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+      rcases h2 with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  | n + 1, i, j, hi, hj => by
+    unfold words79 matPow matMul
+    rw [countP_map_append]
+    have hcm : ∀ k, k ∈ states7 →
+        cleanMat i k = (if stepMem i 7 == k then 1 else 0) + (if stepMem i 9 == k then 1 else 0) := by
+      intro k hk
+      have hk7 : k < 7 := by simp [states7] at hk; omega
+      simp [cleanMat, hi, hk7]
+    have hfold_congr :
+        states7.foldr (fun k acc => cleanMat i k * matPow cleanMat n k j + acc) 0 =
+        states7.foldr (fun k acc =>
+          ((if stepMem i 7 == k then 1 else 0) * matPow cleanMat n k j +
+           (if stepMem i 9 == k then 1 else 0) * matPow cleanMat n k j) + acc) 0 := by
+      have : ∀ l : List Nat, (∀ k ∈ l, k ∈ states7) →
+          l.foldr (fun k acc => cleanMat i k * matPow cleanMat n k j + acc) 0 =
+          l.foldr (fun k acc =>
+            ((if stepMem i 7 == k then 1 else 0) * matPow cleanMat n k j +
+             (if stepMem i 9 == k then 1 else 0) * matPow cleanMat n k j) + acc) 0 := by
+        intro l hl
+        induction l with
+        | nil => rfl
+        | cons k ks ih =>
+          simp only [List.foldr_cons, hcm k (hl k (by simp)), Nat.add_mul,
+            ih (fun x hx => hl x (by simp [hx]))]
+      exact this states7 (fun _ h => h)
+    rw [hfold_congr, foldr_sum_add,
+        foldr_indicator7 (stepMem i 7) (stepMem_le7 i 7),
+        foldr_indicator7 (stepMem i 9) (stepMem_le7 i 9)]
+    congr 1
+    · by_cases h7 : stepMem i 7 < 7
+      · rw [ite_eq_left h7]
+        simp only [Function.comp_def, walkMem]
+        exact walk_count_eq_matPow n (stepMem i 7) j h7 hj
+      · rw [ite_eq_right h7]
+        have hs7 : stepMem i 7 = 7 := by have := stepMem_le7 i 7; omega
+        have hzero : (fun w => walkMem i (7 :: w) == j) = (fun _ => false) := by
+          funext w; simp only [walkMem, hs7, walkMem_seven, beq_eq_false_iff_ne]; omega
+        simp [Function.comp_def, hzero]
+    · by_cases h9 : stepMem i 9 < 7
+      · rw [ite_eq_left h9]
+        simp only [Function.comp_def, walkMem]
+        exact walk_count_eq_matPow n (stepMem i 9) j h9 hj
+      · rw [ite_eq_right h9]
+        have hs9 : stepMem i 9 = 7 := by have := stepMem_le7 i 9; omega
+        have hzero : (fun w => walkMem i (9 :: w) == j) = (fun _ => false) := by
+          funext w; simp only [walkMem, hs9, walkMem_seven, beq_eq_false_iff_ne]; omega
+        simp [Function.comp_def, hzero]
+
+private theorem words79_add : ∀ (a b : Nat) (p : List Nat → Bool),
+    (words79 (a + b)).countP p =
+    (words79 a).foldr (fun u acc => (words79 b).countP (fun v => p (u ++ v)) + acc) 0
+  | 0, b, p => by simp [words79]
+  | a + 1, b, p => by
+    rw [Nat.succ_add, words79, countP_map_append, words79]
+    have ih7 := words79_add a b (fun w => p (7 :: w))
+    have ih9 := words79_add a b (fun w => p (9 :: w))
+    simp only [Function.comp_def]
+    rw [ih7, ih9, List.foldr_append, List.foldr_map, List.foldr_map]
+    simp only [List.cons_append]
+    have hadd : ∀ (l : List (List Nat)) (base : Nat),
+        l.foldr (fun x acc => (words79 b).countP (fun v => p (7 :: (x ++ v))) + acc) base =
+        l.foldr (fun x acc => (words79 b).countP (fun v => p (7 :: (x ++ v))) + acc) 0 + base := by
+      intro l base
+      induction l with
+      | nil => simp
+      | cons x xs ih => simp only [List.foldr_cons, ih]; omega
+    rw [← hadd]
+
+private theorem walkMem_le7 : ∀ (w : List Nat) (s : Nat), s ≤ 7 → walkMem s w ≤ 7
+  | [], _, hs => hs
+  | q :: ws, s, _ => walkMem_le7 ws (stepMem s q) (stepMem_le7 s q)
+
+private theorem walkMem_three_target {s t : Nat} (hs : s < 7) (ht : t ≤ 7)
+    (v : List Nat) (hv : v ∈ words79 3) :
+    (walkMem t v == s) = (decide (v = memVec s) && (walkMem t (memVec s) == s)) := by
+  have h1 : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 := by omega
+  have h2 : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 ∨ t = 7 := by omega
+  revert v
+  rcases h1 with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+    rcases h2 with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+
+private theorem words79_mem_spec : ∀ (n : Nat) {w : List Nat},
+    w ∈ words79 n → w.length = n ∧ ∀ q ∈ w, q = 7 ∨ q = 9
+  | 0, _, hw => by simp [words79] at hw; subst hw; simp
+  | n + 1, _, hw => by
+    simp only [words79, List.mem_append, List.mem_map] at hw
+    rcases hw with ⟨u, hu, rfl⟩ | ⟨u, hu, rfl⟩
+    · obtain ⟨hl, hq⟩ := words79_mem_spec n hu
+      exact ⟨by simp [hl], fun r hr => by rcases List.mem_cons.mp hr with rfl | h; exact Or.inl rfl; exact hq r h⟩
+    · obtain ⟨hl, hq⟩ := words79_mem_spec n hu
+      exact ⟨by simp [hl], fun r hr => by rcases List.mem_cons.mp hr with rfl | h; exact Or.inr rfl; exact hq r h⟩
+
+def okStepB (a b c d : Nat) : Bool :=
+  !(a == 7 && b == 7 && c == 7) && !(a == 7 && b == 9 && c == 7 && d == 9)
+
+def edgeOkB (a b c d : Nat) : Bool :=
+  !(a == 7 && b == 7 && c == 7) && !(b == 7 && c == 7 && d == 7) &&
+  !(a == 7 && b == 9 && c == 7 && d == 9)
+
+private theorem all_congr_mem {α : Type} (f g : α → Bool) :
+    ∀ (l : List α), (∀ x ∈ l, f x = g x) → l.all f = l.all g
+  | [], _ => rfl
+  | a :: l, h => by
+    simp only [List.all_cons, h a (by simp), all_congr_mem f g l (fun x hx => h x (by simp [hx]))]
+
+private theorem walk_step_iff_sliding : ∀ (w : List Nat) (s : Nat), s < 7 →
+    (∀ q ∈ w, q = 7 ∨ q = 9) →
+    ∀ (sEnd : Nat), sEnd < 7 →
+      (walkMem s (w ++ memVec sEnd) == sEnd) =
+      ((List.range w.length).all (fun i =>
+        let full := memVec s ++ w ++ memVec sEnd
+        edgeOkB (full.getD i 0) (full.getD (i + 1) 0) (full.getD (i + 2) 0) (full.getD (i + 3) 0)) &&
+      (let tail := (memVec s ++ w).drop w.length
+       let full := tail ++ memVec sEnd
+       edgeOkB (full.getD 0 0) (full.getD 1 0) (full.getD 2 0) (full.getD 3 0) &&
+       edgeOkB (full.getD 1 0) (full.getD 2 0) (full.getD 3 0) (full.getD 4 0) &&
+       edgeOkB (full.getD 2 0) (full.getD 3 0) (full.getD 4 0) (full.getD 5 0)))
+  | [], s, hs, _, sEnd, hsEnd => by
+    have h1 : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 := by omega
+    have h2 : sEnd = 0 ∨ sEnd = 1 ∨ sEnd = 2 ∨ sEnd = 3 ∨ sEnd = 4 ∨ sEnd = 5 ∨ sEnd = 6 := by omega
+    rcases h1 with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+      rcases h2 with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  | q :: ws, s, hs, hq, sEnd, hsEnd => by
+    have hq0 : q = 7 ∨ q = 9 := hq q (by simp)
+    have hq_ws : ∀ r ∈ ws, r = 7 ∨ r = 9 := fun r hr => hq r (by simp [hr])
+    have hs_cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 := by omega
+    have hdead : edgeOkB ((memVec s).getD 0 0) ((memVec s).getD 1 0) ((memVec s).getD 2 0) q = false →
+        stepMem s q = 7 := by
+      rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rcases hq0 with rfl|rfl <;> decide
+    have hlive : edgeOkB ((memVec s).getD 0 0) ((memVec s).getD 1 0) ((memVec s).getD 2 0) q = true →
+        stepMem s q < 7 ∧ memVec (stepMem s q) = [(memVec s).getD 1 0, (memVec s).getD 2 0, q] := by
+      rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rcases hq0 with rfl|rfl <;> decide
+    have hg0 : (memVec s ++ (q :: ws) ++ memVec sEnd).getD 0 0 = (memVec s).getD 0 0 ∧
+               (memVec s ++ (q :: ws) ++ memVec sEnd).getD 1 0 = (memVec s).getD 1 0 ∧
+               (memVec s ++ (q :: ws) ++ memVec sEnd).getD 2 0 = (memVec s).getD 2 0 ∧
+               (memVec s ++ (q :: ws) ++ memVec sEnd).getD 3 0 = q := by
+      rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> exact ⟨rfl, rfl, rfl, rfl⟩
+    cases hok : edgeOkB ((memVec s).getD 0 0) ((memVec s).getD 1 0) ((memVec s).getD 2 0) q
+    · have hs7 := hdead hok
+      simp only [List.cons_append, walkMem, hs7, walkMem_seven, List.length_cons,
+        List.range_succ_eq_map, List.all_cons]
+      rw [hg0.1, hg0.2.1, hg0.2.2.1, hg0.2.2.2, hok]
+      simp only [Bool.false_and, beq_eq_false_iff_ne]
+      omega
+    · obtain ⟨hs', hm'⟩ := hlive hok
+      simp only [List.cons_append, walkMem]
+      rw [walk_step_iff_sliding ws (stepMem s q) hs' hq_ws sEnd hsEnd]
+      have h1 : (memVec s ++ (q :: ws)).drop 1 = memVec (stepMem s q) ++ ws := by
+        rw [hm']; rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+      have hshift_list : (memVec s ++ (q :: ws) ++ memVec sEnd).drop 1 =
+          memVec (stepMem s q) ++ ws ++ memVec sEnd := by
+        rw [hm']; rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+      have hget_shift : ∀ j, (memVec s ++ (q :: ws) ++ memVec sEnd).getD (j + 1) 0 =
+          (memVec (stepMem s q) ++ ws ++ memVec sEnd).getD j 0 := by
+        intro j; rw [← hshift_list]
+        cases (memVec s ++ (q :: ws) ++ memVec sEnd) <;> simp [List.getD_eq_getElem?_getD]
+      have htail_eq : (memVec s ++ (q :: ws)).drop (ws.length + 1) =
+          (memVec (stepMem s q) ++ ws).drop ws.length := by
+        rw [Nat.add_comm ws.length 1, ← List.drop_drop, h1]
+      rw [List.length_cons, List.range_succ_eq_map, List.all_cons, List.all_map,
+          hg0.1, hg0.2.1, hg0.2.2.1, hg0.2.2.2, hok, Bool.true_and]
+      have htail_norm : List.drop (ws.length + 1) (memVec s ++ q :: ws) =
+          List.drop ws.length (memVec (stepMem s q) ++ ws) := htail_eq
+      rw [htail_norm]
+      congr 1
+      apply all_congr_mem
+      intro i _
+      dsimp only [Function.comp_def]
+      have sh0 := hget_shift i
+      have sh1 := hget_shift (i + 1)
+      have sh2 := hget_shift (i + 2)
+      have sh3 := hget_shift (i + 3)
+      rw [sh0, show i + 1 + 1 = i + 1 + 1 from rfl, sh1,
+          show i + 1 + 2 = (i + 2) + 1 by omega, sh2,
+          show i + 1 + 3 = (i + 3) + 1 by omega, sh3]
+
+private theorem cleanB_eq_all_edgeOkB (qs : List Nat) (hn : 0 < qs.length) :
+    cleanB qs = (List.range qs.length).all (fun i =>
+      edgeOkB (gapAt qs i) (gapAt qs (i + 1)) (gapAt qs (i + 2)) (gapAt qs (i + 3))) := by
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro hc
+    apply List.all_eq_true.mpr
+    intro i hi
+    have h0 := List.all_eq_true.mp hc i hi
+    have h1 := List.all_eq_true.mp hc ((i + 1) % qs.length) (List.mem_range.mpr (Nat.mod_lt _ hn))
+    have e : ∀ d, gapAt qs ((i + 1) % qs.length + d) = gapAt qs (i + 1 + d) := by
+      intro d; unfold gapAt; rw [Nat.mod_add_mod]
+    have e0 := e 0; simp only [Nat.add_zero] at e0
+    have e1 := e 1; have e2 := e 2
+    rw [e0, e1, e2, show i + 1 + 1 = i + 2 by omega, show i + 1 + 2 = i + 3 by omega] at h1
+    unfold edgeOkB
+    simp only [Bool.and_eq_true] at h0 h1 ⊢
+    exact ⟨⟨h0.1, h1.1⟩, h0.2⟩
+  · intro he
+    unfold cleanB
+    apply List.all_eq_true.mpr
+    intro i hi
+    have h0 := List.all_eq_true.mp he i hi
+    unfold edgeOkB at h0
+    simp only [Bool.and_eq_true] at h0 ⊢
+    exact ⟨h0.1.1, h0.2⟩
+
+private theorem cleanB_mem_append_eq_walk {s : Nat} (hs : s < 7) (u : List Nat)
+    (hq : ∀ q ∈ u, q = 7 ∨ q = 9) :
+    cleanB (memVec s ++ u) = (walkMem s (u ++ memVec s) == s) := by
+  rw [walk_step_iff_sliding u s hs hq s hs]
+  have hs_cases : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 := by omega
+  have hlen3 : (memVec s).length = 3 := by rcases hs_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+  have hlen : (memVec s ++ u).length = u.length + 3 := by simp [hlen3]; omega
+  have hwrap : ∀ i d, i < u.length + 3 → d ≤ 3 →
+      gapAt (memVec s ++ u) (i + d) = (memVec s ++ u ++ memVec s).getD (i + d) 0 := by
+    intro i d hi hd
+    unfold gapAt
+    rw [hlen]
+    by_cases hlt : i + d < u.length + 3
+    · rw [Nat.mod_eq_of_lt hlt]
+      have hlt' : i + d < (memVec s ++ u).length := by omega
+      simp only [List.getD_eq_getElem?_getD]
+      rw [List.getElem?_append_left hlt']
+    · have hge : u.length + 3 ≤ i + d := by omega
+      rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
+      have hge' : (memVec s ++ u).length ≤ i + d := by omega
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right hge', hlen]
+      have hsub' : i + d - (u.length + 3) < (memVec s).length := by omega
+      rw [List.getElem?_append_left hsub']
+  have hdrop : (memVec s ++ u).drop u.length ++ memVec s =
+      (memVec s ++ u ++ memVec s).drop u.length := by
+    rw [List.drop_append_of_le_length (by omega : u.length ≤ (memVec s ++ u).length)]
+  have hdrop_get : ∀ k, ((memVec s ++ u).drop u.length ++ memVec s).getD k 0 =
+      (memVec s ++ u ++ memVec s).getD (u.length + k) 0 := by
+    intro k; rw [hdrop]; simp [List.getD_eq_getElem?_getD, List.getElem?_drop]
+  rw [cleanB_eq_all_edgeOkB (memVec s ++ u) (by omega),
+      hlen, show u.length + 3 = u.length + 1 + 1 + 1 by omega,
+      List.range_succ, List.range_succ, List.range_succ,
+      List.all_append, List.all_append, List.all_append]
+  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_assoc]
+  congr 1
+  · apply all_congr_mem
+    intro i hi
+    have hi' : i < u.length := List.mem_range.mp hi
+    have w0 := hwrap i 0 (by omega) (by omega); simp only [Nat.add_zero] at w0
+    rw [w0, hwrap i 1 (by omega) (by omega), hwrap i 2 (by omega) (by omega), hwrap i 3 (by omega) (by omega)]
+  · congr 1
+    · have w0 := hwrap u.length 0 (by omega) (by omega); simp only [Nat.add_zero] at w0
+      rw [w0, hwrap u.length 1 (by omega) (by omega), hwrap u.length 2 (by omega) (by omega),
+          hwrap u.length 3 (by omega) (by omega),
+          hdrop_get 0, hdrop_get 1, hdrop_get 2, hdrop_get 3]; rfl
+    · congr 1
+      · have w0 := hwrap (u.length + 1) 0 (by omega) (by omega); simp only [Nat.add_zero] at w0
+        rw [w0, hwrap (u.length + 1) 1 (by omega) (by omega), hwrap (u.length + 1) 2 (by omega) (by omega),
+            hwrap (u.length + 1) 3 (by omega) (by omega),
+            hdrop_get 1, hdrop_get 2, hdrop_get 3, hdrop_get 4]
+      · have w0 := hwrap (u.length + 2) 0 (by omega) (by omega); simp only [Nat.add_zero] at w0
+        rw [w0, hwrap (u.length + 2) 1 (by omega) (by omega), hwrap (u.length + 2) 2 (by omega) (by omega),
+            hwrap (u.length + 2) 3 (by omega) (by omega),
+            hdrop_get 2, hdrop_get 3, hdrop_get 4, hdrop_get 5]
+
+private theorem cleanB_777_false (u : List Nat) : cleanB ([7, 7, 7] ++ u) = false := by
+  have hlen : ([7, 7, 7] ++ u).length = u.length + 3 := by simp
+  unfold cleanB
+  apply Bool.eq_false_iff.mpr
+  intro hall
+  have h0 := List.all_eq_true.mp hall 0 (List.mem_range.mpr (by omega))
+  have g0 : gapAt ([7, 7, 7] ++ u) 0 = 7 := by unfold gapAt; rw [hlen, Nat.zero_mod]; rfl
+  have g1 : gapAt ([7, 7, 7] ++ u) 1 = 7 := by unfold gapAt; rw [hlen, Nat.mod_eq_of_lt (by omega)]; rfl
+  have g2 : gapAt ([7, 7, 7] ++ u) 2 = 7 := by unfold gapAt; rw [hlen, Nat.mod_eq_of_lt (by omega)]; rfl
+  rw [g0, g1, g2] at h0
+  simp at h0
+
+/-- **Exact trace identity for `Clean` `{7, 9}` words:** for every `n ≥ 1`,
+`countClean79 n` equals the matrix trace `tr(cleanMat ^ n)` on the 7-state `mems` graph. -/
+theorem countClean79_eq_trace {n : Nat} (hn : 1 ≤ n) :
+    countClean79 n = matTrace (matPow cleanMat n) := by
+  by_cases hsmall : n < 3
+  · obtain rfl | rfl : n = 1 ∨ n = 2 := by omega
+    · decide
+    · decide
+  · obtain ⟨m, rfl⟩ : ∃ m, n = 3 + m := ⟨n - 3, by omega⟩
+    unfold countClean79 matTrace
+    rw [words79_add 3 m cleanB]
+    have hw3 : words79 3 =
+        [[7,7,7], memVec 0, memVec 1, memVec 2, memVec 3, memVec 4, memVec 5, memVec 6] := by decide
+    rw [hw3]
+    simp only [List.foldr_cons, List.foldr_nil]
+    have hz : (words79 m).countP (fun v => cleanB ([7, 7, 7] ++ v)) = 0 := by
+      apply List.countP_eq_zero.mpr
+      intro v _
+      exact Bool.eq_false_iff.mp (cleanB_777_false v)
+    rw [hz, Nat.zero_add]
+    have hterm : ∀ s, s < 7 →
+        (words79 m).countP (fun v => cleanB (memVec s ++ v)) = matPow cleanMat (3 + m) s s := by
+      intro s hs
+      rw [← walk_count_eq_matPow (3 + m) s s hs hs, Nat.add_comm 3 m, words79_add m 3]
+      have hinner : ∀ u ∈ words79 m,
+          (words79 3).countP (fun v => walkMem s (u ++ v) == s) =
+          (if cleanB (memVec s ++ u) then 1 else 0) := by
+        intro u hu
+        rw [cleanB_mem_append_eq_walk hs u (words79_mem_spec m hu).2]
+        have hv_eq : ∀ v ∈ words79 3,
+            (walkMem s (u ++ v) == s) = (decide (v = memVec s) && (walkMem s (u ++ memVec s) == s)) := by
+          intro v hv
+          rw [walkMem_append u v s, walkMem_append u (memVec s) s]
+          exact walkMem_three_target hs (walkMem_le7 u s (by omega)) v hv
+        have hcnt : (words79 3).countP (fun v => decide (v = memVec s)) = 1 := by
+          have : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 := by omega
+          rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+        cases hwalk : (walkMem s (u ++ memVec s) == s)
+        · apply List.countP_eq_zero.mpr
+          intro v hv; rw [hv_eq v hv, hwalk, Bool.and_false]; decide
+        · have : (words79 3).countP (fun v => walkMem s (u ++ v) == s) =
+                 (words79 3).countP (fun v => decide (v = memVec s)) := by
+            rw [List.countP_eq_length_filter, List.countP_eq_length_filter]
+            congr 1; apply List.filter_congr
+            intro v hv; rw [hv_eq v hv, hwalk, Bool.and_true]
+          rw [this, hcnt]; rfl
+      have hfold_eq : ∀ (l : List (List Nat)), (∀ u ∈ l, u ∈ words79 m) →
+          l.foldr (fun u acc => (words79 3).countP (fun v => walkMem s (u ++ v) == s) + acc) 0 =
+          l.countP (fun v => cleanB (memVec s ++ v)) := by
+        intro l hl
+        induction l with
+        | nil => rfl
+        | cons u us ih =>
+          simp only [List.foldr_cons, List.countP_cons, hinner u (hl u (by simp)),
+            ih (fun x hx => hl x (by simp [hx]))]
+          cases cleanB (memVec s ++ u) <;> omega
+      exact (hfold_eq (words79 m) (fun _ h => h)).symm
+    rw [hterm 0 (by decide), hterm 1 (by decide), hterm 2 (by decide), hterm 3 (by decide),
+        hterm 4 (by decide), hterm 5 (by decide), hterm 6 (by decide)]
+    dsimp [states7]
+
+def tblMat (rows : List (List Nat)) : Mat7 :=
+  fun i j => (rows.getD i []).getD j 0
+
+def m1_tbl : List (List Nat) := [[0, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1], [1, 0, 0, 0, 0, 0, 0], [0, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 0, 0], [0, 0, 0, 0, 0, 1, 1]]
+def m2_tbl : List (List Nat) := [[0, 0, 0, 1, 0, 1, 1], [1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1], [0, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 1, 1], [1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1]]
+def m3_tbl : List (List Nat) := [[1, 0, 0, 1, 1, 1, 1], [0, 1, 1, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 1, 0, 1, 1], [1, 0, 0, 1, 1, 1, 1], [0, 1, 1, 1, 0, 1, 1], [1, 1, 1, 1, 1, 1, 1]]
+def m4_tbl : List (List Nat) := [[1, 2, 2, 1, 1, 1, 1], [0, 0, 0, 1, 0, 1, 1], [1, 2, 2, 2, 1, 2, 2], [1, 0, 0, 1, 1, 1, 1], [1, 2, 2, 1, 1, 1, 1], [1, 0, 0, 2, 1, 2, 2], [1, 2, 2, 2, 1, 2, 2]]
+def m5_tbl : List (List Nat) := [[1, 2, 2, 3, 1, 3, 3], [1, 0, 0, 1, 1, 1, 1], [2, 2, 2, 4, 2, 4, 4], [1, 2, 2, 1, 1, 1, 1], [1, 2, 2, 3, 1, 3, 3], [2, 2, 2, 2, 2, 2, 2], [2, 2, 2, 4, 2, 4, 4]]
+def m6_tbl : List (List Nat) := [[3, 2, 2, 5, 3, 5, 5], [1, 2, 2, 1, 1, 1, 1], [4, 4, 4, 6, 4, 6, 6], [1, 2, 2, 3, 1, 3, 3], [3, 2, 2, 5, 3, 5, 5], [2, 4, 4, 4, 2, 4, 4], [4, 4, 4, 6, 4, 6, 6]]
+
+def chkMatEq (A B : Mat7) : Bool :=
+  states7.all (fun i => states7.all (fun j => A i j == B i j))
+
+private theorem chkMatEq_spec {A B : Mat7} (h : chkMatEq A B = true) {i j : Nat}
+    (hi : i < 7) (hj : j < 7) : A i j = B i j := by
+  have him : i ∈ states7 := by
+    have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega
+    rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  have hjm : j ∈ states7 := by
+    have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 := by omega
+    rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  exact beq_iff_eq.mp (List.all_eq_true.mp (List.all_eq_true.mp h i him) j hjm)
+
+def m6_steps_ok : Bool :=
+  chkMatEq (matPow cleanMat 1) (tblMat m1_tbl) &&
+  chkMatEq (matMul cleanMat (tblMat m1_tbl)) (tblMat m2_tbl) &&
+  chkMatEq (matMul cleanMat (tblMat m2_tbl)) (tblMat m3_tbl) &&
+  chkMatEq (matMul cleanMat (tblMat m3_tbl)) (tblMat m4_tbl) &&
+  chkMatEq (matMul cleanMat (tblMat m4_tbl)) (tblMat m5_tbl) &&
+  chkMatEq (matMul cleanMat (tblMat m5_tbl)) (tblMat m6_tbl) &&
+  chkMatEq (tblMat m6_tbl) (matAdd (tblMat m5_tbl) (matScale 2 (tblMat m3_tbl)))
+
+private theorem m6_steps_ok_true : m6_steps_ok = true := by decide +kernel
+
+private theorem matMul_congr_right {A B C : Mat7}
+    (hBC : ∀ k j, k < 7 → j < 7 → B k j = C k j) {i j : Nat} (hj : j < 7) :
+    matMul A B i j = matMul A C i j := by
+  unfold matMul
+  have : ∀ l : List Nat, (∀ k ∈ l, k < 7) →
+      l.foldr (fun k acc => A i k * B k j + acc) 0 =
+      l.foldr (fun k acc => A i k * C k j + acc) 0 := by
+    intro l hl; induction l with
+    | nil => rfl
+    | cons k ks ih => simp only [List.foldr_cons, hBC k j (hl k (by simp)) hj, ih (fun x hx => hl x (by simp [hx]))]
+  exact this states7 (by intro k hk; simp [states7] at hk; omega)
+
+attribute [irreducible] cleanMat
+
+theorem cleanMat_pow_six {i j : Nat} (hi : i < 7) (hj : j < 7) :
+    matPow cleanMat 6 i j = matAdd (matPow cleanMat 5) (matScale 2 (matPow cleanMat 3)) i j := by
+  have hs := m6_steps_ok_true; unfold m6_steps_ok at hs
+  simp only [Bool.and_eq_true] at hs
+  rcases hs with ⟨⟨⟨⟨⟨⟨s1, s2⟩, s3⟩, s4⟩, s5⟩, s6⟩, s_rel⟩
+  have p1 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 1 x y = tblMat m1_tbl x y := fun _ _ hx hy => chkMatEq_spec s1 hx hy
+  have p2 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 2 x y = tblMat m2_tbl x y := fun x y hx hy =>
+    (matMul_congr_right p1 hy).trans (chkMatEq_spec s2 hx hy)
+  have p3 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 3 x y = tblMat m3_tbl x y := fun x y hx hy =>
+    (matMul_congr_right p2 hy).trans (chkMatEq_spec s3 hx hy)
+  have p4 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 4 x y = tblMat m4_tbl x y := fun x y hx hy =>
+    (matMul_congr_right p3 hy).trans (chkMatEq_spec s4 hx hy)
+  have p5 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 5 x y = tblMat m5_tbl x y := fun x y hx hy =>
+    (matMul_congr_right p4 hy).trans (chkMatEq_spec s5 hx hy)
+  have p6 : ∀ x y, x < 7 → y < 7 → matPow cleanMat 6 x y = tblMat m6_tbl x y := fun x y hx hy =>
+    (matMul_congr_right p5 hy).trans (chkMatEq_spec s6 hx hy)
+  rw [p6 i j hi hj, chkMatEq_spec s_rel hi hj]
+  dsimp only [matAdd, matScale]
+  rw [← p5 i j hi hj, ← p3 i j hi hj]
+
+private theorem matMul_add_left (A B C : Mat7) (i j : Nat) :
+    matMul (matAdd A B) C i j = matAdd (matMul A C) (matMul B C) i j := by
+  unfold matMul matAdd
+  have hd : ∀ k, (A i k + B i k) * C k j = A i k * C k j + B i k * C k j := fun _ => Nat.add_mul _ _ _
+  simp only [hd]
+  exact foldr_sum_add (fun k => A i k * C k j) (fun k => B i k * C k j) states7
+
+private theorem matMul_scale_left (c : Nat) (A B : Mat7) (i j : Nat) :
+    matMul (matScale c A) B i j = matScale c (matMul A B) i j := by
+  unfold matMul matScale
+  dsimp [states7]
+  simp only [Nat.mul_assoc, Nat.mul_add]
+
+private theorem matMul_assoc_7 (A B C : Mat7) (i j : Nat) :
+    matMul (matMul A B) C i j = matMul A (matMul B C) i j := by
+  unfold matMul
+  dsimp [states7]
+  simp only [Nat.add_mul, Nat.mul_add, Nat.mul_assoc]
+  omega
+
+private theorem matPow_add_7 (A : Mat7) :
+    ∀ (a b i j : Nat), i < 7 → j < 7 →
+      matPow A (a + b) i j = matMul (matPow A a) (matPow A b) i j
+  | 0, b, i, j, hi, _ => by
+    unfold matPow matMul matId
+    have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 := by omega
+    rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> (dsimp [states7]; simp)
+  | a + 1, b, i, j, hi, hj => by
+    rw [Nat.succ_add, matPow, matPow, matMul_assoc_7]
+    unfold matMul
+    have hcongr : ∀ l : List Nat, (∀ k ∈ l, k < 7) →
+        l.foldr (fun k acc => A i k * matPow A (a + b) k j + acc) 0 =
+        l.foldr (fun k acc => A i k * matMul (matPow A a) (matPow A b) k j + acc) 0 := by
+      intro l hl
+      induction l with
+      | nil => rfl
+      | cons k ks ih =>
+        simp only [List.foldr_cons, matPow_add_7 A a b k j (hl k (by simp)) hj,
+          ih (fun x hx => hl x (by simp [hx]))]
+    exact hcongr states7 (by intro k hk; simp [states7] at hk; omega)
+
+attribute [irreducible] matPow
+
+/-- **Exact 3-term linear recurrence for `Clean` `{7, 9}` gap clocks:**
+for every `n ≥ 1`, `countClean79 (n + 3) = countClean79 (n + 2) + 2 * countClean79 n`. -/
+theorem countClean79_recurrence {n : Nat} (hn : 1 ≤ n) :
+    countClean79 (n + 3) = countClean79 (n + 2) + 2 * countClean79 n := by
+  by_cases hsmall : n < 3
+  · obtain rfl | rfl : n = 1 ∨ n = 2 := by omega
+    · decide +kernel
+    · decide +kernel
+  · obtain ⟨d, rfl⟩ : ∃ d, n = 3 + d := ⟨n - 3, by omega⟩
+    rw [countClean79_eq_trace (by omega), countClean79_eq_trace (by omega), countClean79_eq_trace (by omega)]
+    have hcell : ∀ i, i < 7 →
+        matPow cleanMat (3 + d + 3) i i =
+        matPow cleanMat (3 + d + 2) i i + 2 * matPow cleanMat (3 + d) i i := by
+      intro i hi
+      have e6 : matPow cleanMat (3 + d + 3) i i = matMul (matPow cleanMat 6) (matPow cleanMat d) i i := by
+        rw [show 3 + d + 3 = 6 + d by omega]; exact matPow_add_7 cleanMat 6 d i i hi hi
+      have e5 : matPow cleanMat (3 + d + 2) i i = matMul (matPow cleanMat 5) (matPow cleanMat d) i i := by
+        rw [show 3 + d + 2 = 5 + d by omega]; exact matPow_add_7 cleanMat 5 d i i hi hi
+      have e3 : matPow cleanMat (3 + d) i i = matMul (matPow cleanMat 3) (matPow cleanMat d) i i :=
+        matPow_add_7 cleanMat 3 d i i hi hi
+      rw [e6, e5, e3]
+      have h6 : matMul (matPow cleanMat 6) (matPow cleanMat d) i i =
+          matMul (matAdd (matPow cleanMat 5) (matScale 2 (matPow cleanMat 3))) (matPow cleanMat d) i i := by
+        unfold matMul
+        have : ∀ l : List Nat, (∀ k ∈ l, k < 7) →
+            l.foldr (fun k acc => matPow cleanMat 6 i k * matPow cleanMat d k i + acc) 0 =
+            l.foldr (fun k acc => matAdd (matPow cleanMat 5) (matScale 2 (matPow cleanMat 3)) i k * matPow cleanMat d k i + acc) 0 := by
+          intro l hl
+          induction l with
+          | nil => rfl
+          | cons k ks ih =>
+            simp only [List.foldr_cons, cleanMat_pow_six hi (hl k (by simp)),
+              ih (fun x hx => hl x (by simp [hx]))]
+        exact this states7 (by intro k hk; simp [states7] at hk; omega)
+      rw [h6, matMul_add_left]
+      dsimp only [matAdd]
+      rw [matMul_scale_left]
+      rfl
+    unfold matTrace
+    dsimp [states7]
+    rw [hcell 0 (by decide), hcell 1 (by decide), hcell 2 (by decide), hcell 3 (by decide),
+        hcell 4 (by decide), hcell 5 (by decide), hcell 6 (by decide)]
+    omega
+
+set_option maxRecDepth 100000 in
+theorem countClean79_initial_values :
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].map countClean79 = [1, 1, 7, 9, 11, 25, 43, 65, 115] := by
+  decide +kernel
+
 end Ruliology.CellularAutomata.Rule30SevenNineLanguage
