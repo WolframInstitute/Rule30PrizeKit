@@ -338,6 +338,7 @@ public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
 public import Ruliology.CellularAutomata.Rule30CheckerboardLock
 public import Ruliology.CellularAutomata.Rule30NineBlackWall
 public import Ruliology.CellularAutomata.Rule30SparsePulseWall
+public import Ruliology.CellularAutomata.Rule30TemporalPairs
 
 /-!
 # Rule 30 Prize: Lean snapshot
