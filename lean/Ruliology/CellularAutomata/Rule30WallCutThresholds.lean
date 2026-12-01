@@ -1136,4 +1136,834 @@ theorem gap_wallCut_iff_of_le_128 {d : Nat} (hd1 : 1 ≤ d) (hd128 : d ≤ 128) 
     · exact ⟨7, fun a ha => wallCut12_of_gap7 a ha⟩
     · exact ⟨11, fun a ha => wallCut20_of_gap11 a ha⟩
 
+/-! ### 6. Bitwise alignment, nonlinear `11`-commutator, 5-state minimal image DFA, and quarter-speed self-healing soliton -/
+
+/-- One step `(A, B) ↦ (A', B')` of the single-zero impulse defect recurrence. -/
+def defectStep (A B : Nat) : Nat × Nat :=
+  let A' := (B <<< 1) ^^^ (B ^^^ (B &&& A))
+  let B' := (A' <<< 1) ^^^ (B ^^^ (B &&& A'))
+  (A', B')
+
+theorem defectA_succ_eq (k : Nat) :
+    defectA (k + 1) = (defectB k <<< 1) ^^^ (defectB k ^^^ (defectB k &&& defectA k)) := rfl
+
+theorem defectB_succ_eq (k : Nat) :
+    defectB (k + 1) = (defectA (k + 1) <<< 1) ^^^ (defectB k ^^^ (defectB k &&& defectA (k + 1))) := rfl
+
+theorem defectPair_succ_eq_step (k : Nat) :
+    defectPair (k + 1) = defectStep (defectA k) (defectB k) := rfl
+
+private theorem sol_shiftLeft_zero (x : Nat) : (x <<< 1).testBit 0 = false := by
+  simp
+
+private theorem sol_shiftLeft_succ (x u : Nat) : (x <<< 1).testBit (u + 1) = x.testBit u := by
+  simp [Nat.testBit_shiftLeft]
+
+private theorem sol_one_testBit_succ (u : Nat) : (1 : Nat).testBit (u + 1) = false := by
+  apply Nat.testBit_lt_two_pow
+  have : 2 ^ 1 ≤ 2 ^ (u + 1) := Nat.pow_le_pow_right (by omega) (by omega)
+  omega
+
+theorem defectStep_snd_and_fst (A B : Nat) :
+    (defectStep A B).2 &&& (defectStep A B).1 = ((defectStep A B).1 <<< 1) &&& (defectStep A B).1 := by
+  unfold defectStep
+  dsimp only
+  generalize (B <<< 1) ^^^ (B ^^^ (B &&& A)) = A'
+  apply Nat.eq_of_testBit_eq
+  intro u
+  rw [Nat.testBit_and, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and]
+  cases (A' <<< 1).testBit u <;> cases B.testBit u <;> cases A'.testBit u <;> rfl
+
+/-- Exact bitwise alignment of `(defectA k, defectB k)`: on every `1`-bit of `defectA k`,
+`defectB k` agrees with `defectA k <<< 1`. -/
+theorem defectB_and_defectA_eq (k : Nat) :
+    defectB k &&& defectA k = (defectA k <<< 1) &&& defectA k := by
+  cases k with
+  | zero => decide
+  | succ m => exact defectStep_snd_and_fst (defectA m) (defectB m)
+
+/-- Exact nonlinear `11`-commutator law: `defectA (k + 1)` equals the discrete derivative
+`(defectB k <<< 1) ^^^ defectB k` XORed with the adjacent-one overlap `defectA k &&& (defectA k <<< 1)`. -/
+theorem defectA_succ_commutator (k : Nat) :
+    defectA (k + 1) = ((defectB k <<< 1) ^^^ defectB k) ^^^ (defectA k &&& (defectA k <<< 1)) := by
+  rw [defectA_succ_eq]
+  apply Nat.eq_of_testBit_eq
+  intro u
+  have halign := congrArg (fun x => x.testBit u) (defectB_and_defectA_eq k)
+  rw [Nat.testBit_and, Nat.testBit_and] at halign
+  rw [Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and,
+      Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, halign]
+  cases (defectB k <<< 1).testBit u <;> cases (defectB k).testBit u <;>
+    cases (defectA k).testBit u <;> cases (defectA k <<< 1).testBit u <;> rfl
+
+private theorem sol_and_shiftLeft_iff (x : Nat) :
+    (x &&& (x <<< 1)) = 0 ↔ ∀ u, ¬(x.testBit u = true ∧ x.testBit (u + 1) = true) := by
+  constructor
+  · intro h0 u ⟨hu, hu1⟩
+    have hb : (x &&& (x <<< 1)).testBit (u + 1) = true := by
+      rw [Nat.testBit_and, sol_shiftLeft_succ, hu, hu1]; rfl
+    rw [h0, Nat.zero_testBit] at hb
+    cases hb
+  · intro hno
+    apply Nat.eq_of_testBit_eq
+    intro i
+    cases i with
+    | zero => rw [Nat.testBit_and, sol_shiftLeft_zero, Bool.and_false]; rfl
+    | succ u =>
+        rw [Nat.testBit_and, sol_shiftLeft_succ]
+        have hn := hno u
+        cases h1 : x.testBit u <;> cases h2 : x.testBit (u + 1) <;> simp_all
+
+private theorem sol_recon_impulse_gt (z₀ d t : Nat) (ht : z₀ < t) :
+    recon (impulse z₀) d t = stripe d := by
+  rw [← Nat.zero_add t, recon_shift (impulse z₀) t d 0]
+  rw [recon_local (b := fun _ => true) d 0 (fun j _ => by
+    unfold impulse; exact decide_eq_true (by omega))]
+  exact recon_all_true d 0
+
+private theorem sol_defect_high_zero : ∀ k,
+    (∀ u, 2 * k ≤ u → (defectA k).testBit u = false) ∧
+    (∀ u, 2 * k + 1 ≤ u → (defectB k).testBit u = false)
+  | 0 => by
+      refine ⟨fun u _ => by simp [defectA, defectPair], fun u hu => ?_⟩
+      obtain ⟨m, rfl⟩ : ∃ m, u = m + 1 := ⟨u - 1, by omega⟩
+      exact sol_one_testBit_succ m
+  | k + 1 => by
+      obtain ⟨ihA, ihB⟩ := sol_defect_high_zero k
+      have hA' : ∀ u, 2 * (k + 1) ≤ u → (defectA (k + 1)).testBit u = false := by
+        intro u hu
+        obtain ⟨m, rfl⟩ : ∃ m, u = m + 1 := ⟨u - 1, by omega⟩
+        rw [defectA_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and,
+            sol_shiftLeft_succ, ihB m (by omega), ihB (m + 1) (by omega)]
+        rfl
+      refine ⟨hA', fun u hu => ?_⟩
+      obtain ⟨m, rfl⟩ : ∃ m, u = m + 1 := ⟨u - 1, by omega⟩
+      rw [defectB_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and,
+          sol_shiftLeft_succ, hA' m (by omega), ihB (m + 1) (by omega)]
+      rfl
+
+private theorem sol_recon_impulse_eq_defect (z₀ : Nat) :
+    ∀ k,
+      (∀ u, u ≤ z₀ → recon (impulse z₀) (2 * k) (z₀ - u) = (defectA k).testBit u) ∧
+      (∀ u, u ≤ z₀ → recon (impulse z₀) (2 * k + 1) (z₀ - u) = !(defectB k).testBit u)
+  | 0 => by
+      refine ⟨fun u _ => by simp [defectA, defectPair, recon], fun u _ => ?_⟩
+      change impulse z₀ (z₀ - u) = !(1 : Nat).testBit u
+      cases u with
+      | zero =>
+          rw [Nat.sub_zero]
+          have h1 : impulse z₀ z₀ = false := by unfold impulse; simp
+          have h2 : (!(1 : Nat).testBit 0) = false := by decide
+          rw [h1, h2]
+      | succ m =>
+          rw [sol_one_testBit_succ m]
+          unfold impulse; exact decide_eq_true (by omega)
+  | k + 1 => by
+      obtain ⟨ihA, ihB⟩ := sol_recon_impulse_eq_defect z₀ k
+      have hA1 : ∀ u, u ≤ z₀ → recon (impulse z₀) (2 * (k + 1)) (z₀ - u) = (defectA (k + 1)).testBit u := by
+        intro u hu
+        rw [show 2 * (k + 1) = (2 * k) + 2 by omega, recon_two, ihB u hu, ihA u hu,
+            defectA_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and]
+        cases u with
+        | zero =>
+            rw [Nat.sub_zero, sol_recon_impulse_gt z₀ (2 * k + 1) (z₀ + 1) (by omega),
+                stripe_odd (show (2 * k + 1) % 2 = 1 by omega), sol_shiftLeft_zero]
+            generalize (defectB k).testBit 0 = b0
+            generalize (defectA k).testBit 0 = a0
+            cases b0 <;> cases a0 <;> rfl
+        | succ m =>
+            rw [show z₀ - (m + 1) + 1 = z₀ - m by omega, ihB m (by omega), sol_shiftLeft_succ]
+            generalize (defectB k).testBit m = bm
+            generalize (defectB k).testBit (m + 1) = bm1
+            generalize (defectA k).testBit (m + 1) = am1
+            cases bm <;> cases bm1 <;> cases am1 <;> rfl
+      refine ⟨hA1, fun u hu => ?_⟩
+      rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, recon_two,
+          show (2 * k + 1) + 1 = 2 * (k + 1) by omega, hA1 u hu, ihB u hu,
+          defectB_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and]
+      cases u with
+      | zero =>
+          rw [Nat.sub_zero, sol_recon_impulse_gt z₀ (2 * (k + 1)) (z₀ + 1) (by omega),
+              stripe_even (show (2 * (k + 1)) % 2 = 0 by omega), sol_shiftLeft_zero]
+          generalize (defectB k).testBit 0 = b0
+          generalize (defectA (k + 1)).testBit 0 = a0
+          cases b0 <;> cases a0 <;> rfl
+      | succ m =>
+          rw [show z₀ - (m + 1) + 1 = z₀ - m by omega, hA1 m (by omega), sol_shiftLeft_succ]
+          generalize (defectA (k + 1)).testBit m = am
+          generalize (defectB k).testBit (m + 1) = bm1
+          generalize (defectA (k + 1)).testBit (m + 1) = am1
+          cases am <;> cases bm1 <;> cases am1 <;> rfl
+
+/-- At every even white-wall cut depth `2 * k` (`k ≥ 1`), `defectB k` and `defectA k` have
+disjoint `1`-supports (`defectB k &&& defectA k = 0`). -/
+theorem defectB_disjoint_of_wallCut {k : Nat} (hk : 1 ≤ k)
+    (hcut : WallCut (lam (impulse (2 * k))) (2 * k)) :
+    defectB k &&& defectA k = 0 := by
+  have hno_adj : ∀ u, ¬((defectA k).testBit u = true ∧ (defectA k).testBit (u + 1) = true) := by
+    intro u ⟨hu, hu1⟩
+    have hu1_lt : u + 1 < 2 * k := by
+      refine Classical.byContradiction fun hge => ?_
+      have hf := (sol_defect_high_zero k).1 (u + 1) (by omega)
+      rw [hf] at hu1; cases hu1
+    have ht1 : recon (impulse (2 * k)) (2 * k) (2 * k - (u + 1)) = true := by
+      rw [(sol_recon_impulse_eq_defect (2 * k) k).1 (u + 1) (by omega)]; exact hu1
+    have ht2 : recon (impulse (2 * k)) (2 * k) ((2 * k - (u + 1)) + 1) = true := by
+      rw [show (2 * k - (u + 1)) + 1 = 2 * k - u by omega,
+          (sol_recon_impulse_eq_defect (2 * k) k).1 u (by omega)]; exact hu
+    exact (wallCut_iff_no_adj_black (lam (impulse (2 * k))) (by omega)).1 hcut (2 * k - (u + 1))
+      ⟨by rw [zrow_lam]; exact ht1, by rw [zrow_lam]; exact ht2⟩
+  have h0 : (defectA k &&& (defectA k <<< 1)) = 0 := (sol_and_shiftLeft_iff (defectA k)).2 hno_adj
+  apply Nat.eq_of_testBit_eq
+  intro u
+  have hu0 := congrArg (fun x => x.testBit u) h0
+  rw [Nat.testBit_and, Nat.zero_testBit] at hu0
+  rw [defectB_and_defectA_eq, Nat.testBit_and, Bool.and_comm, hu0, Nat.zero_testBit]
+
+/-- Three-cell Garden-of-Eden law: whenever `(defectA k)[u + 1] = false`,
+`(defectA k)[u + 2] = false`, and `(defectB k)[u + 2] = false` (`k ≥ 1`), backward reconstruction
+forces `(defectB k)[u + 1] = (defectA k)[u]`. -/
+theorem defect_three_cell_goe (k u : Nat) (hk : 1 ≤ k)
+    (ha1 : (defectA k).testBit (u + 1) = false)
+    (ha2 : (defectA k).testBit (u + 2) = false)
+    (hb2 : (defectB k).testBit (u + 2) = false) :
+    (defectB k).testBit (u + 1) = (defectA k).testBit u := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  have eA2 : (defectA (m + 1)).testBit (u + 2) =
+      xor ((defectB m).testBit (u + 1))
+        (xor ((defectB m).testBit (u + 2)) ((defectB m).testBit (u + 2) && (defectA m).testBit (u + 2))) := by
+    rw [defectA_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_succ]
+  have eB2 : (defectB (m + 1)).testBit (u + 2) =
+      xor ((defectA (m + 1)).testBit (u + 1))
+        (xor ((defectB m).testBit (u + 2)) ((defectB m).testBit (u + 2) && (defectA (m + 1)).testBit (u + 2))) := by
+    rw [defectB_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_succ]
+  have eB1 : (defectB (m + 1)).testBit (u + 1) =
+      xor ((defectA (m + 1)).testBit u)
+        (xor ((defectB m).testBit (u + 1)) ((defectB m).testBit (u + 1) && (defectA (m + 1)).testBit (u + 1))) := by
+    rw [defectB_succ_eq, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_succ]
+  rw [ha1, ha2, hb2] at eB2
+  have hb_prev2 : (defectB m).testBit (u + 2) = false := by
+    revert eB2; cases (defectB m).testBit (u + 2) <;> decide
+  rw [ha2, hb_prev2, Bool.false_and] at eA2
+  have hb_prev1 : (defectB m).testBit (u + 1) = false := by
+    revert eA2; cases (defectB m).testBit (u + 1) <;> decide
+  rw [eB1, hb_prev1, ha1]
+  cases (defectA (m + 1)).testBit u <;> rfl
+
+/-- Transition function of the 5-state LSB-first image DFA of `defectStep`
+(state `0` is both the start state and the unique accepting state; state `3` is the dead sink). -/
+def defectImgStep (st : Fin 5) (ap bp : Bool) : Fin 5 :=
+  match st.val, ap, bp with
+  | 0, false, false => ⟨0, by omega⟩
+  | 0, false, true  => ⟨1, by omega⟩
+  | 0, true,  false => ⟨2, by omega⟩
+  | 1, false, true  => ⟨1, by omega⟩
+  | 1, true,  false => ⟨4, by omega⟩
+  | 2, false, false => ⟨1, by omega⟩
+  | 2, true,  true  => ⟨4, by omega⟩
+  | 4, false, false => ⟨1, by omega⟩
+  | 4, false, true  => ⟨0, by omega⟩
+  | 4, true,  true  => ⟨4, by omega⟩
+  | _, _,     _     => ⟨3, by omega⟩
+
+/-- State reached by the 5-state image DFA after reading bits `0 .. n - 1` of `(Ap, Bp)`. -/
+def defectImgRun (Ap Bp : Nat) : Nat → Fin 5
+  | 0 => ⟨0, by omega⟩
+  | u + 1 => defectImgStep (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u)
+
+private def carryMemB (st : Fin 5) (cb cap : Bool) : Bool :=
+  match st.val with
+  | 0 => !cb && !cap
+  | 1 => cb && !cap
+  | 2 => cb && cap
+  | 3 => false
+  | _ => cap
+
+private theorem carryMemB_sound :
+    ∀ (st : Fin 5) (cb cap a b : Bool),
+      carryMemB st cb cap = true →
+      carryMemB
+        (defectImgStep st (xor cb (xor b (b && a)))
+          (xor cap (xor b (b && xor cb (xor b (b && a))))))
+        b (xor cb (xor b (b && a))) = true := by decide
+
+private theorem carryMemB_zero_zero_iff :
+    ∀ st : Fin 5, carryMemB st false false = true ↔ st = ⟨0, by omega⟩ := by decide
+
+private theorem defectImgStep_two_zeros_eq_zero_iff :
+    ∀ st : Fin 5,
+      defectImgStep (defectImgStep st false false) false false = ⟨0, by omega⟩ ↔
+        st = ⟨0, by omega⟩ := by decide
+
+private theorem defectStep_fst_testBit (A B u : Nat) :
+    (defectStep A B).1.testBit u =
+      xor (if u = 0 then false else B.testBit (u - 1))
+        (xor (B.testBit u) (B.testBit u && A.testBit u)) := by
+  unfold defectStep; dsimp only
+  cases u with
+  | zero =>
+      rw [ite_eq_left rfl, Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_zero]
+  | succ m =>
+      rw [ite_eq_right (by omega), Nat.add_sub_cancel,
+          Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_succ]
+
+private theorem defectStep_snd_testBit (A B u : Nat) :
+    (defectStep A B).2.testBit u =
+      xor (if u = 0 then false else (defectStep A B).1.testBit (u - 1))
+        (xor (B.testBit u) (B.testBit u && (defectStep A B).1.testBit u)) := by
+  cases u with
+  | zero =>
+      rw [ite_eq_left rfl]
+      unfold defectStep; dsimp only
+      rw [Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_zero]
+  | succ m =>
+      rw [ite_eq_right (by omega), Nat.add_sub_cancel]
+      change (((defectStep A B).1 <<< 1) ^^^ (B ^^^ (B &&& (defectStep A B).1))).testBit (m + 1) = _
+      rw [Nat.testBit_xor, Nat.testBit_xor, Nat.testBit_and, sol_shiftLeft_succ]
+
+private theorem defectA_succ_testBit (k u : Nat) :
+    (defectA (k + 1)).testBit u =
+      xor (if u = 0 then false else (defectB k).testBit (u - 1))
+        (xor ((defectB k).testBit u) ((defectB k).testBit u && (defectA k).testBit u)) :=
+  defectStep_fst_testBit (defectA k) (defectB k) u
+
+private theorem defectB_succ_testBit (k u : Nat) :
+    (defectB (k + 1)).testBit u =
+      xor (if u = 0 then false else (defectA (k + 1)).testBit (u - 1))
+        (xor ((defectB k).testBit u) ((defectB k).testBit u && (defectA (k + 1)).testBit u)) :=
+  defectStep_snd_testBit (defectA k) (defectB k) u
+
+private theorem carryMemB_defectImgRun (A B : Nat) :
+    ∀ u,
+      carryMemB (defectImgRun (defectStep A B).1 (defectStep A B).2 u)
+        (if u = 0 then false else B.testBit (u - 1))
+        (if u = 0 then false else (defectStep A B).1.testBit (u - 1)) = true
+  | 0 => rfl
+  | u + 1 => by
+      have ih := carryMemB_defectImgRun A B u
+      rw [ite_eq_right (by omega), ite_eq_right (by omega), Nat.add_sub_cancel,
+          defectImgRun, defectStep_snd_testBit A B u, defectStep_fst_testBit A B u]
+      exact carryMemB_sound (defectImgRun (defectStep A B).1 (defectStep A B).2 u)
+        (if u = 0 then false else B.testBit (u - 1))
+        (if u = 0 then false else (defectStep A B).1.testBit (u - 1))
+        (A.testBit u) (B.testBit u) ih
+
+private theorem defectImgRun_add_zeros (Ap Bp N : Nat)
+    (hzero : ∀ u, N ≤ u → Ap.testBit u = false ∧ Bp.testBit u = false)
+    (h0 : defectImgRun Ap Bp N = ⟨0, by omega⟩) :
+    ∀ d, defectImgRun Ap Bp (N + d) = ⟨0, by omega⟩
+  | 0 => by simpa using h0
+  | d + 1 => by
+      rw [show N + (d + 1) = (N + d) + 1 by omega, defectImgRun,
+          defectImgRun_add_zeros Ap Bp N hzero h0 d,
+          (hzero (N + d) (by omega)).1, (hzero (N + d) (by omega)).2]
+      rfl
+
+/-- Every output pair `(X, Y) = defectStep A B` returns `defectImgRun X Y N = 0` at every index `N`
+above the `1`-bits of `X` and `Y`. -/
+theorem defectImgRun_of_defectStep (A B N : Nat)
+    (hzero : ∀ u, N ≤ u → (defectStep A B).1.testBit u = false ∧ (defectStep A B).2.testBit u = false) :
+    defectImgRun (defectStep A B).1 (defectStep A B).2 N = ⟨0, by omega⟩ := by
+  have hBM : ∀ u, B ≤ u → B.testBit u = false := by
+    intro u hu
+    apply Nat.testBit_lt_two_pow
+    have hpow : ∀ n, n < 2 ^ n := by
+      intro n; induction n with
+      | zero => decide
+      | succ n ih => rw [Nat.pow_succ 2 n]; omega
+    exact Nat.lt_of_le_of_lt hu (hpow u)
+  have hcbM : B.testBit (N + B + 1) = false := hBM (N + B + 1) (by omega)
+  have hcapM : (defectStep A B).1.testBit (N + B + 1) = false := (hzero (N + B + 1) (by omega)).1
+  have hmem := carryMemB_defectImgRun A B (N + B + 2)
+  rw [ite_eq_right (by omega), ite_eq_right (by omega),
+      show N + B + 2 - 1 = N + B + 1 by omega, hcbM, hcapM] at hmem
+  have hrunM : defectImgRun (defectStep A B).1 (defectStep A B).2 (N + B + 2) = ⟨0, by omega⟩ :=
+    (carryMemB_zero_zero_iff _).1 hmem
+  suffices hback : ∀ d, defectImgRun (defectStep A B).1 (defectStep A B).2 (N + d) = ⟨0, by omega⟩ →
+      defectImgRun (defectStep A B).1 (defectStep A B).2 N = ⟨0, by omega⟩ by
+    exact hback (B + 2) (by rwa [show N + (B + 2) = N + B + 2 by omega])
+  intro d
+  induction d with
+  | zero => intro h; simpa using h
+  | succ d ih =>
+      intro hd1
+      apply ih
+      have hz_curr := hzero (N + d) (by omega)
+      have hz_next := hzero (N + (d + 1)) (by omega)
+      have hd2 : defectImgRun (defectStep A B).1 (defectStep A B).2 (N + d + 2) = ⟨0, by omega⟩ := by
+        rw [show N + d + 2 = (N + (d + 1)) + 1 by omega, defectImgRun, hd1, hz_next.1, hz_next.2]
+        rfl
+      have e1 : defectImgRun (defectStep A B).1 (defectStep A B).2 (N + d + 2) =
+          defectImgStep (defectImgStep
+            (defectImgRun (defectStep A B).1 (defectStep A B).2 (N + d)) false false) false false := by
+        rw [show N + d + 2 = (N + (d + 1)) + 1 by omega, defectImgRun, hz_next.1, hz_next.2,
+            show N + (d + 1) = (N + d) + 1 by omega, defectImgRun, hz_curr.1, hz_curr.2]
+      rw [e1] at hd2
+      exact (defectImgStep_two_zeros_eq_zero_iff _).1 hd2
+
+private def prevChoice (st : Fin 5) (ap bp cbNext _capNext : Bool) : Bool × Bool × Bool :=
+  let cands : List (Bool × Bool × Bool) := [
+    (false, false, false), (false, false, true), (false, true, false), (false, true, true),
+    (true, false, false), (true, false, true), (true, true, false), (true, true, true)
+  ]
+  match cands.find? (fun t =>
+    carryMemB st t.1 t.2.1 &&
+    (xor t.1 (xor cbNext (cbNext && t.2.2)) == ap) &&
+    (xor t.2.1 (xor cbNext (cbNext && ap)) == bp)) with
+  | some t => t
+  | none => (false, false, false)
+
+private theorem prevChoice_spec :
+    ∀ (st : Fin 5) (ap bp cbNext capNext : Bool),
+      carryMemB (defectImgStep st ap bp) cbNext capNext = true →
+      carryMemB st (prevChoice st ap bp cbNext capNext).1 (prevChoice st ap bp cbNext capNext).2.1 = true ∧
+      capNext = ap ∧
+      xor (prevChoice st ap bp cbNext capNext).1
+        (xor cbNext (cbNext && (prevChoice st ap bp cbNext capNext).2.2)) = ap ∧
+      xor (prevChoice st ap bp cbNext capNext).2.1
+        (xor cbNext (cbNext && ap)) = bp := by decide
+
+private structure DecState where
+  a : Nat
+  b : Nat
+  cb0 : Bool
+  cap0 : Bool
+
+private def decodeBackward (Ap Bp : Nat) : Nat → Bool → Bool → DecState
+  | 0, cb, cap => ⟨0, 0, cb, cap⟩
+  | u + 1, cbNext, capNext =>
+      let t := prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext
+      let r0 := decodeBackward Ap Bp u t.1 t.2.1
+      ⟨if t.2.2 then r0.a ||| (1 <<< u) else r0.a,
+       if cbNext then r0.b ||| (1 <<< u) else r0.b,
+       r0.cb0, r0.cap0⟩
+
+private theorem testBit_one_shiftLeft (u i : Nat) :
+    (1 <<< u).testBit i = decide (u = i) := by
+  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
+
+private theorem testBit_or_one_shiftLeft_lt {x u i : Nat} (hi : i < u) :
+    (x ||| (1 <<< u)).testBit i = x.testBit i := by
+  rw [Nat.testBit_or, testBit_one_shiftLeft, decide_eq_false (by omega), Bool.or_false]
+
+private theorem testBit_or_one_shiftLeft_self {x u : Nat} (hx : x < 2 ^ u) :
+    (x ||| (1 <<< u)).testBit u = true := by
+  rw [Nat.testBit_or, Nat.testBit_lt_two_pow hx, testBit_one_shiftLeft,
+      decide_eq_true rfl, Bool.false_or]
+
+private theorem cond_or_shift_lt {x u : Nat} (b : Bool) (hx : x < 2 ^ u) :
+    (if b then x ||| (1 <<< u) else x) < 2 ^ (u + 1) := by
+  have hpow : 2 ^ u < 2 ^ (u + 1) := Nat.pow_lt_pow_right (by omega) (by omega)
+  have hsh : (1 : Nat) <<< u = 2 ^ u := by rw [Nat.shiftLeft_eq, Nat.one_mul]
+  cases b
+  · rw [ite_eq_right (by decide)]; omega
+  · rw [ite_eq_left rfl, hsh]
+    exact Nat.or_lt_two_pow (by omega) hpow
+
+private theorem decodeBackward_lt (Ap Bp : Nat) :
+    ∀ u cb cap,
+      (decodeBackward Ap Bp u cb cap).a < 2 ^ u ∧
+      (decodeBackward Ap Bp u cb cap).b < 2 ^ u
+  | 0, _, _ => by simp [decodeBackward]
+  | u + 1, cbNext, capNext => by
+      dsimp only [decodeBackward]
+      obtain ⟨hA, hB⟩ := decodeBackward_lt Ap Bp u
+        (prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext).1
+        (prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext).2.1
+      exact ⟨cond_or_shift_lt _ hA, cond_or_shift_lt _ hB⟩
+
+private theorem decodeBackward_spec (Ap Bp : Nat) :
+    ∀ u cbNext capNext,
+      carryMemB (defectImgRun Ap Bp u) cbNext capNext = true →
+      (decodeBackward Ap Bp u cbNext capNext).cb0 = false ∧
+      (decodeBackward Ap Bp u cbNext capNext).cap0 = false ∧
+      (∀ i, i < u →
+        xor (if i = 0 then false else (decodeBackward Ap Bp u cbNext capNext).b.testBit (i - 1))
+          (xor ((decodeBackward Ap Bp u cbNext capNext).b.testBit i)
+            ((decodeBackward Ap Bp u cbNext capNext).b.testBit i &&
+             (decodeBackward Ap Bp u cbNext capNext).a.testBit i)) = Ap.testBit i ∧
+        xor (if i = 0 then false else Ap.testBit (i - 1))
+          (xor ((decodeBackward Ap Bp u cbNext capNext).b.testBit i)
+            ((decodeBackward Ap Bp u cbNext capNext).b.testBit i && Ap.testBit i)) = Bp.testBit i) ∧
+      (if u = 0 then false else (decodeBackward Ap Bp u cbNext capNext).b.testBit (u - 1)) = cbNext ∧
+      (if u = 0 then false else Ap.testBit (u - 1)) = capNext
+  | 0, cbNext, capNext, hmem => by
+      rw [defectImgRun] at hmem
+      have hc : cbNext = false ∧ capNext = false := by
+        revert hmem; cases cbNext <;> cases capNext <;> decide
+      rcases hc with ⟨rfl, rfl⟩
+      simp [decodeBackward]
+  | u + 1, cbNext, capNext, hmem => by
+      rw [defectImgRun] at hmem
+      have hp := prevChoice_spec (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext hmem
+      obtain ⟨t1, ht1⟩ : ∃ t1, t1 = (prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext).1 := ⟨_, rfl⟩
+      obtain ⟨t2, ht2⟩ : ∃ t2, t2 = (prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext).2.1 := ⟨_, rfl⟩
+      obtain ⟨t3, ht3⟩ : ∃ t3, t3 = (prevChoice (defectImgRun Ap Bp u) (Ap.testBit u) (Bp.testBit u) cbNext capNext).2.2 := ⟨_, rfl⟩
+      rw [← ht1, ← ht2, ← ht3] at hp
+      have ih := decodeBackward_spec Ap Bp u t1 t2 hp.1
+      obtain ⟨hAlo, hBlo⟩ := decodeBackward_lt Ap Bp u t1 t2
+      have hres_a : (decodeBackward Ap Bp (u + 1) cbNext capNext).a =
+          (if t3 then (decodeBackward Ap Bp u t1 t2).a ||| (1 <<< u) else (decodeBackward Ap Bp u t1 t2).a) := by
+        dsimp [decodeBackward]; rw [← ht1, ← ht2, ← ht3]
+      have hres_b : (decodeBackward Ap Bp (u + 1) cbNext capNext).b =
+          (if cbNext then (decodeBackward Ap Bp u t1 t2).b ||| (1 <<< u) else (decodeBackward Ap Bp u t1 t2).b) := by
+        dsimp [decodeBackward]; rw [← ht1, ← ht2]
+      have hres_cb0 : (decodeBackward Ap Bp (u + 1) cbNext capNext).cb0 = (decodeBackward Ap Bp u t1 t2).cb0 := by
+        dsimp [decodeBackward]; rw [← ht1, ← ht2]
+      have hres_cap0 : (decodeBackward Ap Bp (u + 1) cbNext capNext).cap0 = (decodeBackward Ap Bp u t1 t2).cap0 := by
+        dsimp [decodeBackward]; rw [← ht1, ← ht2]
+      have hbitA_lt : ∀ i, i < u →
+          (decodeBackward Ap Bp (u + 1) cbNext capNext).a.testBit i =
+            (decodeBackward Ap Bp u t1 t2).a.testBit i := by
+        intro i hi; rw [hres_a]
+        cases t3
+        · rfl
+        · exact testBit_or_one_shiftLeft_lt hi
+      have hbitB_lt : ∀ i, i < u →
+          (decodeBackward Ap Bp (u + 1) cbNext capNext).b.testBit i =
+            (decodeBackward Ap Bp u t1 t2).b.testBit i := by
+        intro i hi; rw [hres_b]
+        cases cbNext
+        · rfl
+        · exact testBit_or_one_shiftLeft_lt hi
+      have hbitA_eq : (decodeBackward Ap Bp (u + 1) cbNext capNext).a.testBit u = t3 := by
+        rw [hres_a]
+        cases t3
+        · exact Nat.testBit_lt_two_pow hAlo
+        · exact testBit_or_one_shiftLeft_self hAlo
+      have hbitB_eq : (decodeBackward Ap Bp (u + 1) cbNext capNext).b.testBit u = cbNext := by
+        rw [hres_b]
+        cases cbNext
+        · exact Nat.testBit_lt_two_pow hBlo
+        · exact testBit_or_one_shiftLeft_self hBlo
+      refine ⟨by rw [hres_cb0]; exact ih.1, by rw [hres_cap0]; exact ih.2.1, ?_, ?_, ?_⟩
+      · intro i hi
+        by_cases hiu : i < u
+        · have hi_prev : (if i = 0 then false else
+              (decodeBackward Ap Bp (u + 1) cbNext capNext).b.testBit (i - 1)) =
+              (if i = 0 then false else (decodeBackward Ap Bp u t1 t2).b.testBit (i - 1)) := by
+            by_cases hi0 : i = 0
+            · rw [ite_eq_left hi0, ite_eq_left hi0]
+            · rw [ite_eq_right hi0, ite_eq_right hi0, hbitB_lt (i - 1) (by omega)]
+          rw [hi_prev, hbitA_lt i hiu, hbitB_lt i hiu]
+          exact ih.2.2.1 i hiu
+        · have hi_eq : i = u := by omega
+          rw [hi_eq]
+          have hcb_prev : (if u = 0 then false else
+              (decodeBackward Ap Bp (u + 1) cbNext capNext).b.testBit (u - 1)) = t1 := by
+            by_cases hu0 : u = 0
+            · rw [ite_eq_left hu0]
+              have h0 := ih.2.2.2.1
+              rwa [ite_eq_left hu0] at h0
+            · rw [ite_eq_right hu0, hbitB_lt (u - 1) (by omega)]
+              have h0 := ih.2.2.2.1
+              rwa [ite_eq_right hu0] at h0
+          rw [hcb_prev, ih.2.2.2.2, hbitA_eq, hbitB_eq]
+          exact ⟨hp.2.2.1, hp.2.2.2⟩
+      · rw [ite_eq_right (by omega), Nat.add_sub_cancel, hbitB_eq]
+      · rw [ite_eq_right (by omega), Nat.add_sub_cancel, hp.2.1]
+
+/-- Exact 5-state DFA characterization of the `Nat × Nat` image of `defectStep`: `(Ap, Bp)` equals
+`defectStep A B` for some `A, B : Nat` iff `defectImgRun Ap Bp N = 0` at an upper bit bound `N` of
+`(Ap, Bp)`. -/
+theorem exists_defectStep_iff_dfa (Ap Bp : Nat) :
+    (∃ A B : Nat, defectStep A B = (Ap, Bp)) ↔
+    ∃ N : Nat, (∀ u, N ≤ u → Ap.testBit u = false ∧ Bp.testBit u = false) ∧
+      defectImgRun Ap Bp N = ⟨0, by omega⟩ := by
+  constructor
+  · rintro ⟨A, B, hAB⟩
+    let N := Ap + Bp + 1
+    have hpow : ∀ n, n < 2 ^ n := by
+      intro n; induction n with
+      | zero => decide
+      | succ n ih => rw [Nat.pow_succ 2 n]; omega
+    have hz : ∀ u, N ≤ u → Ap.testBit u = false ∧ Bp.testBit u = false := by
+      intro u hu
+      have hpA : 2 ^ Ap ≤ 2 ^ u := Nat.pow_le_pow_right (by omega) (by dsimp [N] at hu; omega)
+      have hpB : 2 ^ Bp ≤ 2 ^ u := Nat.pow_le_pow_right (by omega) (by dsimp [N] at hu; omega)
+      exact ⟨Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (hpow Ap) hpA),
+             Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (hpow Bp) hpB)⟩
+    refine ⟨N, hz, ?_⟩
+    have hAB1 : (defectStep A B).1 = Ap := congrArg Prod.fst hAB
+    have hAB2 : (defectStep A B).2 = Bp := congrArg Prod.snd hAB
+    rw [← hAB1, ← hAB2]
+    exact defectImgRun_of_defectStep A B N (by simpa [hAB1, hAB2] using hz)
+  · rintro ⟨N, hz, hrun0⟩
+    have hrun2 : defectImgRun Ap Bp (N + 2) = ⟨0, by omega⟩ :=
+      defectImgRun_add_zeros Ap Bp N hz hrun0 2
+    have hmem : carryMemB (defectImgRun Ap Bp (N + 2)) false false = true := by
+      rw [hrun2]; rfl
+    have hspec := decodeBackward_spec Ap Bp (N + 2) false false hmem
+    obtain ⟨hA_lt, hB_lt⟩ := decodeBackward_lt Ap Bp (N + 2) false false
+    let A := (decodeBackward Ap Bp (N + 2) false false).a
+    let B := (decodeBackward Ap Bp (N + 2) false false).b
+    have hX_eq : (defectStep A B).1 = Ap := by
+      apply Nat.eq_of_testBit_eq
+      intro u
+      rw [defectStep_fst_testBit]
+      by_cases hu : u < N + 2
+      · exact (hspec.2.2.1 u hu).1
+      · have hB_prev : B.testBit (u - 1) = false := by
+          by_cases heq : u = N + 2
+          · rw [heq]
+            have hb_end := hspec.2.2.2.1
+            rw [ite_eq_right (by omega), show N + 2 - 1 = N + 1 by omega] at hb_end
+            simpa [show N + 2 - 1 = N + 1 by omega] using hb_end
+          · have hp_le : 2 ^ (N + 2) ≤ 2 ^ (u - 1) := Nat.pow_le_pow_right (by omega) (by omega)
+            exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hB_lt hp_le)
+        have hp_curr : 2 ^ (N + 2) ≤ 2 ^ u := Nat.pow_le_pow_right (by omega) (by omega)
+        have hB_curr : B.testBit u = false :=
+          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hB_lt hp_curr)
+        rw [ite_eq_right (by omega), hB_prev, hB_curr, (hz u (by omega)).1]
+        rfl
+    refine ⟨A, B, Prod.ext hX_eq ?_⟩
+    apply Nat.eq_of_testBit_eq
+    intro u
+    rw [defectStep_snd_testBit, hX_eq]
+    by_cases hu : u < N + 2
+    · exact (hspec.2.2.1 u hu).2
+    · have hAp_prev : Ap.testBit (u - 1) = false := (hz (u - 1) (by omega)).1
+      have hp_curr : 2 ^ (N + 2) ≤ 2 ^ u := Nat.pow_le_pow_right (by omega) (by omega)
+      have hB_curr : B.testBit u = false :=
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hB_lt hp_curr)
+      rw [ite_eq_right (by omega), hAp_prev, hB_curr, (hz u (by omega)).2]
+      rfl
+
+/-- Multi-symbol transition of `defectImgStep` along a suffix word `w : List (Bool × Bool)`. -/
+def defectImgRunWord (st : Fin 5) : List (Bool × Bool) → Fin 5
+  | [] => st
+  | p :: ps => defectImgRunWord (defectImgStep st p.1 p.2) ps
+
+private def mnWitnesses : List (List (Bool × Bool)) :=
+  [[], [(false, true)], [(true, false), (false, true)], [(true, true), (false, true)]]
+
+private theorem mnWitnesses_distinguish :
+    ∀ s₁ s₂ : Fin 5, s₁ ≠ s₂ →
+      mnWitnesses.any (fun w =>
+        decide (w.length ≤ 2) &&
+        ((defectImgRunWord s₁ w == ⟨0, by omega⟩) != (defectImgRunWord s₂ w == ⟨0, by omega⟩))) = true := by
+  decide
+
+/-- Myhill-Nerode minimality of the 5-state image DFA: every pair of distinct states `s₁ ≠ s₂` is
+distinguished wrt accepting state `0` by a suffix word of length at most `2`. -/
+theorem defectImgDFA_minimal (s₁ s₂ : Fin 5) (hne : s₁ ≠ s₂) :
+    ∃ w : List (Bool × Bool), w.length ≤ 2 ∧
+      ((defectImgRunWord s₁ w == ⟨0, by omega⟩) ≠ (defectImgRunWord s₂ w == ⟨0, by omega⟩)) := by
+  have h := mnWitnesses_distinguish s₁ s₂ hne
+  obtain ⟨w, _, hw⟩ := List.any_eq_true.1 h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at hw
+  exact ⟨w, hw.1, hw.2⟩
+
+/-! ### Quarter-speed self-healing soliton and zero-boundary impulse healing wedge -/
+
+private def SolitonEven (s : Nat) : Prop :=
+  (∀ u, u < s + 4 → (defectA (2 * s)).testBit u = false ∧ (defectB (2 * s)).testBit u = false) ∧
+  (defectA (2 * s)).testBit (s + 4) = false ∧
+  (defectB (2 * s)).testBit (s + 4) = true ∧
+  (defectA (2 * s)).testBit (s + 5) = true ∧
+  (defectB (2 * s)).testBit (s + 5) = false ∧
+  (defectB (2 * s)).testBit (s + 6) = true
+
+private theorem solitonEven_base : SolitonEven 4 := by
+  have hlow : ∀ u : Fin 8,
+      (defectA 8).testBit u.val = false ∧ (defectB 8).testBit u.val = false := by decide
+  have hfront :
+      (defectA 8).testBit 8 = false ∧
+      (defectB 8).testBit 8 = true ∧
+      (defectA 8).testBit 9 = true ∧
+      (defectB 8).testBit 9 = false ∧
+      (defectB 8).testBit 10 = true := by decide
+  refine ⟨fun u hu => hlow ⟨u, hu⟩, hfront.1, hfront.2.1, hfront.2.2.1, hfront.2.2.2.1, hfront.2.2.2.2⟩
+
+private theorem soliton_odd_from_even {s : Nat} (hs : SolitonEven s) :
+    (∀ u, u < s + 4 →
+      (defectA (2 * s + 1)).testBit u = false ∧ (defectB (2 * s + 1)).testBit u = false) ∧
+    (defectA (2 * s + 1)).testBit (s + 4) = true ∧
+    (defectB (2 * s + 1)).testBit (s + 4) = false ∧
+    (defectA (2 * s + 1)).testBit (s + 5) = true ∧
+    (defectB (2 * s + 1)).testBit (s + 5) = true ∧
+    (defectA (2 * s + 1)).testBit (s + 6) = !(defectA (2 * s)).testBit (s + 6) ∧
+    (defectB (2 * s + 1)).testBit (s + 6) = !(defectA (2 * s)).testBit (s + 6) := by
+  obtain ⟨hlow, hA4, hB4, hA5, hB5, hB6⟩ := hs
+  have hlow1 : ∀ u, u < s + 4 →
+      (defectA (2 * s + 1)).testBit u = false ∧ (defectB (2 * s + 1)).testBit u = false := by
+    intro u hu
+    have hA_u : (defectA (2 * s + 1)).testBit u = false := by
+      rw [defectA_succ_testBit (2 * s) u, (hlow u hu).2]
+      by_cases hu0 : u = 0
+      · simp [hu0]
+      · simp [hu0, (hlow (u - 1) (by omega)).2]
+    refine ⟨hA_u, ?_⟩
+    rw [defectB_succ_testBit (2 * s) u, (hlow u hu).2]
+    by_cases hu0 : u = 0
+    · simp [hu0]
+    · have hAp : (defectA (2 * s + 1)).testBit (u - 1) = false := by
+        rw [defectA_succ_testBit (2 * s) (u - 1), (hlow (u - 1) (by omega)).2]
+        by_cases h1 : u - 1 = 0
+        · simp [h1]
+        · simp [h1, (hlow (u - 1 - 1) (by omega)).2]
+      simp [hu0, hAp]
+  have hA1_4 : (defectA (2 * s + 1)).testBit (s + 4) = true := by
+    rw [defectA_succ_testBit (2 * s) (s + 4), ite_eq_right (by omega),
+        show s + 4 - 1 = s + 3 by omega, (hlow (s + 3) (by omega)).2, hB4, hA4]; rfl
+  have hB1_4 : (defectB (2 * s + 1)).testBit (s + 4) = false := by
+    rw [defectB_succ_testBit (2 * s) (s + 4), ite_eq_right (by omega),
+        show s + 4 - 1 = s + 3 by omega, (hlow1 (s + 3) (by omega)).1, hB4, hA1_4]; rfl
+  have hA1_5 : (defectA (2 * s + 1)).testBit (s + 5) = true := by
+    rw [defectA_succ_testBit (2 * s) (s + 5), ite_eq_right (by omega),
+        show s + 5 - 1 = s + 4 by omega, hB4, hB5]; rfl
+  have hB1_5 : (defectB (2 * s + 1)).testBit (s + 5) = true := by
+    rw [defectB_succ_testBit (2 * s) (s + 5), ite_eq_right (by omega),
+        show s + 5 - 1 = s + 4 by omega, hA1_4, hB5]; rfl
+  have hA1_6 : (defectA (2 * s + 1)).testBit (s + 6) = !(defectA (2 * s)).testBit (s + 6) := by
+    rw [defectA_succ_testBit (2 * s) (s + 6), ite_eq_right (by omega),
+        show s + 6 - 1 = s + 5 by omega, hB5, hB6]
+    cases (defectA (2 * s)).testBit (s + 6) <;> rfl
+  have hB1_6 : (defectB (2 * s + 1)).testBit (s + 6) = !(defectA (2 * s)).testBit (s + 6) := by
+    rw [defectB_succ_testBit (2 * s) (s + 6), ite_eq_right (by omega),
+        show s + 6 - 1 = s + 5 by omega, hA1_5, hB6, hA1_6]
+    cases (defectA (2 * s)).testBit (s + 6) <;> rfl
+  exact ⟨hlow1, hA1_4, hB1_4, hA1_5, hB1_5, hA1_6, hB1_6⟩
+
+private theorem solitonEven_step {s : Nat} (hs : SolitonEven s) : SolitonEven (s + 1) := by
+  obtain ⟨hlow1, hA1_4, hB1_4, hA1_5, hB1_5, hA1_6, hB1_6⟩ := soliton_odd_from_even hs
+  obtain ⟨_, _, _, _, _, hB0_6⟩ := hs
+  have hk2 : 2 * (s + 1) = (2 * s + 1) + 1 := by omega
+  have eA2 : ∀ u, (defectA (2 * (s + 1))).testBit u =
+      xor (if u = 0 then false else (defectB (2 * s + 1)).testBit (u - 1))
+        (xor ((defectB (2 * s + 1)).testBit u)
+          ((defectB (2 * s + 1)).testBit u && (defectA (2 * s + 1)).testBit u)) := by
+    intro u; rw [hk2]; exact defectA_succ_testBit (2 * s + 1) u
+  have eB2 : ∀ u, (defectB (2 * (s + 1))).testBit u =
+      xor (if u = 0 then false else (defectA (2 * (s + 1))).testBit (u - 1))
+        (xor ((defectB (2 * s + 1)).testBit u)
+          ((defectB (2 * s + 1)).testBit u && (defectA (2 * (s + 1))).testBit u)) := by
+    intro u; rw [hk2]; exact defectB_succ_testBit (2 * s + 1) u
+  have hA2_lt4 : ∀ u, u < s + 4 → (defectA (2 * (s + 1))).testBit u = false := by
+    intro u hu
+    rw [eA2 u, (hlow1 u hu).2]
+    by_cases hu0 : u = 0
+    · simp [hu0]
+    · simp [hu0, (hlow1 (u - 1) (by omega)).2]
+  have hA2_4 : (defectA (2 * (s + 1))).testBit (s + 4) = false := by
+    rw [eA2 (s + 4), ite_eq_right (by omega), show s + 4 - 1 = s + 3 by omega,
+        (hlow1 (s + 3) (by omega)).2, hB1_4]; rfl
+  have hlow2 : ∀ u, u < (s + 1) + 4 →
+      (defectA (2 * (s + 1))).testBit u = false ∧ (defectB (2 * (s + 1))).testBit u = false := by
+    intro u hu
+    have hAu : (defectA (2 * (s + 1))).testBit u = false := by
+      by_cases hlt : u < s + 4
+      · exact hA2_lt4 u hlt
+      · have heq : u = s + 4 := by omega
+        rw [heq]; exact hA2_4
+    refine ⟨hAu, ?_⟩
+    rw [eB2 u]
+    have hBu1 : (defectB (2 * s + 1)).testBit u = false := by
+      by_cases hlt : u < s + 4
+      · exact (hlow1 u hlt).2
+      · have heq : u = s + 4 := by omega
+        rw [heq]; exact hB1_4
+    rw [hBu1]
+    by_cases hu0 : u = 0
+    · simp [hu0]
+    · simp [hu0, hA2_lt4 (u - 1) (by omega)]
+  have hA2_5 : (defectA (2 * (s + 1))).testBit ((s + 1) + 4) = false := by
+    rw [show (s + 1) + 4 = s + 5 by omega, eA2 (s + 5), ite_eq_right (by omega),
+        show s + 5 - 1 = s + 4 by omega, hB1_4, hB1_5, hA1_5]; rfl
+  have hB2_5 : (defectB (2 * (s + 1))).testBit ((s + 1) + 4) = true := by
+    rw [show (s + 1) + 4 = s + 5 by omega, eB2 (s + 5), ite_eq_right (by omega),
+        show s + 5 - 1 = s + 4 by omega, hA2_4, hB1_5]
+    rw [show s + 5 = (s + 1) + 4 by omega, hA2_5]; rfl
+  have hA2_6 : (defectA (2 * (s + 1))).testBit ((s + 1) + 5) = true := by
+    rw [show (s + 1) + 5 = s + 6 by omega, eA2 (s + 6), ite_eq_right (by omega),
+        show s + 6 - 1 = s + 5 by omega, hB1_5, hB1_6, hA1_6]
+    cases (defectA (2 * s)).testBit (s + 6) <;> rfl
+  have hB2_6 : (defectB (2 * (s + 1))).testBit ((s + 1) + 5) = false := by
+    rw [show (s + 1) + 5 = s + 6 by omega, eB2 (s + 6), ite_eq_right (by omega),
+        show s + 6 - 1 = s + 5 by omega]
+    rw [show s + 5 = (s + 1) + 4 by omega, hA2_5, hB1_6]
+    rw [show s + 6 = (s + 1) + 5 by omega, hA2_6]
+    cases (defectA (2 * s)).testBit (s + 6) <;> rfl
+  have hA1_7 : (defectA (2 * s + 1)).testBit (s + 7) =
+      xor true (xor ((defectB (2 * s)).testBit (s + 7))
+        ((defectB (2 * s)).testBit (s + 7) && (defectA (2 * s)).testBit (s + 7))) := by
+    rw [defectA_succ_testBit (2 * s) (s + 7), ite_eq_right (by omega),
+        show s + 7 - 1 = s + 6 by omega, hB0_6]
+  have hB1_7 : (defectB (2 * s + 1)).testBit (s + 7) =
+      xor (!(defectA (2 * s)).testBit (s + 6))
+        (xor ((defectB (2 * s)).testBit (s + 7))
+          ((defectB (2 * s)).testBit (s + 7) && (defectA (2 * s + 1)).testBit (s + 7))) := by
+    rw [defectB_succ_testBit (2 * s) (s + 7), ite_eq_right (by omega),
+        show s + 7 - 1 = s + 6 by omega, hA1_6]
+  have hB2_7 : (defectB (2 * (s + 1))).testBit ((s + 1) + 6) = true := by
+    have hidx7 : (s + 1) + 6 = s + 7 := by omega
+    have hidx6 : s + 7 - 1 = (s + 1) + 5 := by omega
+    rw [hidx7, eB2 (s + 7), ite_eq_right (by omega), hidx6, hA2_6,
+        eA2 (s + 7), ite_eq_right (by omega), show s + 7 - 1 = s + 6 by omega,
+        hB1_6, hB1_7, hA1_7]
+    generalize (defectA (2 * s)).testBit (s + 6) = a6
+    generalize (defectA (2 * s)).testBit (s + 7) = a7
+    generalize (defectB (2 * s)).testBit (s + 7) = b7
+    cases a6 <;> cases a7 <;> cases b7 <;> rfl
+  exact ⟨hlow2, hA2_5, hB2_5, hA2_6, hB2_6, hB2_7⟩
+
+private theorem solitonEven_all {s : Nat} (hs : 4 ≤ s) : SolitonEven s := by
+  have hd : ∀ d, SolitonEven (4 + d) := by
+    intro d
+    induction d with
+    | zero => exact solitonEven_base
+    | succ d ih =>
+        rw [show 4 + (d + 1) = (4 + d) + 1 by omega]
+        exact solitonEven_step ih
+  simpa [show 4 + (s - 4) = s by omega] using hd (s - 4)
+
+/-- Exact quarter-speed self-healing soliton at even steps `k = 2 * s` (`s ≥ 4`): all bits strictly
+below `s + 4` vanish in both `defectA (2 * s)` and `defectB (2 * s)`, while
+`(defectA[s+4..s+5]) = (false, true)` and `(defectB[s+4..s+6]) = (true, false, true)`. -/
+theorem defect_soliton_even {s : Nat} (hs : 4 ≤ s) :
+    (∀ u, u < s + 4 → (defectA (2 * s)).testBit u = false ∧ (defectB (2 * s)).testBit u = false) ∧
+    (defectA (2 * s)).testBit (s + 4) = false ∧
+    (defectB (2 * s)).testBit (s + 4) = true ∧
+    (defectA (2 * s)).testBit (s + 5) = true ∧
+    (defectB (2 * s)).testBit (s + 5) = false ∧
+    (defectB (2 * s)).testBit (s + 6) = true :=
+  solitonEven_all hs
+
+/-- Exact quarter-speed self-healing soliton at odd steps `k = 2 * s + 1` (`s ≥ 4`): all bits
+strictly below `s + 4` vanish, `(defectA[s+4..s+5]) = (true, true)`, and
+`(defectB[s+4..s+5]) = (false, true)`. -/
+theorem defect_soliton_odd {s : Nat} (hs : 4 ≤ s) :
+    (∀ u, u < s + 4 →
+      (defectA (2 * s + 1)).testBit u = false ∧ (defectB (2 * s + 1)).testBit u = false) ∧
+    (defectA (2 * s + 1)).testBit (s + 4) = true ∧
+    (defectB (2 * s + 1)).testBit (s + 4) = false ∧
+    (defectA (2 * s + 1)).testBit (s + 5) = true ∧
+    (defectB (2 * s + 1)).testBit (s + 5) = true := by
+  obtain ⟨hlow, h1, h2, h3, h4, _, _⟩ := soliton_odd_from_even (solitonEven_all hs)
+  exact ⟨hlow, h1, h2, h3, h4⟩
+
+/-- Exact zero-boundary quarter-cone healing of a single white impulse: for every `s ≥ 4` and
+`z₀ ≥ s + 5`, column `4 * s` of `zrow (lam (impulse z₀))` reads `true` at exact frontier tick
+`z₀ - (s + 5)` and permanently heals back to `false` (`stripe (4 * s)`) at every tick `t > z₀ - (s + 5)`. -/
+theorem zrow_impulse_heals_quarter_cone {s z₀ : Nat} (hs : 4 ≤ s) (hz : s + 5 ≤ z₀) :
+    zrow (lam (impulse z₀)) (z₀ - (s + 5)) (4 * s) = true ∧
+    ∀ t, z₀ - (s + 5) < t → zrow (lam (impulse z₀)) t (4 * s) = false := by
+  have hsol := solitonEven_all hs
+  have h4s : 4 * s = 2 * (2 * s) := by omega
+  refine ⟨?_, fun t ht => ?_⟩
+  · rw [zrow_lam, h4s, (sol_recon_impulse_eq_defect z₀ (2 * s)).1 (s + 5) hz]
+    exact hsol.2.2.2.1
+  · rw [zrow_lam]
+    by_cases hgt : z₀ < t
+    · rw [sol_recon_impulse_gt z₀ (4 * s) t hgt, stripe_even (by omega)]
+    · rw [h4s]
+      have hu_le : z₀ - t ≤ z₀ := by omega
+      have heq_t : t = z₀ - (z₀ - t) := by omega
+      rw [heq_t, (sol_recon_impulse_eq_defect z₀ (2 * s)).1 (z₀ - t) hu_le]
+      by_cases hlt4 : z₀ - t < s + 4
+      · exact (hsol.1 (z₀ - t) hlt4).1
+      · have heq4 : z₀ - t = s + 4 := by omega
+        rw [heq4]
+        exact hsol.2.1
+
 end Ruliology.CellularAutomata.Rule30WallCutThresholds
