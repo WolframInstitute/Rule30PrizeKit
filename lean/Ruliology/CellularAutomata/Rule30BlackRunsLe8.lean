@@ -5,27 +5,26 @@ public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSideways
 public import Ruliology.CellularAutomata.Rule30Realization
-public import Ruliology.CellularAutomata.Rule30BlackRuns
-public import Ruliology.CellularAutomata.Rule30WhiteEndNine
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
 
 /-!
-# Uniform black-run exclusions for length at most eight, and sharper length-7/8 tables
+# Black runs of length at least sixteen before short tails, in every column
 
-This module improves `Rule30BlackRuns.no_black_run_ge18_len_le8` in two directions:
-1. The uniform threshold drops from `r ≥ 18` to `r ≥ 16` for every nonempty
-   block `u` with `1 ≤ |u| ≤ 8` that starts white (`no_black_run_ge16_len_le8_leftmost` /
-   `_finite` / `_seed`), with no restriction on the last bit of `u`.
-2. The domain extends from the single-seed center to every column of every configuration with a
-   leftmost black cell (hence every nonzero finite configuration).
+For every block `u` with `1 ≤ |u| ≤ 8` whose first cell is white and every `r ≥ 16`, no column of
+a configuration with a leftmost black cell eventually repeats `1^r u`
+(`no_black_run_ge16_len_le8_leftmost`); in particular no column of a nonzero finite configuration
+(`no_black_run_ge16_len_le8_finite`), and not the single-seed center (`no_black_run_ge16_len_le8_seed`).
+This carries `Rule30BlackRuns.no_black_run_ge18_len_le8` (single seed, `r ≥ 18`) to every column, at
+`r ≥ 16`.
 
-It also records the complete length-8 black-padded table (`black8ParamTable`, `64/64`), including
-three sub-`nine_black` certificates at `r ≥ 8`, the complete length-7 black-padded table
-(`black7ParamTable`, `32/32`), and the white-padded tightening `0^r 1101001` at `r ≥ 10`
-(`cert_0r_1101001`).
+Trailing black cells of `u` rotate into the run (`eventuallyWordAt_rotate_last`), so only blocks that
+start and end white need a certificate. These come from two tables of parametric stratified rank
+certificates (`FParamStratifiedCert`, proved sound in `not_eventually_fParamStratified_leftmost`):
+`blackLe7UniformTable` for lengths up to 7 and `black8ParamTable` for length 8, each checked by
+`decide +kernel`.
 
-Strip encodings `EventuallyWordAt` / `EncAt` match `Rule30ParametricStripCertificates`; the bit-set
-machinery `bm` / `fimage` / `fullSet` follows `Rule30WhiteEndNine` and `Rule30StripCertificates`.
+Strip encodings `EventuallyWordAt` / `EncAt` agree with `Rule30ParametricStripCertificates`
+(`eventuallyWordAt_eq_parametric`, `encAt_eq_parametric`).
 -/
 
 @[expose] public section
@@ -34,9 +33,8 @@ namespace Ruliology.CellularAutomata.Rule30BlackRunsLe8
 
 open Rule30Jen Rule30Prize Rule30Realization Rule30PeriodTwoSideways
 open Rule30FiniteConfigs Rule30FiniteMaskedJen Rule30StripCertificates
--- Kit ties: `Rule30BlackRuns`, `Rule30WhiteEndNine`, and
--- `Rule30ParametricStripCertificates` are imported; strip encodings are identified
--- with the parametric kit module below without opening their namespaces (name clash).
+-- Strip encodings are identified with `Rule30ParametricStripCertificates` below, without opening
+-- its namespace (name clash).
 
 /-! ### List indexing lemmas for parametric words `List.replicate r a ++ u` -/
 
@@ -1015,8 +1013,6 @@ theorem not_eventually_fParamStratified (c : FParamStratifiedCert) (hcheck : c.c
   exact not_eventually_fParamStratified_leftmost hlo hzero 0 c hcheck r hr
     ((eventuallyWordAt_seed0_iff _).2 hew)
 
-/-! ### Part 2: 12 Parametric-Stratified Tightenings (`0^r 1^5` to `r ≥ 8`, `0^r 1^6` to `14`, `0^r 1^8` to `16`, etc.) -/
-
 /-! ### Part 2: Cyclic Rotation of `EventuallyWordAt` for Trailing Black Bits -/
 
 theorem getD_append_right_eq (a b : List Bool) (i : Nat) :
@@ -1093,7 +1089,7 @@ theorem eventuallyWordAt_shift_trailing_true {x : Int → Bool} {j : Int} {r : N
   have hrot := eventuallyWordAt_rotate_last hew
   simpa [List.replicate_succ] using hrot
 
-/-! ### Part 3: Complete 64/64 Sharper Length-8 Black-Padded Table (`black8ParamTable`) -/
+/-! ### Part 3: The length-8 table (`black8ParamTable`) -/
 
 def black8ParamTable : List FParamStratifiedCert := [
   { a := true, r0 := 9, u := [false, false, false, false, false, false, false, false], K := 6, warmups := [0x4444444444444444], levels := [(true, 0x2022222220222222, 0x4444444444444444)] },
@@ -1165,28 +1161,7 @@ def black8ParamTable : List FParamStratifiedCert := [
 theorem black8ParamTable_ok : black8ParamTable.all FParamStratifiedCert.check = true := by
   decide +kernel
 
-/-- **All 64 length-8 black-padded infinite families** are excluded in every column of every
-configuration with a leftmost black cell. -/
-theorem not_eventually_black8ParamTable_leftmost {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
-    (c : FParamStratifiedCert) (hc : c ∈ black8ParamTable) (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified_leftmost hlo hzero j c
-    (List.all_eq_true.mp black8ParamTable_ok c hc) r hr
-
-theorem not_eventually_black8ParamTable_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (c : FParamStratifiedCert) (hc : c ∈ black8ParamTable)
-    (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified_finite hfin hne j c
-    (List.all_eq_true.mp black8ParamTable_ok c hc) r hr
-
-theorem not_eventually_black8ParamTable (c : FParamStratifiedCert) (hc : c ∈ black8ParamTable)
-    (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWord (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified c (List.all_eq_true.mp black8ParamTable_ok c hc) r hr
-
-/-! ### Part 4: Uniform Closure Table for All `1 ≤ |v| ≤ 7` Starting and Ending White (`r ≥ 16`) -/
+/-! ### Part 4: The table for lengths up to 7, and the uniform theorem -/
 
 def blackLe7UniformTable : List FParamStratifiedCert := [
   { a := true, r0 := 16, u := [false], K := 6, warmups := [0x4444044444440444], levels := [(true, 0x8888088888880888, 0x4444044444440444)] },
@@ -1347,10 +1322,8 @@ private theorem strip_trailing_trues {x : Int → Bool} {lo : Int}
         exact strip_trailing_trues hlo hzero j n v (r + 1)
           hv_len hv_pos (by omega) hv_first (by omega) hew'
 
-/-- **Main Uniform Theorem (`1^r u`, `1 ≤ |u| ≤ 8`, `r ≥ 16`, every left-finite configuration):**
-strictly lowers `Rule30BlackRuns.no_black_run_ge18_len_le8` from `r ≥ 18` to `r ≥ 16` across ALL
-nonempty blocks `u` of length at most `8` starting white, and generalizes from the single seed to
-every column of every configuration with a leftmost black cell. -/
+/-- For every block `u` with `1 ≤ |u| ≤ 8` starting white and every `r ≥ 16`, no column of a
+configuration with a leftmost black cell eventually repeats `1^r u`. -/
 theorem no_black_run_ge16_len_le8_leftmost {x : Int → Bool} {lo : Int}
     (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
     (u : List Bool) (h1 : 1 ≤ u.length) (h8 : u.length ≤ 8)
@@ -1358,7 +1331,7 @@ theorem no_black_run_ge16_len_le8_leftmost {x : Int → Bool} {lo : Int}
     ¬ EventuallyWordAt x j (List.replicate r true ++ u) :=
   strip_trailing_trues hlo hzero j u.length u r rfl h1 h8 hfirst hr
 
-/-- **Main Uniform Theorem (`1^r u`, `1 ≤ |u| ≤ 8`, `r ≥ 16`, every nonzero finite config).** -/
+/-- `no_black_run_ge16_len_le8_leftmost` for every nonzero finite configuration. -/
 theorem no_black_run_ge16_len_le8_finite {x : Int → Bool} (hfin : FinConfig x)
     (hne : ∃ p, x p = true) (j : Int)
     (u : List Bool) (h1 : 1 ≤ u.length) (h8 : u.length ≤ 8)
@@ -1367,7 +1340,7 @@ theorem no_black_run_ge16_len_le8_finite {x : Int → Bool} (hfin : FinConfig x)
   obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
   exact no_black_run_ge16_len_le8_leftmost hlo hzero j u h1 h8 hfirst r hr
 
-/-- **Main Uniform Theorem (`1^r u`, `1 ≤ |u| ≤ 8`, `r ≥ 16`, single-seed center column).** -/
+/-- `no_black_run_ge16_len_le8_leftmost` for the single-seed center column. -/
 theorem no_black_run_ge16_len_le8_seed (u : List Bool) (h1 : 1 ≤ u.length) (h8 : u.length ≤ 8)
     (hfirst : u.head? = some false) (r : Nat) (hr : 16 ≤ r) :
     ¬ EventuallyWord (List.replicate r true ++ u) := by
@@ -1377,177 +1350,5 @@ theorem no_black_run_ge16_len_le8_seed (u : List Bool) (h1 : 1 ≤ u.length) (h8
     unfold seed0; simp [show p ≠ 0 by omega]
   exact no_black_run_ge16_len_le8_leftmost hlo hzero 0 u h1 h8 hfirst r hr
     ((eventuallyWordAt_seed0_iff _).2 hew)
-
-/-! ### Part 5: Sub-9-Black-Shield Length-8 Corollaries (`r ≥ 8`) -/
-
-theorem not_eventually_ones_00000010_ge8_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 8 ≤ r) :
-    ¬ EventuallyWordAt x j
-      (List.replicate r true ++ [false, false, false, false, false, false, true, false]) :=
-  not_eventually_black8ParamTable_finite hfin hne j (black8ParamTable[1])
-    (by simp [black8ParamTable]) r hr
-
-theorem not_eventually_ones_00001010_ge8_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 8 ≤ r) :
-    ¬ EventuallyWordAt x j
-      (List.replicate r true ++ [false, false, false, false, true, false, true, false]) :=
-  not_eventually_black8ParamTable_finite hfin hne j (black8ParamTable[5])
-    (by simp [black8ParamTable]) r hr
-
-theorem not_eventually_ones_01100010_ge8_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 8 ≤ r) :
-    ¬ EventuallyWordAt x j
-      (List.replicate r true ++ [false, true, true, false, false, false, true, false]) :=
-  not_eventually_black8ParamTable_finite hfin hne j (black8ParamTable[49])
-    (by simp [black8ParamTable]) r hr
-
-
-/-! ### Length-7 black-padded table and `0^r 1101001` tightening -/
-
-def black7ParamTable : List FParamStratifiedCert := [
-  { a := true, r0 := 9, u := [false, false, false, false, false, false, false], K := 7, warmups := [0x44444444440444444444444444044444], levels := [(true, 0xa028a02880202028a028a02880202028, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 8, u := [false, false, false, false, false, true, false], K := 7, warmups := [0x46464446460444464646444646044446], levels := [(true, 0x50415041104040415041504110404041, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 16, u := [false, false, false, false, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x200020202020202020002020202020002000202020202020200020202020200, 0x400040004000400000004000400040004000400040004000000040004000400)] },
-  { a := true, r0 := 15, u := [false, false, false, false, true, true, false], K := 9, warmups := [0x44000440440004444400040004000444040004404000040444000400040004444400044044000444440004000400044404000440400004044400040004000444, 0x4000440040004440400040004000440040004400000040404000400040004400400044004000444040004000400044004000440000004040400040004000440], levels := [(true, 0x8000808080808080800080808080800080008000008000808000808080008000800080808080808080008080808080008000800000800080800080808000800, 0x4000440040004440400040004000440040004400000040404000400040004400400044004000444040004000400044004000440000004040400040004000440)] },
-  { a := true, r0 := 16, u := [false, false, false, true, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x40104101401001000110400140000100401041014010010001104001400001, 0x400044004000440040004000400044004000440040004400400040004000440)] },
-  { a := true, r0 := 16, u := [false, false, false, true, false, true, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x20802808208008000880200820000800208028082080080008802008200008, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 9, u := [false, false, false, true, true, false, false], K := 7, warmups := [0x44444444440444444444444444044444], levels := [(true, 0xa82aa22aa802a228a82aa22aa802a228, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 9, u := [false, false, false, true, true, true, false], K := 7, warmups := [0x44444444440444444444444444044444], levels := [(true, 0x51895889910858815189588991085881, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 16, u := [false, false, true, false, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x2020200000202020202000200020202020202000002020202020002000202020, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 15, u := [false, false, true, false, false, true, false], K := 8, warmups := [0x4400044044000444440004000400044444000440440004444400040004000444, 0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x4040400000404040404000400040404040404000004040404040004000404040, 0x400040004000400000004000400040004000400040004000000040004000400)] },
-  { a := true, r0 := 16, u := [false, false, true, false, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x808080000080808080800080008080808080800000808080808000800080808, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 15, u := [false, false, true, false, true, true, false], K := 8, warmups := [0x4400044044000444440004000400044444000440440004444400040004000444, 0x400044004000440040004000400044004000440040004400400040004000440], levels := [(true, 0x202020000020202020200020002020202020200000202020202000200020202, 0x400040004000400000004000400040004000400040004000000040004000400)] },
-  { a := true, r0 := 16, u := [false, false, true, true, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x8808000888008008080880008000800888080008880080080808800080008008, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 15, u := [false, false, true, true, false, true, false], K := 10, warmups := [0x4400044044000444440004000400044004000440400004044400040004000444440004404400044404000400000004040400044040000404440004000400044444000440440004444400040004000440040004404000040444000400040004444400044044000444040004000000040404000440400004044400040004000444, 0x4400044044000444040004000400044004000440400004040400040004000444440004404400044404000400000004040400044040000404040004000400044444000440440004440400040004000440040004404000040404000400040004444400044044000444040004000000040404000440400004040400040004000444, 0x400044004000444040004000400044004000440000004040400040004000444040004400400044404000400000004040400044000000404040004000400044404000440040004440400040004000440040004400000040404000400040004440400044004000444040004000000040404000440000004040400040004000444], levels := [(true, 0x101000101001001010010001000000110010001010010000101100010000001010000011100000100011000000000001001000101001000010100001000000101010001010010010100100010000001100100010100100001011000100000010100000111000001000110000000000010010001010010000101000010000001, 0x400044004000444040004000400044004000440000004040400040004000444040004400400044404000400000004040400044000000404040004000400044404000440040004440400040004000440040004400000040404000400040004440400044004000444040004000000040404000440000004040400040004000444)] },
-  { a := true, r0 := 16, u := [false, false, true, true, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x2220002022000220202002000200022022200020220002202020020002000220, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 16, u := [false, false, true, true, true, true, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x8880008088000880808008000800088088800080880008808080080008000880, 0x400040004000400040004000400040004000400040004000400040004000400)] },
-  { a := true, r0 := 16, u := [false, true, false, false, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x8000802080008020000080208000802080008020800080200000802080008020, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 15, u := [false, true, false, false, false, true, false], K := 8, warmups := [0x4400044044000444440004000400044444000440440004444400040004000444, 0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x1000104010001040000010401000104010001040100010400000104010001040, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 16, u := [false, true, false, false, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x200020202000202000002020200020202000202020002020000020202000202, 0x400040004000400000004000400040004000400040004000000040004000400)] },
-  { a := true, r0 := 15, u := [false, true, false, false, true, true, false], K := 8, warmups := [0x4400044044000444440004000400044444000440440004444400040004000444, 0x400044004000440040004000400044004000440040004400400040004000440], levels := [(true, 0x800080808000808000008080800080808000808080008080000080808000808, 0x400044004000440040004000400044004000440040004400400040004000440)] },
-  { a := true, r0 := 16, u := [false, true, false, true, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x2020200020202000002020002020200020202000202020000020200020202, 0x400040004000400000004000400040004000400040004000000040004000400)] },
-  { a := true, r0 := 16, u := [false, true, false, true, false, true, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x8080800080808000008080008080800080808000808080000080800080808, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 16, u := [false, true, false, true, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x40104000401040000010400040104000401040004010400000104000401040, 0x400044004000440040004000400044004000440040004400400040004000440)] },
-  { a := true, r0 := 16, u := [false, true, false, true, true, true, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x20802000208020000080200020802000208020002080200000802000208020, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 9, u := [false, true, true, false, false, false, false], K := 7, warmups := [0x44444444440444444444444444044444], levels := [(true, 0xa828a22aa820222aa828a22aa820222a, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 8, u := [false, true, true, false, false, true, false], K := 7, warmups := [0x46464446460444464646444646044446], levels := [(true, 0x51415849914048495141584991404849, 0x44444444440444444444444444044444)] },
-  { a := true, r0 := 16, u := [false, true, true, false, true, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x808080000080800080800000008080008080800000808000808000000080800, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 15, u := [false, true, true, false, true, true, false], K := 9, warmups := [0x44000440440004444400040004000444040004404000040444000400040004444400044044000444440004000400044404000440400004044400040004000444, 0x4000440040004440400040004000440040004400000040404000400040004400400044004000444040004000400044004000440000004040400040004000440], levels := [(true, 0x2020200000202000202000000020200020002000002000000020000000202000202020000020200020200000002020002000200000200000002000000020200, 0x4000400040000000000040004000400040004000000040000000400040004000400040004000000000004000400040004000400000004000000040004000400)] },
-  { a := true, r0 := 16, u := [false, true, true, true, false, false, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x2020002020000020202000002000002020200020200000202020000020000020, 0x400044004000444040004000400044404000440040004440400040004000444)] },
-  { a := true, r0 := 16, u := [false, true, true, true, false, true, false], K := 8, warmups := [0x400044004000444040004000400044404000440040004440400040004000444], levels := [(true, 0x8080008080000080808000008000008080800080800000808080000080000080, 0x400040004000400040004000400040004000400040004000400040004000400)] },
-  { a := true, r0 := 15, u := [false, true, true, true, true, false, false], K := 8, warmups := [0x4400044044000444440004000400044444000440440004444400040004000444], levels := [(true, 0x80a022a280202280828020228020028080a022a280202280828020228020028, 0x4400044044000444440004000400044444000440440004444400040004000444)] },
-  { a := true, r0 := 9, u := [false, true, true, true, true, true, false], K := 7, warmups := [0x44444444440444444444444444044444], levels := [(true, 0xc9c9488989484889c9c9488989484889, 0x44444444440444444444444444044444)] }
-]
-
-theorem black7ParamTable_ok : black7ParamTable.all FParamStratifiedCert.check = true := by
-  decide +kernel
-
-/-- **All 32 length-7 black-padded infinite families** are excluded in every column of every
-configuration with a leftmost black cell. -/
-theorem not_eventually_black7ParamTable_leftmost {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
-    (c : FParamStratifiedCert) (hc : c ∈ black7ParamTable) (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified_leftmost hlo hzero j c
-    (List.all_eq_true.mp black7ParamTable_ok c hc) r hr
-
-/-- **All 32 length-7 black-padded infinite families** are excluded in every column of every
-nonzero finite configuration. -/
-theorem not_eventually_black7ParamTable_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (c : FParamStratifiedCert) (hc : c ∈ black7ParamTable)
-    (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified_finite hfin hne j c
-    (List.all_eq_true.mp black7ParamTable_ok c hc) r hr
-
-/-- **All 32 length-7 black-padded infinite families** are excluded on the single-seed center. -/
-theorem not_eventually_black7ParamTable (c : FParamStratifiedCert) (hc : c ∈ black7ParamTable)
-    (r : Nat) (hr : c.r0 ≤ r) :
-    ¬ EventuallyWord (List.replicate r c.a ++ c.u) :=
-  not_eventually_fParamStratified c (List.all_eq_true.mp black7ParamTable_ok c hc) r hr
-
-/-! ### Part 3: Uniform Universal Length-7 Black-Padded Closure (`r ≥ 16`) -/
-
-private def black7Covers (b1 b2 b3 b4 b5 : Bool) : Bool :=
-  black7ParamTable.any (fun c =>
-    decide (c.a = true ∧ c.r0 ≤ 16 ∧ c.u = [false, b1, b2, b3, b4, b5, false]))
-
-private theorem black7Covers_all :
-    ∀ b1 b2 b3 b4 b5 : Bool, black7Covers b1 b2 b3 b4 b5 = true := by
-  decide
-
-/-- **Universal length-7 black-padded exclusion (`1^r u`, `r ≥ 16`, every left-finite configuration):**
-for EVERY 7-bit block `u` starting and ending white, every column `j` of every configuration with
-a leftmost black cell excludes `1^r u` for all `r ≥ 16` (improving `Rule30BlackRuns`'s `r ≥ 18`
-single-seed bound uniformly across all 32 blocks and all left-finite configurations). -/
-theorem no_black_run_ge16_len7_leftmost {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
-    (u : List Bool) (hlen : u.length = 7)
-    (hfirst : u.getD 0 false = false) (hlast : u.getD 6 false = false)
-    (r : Nat) (hr : 16 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r true ++ u) := by
-  rcases u with _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, rest⟩⟩⟩⟩⟩⟩⟩ <;>
-    simp at hlen
-  subst hlen
-  have hb0 : b0 = false := by simpa using hfirst
-  have hb6 : b6 = false := by simpa using hlast
-  subst hb0; subst hb6
-  have hcov := black7Covers_all b1 b2 b3 b4 b5
-  unfold black7Covers at hcov
-  rw [List.any_eq_true] at hcov
-  obtain ⟨c, hcMem, hcProp⟩ := hcov
-  have ⟨ha, hr0, hu⟩ := of_decide_eq_true hcProp
-  have h := not_eventually_black7ParamTable_leftmost hlo hzero j c hcMem r (by omega)
-  rwa [ha, hu] at h
-
-/-- **Universal length-7 black-padded exclusion (`1^r u`, `r ≥ 16`, every nonzero finite config).** -/
-theorem no_black_run_ge16_len7_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int)
-    (u : List Bool) (hlen : u.length = 7)
-    (hfirst : u.getD 0 false = false) (hlast : u.getD 6 false = false)
-    (r : Nat) (hr : 16 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r true ++ u) := by
-  obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
-  exact no_black_run_ge16_len7_leftmost hlo hzero j u hlen hfirst hlast r hr
-
-/-- **Universal length-7 black-padded exclusion (`1^r u`, `r ≥ 16`, single-seed center).** -/
-theorem no_black_run_ge16_len7_seed (u : List Bool) (hlen : u.length = 7)
-    (hfirst : u.getD 0 false = false) (hlast : u.getD 6 false = false)
-    (r : Nat) (hr : 16 ≤ r) :
-    ¬ EventuallyWord (List.replicate r true ++ u) := by
-  intro hew
-  have hlo : seed0 0 = true := rfl
-  have hzero : ∀ p, p < 0 → seed0 p = false := fun p hp => by
-    unfold seed0; simp [show p ≠ 0 by omega]
-  exact no_black_run_ge16_len7_leftmost hlo hzero 0 u hlen hfirst hlast r hr
-    ((eventuallyWordAt_seed0_iff _).2 hew)
-
-/-! ### Part 4: Sub-9-Black-Shield Corollaries (`r ≥ 8`) and `0^r 1101001` (`r ≥ 10`) -/
-
-/-- **`1^r 0000010`, `r ≥ 8`:** strictly below the 9-black shield
-(`Rule30BlackRuns.eight_black_not_enough`) in every column of every nonzero finite configuration. -/
-theorem not_eventually_ones_0000010_ge8_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 8 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r true ++ [false, false, false, false, false, true, false]) :=
-  not_eventually_black7ParamTable_finite hfin hne j (black7ParamTable[1]) (by simp [black7ParamTable]) r hr
-
-/-- **`1^r 0110010`, `r ≥ 8`:** strictly below the 9-black shield
-in every column of every nonzero finite configuration. -/
-theorem not_eventually_ones_0110010_ge8_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 8 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r true ++ [false, true, true, false, false, true, false]) :=
-  not_eventually_black7ParamTable_finite hfin hne j (black7ParamTable[25]) (by simp [black7ParamTable]) r hr
-
-/-- **Stratified tightening of `0^r 1101001` (`13 → 10`)** via a 3-hold-SCC `K = 10` certificate. -/
-def cert_0r_1101001 : FParamStratifiedCert :=
-  { a := false, r0 := 10, u := [true, true, false, true, false, false, true], K := 10, warmups := [0x28683028a120202820290022a120222b282820292020002220290062a02822230060302a802020292009002221200222282820212020102220280062a028222128683028a120202820290022a120222b282820292020002220290062a02822230060302a802020292009002221200222282820212020102220280062a0282221, 0x2028202020202028202800222020202a2028202020200020202800222020202200202022002020282008002220200022202820202020002020280022202020202028202020202028202800222020202a202820202020002020280022202020220020202200202028200800222020002220282020202000202028002220202020, 0x2020202020202020202000202020202020202020202000202020002020202020002020200020202020000020202000202020202020200020202000202020202020202020202020202020002020202020202020202020002020200020202020200020202000202020200000202020002020202020202000202020002020202020], levels := [(true, 0x400000000000000040000000400000004000000040000000400000004000000040000000000000004000000040000000400000004000000040000000400000004000000000000000400000004000000040000000400000004000000040000000400000000000000040000000400000004000000040000000400000004000, 0x20000000200000002000000020000000000000002000000020000000200000002000000020000000000000002000000000000000200000002000000020000000200000002000000020000000200000000000000020000000200000002000000020000000200000000000000020000000000000002000000020000000200000), (false, 0x4000000104010000000004010000040040000001000100004000040100010000000004000101000040000001000104004100000100010000400004010001000040000001040100000000040100000400400000010001000040000401000100000000040001010000400000010001040041000001000100004000040100010, 0x2020000000202000202000000020202020200000002000000020000000202020002000000020200020000000002000202020000000200000002000000020202020200000002020002020000000202020202000000020000000200000002020200020000000202000200000000020002020200000002000000020000000202020), (true, 0x1000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000, 0x2020200000202020202000200020202020202000002000200020002000202020002020000020200020000020002000202020200000200020002000200020202020202000002020202020002000202020202020000020002000200020002020200020200000202000200000200020002020202000002000200020002000202020), (false, 0x400000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000004000000000000000000000004000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000, 0x2020200000202020202000200020202020202020002000002020002000202020002020000020202020000020002000202020202000200000002000200020202020202000002020202020002000202020202020200020000020200020002020200020200000202020200000200020002020202020002000000020002000202020), (true, 0x4000000000000000000000000000000040000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000400000000000000000000000000000004000000000000000000000000000000040000000000000000000000, 0x2020202020202020202000202020202020202020202000202020002020202020002020200020202020000020202000202020202020200020202000202020202020202020202020202020002020202020202020202020002020200020202020200020202000202020200000202020002020202020202000202020002020202020)] }
-
-theorem cert_0r_1101001_ok : cert_0r_1101001.check = true := by decide +kernel
-
-/-- **`0^r 1101001` excluded for all `r ≥ 10`** in every column of every nonzero finite config. -/
-theorem not_eventually_zeros_1101001_ge10_finite {x : Int → Bool} (hfin : FinConfig x)
-    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 10 ≤ r) :
-    ¬ EventuallyWordAt x j (List.replicate r false ++ [true, true, false, true, false, false, true]) :=
-  not_eventually_fParamStratified_finite hfin hne j cert_0r_1101001 cert_0r_1101001_ok r hr
 
 end Ruliology.CellularAutomata.Rule30BlackRunsLe8
