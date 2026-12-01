@@ -13,6 +13,7 @@ public import Ruliology.CellularAutomata.Rule30ProductParity
 public import Ruliology.CellularAutomata.Rule30Window
 public import Ruliology.CellularAutomata.Rule30MaskedJen
 public import Ruliology.CellularAutomata.Rule30BlackRuns
+public import Ruliology.CellularAutomata.Rule30BlackRunsLe8
 public import Ruliology.CellularAutomata.Rule30SparseWhitePeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunBlocks
 public import Ruliology.CellularAutomata.Rule30StripCertificates
@@ -156,6 +157,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteTailErosion
 public import Ruliology.CellularAutomata.Rule30XorRigidity
 public import Ruliology.CellularAutomata.Rule30StripeMeeting
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
+public import Ruliology.CellularAutomata.Rule30StratifiedStripCertificates
 public import Ruliology.CellularAutomata.Rule30PaddedWords
 public import Ruliology.CellularAutomata.Rule30CoupledEmptyRight
 public import Ruliology.CellularAutomata.Rule30FrozenRuler
