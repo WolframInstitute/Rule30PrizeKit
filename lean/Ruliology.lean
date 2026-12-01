@@ -148,6 +148,7 @@ public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
+public import Ruliology.CellularAutomata.Rule30LateNeighborFactors
 public import Ruliology.CellularAutomata.Rule30ResetFreeCore
 public import Ruliology.CellularAutomata.Rule30ResetFreeRuns
 public import Ruliology.CellularAutomata.Rule30ResetFreeStrip
