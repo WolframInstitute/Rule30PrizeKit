@@ -211,6 +211,7 @@ public import Ruliology.CellularAutomata.Rule30GateTrapWords
 public import Ruliology.CellularAutomata.Rule30GateTrapLift
 public import Ruliology.CellularAutomata.Rule30EtherGrounding
 public import Ruliology.CellularAutomata.Rule30Problem3Bounds
+public import Ruliology.CellularAutomata.Rule30PrizeHierarchy
 public import Ruliology.CellularAutomata.Rule30EtherWallWitness
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryPeriodLanes
 public import Ruliology.CellularAutomata.Rule30EtherEpisode
