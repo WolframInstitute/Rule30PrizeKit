@@ -134,6 +134,7 @@ public import Ruliology.CellularAutomata.Rule30SpacingRenormalization
 public import Ruliology.CellularAutomata.Rule30PackedReconstruction
 public import Ruliology.CellularAutomata.Rule30SpacingGapCounterexample
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryWallCuts
+public import Ruliology.CellularAutomata.Rule30WallCutThresholds
 public import Ruliology.CellularAutomata.Rule30DrivenPrefix
 public import Ruliology.CellularAutomata.Rule30ExactReturn
 public import Ruliology.CellularAutomata.Rule30WallDeadlines
