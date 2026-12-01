@@ -9,7 +9,8 @@ The OR gate clock is the bit recurrence of the right-edge map
 `r ↦ r xor ((r <<< 1) ||| (r <<< 2))`, also for infinite bit strings.
 For every seed with low bit one, its first three prefix exponents are
 0, 1, 1. This removes the positive-exponent hypothesis from the kit's
-closing law, and gives a two-thirds bound at every prefix length.
+closing law. The five-column bound then gives a three-fifths bound
+with a fixed additive constant at every prefix length.
 Two low-bit conservation identities follow from the local recurrence.
 -/
 
@@ -78,43 +79,34 @@ theorem no_three_doublings (x : Nat → Bool) (hx : x 0 = true) (n : Nat) :
     rw [h2, Nat.add_comm] at hb
     exact no_three_at gates x (fun _ => quadratic_or) hb
 
-theorem prefix_exp_two_thirds (x : Nat → Bool) (hx : x 0 = true) (n : Nat) :
-    prefixExp gates x n ≤ (2*n+2)/3 := by
-  let e := prefixExp gates x
-  have hstep (i : Nat) : e (i+1) ≤ e i+1 := by
-    rcases prefixExp_succ_cases gates x i with h | h
-    · change e (i+1) = e i at h
-      omega
-    · change e (i+1) = e i+1 at h
-      omega
-  have hblock (i : Nat) : e (i+3) ≤ e i+2 := by
-    have a := hstep i
-    have b := hstep (i+1)
-    have c := hstep (i+2)
-    change e (i+2) ≤ e (i+1)+1 at b
-    change e (i+3) ≤ e (i+2)+1 at c
-    rcases no_three_doublings x hx i with h | h | h
-    · change e (i+1) = e i at h
-      omega
-    · change e (i+2) = e (i+1) at h
-      omega
-    · change e (i+3) = e (i+2) at h
-      omega
-  change e n ≤ _
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    rcases n with _ | _ | _ | n
-    · change 0 ≤ 0
-      omega
-    · change prefixExp gates x 1 ≤ 1
-      rw [(initial_exponents x hx).1]
-      omega
-    · change prefixExp gates x 2 ≤ 2
-      rw [(initial_exponents x hx).2.1]
-      omega
-    · change e (n+3) ≤ (2*(n+3)+2)/3
-      have h := ih n (by omega)
-      have hb := hblock n
-      omega
+/-- The first prefix of exponent two, if reached, has at least four bits. -/
+private theorem before_two_or_reached (x : Nat → Bool) (hx : x 0 = true) (n : Nat) :
+    prefixExp gates x n ≤ 1 ∨ ∃ j, 4 ≤ j ∧ j ≤ n ∧ prefixExp gates x j = 2 := by
+  induction n with
+  | zero => exact Or.inl (by change 0 ≤ 1; omega)
+  | succ n ih =>
+    rcases ih with h | ⟨j, hj, hjn, he⟩
+    · by_cases hnext : prefixExp gates x (n+1) ≤ 1
+      · exact Or.inl hnext
+      have he : prefixExp gates x (n+1) = 2 := by
+        rcases prefixExp_succ_cases gates x n with he | he <;> omega
+      have hj : 4 ≤ n+1 := by
+        by_cases hsmall : 4 ≤ n+1
+        · exact hsmall
+        have hm := prefixExp_mono gates x (n+1) (3-(n+1))
+        rw [show n+1+(3-(n+1))=3 by omega, he, (initial_exponents x hx).2.2] at hm
+        omega
+      exact Or.inr ⟨n+1, hj, Nat.le_refl _, he⟩
+    · exact Or.inr ⟨j, hj, by omega, he⟩
+
+/-- An unconditional three-fifths bound, including before exponent two. -/
+theorem five_mul_prefix_exp_le (x : Nat → Bool) (hx : x 0 = true) (n : Nat) :
+    5 * prefixExp gates x n ≤ 3*n+6 := by
+  rcases before_two_or_reached x hx n with h | ⟨j, hj, hjn, he⟩
+  · omega
+  · have hh := five_mul_prefixExp_sub_le gates x (fun _ => quadratic_or)
+      (n := j) (by omega) (n-j)
+    rw [show j+(n-j)=n by omega, he] at hh
+    omega
 
 end Ruliology.CellularAutomata.Rule30OddEdgePeriods
