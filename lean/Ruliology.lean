@@ -13,6 +13,7 @@ public import Ruliology.CellularAutomata.Rule30ProductParity
 public import Ruliology.CellularAutomata.Rule30Window
 public import Ruliology.CellularAutomata.Rule30MaskedJen
 public import Ruliology.CellularAutomata.Rule30BlackRuns
+public import Ruliology.CellularAutomata.Rule30SparseWhitePeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunBlocks
 public import Ruliology.CellularAutomata.Rule30StripCertificates
 public import Ruliology.CellularAutomata.Rule30StripCertificateTable
@@ -279,6 +280,7 @@ public import Ruliology.CellularAutomata.Rule30HorizontalDiversity
 public import Ruliology.CellularAutomata.Rule30HorizontalVocabulary
 public import Ruliology.CellularAutomata.Rule30TerminalCensus
 public import Ruliology.CellularAutomata.Rule30TerminalHearing
+public import Ruliology.CellularAutomata.Rule30PhaseCensus
 public import Ruliology.CellularAutomata.Rule30MaskedForkRate
 public import Ruliology.CellularAutomata.Rule30DelayedPastFork
 public import Ruliology.CellularAutomata.Rule30GapPackets
@@ -301,6 +303,7 @@ public import Ruliology.CellularAutomata.Rule30SourceTransitions
 public import Ruliology.CellularAutomata.Rule30DensityPolygon
 public import Ruliology.CellularAutomata.Rule30DensityEscape
 public import Ruliology.CellularAutomata.Rule30NineTenthsRing
+public import Ruliology.CellularAutomata.Rule30CornerSpacing
 public import Ruliology.CellularAutomata.Rule30DensityMargin
 public import Ruliology.CellularAutomata.Rule30OneThirdClock
 public import Ruliology.CellularAutomata.Rule30FlankingSources
@@ -328,6 +331,8 @@ public import Ruliology.CellularAutomata.Rule30AlternatingArrivals
 public import Ruliology.CellularAutomata.Rule30UniformEntry
 public import Ruliology.CellularAutomata.Rule30RotationBlocks
 public import Ruliology.CellularAutomata.Rule30RotationFreePhase
+public import Ruliology.CellularAutomata.Rule30DirectColumn
+public import Ruliology.CellularAutomata.Rule30SturmianGaps
 public import Ruliology.CellularAutomata.Rule30IsolatedBlackQP
 public import Ruliology.CellularAutomata.Rule30LeftRichness
 public import Ruliology.CellularAutomata.Rule30LongRunTails
@@ -336,6 +341,7 @@ public import Ruliology.CellularAutomata.Rule30FallResidues
 public import Ruliology.CellularAutomata.Rule30FallParities
 public import Ruliology.CellularAutomata.Rule30WesternPeriodTwo
 public import Ruliology.CellularAutomata.Rule30OuterCover
+public import Ruliology.CellularAutomata.Rule30FastBand
 public import Ruliology.CellularAutomata.Rule30SevenSpacedSpike
 public import Ruliology.CellularAutomata.Rule30CheckerboardLock
 public import Ruliology.CellularAutomata.Rule30NineBlackWall
@@ -343,6 +349,7 @@ public import Ruliology.CellularAutomata.Rule30SparsePulseWall
 public import Ruliology.CellularAutomata.Rule30DiagonalRuns
 public import Ruliology.CellularAutomata.Rule30TemporalPairs
 public import Ruliology.CellularAutomata.Rule30FallParityBands
+public import Ruliology.CellularAutomata.Rule30DiagonalWords
 
 /-!
 # Rule 30 Prize: Lean snapshot
