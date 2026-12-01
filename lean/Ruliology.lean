@@ -228,6 +228,7 @@ public import Ruliology.CellularAutomata.Rule30EtherEdgeZero
 public import Ruliology.CellularAutomata.Rule30RootedFront
 public import Ruliology.CellularAutomata.Rule30EtherDefectTransport
 public import Ruliology.CellularAutomata.Rule30ClosingLaw
+public import Ruliology.CellularAutomata.Rule30FirstBitForgetting
 public import Ruliology.CellularAutomata.Rule30MovingWall
 public import Ruliology.CellularAutomata.Rule30EpisodeBridge
 public import Ruliology.CellularAutomata.Rule30LeftCoincidence
@@ -374,5 +375,3 @@ says how to build.
 -/
 
 @[expose] public section
-
-public import Ruliology.CellularAutomata.Rule30FirstBitForgetting
