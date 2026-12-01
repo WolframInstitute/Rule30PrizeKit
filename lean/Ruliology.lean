@@ -255,6 +255,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoLadder
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWidth13
 public import Ruliology.CellularAutomata.Rule30PeriodTwoExclusions
 public import Ruliology.CellularAutomata.Rule30ZeroCoastBridge
+public import Ruliology.CellularAutomata.Rule30IntegerFormImage
 public import Ruliology.CellularAutomata.Rule30ResetSwap
 public import Ruliology.CellularAutomata.Rule30WallRecordAncestry
 public import Ruliology.CellularAutomata.Rule30EdgeSourcePulse
