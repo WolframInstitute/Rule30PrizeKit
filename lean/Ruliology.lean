@@ -349,6 +349,7 @@ public import Ruliology.CellularAutomata.Rule30SparsePulseWall
 public import Ruliology.CellularAutomata.Rule30WhiteTenWall
 public import Ruliology.CellularAutomata.Rule30WhiteEighteenWall
 public import Ruliology.CellularAutomata.Rule30StripeWall
+public import Ruliology.CellularAutomata.Rule30SevenBlackWall
 public import Ruliology.CellularAutomata.Rule30TemporalPairs
 public import Ruliology.CellularAutomata.Rule30FallParityBands
 public import Ruliology.CellularAutomata.Rule30DiagonalWords
