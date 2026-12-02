@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30PeriodicPreimageDepth
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30AgedLeftDiagonals
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 public import Ruliology.CellularAutomata.Rule30InverseSpatialPeriod
@@ -1070,5 +1071,58 @@ theorem singleton_center_gap_margin_of_period_cap (t K H P : Nat)
   have h := singleton_black_slab_margin_of_period_cap (t-d) H P
     (-(K:Int)-(d:Int)) ((K:Int)+(d:Int)-2) hp pos (by omega) (by omega) slab cap
   exact ⟨d,hd,by omega⟩
+
+open Rule30FiniteDiagonals (Ld Ld_zero_succ)
+open Rule30AgedLeftDiagonals (resetAge)
+
+private theorem edge_black {x : Int → Bool} {anchor : Int}
+    (white : ∀ i < anchor, x i = false) (seed : x anchor = true) (t : Nat) :
+    Ld x anchor 0 t = true := by
+  induction t with
+  | zero => simpa [Ld, evol] using seed
+  | succ t ih => rw [Ld_zero_succ white, ih]
+
+/-- Every sufficiently old interval with these endpoints in the
+left-moving frame contains a black cell. The western anchor must
+start black, and all cells west of it must start white. -/
+theorem aged_black_witness {x : Int → Bool} {anchor : Int}
+    (white : ∀ i < anchor, x i = false) (seed : x anchor = true)
+    (lo t : Nat) (pos : 1 ≤ lo) (age : resetAge lo + (lo+1)/2 ≤ t) :
+    ∃ j, lo ≤ j ∧ j ≤ lo+2^(lo+1)+2 ∧ Ld x anchor j t = true := by
+  classical
+  by_cases found : ∃ j, lo ≤ j ∧ j ≤ lo+2^(lo+1)+2 ∧ Ld x anchor j t = true
+  · exact found
+  exfalso
+  let hi := lo+2^(lo+1)+2
+  let h := (lo+1)/2
+  let l := anchor-(t:Int)+(lo:Int)
+  let r := anchor-(t:Int)+(hi:Int)
+  have hlohi : lo ≤ hi := Nat.le_trans (Nat.le_add_right lo (2^(lo+1)))
+    (Nat.le_add_right (lo+2^(lo+1)) 2)
+  have w : Uniform (evol x t) l r false := by
+    intro i low high
+    let j := (i-(anchor-(t:Int))).toNat
+    have locate : anchor-(t:Int)+(j:Int)=i := by dsimp [j,l] at *; omega
+    have left : lo ≤ j := by dsimp [l] at low; omega
+    have right : j ≤ hi := by dsimp [r] at high; omega
+    have val : Ld x anchor j t = evol x t i := by unfold Ld; rw [locate]
+    cases bit : Ld x anchor j t
+    · exact val.symm.trans bit
+    · exact (found ⟨j,left,right,bit⟩).elim
+  have fit : l ≤ r := by dsimp [l,r]; omega
+  rcases white_or_black_ancestor x fit (show h ≤ t by dsimp [h]; omega) w with vac | ⟨d,_,dh,slab⟩
+  · have impossible := vac (anchor-((t-h:Nat):Int)) (by dsimp [l,h]; omega)
+      (by dsimp [r]; omega)
+    have black := edge_black white seed (t-h)
+    simp [Ld, impossible] at black
+  · have old : resetAge lo ≤ t-d := by dsimp [h] at dh; omega
+    obtain ⟨j,jlo,jhi,jwhite⟩ := Rule30AgedLeftDiagonals.Ld_white_witness_after_reset white lo (t-d) pos old
+    have jfit : (j:Int)+2 ≤ (hi:Int) := by
+      exact_mod_cast (show j+2 ≤ hi from Nat.add_le_add_right jhi 2)
+    have black := slab (anchor-((t-d:Nat):Int)+(j:Int)) (by dsimp [l]; omega)
+      (by dsimp [r]; omega)
+    simp only [Ld] at jwhite
+    rw [black] at jwhite
+    contradiction
 
 end Ruliology.CellularAutomata.Rule30VacuumGapAncestry
