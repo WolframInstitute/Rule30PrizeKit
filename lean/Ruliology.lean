@@ -322,6 +322,7 @@ public import Ruliology.CellularAutomata.Rule30SourceDensityCorners
 public import Ruliology.CellularAutomata.Rule30DensitySharpness
 public import Ruliology.CellularAutomata.Rule30SourceTransitions
 public import Ruliology.CellularAutomata.Rule30DensityPolygon
+public import Ruliology.CellularAutomata.Rule30BulkStationaryDensity
 public import Ruliology.CellularAutomata.Rule30DensityEscape
 public import Ruliology.CellularAutomata.Rule30NineTenthsRing
 public import Ruliology.CellularAutomata.Rule30CornerSpacing
