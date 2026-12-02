@@ -389,6 +389,7 @@ public import Ruliology.CellularAutomata.Rule30VacuumGapAncestry
 public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
 public import Ruliology.CellularAutomata.Rule30BlackPhasePeriods
 public import Ruliology.CellularAutomata.Rule30EasternDeficits
+public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 
 /-!
 # Rule 30 Prize: Lean snapshot
