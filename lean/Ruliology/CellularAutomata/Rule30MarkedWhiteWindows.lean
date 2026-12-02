@@ -17,12 +17,10 @@ length bound as an uninterrupted white window. The marker also determines a fan,
 is equivalent to a white interval in the initial row of the window and forces the
 next black date to be unmarked.
 
-Contributed by Yevgeniy Antipov with OpenAI Codex.
-This module specializes the authors' earlier uninterrupted white-run margin proof. Its input namespace
-includes the every-column evolution lemmas of Jacob Dyer, Claude, Qwen3.6-35B-A3B
-and Inkling-2-Mini (26 Nov 2026, Wolfram R30-20261126-19e94d), renamed to avoid
-collisions at the verifier pin. The original proof imports the kit's center-run
-results, including the function preRow and its evolution identities.
+The forced row has the form `preRow` from `Rule30CenterRuns`. Following its
+alternating part backward gives a linear bound on the two white intervals.
+The spacing bound in `Rule30WhiteSpacing` limits the white prefix and yields
+the logarithmic margin for the complete window.
 -/
 
 @[expose] public section
