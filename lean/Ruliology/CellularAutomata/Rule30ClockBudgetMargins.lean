@@ -11,19 +11,15 @@ public import Ruliology.CellularAutomata.Rule30Prize
 /-!
 # White-run margins for every left-bounded Rule 30 configuration
 
-Contributed by Yevgeniy Antipov and OpenAI Codex.
-
 For a run of length L starting at age a at physical depth m, we prove
-5L + 28 floor(log₂ a) ≤ 5m + 282 for m ≥ a ≥ 262144; a separate classified
+5L + 28 floor(log₂ a) ≤ 5m + 282 for m ≥ a ≥ 262144. A separate classified
 bound gives L + 35145 ≤ a at the singleton centre from age 1450169 onward.
-Count back from the last black date below N to get N+35143 ≤ 2b.
+If b is the last black date below N ≥ 2900340, the white run after b gives N + 35143 ≤ 2b.
 
 The argument uses the shape forced by a white run and the periods of the
-source's own left-moving columns. Jacob Dyer, Claude, Qwen3.6-35B-A3B, and
-Inkling-2-Mini proved the underlying general-source white-run shape in
-R30-20261126-19e94d; the required lemmas are credited below. The period-16
-classification through 87866 is Rule30FourLeftSides (after Rowland).
-Rule30FirstLossBounds supplies the paired-gap criterion and earlier bounds.
+source's own left-moving columns. `Rule30FourLeftSides` gives the period-16
+classification through 87866. `Rule30FirstLossBounds` supplies the paired-gap
+criterion and earlier bounds.
 The width-24 and width-26 kernel checks give the stronger logarithmic margin.
 -/
 
@@ -32,35 +28,15 @@ namespace Ruliology.CellularAutomata.Rule30ClockBudgetMargins
 
 section
 
-/-! # Run and count laws in every column of rule 30
+/-! ## Row shape at the start of a white run
 
-Headline `every_column_run_count_laws`. For every configuration `x : Int → Bool` with a leftmost
-black cell `lo` and every column `i`, with `d = i - lo`: white runs from time `a ≥ lo - i` have
-length `≤ a + d + 2` (sharp); both colours occur in every window `[a, 2a + d + O(1)]`; and both
-counts grow at least like `log₂`: `Nat.log2 n ≤ colBlack x i n + Nat.log2 (2|d| + 3) + 1` and
-`Nat.log2 n ≤ colWhite x i n + Nat.log2 (2|d| + 2) + 1`. Imports only `Rule30FiniteConfigs` and
-`Rule30CenterRuns`. The black-run half is the kit's `Rule30CenterRuns.black_run_le_evol`.
+The first black cell to the right of a white column moves towards it until it is adjacent.
+This determines the row to the left at the start of the run, as recorded in
+`row_at_start_evol` and `row_at_start_evol_white`. The column-zero forms of the
+front-motion and persistence lemmas appear in `Rule30FiniteWhiteRuns`. -/
 
-## The white-run bound
-
-For every configuration `x` with a leftmost black cell `lo` and every column `i`, a white run of
-column `i` of length `L` starting at time `a` (with `lo - i ≤ a`, i.e. the left edge has reached
-the column) satisfies `L ≤ a + (i - lo) + 2` (`white_run_le_evol`). No hypothesis on the right
-side is needed (`white_run_le_evol`); with a black cell right of `i` at time `a` the proof is
-`white_run_le_evol_of_black`, without one the bound is `L ≤ a + i - lo` (`white_run_le_evol_of_white`).
-
-Route (copy of the seed proof of `Rule30CenterRuns.white_run_le'`, columns shifted by `i`):
-* L2 `front_moves_evol`, `black_stays_evol`, `col_one_evol`: ports of `Rule30BlackRuns.front_moves`,
-  `Rule30BlackRuns.black_stays` and `Rule30CenterRuns.col_one` (the column-0 versions for any
-  evolution also appear upstream in `Rule30FiniteWhiteRuns`, kit PR for R30-20261113-4707a9; not
-  imported, re-proved here for column `i`).
-* L3 `pre_triangle_evol`: port of `Rule30CenterRuns.pre_triangle` via `Rule30FiniteConfigs.evol_left`.
-* L4 `row_at_start_evol`: at time `a` the row left of `i` is `preRow k ℓ`.
-* Closing step (new, simpler than the seed's): with `n = a + i - lo`, cell `i - n` is the leftmost
-  black cell and cells `i - n - 1`, `i - n - 2` are white. `preRow n ℓ = 1` forces `ℓ < n`, and then
-  `preRow (n+1) ℓ = preRow (n+2) ℓ = 0` force both `n + 1` and `n + 2` even. So `L ≤ n + 2`.
-  The left-edge diagonals `D1..D4` are not needed. -/
-
+/- The every-column row-shape proofs in this namespace are adapted from the work of
+   Jacob Dyer, Claude, Qwen3.6-35B-A3B, and Inkling-2-Mini. -/
 namespace Rule30Submission
 open Ruliology.CellularAutomata Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30FiniteConfigs Ruliology.CellularAutomata.Rule30Realization
@@ -259,15 +235,12 @@ theorem row_at_start_evol_white (x : Int → Bool) (i : Int) (a L : Nat)
   have := pre_triangle_evol x i a L L h h1 k a (Nat.le_refl a) (by omega)
   rwa [show a + L - a = L by omega] at this
 
-/-! ### The every-column white-run bound -/
 end Rule30Submission
 
 end
 
 section
 
-/- Nov26 contains the public 26 November every-column theorem. Its local compiler
-   adapter narrows the umbrella import to Rule30Prize and preserves the declarations. -/
 namespace Rule30Research.TemporalTransfer
 open Ruliology.CellularAutomata Rule30Jen Rule30Realization Rule30FiniteConfigs
 open Rule30CenterRuns Rule30BlackRunErosion Rule30Submission
