@@ -382,6 +382,8 @@ public import Ruliology.CellularAutomata.Rule30FallParityBands
 public import Ruliology.CellularAutomata.Rule30DiagonalWords
 public import Ruliology.CellularAutomata.Rule30SidewaysAttractors
 public import Ruliology.CellularAutomata.Rule30LinearComplexity
+public import Ruliology.CellularAutomata.Rule30WhiteCountGrowth
+public import Ruliology.CellularAutomata.Rule30CheckerboardDensity
 
 /-!
 # Rule 30 Prize: Lean snapshot
