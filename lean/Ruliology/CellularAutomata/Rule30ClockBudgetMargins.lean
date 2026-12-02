@@ -37,7 +37,7 @@ front-motion and persistence lemmas appear in `Rule30FiniteWhiteRuns`. -/
 
 /- The every-column row-shape proofs in this namespace are adapted from the work of
    Jacob Dyer, Claude, Qwen3.6-35B-A3B, and Inkling-2-Mini. -/
-namespace Rule30Submission
+namespace WhiteRunRowShape
 open Ruliology.CellularAutomata Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30FiniteConfigs Ruliology.CellularAutomata.Rule30Realization
 open Ruliology.CellularAutomata.Rule30CenterRuns
@@ -235,15 +235,15 @@ theorem row_at_start_evol_white (x : Int → Bool) (i : Int) (a L : Nat)
   have := pre_triangle_evol x i a L L h h1 k a (Nat.le_refl a) (by omega)
   rwa [show a + L - a = L by omega] at this
 
-end Rule30Submission
+end WhiteRunRowShape
 
 end
 
 section
 
-namespace Rule30Research.TemporalTransfer
+namespace WhiteRunErosion
 open Ruliology.CellularAutomata Rule30Jen Rule30Realization Rule30FiniteConfigs
-open Rule30CenterRuns Rule30BlackRunErosion Rule30Submission
+open Rule30CenterRuns Rule30BlackRunErosion WhiteRunRowShape
 
 theorem marked_row (x : Int → Bool) (i : Int) (a L e : Nat)
     (run : ∀ j, j < L → evol x (a+j) i = false)
@@ -358,13 +358,13 @@ theorem erosion (x : Int → Bool) (lo i : Int) (a L e s : Nat)
       evol_left_edge_succ edge left u, next, ← h0] at h1
   contradiction
 
-end Rule30Research.TemporalTransfer
+end WhiteRunErosion
 
 end
 
 section
 
-namespace Rule30Research.ClockSeparation
+namespace PeriodicStripExclusion
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals
 /-- Free western drivers. Interior wheels have the usual Rule 30 recurrence,
 while the first two may be prescribed arbitrary traces. -/
@@ -420,13 +420,13 @@ theorem three_mul_lt_pow {c : Nat} (h : 4 ≤ c) : 3*c+1 ≤ 2^c := by
     omega
 
 
-end Rule30Research.ClockSeparation
+end PeriodicStripExclusion
 
 end
 
 section
 
-namespace Rule30Research.Horizontal
+namespace WhiteRowPredecessors
 
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals
 
@@ -529,16 +529,16 @@ theorem white_exclusion {b : Nat → Nat → Bool} (recurrence : Recurrence b)
   exact late (a-j-1) (by omega) (fun i hi he => hh i (by omega) (by omega))
 
 
-end Rule30Research.Horizontal
+end WhiteRowPredecessors
 
 end
 
 section
 
-namespace Rule30Research.HorizontalBudget
+namespace LeftBoundaryRowBounds
 
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals Rule30FiniteDiagonals
-open Rule30Research.Horizontal Rule30Research.ClockSeparation
+open WhiteRowPredecessors PeriodicStripExclusion
 
 theorem driver {x : Int → Bool} {p : Int} (left : ∀ q, q<p → x q=false)
     (i c : Nat) (hi : i ≤ c) : PeriodFrom (Ld x p i) (2^c-1) (2^c) := by
@@ -574,20 +574,20 @@ theorem spatial_budget {x : Int → Bool} {p : Int} (left : ∀ q, q<p → x q=f
   exact hb (c-1+i) (by omega) (by omega)
 
 
-end Rule30Research.HorizontalBudget
+end LeftBoundaryRowBounds
 
 end
 
 section
 
-namespace Rule30Research.TemporalBudget
-open Ruliology.CellularAutomata Rule30Realization Rule30FiniteDiagonals Rule30Submission
-open Rule30Research.HorizontalBudget Rule30Research.TemporalTransfer Rule30Research.ClockSeparation
+namespace WhiteRunDepthBounds
+open Ruliology.CellularAutomata Rule30Realization Rule30FiniteDiagonals WhiteRunRowShape
+open LeftBoundaryRowBounds WhiteRunErosion PeriodicStripExclusion
 
 theorem linked {x : Int → Bool} {lo i : Int} (left : ∀ p, p<lo → x p=false)
     (head : x lo=true) (a L m h : Nat) (depth : (m:Int)=(a:Int)+i-lo)
     (size : 2≤h) (reached : h≤m) (past : (h-2)/5<a)
-    (hbound : ¬Rule30Research.Horizontal.Row (Ld x lo) a h m false)
+    (hbound : ¬WhiteRowPredecessors.Row (Ld x lo) a h m false)
     (run : ∀ j, j<L → evol x (a+j) i=false) :
     5*L+2*h≤5*m+12 := by
   refine Classical.byContradiction fun bad => ?_
@@ -654,13 +654,13 @@ theorem logarithmic {x : Int → Bool} {lo i : Int} (left : ∀ p, p<lo → x p=
   omega
 
 
-end Rule30Research.TemporalBudget
+end WhiteRunDepthBounds
 
 end
 
 section
 
-namespace Rule30Research.PhysicalReset
+namespace PeriodicPairReset
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals
 
 private def Pair (b : Nat → Nat → Bool) (i T p : Nat) :=
@@ -796,13 +796,13 @@ theorem front_white {b a A T p} (law : Recurrence b) (pos : 0<p)
   rw [changeSite,white,black _ (by dsimp [last]; omega) (by dsimp [last]; omega)] at finish
   contradiction
 
-end Rule30Research.PhysicalReset
+end PeriodicPairReset
 
 end
 
 section
 
-namespace Rule30Research.PhysicalTransfer
+namespace PrefixSettlingTime
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals
 private theorem pull_back {f : Nat → Bool} {T p : Nat} (pos : 0<p)
     (two : PeriodFrom f T (2*p)) (eventual : ∃ S, PeriodFrom f S p) : PeriodFrom f T p := by
@@ -875,24 +875,24 @@ private theorem after_pair {b} (law : Recurrence b) {a A T p : Nat} (pos : 0<p)
 
 def halves (n : Nat) : Nat := (n+1)/2
 def base (n : Nat) : Nat := 18*halves n+2*n-4
-def transit (p : Nat) : Nat := min (2*p*p) (PhysicalReset.cost p)
+def transit (p : Nat) : Nat := min (2*p*p) (PeriodicPairReset.cost p)
 def age (n p : Nat) : Nat := (base n+1)*p+transit p
 theorem front_white {b} (law : Recurrence b) (n p A : Nat) (pos : 0<p)
     (period : ∀ i, i≤base n+1 → ∃ S, PeriodFrom (b i) S p) (old : age n p≤A) :
     ∃ i, base n+1≤i ∧ i≤base n+1+2*p ∧ b i A=false := by
   obtain ⟨l,r⟩ := effective_pair law (base n) p pos period (base n) (by omega)
-  by_cases small : 2*p*p≤PhysicalReset.cost p
+  by_cases small : 2*p*p≤PeriodicPairReset.cost p
   · exact after_pair law pos l r (by simpa [age,transit,Nat.min_eq_left small] using old)
-  · exact PhysicalReset.front_white law pos l r (by simpa [age,transit,Nat.min_eq_right (by omega : PhysicalReset.cost p≤2*p*p)] using old)
+  · exact PeriodicPairReset.front_white law pos l r (by simpa [age,transit,Nat.min_eq_right (by omega : PeriodicPairReset.cost p≤2*p*p)] using old)
 
 
-end Rule30Research.PhysicalTransfer
+end PrefixSettlingTime
 
 end
 
 section
 
-namespace Rule30Research.RootClock
+namespace RootedPrefixPeriods
 open Ruliology.CellularAutomata
 open Rule30AgedLeftDiagonals Rule30FourLeftSides
 
@@ -1004,15 +1004,15 @@ theorem arbitrary_clock {b} (law : Recurrence b) {M P : Nat} (cover : Covered M 
   · exact applyStrip B0 (by simp) a
   · exact applyStrip B1 (by simp) a
 
-end Rule30Research.RootClock
+end RootedPrefixPeriods
 
 end
 
 section
 
-namespace Rule30Research.ClockRun
+namespace PeriodRunBounds
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals Rule30FiniteDiagonals Rule30Realization
-open Rule30Research Horizontal PhysicalTransfer
+open WhiteRowPredecessors PrefixSettlingTime
 
 /-- A clock for this single front suffices. Each coordinate may have its own
 initial settling time. Source age and the remaining physical depth are charged separately. -/
@@ -1033,7 +1033,7 @@ theorem transfer {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo → x t=fal
     obtain ⟨j,hj,hj',w⟩ := front_white (Ld_recurrence left) (2*k) p s hp clock hs
     rw [black _ hj hj'] at w
     contradiction
-  have h := TemporalBudget.linked left head a L m (22*k-1) depth hsize (by omega) small gap run
+  have h := WhiteRunDepthBounds.linked left head a L m (22*k-1) depth hsize (by omega) small gap run
   omega
 
 /-- The four-side classification supplies a positive proportional margin for a
@@ -1044,7 +1044,7 @@ theorem classified {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo → x t=f
     (run : ∀ j, j<L → evol x (a+j) i=false) : 5*L+44*k≤5*m+14 := by
   have base_eq : base (2*k)=22*k-4 := by unfold base halves; omega
   apply transfer left head hk (p:=16) (by decide) depth _ _ (by omega) run
-  · apply RootClock.arbitrary_clock (Ld_recurrence left)
+  · apply RootedPrefixPeriods.arbitrary_clock (Ld_recurrence left)
     exact Or.inr (Or.inr ⟨by omega,rfl⟩)
   · unfold age
     have ht : transit 16 = 395 := by decide
@@ -1080,13 +1080,13 @@ theorem inverse {a L k p : Nat} (hk : 0<k) (hp : 0<p)
     (fun j hj => by rw [evol_seed]; exact run j hj)
   omega
 
-end Rule30Research.ClockRun
+end PeriodRunBounds
 
 end
 
 section
 
-namespace Rule30Research.WhiteSite
+namespace RecurrentStripCopy
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals
 theorem recurrent_copy {b} (law : Recurrence b) :
     ∃ d : Nat → Nat → Bool, Recurrence d ∧
@@ -1123,13 +1123,13 @@ theorem recurrent_copy {b} (law : Recurrence b) :
     simpa only [d,show t+2^(i+k)+2^i=t+2^i+2^(i+k) by omega] using a
 
 
-end Rule30Research.WhiteSite
+end RecurrentStripCopy
 
 end
 
 section
 
-namespace Rule30Research.EvenGapKernel
+namespace PairedGapExclusions
 open Ruliology.CellularAutomata
 open Rule30AgedLeftDiagonals Rule30RelaxedWindows Rule30FirstLossBounds
 
@@ -1158,13 +1158,13 @@ theorem gap_ge28 {d : Nat → Nat → Bool} (law : Recurrence d) (clocks : Prefi
     omega
   · omega
 
-end Rule30Research.EvenGapKernel
+end PairedGapExclusions
 
 end
 
 section
 
-namespace Rule30Research.WhiteSite28
+namespace PrefixPeriodGrowth
 open Ruliology.CellularAutomata
 open Rule30AgedLeftDiagonals Rule30RelaxedWindows
 open _root_.Ruliology.CellularAutomata.Rule30RecurrentStrip (Clock)
@@ -1246,8 +1246,8 @@ private def spent (k : Nat) : Nat :=
 private theorem cost {d a b k} (law : Recurrence d) (clocks : PrefixClocks d)
     (loss : FirstLoss d a k) (next : NextWhite d a b) : spent (k+1) ≤ spent k + (b-a) := by
   obtain ⟨h5,h21,h23⟩ := Rule30FirstLossBounds.firstLoss_gap_bounds law clocks loss next
-  have e24 := EvenGapKernel.exclude24 law clocks loss next
-  have e26 := EvenGapKernel.exclude26 law clocks loss next
+  have e24 := PairedGapExclusions.exclude24 law clocks loss next
+  have e26 := PairedGapExclusions.exclude26 law clocks loss next
   have odd := Rule30FirstLossBounds.odd_gap_ge_two_mul_add_five law clocks loss next
   have h25 : 10≤k → a+25≤b := by
     intro hk
@@ -1261,7 +1261,7 @@ private theorem cost {d a b k} (law : Recurrence d) (clocks : PrefixClocks d)
     by_cases o : (b-a)%2=1
     · have := odd o; omega
     · omega
-  have h28 := fun (hk : 12≤k) => EvenGapKernel.gap_ge28 law clocks hk loss next
+  have h28 := fun (hk : 12≤k) => PairedGapExclusions.gap_ge28 law clocks hk loss next
   unfold spent
   rcases (show k=0 ∨ k=1 ∨ (2≤k ∧ k≤9) ∨ k=10 ∨ k=11 ∨ 12≤k by omega) with h|h|⟨h,i⟩|h|h|h <;> simp (disch := omega) only [ite_eq_left,ite_eq_right] <;> omega
 
@@ -1346,21 +1346,21 @@ theorem public_prefix_clock {d} (law : Recurrence d) (clocks : PrefixClocks d) (
   rwa [Nat.mul_comm,←Nat.pow_add,show e+(1+(L+74)/28-e)=1+(L+74)/28 by omega] at eq
 
 
-end Rule30Research.WhiteSite28
+end PrefixPeriodGrowth
 
 end
 
 section
 
-namespace Rule30Research.ClockRun
+namespace PeriodRunBounds
 open Ruliology.CellularAutomata Rule30AgedLeftDiagonals Rule30FiniteDiagonals Rule30Realization
-open Rule30Research PhysicalTransfer
+open PrefixSettlingTime
 
 private theorem enough_clock {b} (law : Recurrence b) (z c : Nat)
     (bound : 1+(z+74)/28≤c) :
     ∀ j, j≤z+1 → ∃ S, PeriodFrom (b j) S (2^c) := by
-  obtain ⟨d,lawD,_,prefixes,late⟩ := WhiteSite.recurrent_copy law
-  have pat := WhiteSite28.public_prefix_clock lawD
+  obtain ⟨d,lawD,_,prefixes,late⟩ := RecurrentStripCopy.recurrent_copy law
+  have pat := PrefixPeriodGrowth.public_prefix_clock lawD
     (fun m => ⟨2^m,Nat.two_pow_pos _,prefixes m⟩) z
   intro j hj
   refine ⟨2^j-1,fun t ht => ?_⟩
@@ -1413,41 +1413,40 @@ theorem gap28 {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo → x t=false)
   dsimp [c] at dec
   omega
 
-end Rule30Research.ClockRun
+end PeriodRunBounds
 
 end
 
-open Rule30AgedLeftDiagonals Rule30FiniteDiagonals Rule30Realization Rule30Research.PhysicalTransfer Rule30Research.Horizontal
+open Rule30AgedLeftDiagonals Rule30FiniteDiagonals Rule30Realization PrefixSettlingTime WhiteRowPredecessors
 
 
 open Ruliology.CellularAutomata Rule30Realization Rule30Prize Rule30CenterRuns
-open Rule30Research
 theorem half_reached_white {x : Int → Bool} {lo i : Int} (left : ∀ p, p<lo → x p=false)
     (head : x lo=true) (a L m : Nat) (depth : (m:Int)=(a:Int)+i-lo)
     (age : 4096≤a) (reach : a≤2*m) (run : ∀ j, j<L → evol x (a+j) i=false) :
     5*L+Nat.log2 a≤5*m+16 := by
-  apply TemporalBudget.logarithmic <;> assumption
+  apply WhiteRunDepthBounds.logarithmic <;> assumption
 theorem source_clock_run {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo → x t=false)
     (head : x lo=true) {a L m k p : Nat} (hk : 0<k) (hp : 0<p)
     (depth : (m:Int)=(a:Int)+i-lo)
     (clock : ∀ j, j≤base (2*k)+1 → ∃ S, PeriodFrom (Ld x lo j) S p)
     (age_ok : age (2*k) p+11*k≤a) (reach : 22*k-1+2*p≤m)
     (run : ∀ j, j<L → evol x (a+j) i=false) : 5*L+44*k≤5*m+14 := by
-  apply ClockRun.transfer <;> assumption
+  apply PeriodRunBounds.transfer <;> assumption
 theorem classified_run {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo → x t=false)
     (head : x lo=true) {a L m k : Nat} (hk : 0<k) (cap : k≤3994)
     (depth : (m:Int)=(a:Int)+i-lo) (age_ok : 363*k+347≤a) (reach : 22*k+31≤m)
     (run : ∀ j, j<L → evol x (a+j) i=false) : 5*L+44*k≤5*m+14 := by
-  apply ClockRun.classified <;> assumption
+  apply PeriodRunBounds.classified <;> assumption
 theorem permanent_gap {a L : Nat} (age_ok : 1450169≤a)
     (run : ∀ j, j<L → Rule30Jen.cell (a+j) 0=false) : L+35145≤a := by
-  apply ClockRun.singleton_classified <;> assumption
+  apply PeriodRunBounds.singleton_classified <;> assumption
 theorem inverse_clock {a L k p : Nat} (hk : 0<k) (hp : 0<p)
     (tight : 5*(a-L)+14<44*k)
     (clock : ∀ j, j≤base (2*k)+1 → ∃ S, PeriodFrom (Ld seed 0 j) S p)
     (run : ∀ j, j<L → Rule30Jen.cell (a+j) 0=false) :
     a<(22*k-3)*p+2*(p*p)+11*k := by
-  apply ClockRun.inverse <;> assumption
+  apply PeriodRunBounds.inverse <;> assumption
 
 /-- Terminal black dates in the actual singleton centre, including a black final date. -/
 theorem last_black_classified {N b : Nat} (hN : 2900340 ≤ N) (hbN : b<N)
@@ -1458,7 +1457,7 @@ theorem last_black_classified {N b : Nat} (hN : 2900340 ≤ N) (hbN : b<N)
   · have hr (i : Nat) (hi : i<N-(b+1)) : center (b+1+i)=false :=
       tail _ (by omega) (by omega)
     have coarse := white_run_le' (b+1) (N-(b+1)) (by omega) hr
-    have h := ClockRun.singleton_classified (a:=b+1) (L:=N-(b+1)) (by omega) hr
+    have h := PeriodRunBounds.singleton_classified (a:=b+1) (L:=N-(b+1)) (by omega) hr
     omega
 
 
@@ -1466,6 +1465,6 @@ theorem strong_logarithmic {x : Int → Bool} {lo i : Int} (left : ∀ t, t<lo �
     (head : x lo=true) {a L m : Nat} (depth : (m:Int)=(a:Int)+i-lo)
     (hmin : 262144≤a) (reached : a≤m)
     (run : ∀ j, j<L → evol x (a+j) i=false) : 5*L+28*a.log2≤5*m+282 := by
-  apply ClockRun.gap28 <;> assumption
+  apply PeriodRunBounds.gap28 <;> assumption
 
 end Ruliology.CellularAutomata.Rule30ClockBudgetMargins
