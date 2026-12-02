@@ -391,6 +391,7 @@ public import Ruliology.CellularAutomata.Rule30BlackPhasePeriods
 public import Ruliology.CellularAutomata.Rule30EasternDeficits
 public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 public import Ruliology.CellularAutomata.Rule30InverseDoublingPause
+public import Ruliology.CellularAutomata.Rule30SevenCellChannel
 
 /-!
 # Rule 30 Prize: Lean snapshot
