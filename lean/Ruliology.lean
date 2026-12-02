@@ -386,6 +386,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteCountGrowth
 public import Ruliology.CellularAutomata.Rule30CheckerboardDensity
 public import Ruliology.CellularAutomata.Rule30DrivenLeftComplexity
 public import Ruliology.CellularAutomata.Rule30VacuumGapAncestry
+public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
 
 /-!
 # Rule 30 Prize: Lean snapshot
