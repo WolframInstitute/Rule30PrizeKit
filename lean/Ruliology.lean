@@ -156,6 +156,7 @@ public import Ruliology.CellularAutomata.Rule30ResetFreeRuns
 public import Ruliology.CellularAutomata.Rule30ResetFreeStrip
 public import Ruliology.CellularAutomata.Rule30ResetFreeBoundary
 public import Ruliology.CellularAutomata.Rule30ResetFreeThree
+public import Ruliology.CellularAutomata.Rule30NoIsolatedBlackFive
 public import Ruliology.CellularAutomata.Rule30EtherThreeErosion
 public import Ruliology.CellularAutomata.Rule30WhiteTailErosion
 public import Ruliology.CellularAutomata.Rule30XorRigidity
