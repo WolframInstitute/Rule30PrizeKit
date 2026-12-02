@@ -1538,4 +1538,63 @@ theorem phase_block_repetition_prefix_ge {L P k r m n w R : Nat} {b : Nat → Bo
   rw [← Nat.mul_assoc, Nat.mul_comm P 2, Nat.mul_assoc, Nat.two_mul]
   omega
 
+/-!
+Bugeaud and Kim, "On the b-ary expansions of log(1 + 1/a) and e",
+Theorem 3.3, derives a liminf factor-complexity slope of at least 9/8
+from a repetition exponent at least 2. That external combinatorial
+theorem applies to the exact finite inequalities below.
+-/
+
+/-- The joint trace of parity and injection obeys the repetition bound
+for any driver, including aperiodic drivers. -/
+theorem joint_trace_repetition_prefix_ge {L k T s t w R : Nat} {b : Nat → Bool}
+    (lo : 2^k ≤ L) (hi : L < 2^(k+1)) (starts : s < t)
+    (fit : t+w ≤ R)
+    (driver : ∀ i < w, b (T+s+i) = b (T+t+i))
+    (trace : ∀ i < w, drivenParity L b (T+s+i) = drivenParity L b (T+t+i)) :
+    2*w ≤ R+(k+T) := by
+  have early := drivenL_band_all_b b lo hi (T+s)
+  have late := drivenL_band_all_b b lo hi (T+t)
+  have agree := (drivenL_mod_iff_parity_seg L b (T+s) (T+t) w
+    (fun i h => driver i (by omega))).mpr ((seg_eq_iff ..).2 trace)
+  by_cases short : w ≤ k+T+t
+  · omega
+  have ePow : 2^(k+(T+s)+1) ≤ 2^w := Nat.pow_le_pow_right (by decide) (by omega)
+  have lPow : 2^(k+(T+t)+1) ≤ 2^w := Nat.pow_le_pow_right (by decide) (by omega)
+  rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le early.2 ePow),
+    Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le late.2 lPow)] at agree
+  have disjoint : 2^(k+(T+s)+1) ≤ 2^(k+(T+t)) :=
+    Nat.pow_le_pow_right (by decide) (by omega)
+  omega
+
+/-- The actual singleton's center and masked east-observation joint
+trace obeys the early-repetition bound at every width and offset. -/
+theorem singleton_masked_repetition_prefix_ge {T s t w R : Nat}
+    (starts : s < t) (fit : t+w ≤ R)
+    (hc : ∀ i < w, Ruliology.CellularAutomata.Rule30Prize.center (T+s+i) =
+      Ruliology.CellularAutomata.Rule30Prize.center (T+t+i))
+    (ho : ∀ i < w, orCol (T+s+i) = orCol (T+t+i)) :
+    2*w ≤ R+T := by
+  by_cases short : w ≤ T+t
+  · omega
+  have wpos : 0 < w := by omega
+  have c := (seg_eq_iff ..).2 hc
+  change seg Ruliology.CellularAutomata.Rule30Prize.center (T+s) w =
+    seg Ruliology.CellularAutomata.Rule30Prize.center (T+t) w at c
+  rw [show w=w-1+1 by omega] at c
+  have masked : seg orCol (T+s) (w-1) = seg orCol (T+t) (w-1) :=
+    (seg_eq_iff ..).2 (fun i h => ho i (by omega))
+  have agree := leftInt_mod_eq_of_center_orCol c masked
+  let j := T+t-1
+  have ht : j < w-1 := by dsimp [j]; omega
+  have bits := congrArg (fun x : Nat => x.testBit j) agree
+  simp only [Nat.testBit_mod_two_pow, ht, decide_true, Bool.true_and, testBit_leftInt] at bits
+  have early : Ruliology.CellularAutomata.Rule30Jen.cell (T+s) (-((j+1:Nat):Int)) = false :=
+    Ruliology.CellularAutomata.Rule30Jen.cell_eq_false_of_lt _ _ (by dsimp [j]; omega)
+  have late : Ruliology.CellularAutomata.Rule30Jen.cell (T+t) (-((j+1:Nat):Int)) = true := by
+    rw [show j+1=T+t by dsimp [j]; omega]
+    exact Ruliology.CellularAutomata.Rule30Jen.cell_left_edge _
+  rw [early,late] at bits
+  contradiction
+
 end Ruliology.CellularAutomata.Rule30DrivenLeftComplexity
