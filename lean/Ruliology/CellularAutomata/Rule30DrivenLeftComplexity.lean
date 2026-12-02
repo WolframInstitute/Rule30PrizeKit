@@ -1486,4 +1486,56 @@ theorem problem1_of_G_first_repeat_growth
     · exact absurd heq.symm (hdistinct t s hgt hs')
     · omega
 
+/-- If an orbit begins with top bit `k`, a width-`w` repetition starting
+at ages `P*m+r` and `P*n+r` requires `w ≤ k+P*n+r`. -/
+theorem phase_repeat_width_le {L P k r m n w : Nat} {b : Nat → Bool}
+    (lo : 2^k ≤ L) (hi : L < 2^(k+1)) (hP : 0 < P)
+    (hb : ∀ t, b (t+P) = b t) (ages : m < n)
+    (repeatFactor : seg (drivenParity L b) (P*m+r) w =
+      seg (drivenParity L b) (P*n+r) w) :
+    w ≤ k+P*n+r := by
+  have hs : P*m+r < P*n+r := Nat.add_lt_add_right (Nat.mul_lt_mul_of_pos_left ages hP) _
+  have early := drivenL_band_all_b b lo hi (P*m+r)
+  have late := drivenL_band_all_b b lo hi (P*n+r)
+  have coincides := (drivenL_phase_lowBit_iff_parityFactor L P b hb r m n w).2 repeatFactor
+  by_cases h : w ≤ k+P*n+r
+  · exact h
+  exfalso
+  have ePow : 2^(k+(P*m+r)+1) ≤ 2^w := Nat.pow_le_pow_right (by decide) (by omega)
+  have lPow : 2^(k+(P*n+r)+1) ≤ 2^w := Nat.pow_le_pow_right (by decide) (by omega)
+  rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le early.2 ePow),
+    Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le late.2 lPow)] at coincides
+  have hsep : 2^(k+(P*m+r)+1) ≤ 2^(k+(P*n+r)) :=
+    Nat.pow_le_pow_right (by decide) (by omega)
+  omega
+
+/-- In the autonomous case, for any suffix starting at age `T`, the
+shortest prefix containing two occurrences of a width-`w` factor has
+length at least `2*w-(k+T)`. -/
+theorem autonomous_repetition_prefix_ge {L k T s t w R : Nat}
+    (lo : 2^k ≤ L) (hi : L < 2^(k+1)) (starts : s < t)
+    (fit : t+w ≤ R)
+    (repeatFactor : seg (drivenParity L (fun _ => false)) (T+s) w =
+      seg (drivenParity L (fun _ => false)) (T+t) w) :
+    2*w ≤ R+(k+T) := by
+  have h := phase_repeat_width_le (P := 1) (r := T) (m := s) (n := t) (w := w)
+    (b := fun _ => false) lo hi (by decide) (fun _ => rfl) starts
+    (by simpa [Nat.add_comm] using repeatFactor)
+  omega
+
+/-- Blocking a phase subsequence into consecutive `P`-bit letters gives
+the same repetition bound in block units, with the finite offset paid
+just once. -/
+theorem phase_block_repetition_prefix_ge {L P k r m n w R : Nat} {b : Nat → Bool}
+    (lo : 2^k ≤ L) (hi : L < 2^(k+1)) (hP : 0 < P)
+    (hb : ∀ t, b (t+P) = b t) (ages : m < n) (fit : n+w ≤ R)
+    (repeatFactor : seg (drivenParity L b) (P*m+r) (P*w) =
+      seg (drivenParity L b) (P*n+r) (P*w)) :
+    P*(2*w) ≤ P*R+(k+r) := by
+  have h := phase_repeat_width_le lo hi hP hb ages repeatFactor
+  have hfit := Nat.mul_le_mul_left P fit
+  rw [Nat.mul_add] at hfit
+  rw [← Nat.mul_assoc, Nat.mul_comm P 2, Nat.mul_assoc, Nat.two_mul]
+  omega
+
 end Ruliology.CellularAutomata.Rule30DrivenLeftComplexity
