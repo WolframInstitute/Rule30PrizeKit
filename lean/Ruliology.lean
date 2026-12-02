@@ -299,6 +299,7 @@ public import Ruliology.CellularAutomata.Rule30RestartVisibility
 public import Ruliology.CellularAutomata.Rule30PeriodicGapControl
 public import Ruliology.CellularAutomata.Rule30HorizontalDiversity
 public import Ruliology.CellularAutomata.Rule30HorizontalVocabulary
+public import Ruliology.CellularAutomata.Rule30SidewaysSynchronization
 public import Ruliology.CellularAutomata.Rule30TerminalCensus
 public import Ruliology.CellularAutomata.Rule30TerminalHearing
 public import Ruliology.CellularAutomata.Rule30PhaseCensus
