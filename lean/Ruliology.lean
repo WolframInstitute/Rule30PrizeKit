@@ -48,6 +48,7 @@ public import Ruliology.CellularAutomata.Rule30CarrierAbsorption
 public import Ruliology.CellularAutomata.Rule30PeriodTwoCoupled
 public import Ruliology.CellularAutomata.Rule30PeriodFourSkeleton
 public import Ruliology.CellularAutomata.Rule30Diagonals
+public import Ruliology.CellularAutomata.Rule30EasternInfluence
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryLanes
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryWidth52
 public import Ruliology.CellularAutomata.Rule30FirstChecks
@@ -183,6 +184,7 @@ public import Ruliology.CellularAutomata.Rule30SettledBarrier
 public import Ruliology.CellularAutomata.Rule30FrontLaw
 public import Ruliology.CellularAutomata.Rule30SettledBarrierEffective
 public import Ruliology.CellularAutomata.Rule30WhiteSpacing
+public import Ruliology.CellularAutomata.Rule30WhiteRunLogMargin
 public import Ruliology.CellularAutomata.Rule30PairedColumnRuns
 public import Ruliology.CellularAutomata.Rule30PulsePairs
 public import Ruliology.CellularAutomata.Rule30PulsePairSupport
