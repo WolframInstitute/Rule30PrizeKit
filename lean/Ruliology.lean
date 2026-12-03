@@ -392,6 +392,7 @@ public import Ruliology.CellularAutomata.Rule30EasternDeficits
 public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 public import Ruliology.CellularAutomata.Rule30InverseDoublingPause
 public import Ruliology.CellularAutomata.Rule30SevenCellChannel
+public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 
 /-!
 # Rule 30 Prize: Lean snapshot
