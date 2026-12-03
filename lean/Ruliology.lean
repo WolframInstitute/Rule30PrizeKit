@@ -408,6 +408,7 @@ public import Ruliology.CellularAutomata.Rule30TuringReductions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoQuintupleExclusions
 public import Ruliology.CellularAutomata.Rule30SuperluminalWaves
 public import Ruliology.CellularAutomata.Rule30EntropicBorders
+public import Ruliology.CellularAutomata.Rule30DirichletZeta
 
 /-!
 # Rule 30 Prize: Lean snapshot
