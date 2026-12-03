@@ -35,6 +35,7 @@ public import Ruliology.CellularAutomata.Rule30FiveColumnBound
 public import Ruliology.CellularAutomata.Rule30FactorWindow
 public import Ruliology.CellularAutomata.Rule30PeriodTwo
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
+public import Ruliology.CellularAutomata.Rule30SignedClusterInverse
 public import Ruliology.CellularAutomata.Rule30SidewaysColumns
 public import Ruliology.CellularAutomata.Rule30SpatialPeriodLifting
 public import Ruliology.CellularAutomata.Rule30DelayedDefectPeriods
