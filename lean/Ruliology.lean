@@ -400,6 +400,7 @@ public import Ruliology.CellularAutomata.Rule30SevenCellChannel
 public import Ruliology.CellularAutomata.Rule30AlgebraicDegree
 public import Ruliology.CellularAutomata.Rule30CheckerboardDynamics
 public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
+public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 
 /-!
 # Rule 30 Prize: Lean snapshot
