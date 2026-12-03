@@ -391,6 +391,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteCountGrowth
 public import Ruliology.CellularAutomata.Rule30CheckerboardDensity
 public import Ruliology.CellularAutomata.Rule30DrivenLeftComplexity
 public import Ruliology.CellularAutomata.Rule30VacuumGapAncestry
+public import Ruliology.CellularAutomata.Rule30SlabHistoryBands
 public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
 public import Ruliology.CellularAutomata.Rule30BlackPhasePeriods
 public import Ruliology.CellularAutomata.Rule30EasternDeficits
