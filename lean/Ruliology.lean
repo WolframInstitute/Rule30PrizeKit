@@ -27,6 +27,7 @@ public import Ruliology.CellularAutomata.Rule30RecordCharge
 public import Ruliology.CellularAutomata.Rule30DifferenceOrder
 public import Ruliology.CellularAutomata.Rule30WhiteSeed
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30SlabColumnHistory
 public import Ruliology.CellularAutomata.Rule30HalfAgeOrigin
 public import Ruliology.CellularAutomata.Rule30LateObservation
 public import Ruliology.CellularAutomata.Rule30PastSwap
