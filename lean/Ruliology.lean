@@ -110,6 +110,9 @@ public import Ruliology.CellularAutomata.Rule30LinearCharts
 public import Ruliology.CellularAutomata.Rule30WhitePadding
 public import Ruliology.CellularAutomata.Rule30FiniteStrips
 public import Ruliology.CellularAutomata.Rule30WhitePulse
+public import Ruliology.CellularAutomata.Rule30CrystalReset
+public import Ruliology.CellularAutomata.Rule30CrystalBridge
+public import Ruliology.CellularAutomata.Rule30MultiGapCrystalBridge
 public import Ruliology.CellularAutomata.Rule30ZeroPredecessor
 public import Ruliology.CellularAutomata.Rule30BackwardTube
 public import Ruliology.CellularAutomata.Rule30WhitePaddingVacuumCriterion
