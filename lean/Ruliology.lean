@@ -393,6 +393,7 @@ public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 public import Ruliology.CellularAutomata.Rule30InverseDoublingPause
 public import Ruliology.CellularAutomata.Rule30SevenCellChannel
 public import Ruliology.CellularAutomata.Rule30AlgebraicDegree
+public import Ruliology.CellularAutomata.Rule30CheckerboardDynamics
 
 /-!
 # Rule 30 Prize: Lean snapshot
