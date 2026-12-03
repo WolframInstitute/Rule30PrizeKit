@@ -17,18 +17,19 @@ public import Ruliology.CellularAutomata.Rule30FastImage
 
 The center column of the single seed is never eventually the repeating word `0^r u`, a white run
 of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `u`.
-`paddedBound u` incorporates bit-parallel parametric strip certificates (`fparamStripCert`) and
-a left-finite lift of the `W(17)` ranked-envelope theorem (`not_eventually_long_white_runs_leftmost`)
-to sharpen every tail of length at most six:
+`paddedBound u` combines bit-parallel parametric strip certificates (`fparamStripCert`, checked by
+the kernel with `decide +kernel` on strips of width `6` to `12`) and a left-finite lift of the
+`W(17)` ranked-envelope theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds
+for tails of length at most six:
 
-- Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (down from `49`), and is
+- Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (lowered from `49`), and is
   excluded for every `r ≥ 17` across every column of every left-finite configuration
   (`no_short_tail_leftFinite_17`, `no_padded_word_len_le_4_ge_17`).
-- Seven of the eight five-bit black-ended cores drop from `69` down to `8..18` (`11111` drops
-  from `17` to `15`; only `10101` stays at `69`).
-- Fifteen of the sixteen six-bit black-ended cores drop from `74` down to `8..23` (`111111` drops
-  from `17` to `15`; only `110001` stays at `74`).
-- Pure black tails `1^k` (`k ≥ 7`) retain bound `17`, and all other tails of length `≥ 7` use
+- Seven of the eight five-bit black-ended cores are lowered from `69` to `8..18` (`11111` is
+  lowered from `17` to `15`; `10101` remains `69`).
+- Fifteen of the sixteen six-bit black-ended cores are lowered from `74` to `8..23` (`111111` is
+  lowered from `17` to `15`; `110001` remains `74`).
+- Pure black tails `1^k` (`k ≥ 7`) keep bound `17`, and all other tails of length `≥ 7` use
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
 - Every tail `u` satisfies `7 ≤ paddedBound u` (`seven_le_paddedBound`).
 
@@ -167,7 +168,7 @@ theorem frunPhasesForced_of_ne_true {K : Nat} {a : Bool} {r0 S0 : Nat}
     exact ⟨h.1.1, h.1.2, h.2⟩
   · exact absurd rfl hna
 
-/-- **Bit-parallel parametric strip certificate** for `List.replicate r a ++ u` (`r ≥ r0`). -/
+/-- Bit-parallel parametric strip certificate for `List.replicate r a ++ u` (`r ≥ r0`). -/
 def fparamStripCert (a : Bool) (r0 : Nat) (u : List Bool) (K k : Nat) : Bool :=
   let S0 := fiterAbsPeriod K a r0 u k (fullSet K)
   let T0 := fiterAtLeast K a r0 S0
@@ -256,7 +257,7 @@ theorem encAt_fiterAbsPeriod {x : Int → Bool} {K : Nat} {j : Int} {a : Bool} {
       t + (r + u.length) + k * (r + u.length) by rw [Nat.succ_mul]; omega]
     exact he'
 
-/-- **Universal Soundness of Bit-Parallel Parametric Strip Certificates (`fparamStripCert`):**
+/-- Soundness of bit-parallel parametric strip certificates (`fparamStripCert`):
 if `fparamStripCert a r0 u K k = true`, then for every `r ≥ r0`, no column `j` of `evol x`
 (for any configuration `x` with a leftmost black cell) is eventually `List.replicate r a ++ u`. -/
 theorem not_eventually_fparam_word_leftmost {x : Int → Bool} {lo : Int}
@@ -654,7 +655,7 @@ theorem rankedAt_blocks (x : Int → Bool) (j : Int) (as : List (Nat × Nat))
     exact rankedAt_append (rankedAt_driver x j a (ha a List.mem_cons_self))
       (ih (fun b hb => ha b (List.mem_cons_of_mem _ hb)))
 
-/-- **Left-Finite Lift of `W(17)` (`not_eventually_long_white_runs_leftmost`):**
+/-- Left-finite lift of `W(17)` (`not_eventually_long_white_runs_leftmost`):
 for every nonempty block list `as` with `1 ≤ a.1 ∧ 17 ≤ a.2` for all `a ∈ as`, no column `j` of
 any configuration `x` with a leftmost black cell eventually repeats
 `1^(r₁) 0^(q₁) ⋯ 1^(rₘ) 0^(qₘ)`, whatever the transient. -/
@@ -698,7 +699,7 @@ theorem not_eventually_black_white_leftmost {x : Int → Bool} {lo : Int}
 
 end LeftFiniteWhite17
 
-/-! ## Part 3: Kernel-Checked Certificates for All 23 Sharpened Three-to-Six-Bit Cores -/
+/-! ## Part 3: Kernel-Checked Strip Certificates for Three-to-Six-Bit Cores (widths `6` to `12`) -/
 
 -- Length 3
 theorem cert_101 : fparamStripCert false 9 [true, false, true] 10 3 = true := by decide +kernel
@@ -872,8 +873,8 @@ theorem no_short_core_leftFinite_17 {x : Int → Bool} {lo : Int}
       (by decide) (by decide) cert_1101 r (by omega)
   · exact not_eventually_black_white_leftmost hlo hzero i 4 r (by decide) hr
 
-/-- **Sharpened Universal Short-Tail Exclusion (`no_short_tail_leftFinite_17`):**
-lowers the `r ≥ 49` bound of `Rule30ShortTail.no_short_tail_leftFinite` to **`r ≥ 17`** for all
+/-- Universal short-tail exclusion (`no_short_tail_leftFinite_17`):
+lowers the `r ≥ 49` bound of `Rule30ShortTail.no_short_tail_leftFinite` to `r ≥ 17` for all
 tails `u` of length `u.length ≤ 4`, in every column `i : Int` of every configuration `x` with a
 leftmost black cell, whatever the transient. -/
 theorem no_short_tail_leftFinite_17 {x : Int → Bool} {lo : Int}
@@ -904,7 +905,7 @@ theorem no_short_tail_leftFinite_17 {x : Int → Bool} {lo : Int}
     rw [hlist] at hrot
     exact no_short_core_leftFinite_17 hlo hzero i v hv (b + (r + a)) (by omega) hrot
 
-/-- **Sharpened Short-Tail Exclusion for Nonzero Finite Configurations (`no_short_tail_finite_17`).** -/
+/-- Short-tail exclusion for nonzero finite configurations (`no_short_tail_finite_17`). -/
 theorem no_short_tail_finite_17 {x : Int → Bool}
     (hfin : FinConfig x) (hne : ∃ p, x p = true)
     (i : Int) (u : List Bool) (hu : u.length ≤ 4) (r : Nat) (hr : 17 ≤ r) :
@@ -912,7 +913,7 @@ theorem no_short_tail_finite_17 {x : Int → Bool}
   obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
   exact no_short_tail_leftFinite_17 hlo hzero i u hu r hr
 
-/-- **Sharpened Short-Tail Exclusion on the Single-Seed Center Column (`no_padded_word_len_le_4_ge_17`).** -/
+/-- Short-tail exclusion on the single-seed center column (`no_padded_word_len_le_4_ge_17`). -/
 theorem no_padded_word_len_le_4_ge_17 (u : List Bool) (hu : u.length ≤ 4) (r : Nat) (hr : 17 ≤ r) :
     ¬ EventuallyWord (List.replicate r false ++ u) := by
   have hzero : ∀ p : Int, p < 0 → seed p = false := by
@@ -925,7 +926,7 @@ theorem no_short_tail_seed_17 (u : List Bool) (hu : u.length ≤ 4) (r : Nat) (h
     ¬ EventuallyWord (List.replicate r false ++ u) :=
   no_padded_word_len_le_4_ge_17 u hu r hr
 
-/-- **Sharpened Periodic Short-Complement Exclusion (`no_period_with_short_complement_17`):**
+/-- Periodic short-complement exclusion (`no_period_with_short_complement_17`):
 no eventual period `P > 0` in any column `i` of any left-finite configuration can contain `r ≥ 17`
 consecutive white cells with `P - r ≤ 4` remaining phases. -/
 theorem no_period_with_short_complement_17 {x : Int → Bool} {lo : Int}
@@ -964,7 +965,7 @@ theorem no_period_with_short_complement_17 {x : Int → Bool} {lo : Int}
     simp only [Option.map_some, Option.getD_some]
     congr 1; omega
 
-/-- **Sharpened Periodic Short-Complement Exclusion for `Rule30Prize.center` (`r ≥ 17`, `P - r ≤ 4`).** -/
+/-- Periodic short-complement exclusion for `Rule30Prize.center` (`r ≥ 17`, `P - r ≤ 4`). -/
 theorem no_center_period_with_short_complement_17 {T P a r : Nat}
     (hP : 0 < P) (hper : ∀ t, T ≤ t → Rule30Prize.center (t + P) = Rule30Prize.center t)
     (ha : T ≤ a) (hr : 17 ≤ r) (hrP : r ≤ P) (hcomp : P - r ≤ 4)
