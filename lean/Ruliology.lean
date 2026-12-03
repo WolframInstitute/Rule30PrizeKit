@@ -403,6 +403,7 @@ public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30TuringReductions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoQuintupleExclusions
+public import Ruliology.CellularAutomata.Rule30SuperluminalWaves
 
 /-!
 # Rule 30 Prize: Lean snapshot
