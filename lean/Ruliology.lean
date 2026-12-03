@@ -401,6 +401,7 @@ public import Ruliology.CellularAutomata.Rule30AlgebraicDegree
 public import Ruliology.CellularAutomata.Rule30CheckerboardDynamics
 public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
+public import Ruliology.CellularAutomata.Rule30EntropicBorders
 
 /-!
 # Rule 30 Prize: Lean snapshot
