@@ -418,6 +418,7 @@ public import Ruliology.CellularAutomata.Rule30MaximalDegreeDichotomy
 public import Ruliology.CellularAutomata.Rule30PeriodTwoPreperiodicWalls
 public import Ruliology.CellularAutomata.Rule30DyadicAncestorRays
 public import Ruliology.CellularAutomata.Rule30SpatialIsolates
+public import Ruliology.CellularAutomata.Rule30EtherSingleCellWords
 
 /-!
 # Rule 30 Prize: Lean snapshot
