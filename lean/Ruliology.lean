@@ -430,6 +430,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoGE6Exclusions
 public import Ruliology.CellularAutomata.Rule30ChiralConeCircuits
 public import Ruliology.CellularAutomata.Rule30SpaceAndLoops
 public import Ruliology.CellularAutomata.Rule30WalshFourier
+public import Ruliology.CellularAutomata.Rule30CABarriers
 
 /-!
 # Rule 30 Prize: Lean snapshot
