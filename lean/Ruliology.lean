@@ -421,6 +421,7 @@ public import Ruliology.CellularAutomata.Rule30SpatialIsolates
 public import Ruliology.CellularAutomata.Rule30EtherSingleCellWords
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCellPrefix
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCell
+public import Ruliology.CellularAutomata.Rule30ChiralVacuumDuality
 
 /-!
 # Rule 30 Prize: Lean snapshot
