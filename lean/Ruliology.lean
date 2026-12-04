@@ -423,6 +423,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCellPrefix
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCell
 public import Ruliology.CellularAutomata.Rule30ChiralVacuumDuality
 public import Ruliology.CellularAutomata.Rule30BerlekampMassey
+public import Ruliology.CellularAutomata.Rule30OneColumnCapacity
 
 /-!
 # Rule 30 Prize: Lean snapshot
