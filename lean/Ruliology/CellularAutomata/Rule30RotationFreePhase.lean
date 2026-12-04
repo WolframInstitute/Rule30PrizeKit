@@ -756,22 +756,18 @@ theorem rate_room {q gear L N a b d M K m j : Nat} (q1 : 1 ≤ q)
   rw [hP] at e
   omega
 
-/-- **Every phase, every arc, any two nonempty blocks.** The angle needs, for one positive `gear`, arbitrarily large
-Farey neighbours `u / d` and `U / D` with `(6 gear + 16) d ≤ gear D`; the arc at phase `θ` is read off two lines
-`f₁`, `f₂` of the angle at most one apart. -/
-theorem above_six (hg : IrrationalLine g) (h₁ : PhaseLine g f₁) (h₂ : PhaseLine g f₂)
+/-- The weighted rotation repeats, before applying any Rule 30 clock. -/
+theorem above_six_repeats (hg : IrrationalLine g) (h₁ : PhaseLine g f₁) (h₂ : PhaseLine g f₂)
     (between : ∀ t, f₂ t ≤ f₁ t ∧ f₁ t ≤ f₂ t + 1)
-    (len : Bool → Nat) (positive : ∀ b, 1 ≤ len b) (bits : Bool → Nat → Bool)
+    (len : Bool → Nat) (positive : ∀ b, 1 ≤ len b)
     {gear : Nat} (gearPos : 0 < gear)
     (approximations : ∀ N, ∃ (u : Int) (d : Nat) (U : Int) (D : Nat),
       N ≤ d ∧ (6 * gear + 16) * d ≤ gear * D ∧ Farey g u d U D)
-    (x : Int → Bool) (lo i : Int) (leftBlack : x lo = true)
-    (leftWhite : ∀ j < lo, x j = false) (start cutoff : Nat)
-    (clock : ∀ t, evol x (start + t) i = decide (t % 2 = 1))
-    (reads : ∀ n y, y < len (arcWord f₁ f₂ n) →
-      cutoff ≤ total (fun t => len (arcWord f₁ f₂ t)) n + y →
-      evol x (start + 2 * (total (fun t => len (arcWord f₁ f₂ t)) n + y)) (i + 1) =
-        bits (arcWord f₁ f₂ n) y) : False := by
+    (H N : Nat) :
+    let c := arcWord f₁ f₂
+    let w := fun t => len (c t)
+    ∃ a b l : Nat, H ≤ a ∧ a < b ∧ N ≤ b-a ∧
+      (∀ s, s<l → c (a+s)=c (b+s)) ∧ total w a + total w b + N ≤ total w (a+l) := by
   let c := arcWord f₁ f₂
   let w := fun t => len (c t)
   have pos : ∀ t, 1 ≤ w t := fun t => positive _
@@ -780,8 +776,6 @@ theorem above_six (hg : IrrationalLine g) (h₁ : PhaseLine g f₁) (h₂ : Phas
   have lf := positive false
   let K := 6400 * ((L * gear) * (L * gear)) + 80 * (L * gear) + 2
   obtain ⟨M₀, level⟩ := farey_level hg K
-  apply excludes_blocks c len positive bits ?_ x lo i leftBlack leftWhite start cutoff clock reads
-  intro H N
   let G := 8 * (L * gear)
   have GPos : 0 < G := by have := Nat.mul_pos (show 0 < L by omega) gearPos; omega
   obtain ⟨u, q, U, Q, large, ratio, F⟩ :=
@@ -841,6 +835,25 @@ theorem above_six (hg : IrrationalLine g) (h₁ : PhaseLine g f₁) (h₂ : Phas
   change ((total w (a + a) : Nat) : Int) - total w a = _ at r₁
   rw [zero] at r₀
   omega
+
+/-- **Every phase, every arc, any two nonempty blocks.** The angle needs, for one positive `gear`, arbitrarily large
+Farey neighbours `u / d` and `U / D` with `(6 gear + 16) d ≤ gear D`; the arc at phase `θ` is read off two lines
+`f₁`, `f₂` of the angle at most one apart. -/
+theorem above_six (hg : IrrationalLine g) (h₁ : PhaseLine g f₁) (h₂ : PhaseLine g f₂)
+    (between : ∀ t, f₂ t ≤ f₁ t ∧ f₁ t ≤ f₂ t + 1)
+    (len : Bool → Nat) (positive : ∀ b, 1 ≤ len b) (bits : Bool → Nat → Bool)
+    {gear : Nat} (gearPos : 0 < gear)
+    (approximations : ∀ N, ∃ (u : Int) (d : Nat) (U : Int) (D : Nat),
+      N ≤ d ∧ (6 * gear + 16) * d ≤ gear * D ∧ Farey g u d U D)
+    (x : Int → Bool) (lo i : Int) (leftBlack : x lo = true)
+    (leftWhite : ∀ j < lo, x j = false) (start cutoff : Nat)
+    (clock : ∀ t, evol x (start + t) i = decide (t % 2 = 1))
+    (reads : ∀ n y, y < len (arcWord f₁ f₂ n) →
+      cutoff ≤ total (fun t => len (arcWord f₁ f₂ t)) n + y →
+      evol x (start + 2 * (total (fun t => len (arcWord f₁ f₂ t)) n + y)) (i + 1) =
+        bits (arcWord f₁ f₂ n) y) : False := by
+  exact excludes_blocks _ len positive bits (above_six_repeats hg h₁ h₂ between len positive gearPos approximations)
+    x lo i leftBlack leftWhite start cutoff clock reads
 
 /-- **The angle `√10 - 3`**: two nonempty blocks of any lengths, in the order of any arc and from any phase, are not
 read beside an alternating column. -/
