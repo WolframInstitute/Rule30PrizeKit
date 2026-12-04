@@ -416,6 +416,8 @@ public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 public import Ruliology.CellularAutomata.Rule30QuadraticLeftPermutive
 public import Ruliology.CellularAutomata.Rule30MaximalDegreeDichotomy
 public import Ruliology.CellularAutomata.Rule30PeriodTwoPreperiodicWalls
+public import Ruliology.CellularAutomata.Rule30DyadicAncestorRays
+public import Ruliology.CellularAutomata.Rule30SpatialIsolates
 
 /-!
 # Rule 30 Prize: Lean snapshot
