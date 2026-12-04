@@ -449,7 +449,7 @@ theorem monotone_phase_arbitrary_mutation_speed_limit
 /-! ### 3. Universal Reversal-Space-Time Inequality & `Problem3` / `Problem3Robust` Lower Bounds -/
 
 private theorem reversal_phase_decomp : forall (R : Nat) {M : Machine} (dir : Bool) (L : Int) (W T : Nat)
-    (hW : 1 ≤ W) (c : Cfg M) (b : Bool),
+    (_hW : 1 ≤ W) (c : Cfg M) (b : Bool),
     runCfg T c = .inl b -> reversalCount dir T c ≤ R ->
     (forall u : Nat, forall cu : Cfg M, u < T -> runCfg u c = .inr cu -> L ≤ cu.head ∧ cu.head < L + (W : Int)) ->
     activeSteps T c ≤ (R + 1) * (W * (M.q + 1) * (M.s + 3))
