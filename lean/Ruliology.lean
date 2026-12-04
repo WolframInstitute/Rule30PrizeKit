@@ -415,6 +415,7 @@ public import Ruliology.CellularAutomata.Rule30DeBruijnFlow
 public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 public import Ruliology.CellularAutomata.Rule30QuadraticLeftPermutive
 public import Ruliology.CellularAutomata.Rule30MaximalDegreeDichotomy
+public import Ruliology.CellularAutomata.Rule30PeriodTwoPreperiodicWalls
 
 /-!
 # Rule 30 Prize: Lean snapshot
