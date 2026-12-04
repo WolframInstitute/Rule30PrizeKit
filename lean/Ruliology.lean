@@ -411,6 +411,8 @@ public import Ruliology.CellularAutomata.Rule30SuperluminalWaves
 public import Ruliology.CellularAutomata.Rule30EntropicBorders
 public import Ruliology.CellularAutomata.Rule30CrossingSequences
 public import Ruliology.CellularAutomata.Rule30DirichletZeta
+public import Ruliology.CellularAutomata.Rule30DyadicAncestorRays
+public import Ruliology.CellularAutomata.Rule30SpatialIsolates
 
 /-!
 # Rule 30 Prize: Lean snapshot
