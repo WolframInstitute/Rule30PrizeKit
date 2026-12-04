@@ -434,6 +434,7 @@ public import Ruliology.CellularAutomata.Rule30CABarriers
 public import Ruliology.CellularAutomata.Rule30MorseHedlund
 public import Ruliology.CellularAutomata.Rule30TwoKernelCartier
 public import Ruliology.CellularAutomata.Rule30CurtisHedlundShift
+public import Ruliology.CellularAutomata.Rule30ConeNoiseStability
 
 /-!
 # Rule 30 Prize: Lean snapshot
