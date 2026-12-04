@@ -425,6 +425,7 @@ public import Ruliology.CellularAutomata.Rule30ChiralVacuumDuality
 public import Ruliology.CellularAutomata.Rule30BerlekampMassey
 public import Ruliology.CellularAutomata.Rule30OneColumnCapacity
 public import Ruliology.CellularAutomata.Rule30TruncatedEtherFront
+public import Ruliology.CellularAutomata.Rule30SpaceAndLoops
 
 /-!
 # Rule 30 Prize: Lean snapshot
