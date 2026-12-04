@@ -19,7 +19,10 @@ single-seed center, whatever the transient:
 - `StratifiedCert`, a stratified bitmask-rank certificate for one word: the reachable strips are
   split into levels by a rank that cannot increase along a period, so it is eventually constant
   and only that level is checked (`not_eventually_stratified_leftmost`,
-  `not_eventually_stratified_finite`, `not_eventually_stratified`);
+  `not_eventually_stratified_finite`, `not_eventually_stratified`), together with the `d`-fold
+  period-repetition bridge (`repeatWord`, `eventuallyWordAt_repeat`,
+  `not_eventually_repeat_leftmost`, `not_eventually_double_leftmost`) allowing a certificate on
+  `w^d` to exclude eventual period `w`;
 - `FParamStratifiedCert`, both together for a family (`not_eventually_fParamStratified_leftmost`,
   `not_eventually_fParamStratified_finite`, `not_eventually_fParamStratified`).
 
@@ -1205,6 +1208,120 @@ theorem not_eventually_stratified (c : StratifiedCert) (hcheck : c.check = true)
     unfold seed0; simp [show p ≠ 0 by omega]
   exact not_eventually_stratified_leftmost hlo hzero 0 c hcheck
     ((eventuallyWordAt_seed0_iff _).2 hew)
+
+/-- The `d`-fold concatenation `w ++ ⋯ ++ w`. -/
+def repeatWord (d : Nat) (w : List Bool) : List Bool :=
+  (List.replicate d w).flatten
+
+theorem repeatWord_length (d : Nat) (w : List Bool) :
+    (repeatWord d w).length = d * w.length := by
+  induction d with
+  | zero => simp [repeatWord]
+  | succ d ih =>
+    simp only [repeatWord, List.replicate_succ, List.flatten_cons, List.length_append] at ih ⊢
+    rw [ih, Nat.succ_mul, Nat.add_comm]
+
+theorem repeatWord_two (w : List Bool) : repeatWord 2 w = w ++ w := by
+  simp [repeatWord]
+
+private theorem getD_repeatWord (w : List Bool) (hne : 0 < w.length) :
+    ∀ (d i : Nat), i < d * w.length →
+      (repeatWord d w).getD i false = w.getD (i % w.length) false
+  | 0, i, hi => by simp at hi
+  | d + 1, i, hi => by
+    have hcons : repeatWord (d + 1) w = w ++ repeatWord d w := by
+      simp [repeatWord, List.replicate_succ]
+    rw [hcons]
+    by_cases hlt : i < w.length
+    · rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+          List.getElem?_append_left hlt, Nat.mod_eq_of_lt hlt]
+    · have hge : w.length ≤ i := by omega
+      have hsub_lt : i - w.length < d * w.length := by
+        rw [Nat.succ_mul] at hi; omega
+      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right hge,
+          ← List.getD_eq_getElem?_getD]
+      rw [getD_repeatWord w hne d (i - w.length) hsub_lt]
+      have hmod : (i - w.length) % w.length = i % w.length := by
+        have h1 : w.length + (i - w.length) = i := by omega
+        calc (i - w.length) % w.length
+            = (w.length + (i - w.length)) % w.length := (Nat.add_mod_left _ _).symm
+          _ = i % w.length := by rw [h1]
+      rw [hmod]
+
+private theorem getD_repeatWord_mod (d : Nat) (w : List Bool) (hd : 0 < d) (hne : 0 < w.length)
+    (n : Nat) :
+    (repeatWord d w).getD (n % (d * w.length)) false = w.getD (n % w.length) false := by
+  have hpos : 0 < d * w.length := Nat.mul_pos hd hne
+  have hlt : n % (d * w.length) < d * w.length := Nat.mod_lt n hpos
+  rw [getD_repeatWord w hne d (n % (d * w.length)) hlt]
+  have hdiv : w.length ∣ d * w.length := Nat.dvd_mul_left w.length d
+  rw [Nat.mod_mod_of_dvd n hdiv]
+
+/-- Any eventual `w`-tail is an eventual `repeatWord d w`-tail for every `d ≥ 1`. -/
+theorem eventuallyWordAt_repeat {x : Int → Bool} {j : Int} {w : List Bool}
+    {d : Nat} (hd : 0 < d) (hne : 0 < w.length) (h : EventuallyWordAt x j w) :
+    EventuallyWordAt x j (repeatWord d w) := by
+  obtain ⟨T, hT⟩ := h
+  refine ⟨T, fun t ht => ?_⟩
+  rw [hT t ht, repeatWord_length, getD_repeatWord_mod d w hd hne (t - T)]
+
+/-- Cyclic `d`-fold stratified certificate soundness for any configuration with a leftmost black
+cell. -/
+theorem not_eventually_repeat_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (d : Nat) (hd : 0 < d) (w : List Bool) (hne : 0 < w.length) (c : StratifiedCert)
+    (hw : c.w = repeatWord d w) (hok : c.check = true) :
+    ¬ EventuallyWordAt x j w := by
+  intro hew
+  have hrep := eventuallyWordAt_repeat hd hne hew
+  rw [← hw] at hrep
+  exact not_eventually_stratified_leftmost hlo hzero j c hok hrep
+
+/-- Cyclic `d`-fold stratified certificate soundness for any nonzero finite configuration. -/
+theorem not_eventually_repeat_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne_cfg : ∃ p, x p = true) (j : Int)
+    (d : Nat) (hd : 0 < d) (w : List Bool) (hne : 0 < w.length) (c : StratifiedCert)
+    (hw : c.w = repeatWord d w) (hok : c.check = true) :
+    ¬ EventuallyWordAt x j w := by
+  obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne_cfg
+  exact not_eventually_repeat_leftmost hlo hzero j d hd w hne c hw hok
+
+/-- Cyclic `d`-fold stratified certificate soundness for the single-seed center column. -/
+theorem not_eventually_repeat (d : Nat) (hd : 0 < d) (w : List Bool) (hne : 0 < w.length)
+    (c : StratifiedCert) (hw : c.w = repeatWord d w) (hok : c.check = true) :
+    ¬ EventuallyWord w := by
+  intro hew
+  have hlo : seed0 0 = true := rfl
+  have hzero : ∀ p, p < 0 → seed0 p = false := fun p hp => by
+    unfold seed0; simp [show p ≠ 0 by omega]
+  exact not_eventually_repeat_leftmost hlo hzero 0 d hd w hne c hw hok
+    ((eventuallyWordAt_seed0_iff _).2 hew)
+
+/-- Cyclic (`d = 2`) period-doubling bridge: any eventual `w`-tail is an eventual `w ++ w`-tail. -/
+theorem eventuallyWordAt_double {x : Int → Bool} {j : Int} {w : List Bool}
+    (hne : 0 < w.length) (h : EventuallyWordAt x j w) :
+    EventuallyWordAt x j (w ++ w) := by
+  rw [← repeatWord_two]
+  exact eventuallyWordAt_repeat (by decide) hne h
+
+theorem not_eventually_double_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (w : List Bool) (hne : 0 < w.length) (c : StratifiedCert)
+    (hw : c.w = w ++ w) (hok : c.check = true) :
+    ¬ EventuallyWordAt x j w :=
+  not_eventually_repeat_leftmost hlo hzero j 2 (by decide) w hne c (by rw [repeatWord_two, hw]) hok
+
+theorem not_eventually_double_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne_cfg : ∃ p, x p = true) (j : Int)
+    (w : List Bool) (hne : 0 < w.length) (c : StratifiedCert)
+    (hw : c.w = w ++ w) (hok : c.check = true) :
+    ¬ EventuallyWordAt x j w :=
+  not_eventually_repeat_finite hfin hne_cfg j 2 (by decide) w hne c (by rw [repeatWord_two, hw]) hok
+
+theorem not_eventually_double (w : List Bool) (hne : 0 < w.length)
+    (c : StratifiedCert) (hw : c.w = w ++ w) (hok : c.check = true) :
+    ¬ EventuallyWord w :=
+  not_eventually_repeat 2 (by decide) w hne c (by rw [repeatWord_two, hw]) hok
 
 /-! ### Part 3: Parametric Stratified Rank Certificates (`FParamStratifiedCert`) -/
 

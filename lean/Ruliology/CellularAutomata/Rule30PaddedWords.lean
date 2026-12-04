@@ -11,6 +11,7 @@ public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
 public import Ruliology.CellularAutomata.Rule30FastImage
+public import Ruliology.CellularAutomata.Rule30StratifiedStripCertificates
 
 /-!
 # Padded words: one bound for every tail
@@ -18,9 +19,9 @@ public import Ruliology.CellularAutomata.Rule30FastImage
 The center column of the single seed is never eventually the repeating word `0^r u`, a white run
 of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `u`.
 `paddedBound u` combines bit-parallel parametric strip certificates (`fparamStripCert`, checked by
-the kernel with `decide +kernel` on strips of width `6` to `12`) and a left-finite lift of the
-`W(17)` ranked-envelope theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds
-for tails of length at most six:
+the kernel with `decide +kernel` on strips of width `6` to `12`), stratified strip certificates
+from `Rule30StratifiedStripCertificates`, and a left-finite lift of the `W(17)` ranked-envelope
+theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
 
 - Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (lowered from `49`), and is
   excluded for every `r ≥ 17` across every column of every left-finite configuration
@@ -28,8 +29,13 @@ for tails of length at most six:
 - Seven of the eight five-bit black-ended cores are lowered from `69` to `8..18` (`11111` is
   lowered from `17` to `15`; `10101` remains `69`).
 - Fifteen of the sixteen six-bit black-ended cores are lowered from `74` to `8..23` (`111111` is
-  lowered from `17` to `15`; `110001` remains `74`).
-- Pure black tails `1^k` (`k ≥ 7`) keep bound `17`, and all other tails of length `≥ 7` use
+  lowered from `17` to `15`, `110111` is lowered to `9`; `110001` remains `74`).
+- For seven-bit tails, `1^7` is lowered from `17` to `16` (`not_eventually_zeros_seven_black_leftmost`),
+  `1101001` is lowered from `Rule30ArbitraryWhitePadding.paddingThreshold 7` to `9`
+  (`not_eventually_zeros_1101001_ge9_leftmost`, using a `d = 2` cyclic stratified certificate at `r = 9`),
+  and `1011011` is lowered from `Rule30ArbitraryWhitePadding.paddingThreshold 7` to `7`
+  (`not_eventually_zeros_1011011_ge7_leftmost`).
+- Pure black tails `1^k` (`k ≥ 8`) keep bound `17`, and all other tails of length `≥ 7` use
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
 - Every tail `u` satisfies `7 ≤ paddedBound u` (`seven_le_paddedBound`).
 
@@ -976,6 +982,232 @@ theorem no_center_period_with_short_complement_17 {T P a r : Nat}
   · rw [evol_seed, evol_seed]; exact hper t ht
   · rw [evol_seed]; exact hwhite s hs
 
+/-! ## Part 4b: Stratified and Cyclic White-Padded Tightening (`1^7`, `110111`, `1101001`, `1011011`) -/
+
+private def closeWhite13 : Nat → Nat → Nat
+  | 0, S => S
+  | n + 1, S =>
+    let next := S ||| Rule30StratifiedStripCertificates.fimage 13 false S
+    if next == S then S else closeWhite13 n next
+
+private def envelope13 (S : Nat) : Nat :=
+  closeWhite13 64 (Rule30StratifiedStripCertificates.fIterN 13 false 16 S)
+
+private def blackRun7 : List Bool := List.replicate 7 true
+
+private def afterBlack7 (E : Nat) : Nat :=
+  Rule30StratifiedStripCertificates.fApplyWord 13 blackRun7 E
+
+private def sbFirst : Nat := envelope13 (fullSet 13)
+private def sbSecond : Nat := envelope13 (afterBlack7 sbFirst)
+private def sbThird : Nat := envelope13 (afterBlack7 sbSecond)
+private def sbStable : Nat := envelope13 (afterBlack7 sbThird)
+
+private def cert_0r_1111111_ge16 : Rule30StratifiedStripCertificates.FParamCert where
+  a := false
+  r0 := 16
+  u := blackRun7
+  K := 13
+  warmups := [sbFirst, sbSecond, sbThird]
+  wInv := sbStable
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4096 in
+private theorem cert_0r_1111111_ge16_ok : cert_0r_1111111_ge16.check = true := by
+  decide +kernel
+
+/-- For every column of any configuration with a leftmost black cell, `0^r 1^7` (`r ≥ 16`)
+cannot occur as an eventual periodic tail, lowering the bound for `1^7` from `17` to `16`. -/
+theorem not_eventually_zeros_seven_black_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (r : Nat) (hr : 16 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ List.replicate 7 true) :=
+  Rule30StratifiedStripCertificates.not_eventually_fParam_leftmost hlo hzero j
+    cert_0r_1111111_ge16 cert_0r_1111111_ge16_ok r hr
+
+theorem not_eventually_zeros_seven_black_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 16 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ List.replicate 7 true) :=
+  Rule30StratifiedStripCertificates.not_eventually_fParam_finite hfin hne j
+    cert_0r_1111111_ge16 cert_0r_1111111_ge16_ok r hr
+
+theorem not_eventually_zeros_seven_black (r : Nat) (hr : 16 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ List.replicate 7 true) :=
+  Rule30StratifiedStripCertificates.not_eventually_fParam
+    cert_0r_1111111_ge16 cert_0r_1111111_ge16_ok r hr
+
+private def rankCert_0000000001101001_d2 : Rule30StratifiedStripCertificates.StratifiedCert :=
+  { w := [false, false, false, false, false, false, false, false, false, true, true, false, true, false, false, true, false, false, false, false, false, false, false, false, false, true, true, false, true, false, false, true],
+    K := 11,
+    k := 3,
+    levels := [
+      (true, 0x4000000040000000000000000000000040000000000000000000000040000000400000000000000040000000400000000000000000000000000000004000000000000000000000000000000000000000400000000000000000000000400000004000000000000000400000004000000040000000000000000000000040000000400000004000000000000000400000004000000000000000000000000000000000000000000000004000000040000000400000000000000000000000400000000000000000000000000000000000000040000000000000000000000040000000400000000000000040000000400000004000),
+      (false, 0x100000000000000010000000000000000000000000400000001000000000000010000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000004000000010000000000000000000000050000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000040000000100000004000001000000000100000000000000000000000000000000000001000000000000000000000000000000000000000044000000000000000400000001000000400000000000000045000000000000004000000000000),
+      (true, 0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),
+      (false, 0x4000000000000000400000000000000000000000000000040000000000000000000000000000000000000000000000044000000000000004000000000000000440000000000000000000000000000000000000000000000440000000000000000000000000000004000000000000000400000000000000040000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000044000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),
+      (true, 0x40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+    ] }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem rankCert_0000000001101001_d2_ok : rankCert_0000000001101001_d2.check = true := by
+  decide +kernel
+
+private def cert_0r_1101001_ge10 : Rule30StratifiedStripCertificates.FParamStratifiedCert :=
+  { a := false, r0 := 10, u := [true, true, false, true, false, false, true], K := 10, warmups := [0x28683028a120202820290022a120222b282820292020002220290062a02822230060302a802020292009002221200222282820212020102220280062a028222128683028a120202820290022a120222b282820292020002220290062a02822230060302a802020292009002221200222282820212020102220280062a0282221, 0x2028202020202028202800222020202a2028202020200020202800222020202200202022002020282008002220200022202820202020002020280022202020202028202020202028202800222020202a202820202020002020280022202020220020202200202028200800222020002220282020202000202028002220202020, 0x2020202020202020202000202020202020202020202000202020002020202020002020200020202020000020202000202020202020200020202000202020202020202020202020202020002020202020202020202020002020200020202020200020202000202020200000202020002020202020202000202020002020202020], levels := [(true, 0x400000000000000040000000400000004000000040000000400000004000000040000000000000004000000040000000400000004000000040000000400000004000000000000000400000004000000040000000400000004000000040000000400000000000000040000000400000004000000040000000400000004000, 0x20000000200000002000000020000000000000002000000020000000200000002000000020000000000000002000000000000000200000002000000020000000200000002000000020000000200000000000000020000000200000002000000020000000200000000000000020000000000000002000000020000000200000), (false, 0x4000000104010000000004010000040040000001000100004000040100010000000004000101000040000001000104004100000100010000400004010001000040000001040100000000040100000400400000010001000040000401000100000000040001010000400000010001040041000001000100004000040100010, 0x2020000000202000202000000020202020200000002000000020000000202020002000000020200020000000002000202020000000200000002000000020202020200000002020002020000000202020202000000020000000200000002020200020000000202000200000000020002020200000002000000020000000202020), (true, 0x1000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000, 0x2020200000202020202000200020202020202000002000200020002000202020002020000020200020000020002000202020200000200020002000200020202020202000002020202020002000202020202020000020002000200020002020200020200000202000200000200020002020202000002000200020002000202020), (false, 0x400000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000004000000000000000000000004000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000, 0x2020200000202020202000200020202020202020002000002020002000202020002020000020202020000020002000202020202000200000002000200020202020202000002020202020002000202020202020200020000020200020002020200020200000202020200000200020002020202020002000000020002000202020), (true, 0x4000000000000000000000000000000040000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000400000000000000000000000000000004000000000000000000000000000000040000000000000000000000, 0x2020202020202020202000202020202020202020202000202020002020202020002020200020202020000020202000202020202020200020202000202020202020202020202020202020002020202020202020202020002020200020202020200020202000202020200000202020002020202020202000202020002020202020)] }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem cert_0r_1101001_ge10_ok : cert_0r_1101001_ge10.check = true := by
+  decide +kernel
+
+/-- Infinite family `0^r 1101001` (`r ≥ 9`) excluded across every column of every leftmost-black
+configuration, lowering the seven-cell tail bound from
+`Rule30ArbitraryWhitePadding.paddingThreshold 7` to `9` via a `d = 2` cyclic stratified certificate
+at `r = 9` and a parametric stratified certificate for `r ≥ 10`. -/
+theorem not_eventually_zeros_1101001_ge9_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (r : Nat) (hr : 9 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, true, false, true, false, false, true]) := by
+  by_cases h9 : r = 9
+  · subst h9
+    exact Rule30StratifiedStripCertificates.not_eventually_double_leftmost hlo hzero j
+      [false, false, false, false, false, false, false, false, false, true, true, false, true, false, false, true]
+      (by decide) rankCert_0000000001101001_d2 rfl rankCert_0000000001101001_d2_ok
+  · exact Rule30StratifiedStripCertificates.not_eventually_fParamStratified_leftmost hlo hzero j
+      cert_0r_1101001_ge10 cert_0r_1101001_ge10_ok r (show 10 ≤ r by omega)
+
+theorem not_eventually_zeros_1101001_ge9_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 9 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, true, false, true, false, false, true]) := by
+  obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
+  exact not_eventually_zeros_1101001_ge9_leftmost hlo hzero j r hr
+
+theorem not_eventually_zeros_1101001_ge9 (r : Nat) (hr : 9 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ [true, true, false, true, false, false, true]) := by
+  intro hew
+  have hlo : seed0 0 = true := rfl
+  have hzero : ∀ p, p < 0 → seed0 p = false := fun p hp => by
+    unfold seed0; simp [show p ≠ 0 by omega]
+  exact not_eventually_zeros_1101001_ge9_leftmost hlo hzero 0 r hr
+    ((Rule30StratifiedStripCertificates.eventuallyWordAt_seed0_iff _).2 hew)
+
+private def rankCert_000000000110111 : Rule30StratifiedStripCertificates.StratifiedCert :=
+  { w := [false, false, false, false, false, false, false, false, false, true, true, false, true, true, true],
+    K := 9,
+    k := 2,
+    levels := [
+      (true, 0x4400444040000404440000044040440044004404000000044400404440004004400004404000440044004004004000004400400400000004040040444000400),
+      (false, 0x110000000000000001000000010000001100000000000000010000000100000010000000000000000100000001000000110000500010001001000000010),
+      (false, 0x400000000000400000001000000000005000100010000000000000001000000010000000000000000000100000000000000000000000000000000),
+      (false, 0x10000000100000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),
+      (true, 0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000)
+    ] }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem rankCert_000000000110111_ok : rankCert_000000000110111.check = true := by
+  decide +kernel
+
+private def cert_0r_110111_ge10 : Rule30StratifiedStripCertificates.FParamCert :=
+  { a := false, r0 := 10, u := [true, true, false, true, true, true], K := 10, warmups := [0x20683028a120202820290022a020222a282820292020002220290022002820230060202a8020202920080022202002222828202120201022202800622028202120281020a120202820280022a0202029002020290020002220290022202802220060202a80202029200800222120022228282020202010222020006220282021, 0x20202028202020202020002020202020202820282020002220280022002020200020202a0020202020080020202000202028202020200022202800222020202020280020202020202020002220202020002020280020002220280020202000200020202a00202020200800202020002020282020202000222020002220202020, 0x2020202820202020202000202020202020282028202000202028002000202020002020280020202020080020202000202028202000200020202800202020202020280020202020202020002020202020002020280020002020280020202000200020202800202020200800202020002020282020002000202020002020202020], wInv := 0x2020202020202020202000202020202020202020202000202020002000202020002020200020202020000020202000202020202000200020202000202020202020200020202020202020002020202020002020200020002020200020202000200020202000202020200000202020002020202020002000202020002020202020 }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem cert_0r_110111_ge10_ok : cert_0r_110111_ge10.check = true := by
+  decide +kernel
+
+/-- Infinite family `0^r 110111` (`r ≥ 9`) excluded across every column of every leftmost-black
+configuration, lowering the six-bit core bound for `110111` from `10` to `9`. -/
+theorem not_eventually_zeros_110111_ge9_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (r : Nat) (hr : 9 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, true, false, true, true, true]) := by
+  by_cases h9 : r = 9
+  · subst h9
+    exact Rule30StratifiedStripCertificates.not_eventually_stratified_leftmost hlo hzero j
+      rankCert_000000000110111 rankCert_000000000110111_ok
+  · exact Rule30StratifiedStripCertificates.not_eventually_fParam_leftmost hlo hzero j
+      cert_0r_110111_ge10 cert_0r_110111_ge10_ok r (show 10 ≤ r by omega)
+
+theorem not_eventually_zeros_110111_ge9_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 9 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, true, false, true, true, true]) := by
+  obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
+  exact not_eventually_zeros_110111_ge9_leftmost hlo hzero j r hr
+
+theorem not_eventually_zeros_110111_ge9 (r : Nat) (hr : 9 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ [true, true, false, true, true, true]) := by
+  intro hew
+  have hlo : seed0 0 = true := rfl
+  have hzero : ∀ p, p < 0 → seed0 p = false := fun p hp => by
+    unfold seed0; simp [show p ≠ 0 by omega]
+  exact not_eventually_zeros_110111_ge9_leftmost hlo hzero 0 r hr
+    ((Rule30StratifiedStripCertificates.eventuallyWordAt_seed0_iff _).2 hew)
+
+private def rankCert_00000001011011 : Rule30StratifiedStripCertificates.StratifiedCert :=
+  { w := [false, false, false, false, false, false, false, true, false, true, true, false, true, true],
+    K := 7,
+    k := 3,
+    levels := [
+      (true, 0x2000a0002080a080800020002080a080),
+      (false, 0x2800000020000000280000002010100),
+      (true, 0x80000000000000008000000000),
+      (false, 0x1010100000100000101000000000000),
+      (true, 0x1000000000000000000)
+    ] }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem rankCert_00000001011011_ok : rankCert_00000001011011.check = true := by
+  decide +kernel
+
+private def cert_0r_1011011_ge8 : Rule30StratifiedStripCertificates.FParamStratifiedCert :=
+  { a := false, r0 := 8, u := [true, false, true, true, false, true, true], K := 8, warmups := [0xa868b26ba120322b28299262a128222ba868b26ba120322b28299262a128222b, 0xa028a22aa020222a20288222a020222aa028a22aa020222a20288222a020222a, 0x2028202a2020202a202800222020202a2028202a2020202a202800222020202a, 0x2028202820202028202800202020202820282028202020282028002020202028], levels := [(true, 0x2000a0002080a080800020002080a0802000a0002080a080800020002080a080, 0x2020202000202020202000200020202020202020002020202020002000202020)] }
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 0 in
+private theorem cert_0r_1011011_ge8_ok : cert_0r_1011011_ge8.check = true := by
+  decide +kernel
+
+/-- Infinite family `0^r 1011011` (`r ≥ 7`) excluded across every column of every leftmost-black
+configuration, lowering the seven-cell tail bound from
+`Rule30ArbitraryWhitePadding.paddingThreshold 7` to `7` via a stratified certificate at `r = 7`
+and a parametric stratified certificate for `r ≥ 8`. -/
+theorem not_eventually_zeros_1011011_ge7_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (r : Nat) (hr : 7 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, false, true, true, false, true, true]) := by
+  by_cases h7 : r = 7
+  · subst h7
+    exact Rule30StratifiedStripCertificates.not_eventually_stratified_leftmost hlo hzero j
+      rankCert_00000001011011 rankCert_00000001011011_ok
+  · exact Rule30StratifiedStripCertificates.not_eventually_fParamStratified_leftmost hlo hzero j
+      cert_0r_1011011_ge8 cert_0r_1011011_ge8_ok r (show 8 ≤ r by omega)
+
+theorem not_eventually_zeros_1011011_ge7_finite {x : Int → Bool} (hfin : FinConfig x)
+    (hne : ∃ p, x p = true) (j : Int) (r : Nat) (hr : 7 ≤ r) :
+    ¬ Rule30StratifiedStripCertificates.EventuallyWordAt x j
+        (List.replicate r false ++ [true, false, true, true, false, true, true]) := by
+  obtain ⟨lo, hlo, hzero⟩ := exists_leftmost hfin hne
+  exact not_eventually_zeros_1011011_ge7_leftmost hlo hzero j r hr
+
+theorem not_eventually_zeros_1011011_ge7 (r : Nat) (hr : 7 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ [true, false, true, true, false, true, true]) := by
+  intro hew
+  have hlo : seed0 0 = true := rfl
+  have hzero : ∀ p, p < 0 → seed0 p = false := fun p hp => by
+    unfold seed0; simp [show p ≠ 0 by omega]
+  exact not_eventually_zeros_1011011_ge7_leftmost hlo hzero 0 r hr
+    ((Rule30StratifiedStripCertificates.eventuallyWordAt_seed0_iff _).2 hew)
+
 /-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
 
 /-- Core-specific sharpened white-padding bound for black-ended cores of length `≤ 6`. -/
@@ -994,7 +1226,7 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, false, true, false, true, true] then 9
   else if v = [true, false, true, true, true, true] then 9
   else if v = [true, true, true, false, true] then 10
-  else if v = [true, true, false, true, true, true] then 10
+  else if v = [true, true, false, true, true, true] then 9
   else if v = [true, false, false, false, true] then 13
   else if v = [true, false, false, false, true, true] then 14
   else if v = [true, true, true, true, true] then 15
@@ -1018,15 +1250,19 @@ def trimFalse (u : List Bool) : List Bool :=
   ((u.dropWhile (! ·)).reverse.dropWhile (! ·)).reverse
 
 /-- A white-padding bound for every tail `u : List Bool`, incorporating the sharpened core bounds
-for length at most six:
+for length at most six and sharpened seven-cell tails:
 - Every tail `u` satisfies `7 ≤ paddedBound u`;
 - Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (down from `49`);
 - 7 of 8 five-bit cores drop from `69` to `8..18` (`11111` drops from `17` to `15`);
-- 15 of 16 six-bit cores drop from `74` to `8..23` (`111111` drops from `17` to `15`). -/
+- 15 of 16 six-bit cores drop from `74` to `8..23` (`111111` drops from `17` to `15`, `110111` drops to `9`);
+- Seven-bit tails `1^7`, `1101001`, and `1011011` drop to `16`, `9`, and `7` respectively. -/
 def paddedBound (u : List Bool) : Nat :=
   if u.length ≤ 6 then
     if u.all (! ·) then 7
     else sharpenedCoreBound (trimFalse u)
+  else if u = [true, true, true, true, true, true, true] then 16
+  else if u = [true, true, false, true, false, false, true] then 9
+  else if u = [true, false, true, true, false, true, true] then 7
   else if u = List.replicate u.length true then 17
   else Rule30ArbitraryWhitePadding.paddingThreshold u.length
 
@@ -1069,7 +1305,7 @@ theorem no_sharpened_core_seed (v : List Bool)
       (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_110011 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_110101 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_110111 (by simpa [sharpenedCoreBound] using hr)
+  · exact not_eventually_zeros_110111_ge9 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_111001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_111011 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_111101 (by simpa [sharpenedCoreBound] using hr)
@@ -1107,10 +1343,16 @@ theorem seven_le_paddedBound (u : List Bool) : 7 ≤ paddedBound u := by
     rw [ite_eq_right h6]
     split
     · omega
-    · unfold Rule30ArbitraryWhitePadding.paddingThreshold
-        Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
-        Rule30ArbitraryWhitePadding.stripeWidth
-      omega
+    · split
+      · omega
+      · split
+        · omega
+        · split
+          · omega
+          · unfold Rule30ArbitraryWhitePadding.paddingThreshold
+              Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
+              Rule30ArbitraryWhitePadding.stripeWidth
+            omega
 
 /-- Every tail `u` of length `≤ 4` satisfies `paddedBound u ≤ 17`. -/
 theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
@@ -1160,35 +1402,53 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
         rw [replicate_append_false, ← List.append_assoc, replicate_append_false]
       rw [hlist] at hrot
       exact no_sharpened_core_seed v hv (b + (r + a)) (by omega) hrot
-  · by_cases hb : u = List.replicate u.length true
-    · have hq : 17 ≤ r := by
+  · by_cases h7b : u = [true, true, true, true, true, true, true]
+    · subst h7b
+      have hq : 16 ≤ r := by
         unfold paddedBound at hr
-        rwa [ite_eq_right h6, ite_eq_left hb] at hr
-      have hlen : 3 ≤ u.length := by omega
-      have hno := no_padded_word_black u.length hlen r hq
-      rwa [← hb] at hno
-    · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
-        unfold paddedBound at hr
-        rwa [ite_eq_right h6, ite_eq_right hb] at hr
-      by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
-      · intro hw
-        have hpos : 0 < (List.replicate r false ++ u).length := by
-          obtain ⟨j, hj, _⟩ := hblack
-          simp only [List.length_append, List.length_replicate]
-          omega
-        exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
-          (eventuallyWord_swap hpos hw)
-      · apply not_eventuallyWord_all_white
-        intro b hmem
-        rcases List.mem_append.mp hmem with hmem | hmem
-        · exact (List.mem_replicate.mp hmem).2
-        · cases b with
-          | false => rfl
-          | true =>
-              obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
-              have hget : u.getD j false = true := by
-                simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
-              exact False.elim (hblack ⟨j, hj, hget⟩)
+        simpa using hr
+      exact not_eventually_zeros_seven_black r hq
+    · by_cases h7a : u = [true, true, false, true, false, false, true]
+      · subst h7a
+        have hq : 9 ≤ r := by
+          unfold paddedBound at hr
+          simpa using hr
+        exact not_eventually_zeros_1101001_ge9 r hq
+      · by_cases h7c : u = [true, false, true, true, false, true, true]
+        · subst h7c
+          have hq : 7 ≤ r := by
+            unfold paddedBound at hr
+            simpa using hr
+          exact not_eventually_zeros_1011011_ge7 r hq
+        · by_cases hb : u = List.replicate u.length true
+          · have hq : 17 ≤ r := by
+              unfold paddedBound at hr
+              rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c, ite_eq_left hb] at hr
+            have hlen : 3 ≤ u.length := by omega
+            have hno := no_padded_word_black u.length hlen r hq
+            rwa [← hb] at hno
+          · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
+              unfold paddedBound at hr
+              rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c, ite_eq_right hb] at hr
+            by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
+            · intro hw
+              have hpos : 0 < (List.replicate r false ++ u).length := by
+                obtain ⟨j, hj, _⟩ := hblack
+                simp only [List.length_append, List.length_replicate]
+                omega
+              exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
+                (eventuallyWord_swap hpos hw)
+            · apply not_eventuallyWord_all_white
+              intro b hmem
+              rcases List.mem_append.mp hmem with hmem | hmem
+              · exact (List.mem_replicate.mp hmem).2
+              · cases b with
+                | false => rfl
+                | true =>
+                    obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
+                    have hget : u.getD j false = true := by
+                      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
+                    exact False.elim (hblack ⟨j, hj, hget⟩)
 
 /-! ## Two-sided split and post-padded exclusions for `paddedBound u` -/
 
