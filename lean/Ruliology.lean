@@ -419,6 +419,8 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoPreperiodicWalls
 public import Ruliology.CellularAutomata.Rule30DyadicAncestorRays
 public import Ruliology.CellularAutomata.Rule30SpatialIsolates
 public import Ruliology.CellularAutomata.Rule30EtherSingleCellWords
+public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCellPrefix
+public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCell
 
 /-!
 # Rule 30 Prize: Lean snapshot
