@@ -429,6 +429,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoPure35Exclusions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoGE6Exclusions
 public import Ruliology.CellularAutomata.Rule30ChiralConeCircuits
 public import Ruliology.CellularAutomata.Rule30SpaceAndLoops
+public import Ruliology.CellularAutomata.Rule30CurtisHedlundShift
 
 /-!
 # Rule 30 Prize: Lean snapshot
