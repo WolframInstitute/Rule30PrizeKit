@@ -426,6 +426,7 @@ public import Ruliology.CellularAutomata.Rule30BerlekampMassey
 public import Ruliology.CellularAutomata.Rule30OneColumnCapacity
 public import Ruliology.CellularAutomata.Rule30TruncatedEtherFront
 public import Ruliology.CellularAutomata.Rule30PeriodTwoPure35Exclusions
+public import Ruliology.CellularAutomata.Rule30PeriodTwoGE6Exclusions
 
 /-!
 # Rule 30 Prize: Lean snapshot
