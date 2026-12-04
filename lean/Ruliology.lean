@@ -412,6 +412,8 @@ public import Ruliology.CellularAutomata.Rule30EntropicBorders
 public import Ruliology.CellularAutomata.Rule30CrossingSequences
 public import Ruliology.CellularAutomata.Rule30DirichletZeta
 public import Ruliology.CellularAutomata.Rule30DeBruijnFlow
+public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
+public import Ruliology.CellularAutomata.Rule30QuadraticLeftPermutive
 
 /-!
 # Rule 30 Prize: Lean snapshot
