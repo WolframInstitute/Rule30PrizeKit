@@ -431,6 +431,7 @@ public import Ruliology.CellularAutomata.Rule30ChiralConeCircuits
 public import Ruliology.CellularAutomata.Rule30SpaceAndLoops
 public import Ruliology.CellularAutomata.Rule30WalshFourier
 public import Ruliology.CellularAutomata.Rule30CABarriers
+public import Ruliology.CellularAutomata.Rule30MorseHedlund
 
 /-!
 # Rule 30 Prize: Lean snapshot
