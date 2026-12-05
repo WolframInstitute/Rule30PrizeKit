@@ -438,6 +438,7 @@ public import Ruliology.CellularAutomata.Rule30MooreMyhillRings
 public import Ruliology.CellularAutomata.Rule30ConeNoiseStability
 public import Ruliology.CellularAutomata.Rule30ReversalsAndMutations
 public import Ruliology.CellularAutomata.Rule30VirginBlankHorizons
+public import Ruliology.CellularAutomata.Rule30JointCapacity
 
 /-!
 # Rule 30 Prize: Lean snapshot
