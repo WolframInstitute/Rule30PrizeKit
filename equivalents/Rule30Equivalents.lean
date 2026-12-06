@@ -106,5 +106,7 @@ public import Rule30Equivalents.PositiveAutomaton
 public import Rule30Equivalents.FrozenBoundary
 public import Rule30Equivalents.FrozenBoundaryPeriodTwo
 public import Rule30Equivalents.FrozenBoundaryCore
+public import Rule30Equivalents.FrozenBoundaryStripe
+public import Rule30Equivalents.FrozenBoundaryOrbitAgreement
 
 @[expose] public section
