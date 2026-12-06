@@ -15,7 +15,9 @@ and boundary-strained retrodictive minimal paths in Rule 30:
 3. Two-column indiscernibility westward collapse and relative Jen aperiodicity over periodic media.
 4. Finite-cone retrodictive uniqueness and `xor`-gauge invariance of `coneDistWeight` on `[-T, T]`.
 5. Chiral cloaking of `cloakSeed` at column `0` (`evol cloakSeed t 0 = false` vs. eastern detection)
-   and the exact linear minimal-path jump `0 -> (T + 3) / 2` under `1`-bit eastern strain.
+   and linear minimal-path jump `0 -> (T + 3) / 2` for `observational_strain_linear_minimal_path_jump`
+   with fixed initial right segment (black at site `1`, white at sites `2..T`) and white observed
+   column `0` through `T`.
 -/
 
 @[expose] public section
