@@ -14,6 +14,11 @@ clock, with arbitrarily large additive room as the directive length grows.
 `balanced_repeat_deficit` gives the corresponding bound in tile counts when
 tile lengths are bounded and the physical span of the first n tiles exceeds
 the span of any other n tiles by at most a fixed constant.
+
+With bounded tile lengths, long near-squares must start arbitrarily late.
+For a binary directive satisfying the span bound, the number of distinct
+length-n factors eventually exceeds n+K for every fixed K. In particular,
+no Sturmian directive can encode such a trace using two fixed nonempty tiles.
 -/
 
 @[expose] public section
@@ -140,5 +145,121 @@ theorem balanced_repeat_deficit {L k A : Nat} (lo : 2^k ≤ L) (hi : L < 2^(k+1)
   by_cases eq : j=n+K
   · subst j; omega
   · have := clockIncr a code pos (show j<n+K by omega); omega
+
+private theorem clock_chunk (i n : Nat) :
+    clock a code i + (chunk a code i n).length = clock a code (i+n) := by
+  induction n generalizing i with
+  | zero => simp [chunk]
+  | succ n ih =>
+    simp only [chunk, List.length_append]
+    rw [← Nat.add_assoc]
+    change clock a code (i+1) + _ = _
+    rw [ih]
+    congr 1
+    omega
+
+/-- For bounded tile lengths, arbitrarily long blocks that recur no later than K tiles
+after their end must start at arbitrarily large physical times. -/
+theorem almost_square_start {L k A : Nat} (lo : 2^k ≤ L) (hi : L < 2^(k+1))
+    (pos : ∀ x, 0 < (code x).length)
+    (fit : Fitted a code (drivenParity L (fun _ => false)) A)
+    (M : Nat) (cap : ∀ x, (code x).length ≤ M) (K D : Nat) :
+    ∃ N, ∀ n ≥ N, ∀ i j, i < j → j ≤ i+n+K →
+      (∀ u < n, a (i+u) = a (j+u)) → D ≤ clock a code i := by
+  obtain ⟨N, pay⟩ := weighted_repeat_deficit a code lo hi pos fit (D+K*M)
+  refine ⟨N, fun n hn i j hij late eq => ?_⟩
+  have slack := pay n hn i j hij eq
+  have len := clock_chunk a code i n
+  have step := clockBound a code M cap (i+n) K
+  have mono : clock a code j ≤ clock a code (i+n+K) := by
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le late
+    rw [hd, ← clock_chunk]
+    omega
+  omega
+
+/-- Bounded discrepancy of two physical tile clocks forces unbounded additive
+factor complexity even after decoding. The cover may contain duplicates. -/
+theorem balanced_cover (s : Nat → Bool) (c : Bool → List Bool)
+    {L k A : Nat} (lo : 2^k ≤ L) (hi : L < 2^(k+1))
+    (pos : ∀ x, 0 < (c x).length)
+    (fit : Fitted s c (drivenParity L (fun _ => false)) A)
+    (B M : Nat) (cap : ∀ x, (c x).length ≤ M)
+    (balance : ∀ i n, clock s c n ≤ (chunk s c i n).length + B)
+    (K : Nat) : ∃ N, ∀ n ≥ N, ∀ cover : List (List Bool),
+    (∀ i, seg s i n ∈ cover) → n+K < cover.length := by
+  obtain ⟨N,pay⟩ := balanced_repeat_deficit s c lo hi pos fit B M cap balance K
+  refine ⟨N, fun n hn cover hc => ?_⟩
+  let starts := List.range (n+K+1)
+  have ff : ∀ i ∈ starts, ∀ j ∈ starts, seg s i n = seg s j n → i=j := by
+    intro i hi j hj eq
+    have bi := List.mem_range.mp hi
+    have bj := List.mem_range.mp hj
+    by_cases h : i<j
+    · have := pay n hn i j h ((seg_eq_iff ..).mp eq)
+      omega
+    · by_cases h' : j<i
+      · have := pay n hn j i h' ((seg_eq_iff ..).mp eq.symm)
+        omega
+      · omega
+  have hnd : (starts.map (fun i => seg s i n)).Nodup :=
+    List.pairwise_map.mpr <| List.nodup_range.imp_of_mem fun hi hj ne eq =>
+      ne (ff _ hi _ hj eq)
+  have hle := nodup_length_le_cover hnd (cov:=cover) (fun w hw => by
+    obtain ⟨i,_,rfl⟩ := List.mem_map.mp hw
+    exact hc i)
+  simp [starts] at hle
+  omega
+
+private theorem tile_account (s : Nat → Bool) (c : Bool → List Bool)
+    (b : Bool) (short extra : Nat)
+    (len : ∀ x, (c x).length = short + if x=b then extra else 0) (i n : Nat) :
+    (chunk s c i n).length = n*short + (seg s i n).count b * extra := by
+  induction n generalizing i with
+  | zero => simp [chunk, seg]
+  | succ n ih =>
+    simp only [chunk, List.length_append, len, ih, seg, Nat.succ_mul]
+    by_cases e : s i = b <;> simp [e, Nat.succ_mul] <;> omega
+
+private theorem balance_from_count (s : Nat → Bool) (c : Bool → List Bool)
+    (b : Bool) (short extra : Nat)
+    (len : ∀ x, (c x).length = short + if x=b then extra else 0)
+    (bal : ∀ i n, (seg s 0 n).count b ≤ (seg s i n).count b + 1) (i n : Nat) :
+    clock s c n ≤ (chunk s c i n).length + extra := by
+  have h := clock_chunk s c 0 n
+  simp only [clock, Nat.zero_add] at h
+  rw [← h, tile_account s c b short extra len, tile_account s c b short extra len]
+  have bound := Nat.mul_le_mul_right extra (bal i n)
+  simp only [Nat.add_mul, Nat.one_mul] at bound
+  omega
+
+/-- A genuinely binary balanced directive cannot generate a positive finite
+parity trace if it has a Sturmian-size factor cover at all lengths. The
+two physical words can have different lengths or coincide. -/
+theorem no_sturmian_coding (s : Nat → Bool) (c : Bool → List Bool)
+    {L k A : Nat} (lo : 2^k ≤ L) (hi : L < 2^(k+1))
+    (pos : ∀ x, 0 < (c x).length)
+    (bal : ∀ b i n, (seg s 0 n).count b ≤ (seg s i n).count b + 1)
+    (small : ∀ n, ∃ cov : List (List Bool), cov.length ≤ n+1 ∧
+      (∀ i, seg s i n ∈ cov)) : ¬Fitted s c (drivenParity L (fun _ => false)) A := by
+  intro fit
+  let u := (c false).length
+  let v := (c true).length
+  let M := max u v
+  have cap : ∀ x, (c x).length ≤ M := by
+    intro x
+    cases x <;> simp [M,u,v] <;> omega
+  have lim : ∃ B, ∀ i n, clock s c n ≤ (chunk s c i n).length + B := by
+    by_cases h : u ≤ v
+    · refine ⟨v-u,balance_from_count s c true u (v-u) ?_ (bal true)⟩
+      intro x
+      cases x <;> simp [u,v] at * <;> omega
+    · refine ⟨u-v,balance_from_count s c false v (u-v) ?_ (bal false)⟩
+      intro x
+      cases x <;> simp [u,v] at * <;> omega
+  obtain ⟨B,hB⟩ := lim
+  obtain ⟨N,cover⟩ := balanced_cover s c lo hi pos fit B M cap hB 1
+  obtain ⟨cov,le,mem⟩ := small N
+  have := cover N (Nat.le_refl _) cov mem
+  omega
 
 end Ruliology.CellularAutomata.Rule30RenewalClock
