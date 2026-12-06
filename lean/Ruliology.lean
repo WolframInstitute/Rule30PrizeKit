@@ -456,6 +456,12 @@ public import Ruliology.CellularAutomata.Rule30SpacetimeCirculation
 public import Ruliology.CellularAutomata.Rule30Centralizer
 public import Ruliology.CellularAutomata.Rule30ChiralMoveBounds
 public import Ruliology.CellularAutomata.Rule30SubluminalRealization
+public import Ruliology.CellularAutomata.Rule30PeriodThreeDeathTimes
+public import Ruliology.CellularAutomata.Rule30ZeroBoundaryPeriodThreeWidth35
+public import Ruliology.CellularAutomata.Rule30PeriodThreeLeftBarriers
+public import Ruliology.CellularAutomata.Rule30PeriodThreeDecoderCollisions
+public import Ruliology.CellularAutomata.Rule30PeriodThreeJointDecoders
+public import Ruliology.CellularAutomata.Rule30PeriodThreeBackwardPreimage
 
 /-!
 # Rule 30 Prize: Lean snapshot
