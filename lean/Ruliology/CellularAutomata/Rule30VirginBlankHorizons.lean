@@ -22,6 +22,16 @@ open Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30Prize
 open Ruliology.CellularAutomata.Rule30Problem3
 open Ruliology.CellularAutomata.Rule30ReversalsAndMutations
+
+-- Compatibility forwarding definitions preserving the original public interface:
+abbrev NoDupList {α : Type} : List α -> Prop := NoDup
+abbrev enumFin : (M : Nat) -> List (Fin M) := allFin
+theorem prodFin_lt {A B : Nat} (x : Fin A) (y : Fin B) : x.val * B + y.val < A * B := pairFin_lt x y
+abbrev prodFin {A B : Nat} (x : Fin A) (y : Fin B) : Fin (A * B) := pairFin x y
+abbrev evalCfg {M : Machine} : Nat -> Cfg M -> Bool ⊕ Cfg M := runCfg
+abbrev stepCount {M : Machine} : Nat -> Cfg M -> Nat := activeSteps
+abbrev turnCount {M : Machine} : Bool -> Nat -> Cfg M -> Nat := reversalCount
+abbrev bitWidth : Nat -> Nat := bitLen
 /-! ### 0. Finite Pigeonhole, `runCfg` Runs, `reversalCount`, & First-Hitting Times -/
 
 private theorem enumFin_length : forall M : Nat, (allFin M).length = M
