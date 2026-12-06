@@ -439,6 +439,7 @@ public import Ruliology.CellularAutomata.Rule30ConeNoiseStability
 public import Ruliology.CellularAutomata.Rule30ReversalsAndMutations
 public import Ruliology.CellularAutomata.Rule30VirginBlankHorizons
 public import Ruliology.CellularAutomata.Rule30ShieldDiodeMixtures
+public import Ruliology.CellularAutomata.Rule30ConeCertificates
 
 /-!
 # Rule 30 Prize: Lean snapshot
