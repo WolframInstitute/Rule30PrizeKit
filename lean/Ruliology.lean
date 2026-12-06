@@ -447,6 +447,7 @@ public import Ruliology.CellularAutomata.Rule30DirtyCellHorizons
 public import Ruliology.CellularAutomata.Rule30CancellationRace
 public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30VacuumGapPeriodLocks
+public import Ruliology.CellularAutomata.Rule30ForcingSets
 
 /-!
 # Rule 30 Prize: Lean snapshot
