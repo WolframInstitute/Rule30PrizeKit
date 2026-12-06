@@ -455,6 +455,7 @@ public import Ruliology.CellularAutomata.Rule30NullStokesAndTwins
 public import Ruliology.CellularAutomata.Rule30SpacetimeCirculation
 public import Ruliology.CellularAutomata.Rule30Centralizer
 public import Ruliology.CellularAutomata.Rule30ChiralMoveBounds
+public import Ruliology.CellularAutomata.Rule30SubluminalRealization
 
 /-!
 # Rule 30 Prize: Lean snapshot
