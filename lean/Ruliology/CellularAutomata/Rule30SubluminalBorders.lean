@@ -4,18 +4,16 @@ public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
-# Sub-luminal rational-slope worldlines, masked east-slope transfer, and velocity trichotomy
+# Sub-luminal worldline aperiodicity, masked east transfer, and velocity trichotomy
 
-Studies discrete rational-velocity worldlines `x0 + (p * t) / q` (`q > 0`) in Rule 30:
+Distinguishes two transfer mechanisms across border tracks:
+1. A common period of both adjacent unmasked tracks transfers to every western track.
+2. For `0 <= p < q`, the center column and `(!W₀) && W₁` give the period of the
+   immediately western track, which suffices for the adjacent-track contradiction.
 
-1. Proves the step-shift trichotomy `{-1, 0, +1}`, shift equivariance under `t -> t + k * q`,
-   and existence of a non-eastward anchor step in every length-`q` window whenever `-q < p < q`.
-2. Proves zero-delay westward period transfer across all `-q < p < q` and masked east-slope
-   transfer via `(!W_0) && W_1` whenever `0 <= p < q`.
-3. Generalizes adjacent-column aperiodicity (`Rule30Jen`) to every sub-luminal slope `-q < p < q`
-   and every initial row with a leftmost black cell.
-4. Proves sharpness at both luminal light-cone borders `p = -q` and `p = +q`.
-5. Proves super-luminal worldline extinction whenever `p < -q` or `q < p`.
+For any initial row with a leftmost black cell, at least one of the adjacent tracks is
+aperiodic, while the singleton seed illustrates both luminal (`p / q = 1`) and
+superluminal (`p / q > 1`) worldline behavior.
 -/
 
 @[expose] public section
