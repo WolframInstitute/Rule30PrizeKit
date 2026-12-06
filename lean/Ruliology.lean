@@ -443,6 +443,7 @@ public import Ruliology.CellularAutomata.Rule30ConeCertificates
 public import Ruliology.CellularAutomata.Rule30WesternMoments
 public import Ruliology.CellularAutomata.Rule30StrobedBorders
 public import Ruliology.CellularAutomata.Rule30MutationHorizons
+public import Ruliology.CellularAutomata.Rule30DirtyCellHorizons
 
 /-!
 # Rule 30 Prize: Lean snapshot
