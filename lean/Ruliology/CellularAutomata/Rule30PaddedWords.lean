@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30SixTailSharpened
+public import Ruliology.CellularAutomata.Rule30ShieldDiodeMixtures
 public import Ruliology.CellularAutomata.Rule30WhitePad10111
 public import Ruliology.CellularAutomata.Rule30WhiteEndNine
 public import Ruliology.CellularAutomata.Rule30WhiteRunEight
@@ -37,7 +38,7 @@ theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
   (`not_eventually_zeros_1011011_ge7_leftmost`).
 - Pure black tails `1^k` (`k ≥ 8`) keep bound `17`, and all other tails of length `≥ 7` use
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
-- Every tail `u` satisfies `7 ≤ paddedBound u` (`seven_le_paddedBound`).
+- Every tail `u` satisfies `6 ≤ paddedBound u` (`six_le_paddedBound`), with `paddedBound` lowered to `6` for `101111011` and `8` for `1000011` and `1111011` via `Rule30ShieldDiodeMixtures`.
 
 For tails of every length ending in `011`, `001001` or `111001`, `Rule30SuffixFamilies` gives the
 bounds `10 · |v| + 41` and `10 · |v| + 71`.
@@ -1250,12 +1251,13 @@ def trimFalse (u : List Bool) : List Bool :=
   ((u.dropWhile (! ·)).reverse.dropWhile (! ·)).reverse
 
 /-- A white-padding bound for every tail `u : List Bool`, incorporating the sharpened core bounds
-for length at most six and sharpened seven-cell tails:
-- Every tail `u` satisfies `7 ≤ paddedBound u`;
+for length at most six, sharpened seven-cell tails, and the single-family diode bounds:
+- Every tail `u` satisfies `6 ≤ paddedBound u`;
 - Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (down from `49`);
 - 7 of 8 five-bit cores drop from `69` to `8..18` (`11111` drops from `17` to `15`);
 - 15 of 16 six-bit cores drop from `74` to `8..23` (`111111` drops from `17` to `15`, `110111` drops to `9`);
-- Seven-bit tails `1^7`, `1101001`, and `1011011` drop to `16`, `9`, and `7` respectively. -/
+- Seven-bit tails `1^7`, `1101001`, `1000011`, `1111011`, and `1011011` drop to `16`, `9`, `8`, `8`, and `7` respectively;
+- Nine-bit tail `101111011` drops from `paddingThreshold 9` to `6`. -/
 def paddedBound (u : List Bool) : Nat :=
   if u.length ≤ 6 then
     if u.all (! ·) then 7
@@ -1263,6 +1265,9 @@ def paddedBound (u : List Bool) : Nat :=
   else if u = [true, true, true, true, true, true, true] then 16
   else if u = [true, true, false, true, false, false, true] then 9
   else if u = [true, false, true, true, false, true, true] then 7
+  else if u = [true, false, false, false, false, true, true] then 8
+  else if u = [true, true, true, true, false, true, true] then 8
+  else if u = [true, false, true, true, true, true, false, true, true] then 6
   else if u = List.replicate u.length true then 17
   else Rule30ArbitraryWhitePadding.paddingThreshold u.length
 
@@ -1333,12 +1338,14 @@ private theorem paddedBound_le_17_le4_check : ((List.range 5).flatMap Rule30Jen.
     decide (paddedBound u ≤ 17)) = true := by
   decide +kernel
 
-/-- Universal lower bound `7 ≤ paddedBound u` for every tail `u : List Bool`. -/
-theorem seven_le_paddedBound (u : List Bool) : 7 ≤ paddedBound u := by
+/-- Universal lower bound `6 ≤ paddedBound u` for every tail `u : List Bool`. -/
+theorem six_le_paddedBound (u : List Bool) : 6 ≤ paddedBound u := by
   by_cases h6 : u.length ≤ 6
   · have hmem : u ∈ wordsLe6 := List.mem_flatMap.mpr
       ⟨u.length, List.mem_range.mpr (by omega), Rule30Jen.mem_allLists u⟩
-    exact decide_eq_true_eq.mp (List.all_eq_true.mp seven_le_paddedBound_le6_check u hmem)
+    have h7 : 7 ≤ paddedBound u :=
+      decide_eq_true_eq.mp (List.all_eq_true.mp seven_le_paddedBound_le6_check u hmem)
+    omega
   · unfold paddedBound
     rw [ite_eq_right h6]
     split
@@ -1349,10 +1356,16 @@ theorem seven_le_paddedBound (u : List Bool) : 7 ≤ paddedBound u := by
         · omega
         · split
           · omega
-          · unfold Rule30ArbitraryWhitePadding.paddingThreshold
-              Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
-              Rule30ArbitraryWhitePadding.stripeWidth
-            omega
+          · split
+            · omega
+            · split
+              · omega
+              · split
+                · omega
+                · unfold Rule30ArbitraryWhitePadding.paddingThreshold
+                    Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
+                    Rule30ArbitraryWhitePadding.stripeWidth
+                  omega
 
 /-- Every tail `u` of length `≤ 4` satisfies `paddedBound u ≤ 17`. -/
 theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
@@ -1420,35 +1433,64 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
             unfold paddedBound at hr
             simpa using hr
           exact not_eventually_zeros_1011011_ge7 r hq
-        · by_cases hb : u = List.replicate u.length true
-          · have hq : 17 ≤ r := by
+        · by_cases h7d : u = [true, false, false, false, false, true, true]
+          · subst h7d
+            have hq : 8 ≤ r := by
               unfold paddedBound at hr
-              rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c, ite_eq_left hb] at hr
-            have hlen : 3 ≤ u.length := by omega
-            have hno := no_padded_word_black u.length hlen r hq
-            rwa [← hb] at hno
-          · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
-              unfold paddedBound at hr
-              rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c, ite_eq_right hb] at hr
-            by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
-            · intro hw
-              have hpos : 0 < (List.replicate r false ++ u).length := by
-                obtain ⟨j, hj, _⟩ := hblack
-                simp only [List.length_append, List.length_replicate]
-                omega
-              exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
-                (eventuallyWord_swap hpos hw)
-            · apply not_eventuallyWord_all_white
-              intro b hmem
-              rcases List.mem_append.mp hmem with hmem | hmem
-              · exact (List.mem_replicate.mp hmem).2
-              · cases b with
-                | false => rfl
-                | true =>
-                    obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
-                    have hget : u.getD j false = true := by
-                      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
-                    exact False.elim (hblack ⟨j, hj, hget⟩)
+              simpa using hr
+            have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
+              [.fixed r .t1000011] (by simp)
+              (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
+            simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
+              Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
+          · by_cases h7e : u = [true, true, true, true, false, true, true]
+            · subst h7e
+              have hq : 8 ≤ r := by
+                unfold paddedBound at hr
+                simpa using hr
+              have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
+                [.fixed r .t1111011] (by simp)
+                (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
+              simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
+                Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
+            · by_cases h9a : u = [true, false, true, true, true, true, false, true, true]
+              · subst h9a
+                have hq : 6 ≤ r := by
+                  unfold paddedBound at hr
+                  simpa using hr
+                simpa [Rule30ShieldDiodeMixtures.tail101111011] using
+                  Rule30ShieldDiodeMixtures.not_eventually_white6_101111011_center r hq
+              · by_cases hb : u = List.replicate u.length true
+                · have hq : 17 ≤ r := by
+                    unfold paddedBound at hr
+                    rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c,
+                      ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a, ite_eq_left hb] at hr
+                  have hlen : 3 ≤ u.length := by omega
+                  have hno := no_padded_word_black u.length hlen r hq
+                  rwa [← hb] at hno
+                · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
+                    unfold paddedBound at hr
+                    rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c,
+                      ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a, ite_eq_right hb] at hr
+                  by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
+                  · intro hw
+                    have hpos : 0 < (List.replicate r false ++ u).length := by
+                      obtain ⟨j, hj, _⟩ := hblack
+                      simp only [List.length_append, List.length_replicate]
+                      omega
+                    exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
+                      (eventuallyWord_swap hpos hw)
+                  · apply not_eventuallyWord_all_white
+                    intro b hmem
+                    rcases List.mem_append.mp hmem with hmem | hmem
+                    · exact (List.mem_replicate.mp hmem).2
+                    · cases b with
+                      | false => rfl
+                      | true =>
+                          obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
+                          have hget : u.getD j false = true := by
+                            simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
+                          exact False.elim (hblack ⟨j, hj, hget⟩)
 
 /-! ## Two-sided split and post-padded exclusions for `paddedBound u` -/
 
