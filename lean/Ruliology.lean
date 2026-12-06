@@ -451,6 +451,7 @@ public import Ruliology.CellularAutomata.Rule30ForcingSets
 public import Ruliology.CellularAutomata.Rule30JointCapacity
 public import Ruliology.CellularAutomata.Rule30SubluminalBorders
 public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
+public import Ruliology.CellularAutomata.Rule30LightSpeedEntropy
 
 /-!
 # Rule 30 Prize: Lean snapshot
