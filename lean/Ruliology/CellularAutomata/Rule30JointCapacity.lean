@@ -8,8 +8,8 @@ public import Ruliology.CellularAutomata.Rule30Prize
 
 For any width `K ≥ 1` and center word `word : List Bool`, `traceCover (observe K) (· == 0) (fullSet K) word`
 is a finite list covering every physically realizable length-`|word|` eastern OR-observation sequence
-`evol x u 0 || evol x u 1` (`covers_actual_at_width`, `maskSound_three`, `maskSound_four`), with
-cardinality `size K (fullSet K) word`.
+`evol x u 0 || evol x u 1` (`covers_actual_at_width`, `maskSound_all`, `maskSound_three`,
+`maskSound_four`), with cardinality `size K (fullSet K) word`.
 
 This module bounds the exact **second moment** (`L^2` joint capacity) summed over all `2 ^ n`
 length-`n` center words (`count_formula`):
@@ -45,8 +45,77 @@ def traceCover {σ : Type} (step : σ → Bool → Bool → σ) (empty : σ → 
 def MaskSound (K : Nat) : Prop := ∀ (r : Fin (2 ^ K)) (c : Bool),
     (mask K c (c || r.val.testBit 0)).testBit r.val = true
 
-theorem maskSound_three : MaskSound 3 := by unfold MaskSound; decide +kernel
-theorem maskSound_four : MaskSound 4 := by unfold MaskSound; decide +kernel
+private def altMask : Nat → Nat
+  | 0 => 0
+  | n + 1 => 4 * altMask n + 1
+
+private theorem three_mul_altMask (n : Nat) : 3 * altMask n + 1 = 2 ^ (2 * n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [altMask, Nat.mul_add, Nat.mul_left_comm, show 2 * (n + 1) = 2 * n + 2 by omega,
+      Nat.pow_add, ← ih]
+    omega
+
+private theorem altMask_eq_div_three (n : Nat) : (2 ^ (2 * n) - 1) / 3 = altMask n := by
+  have h := three_mul_altMask n
+  omega
+
+private theorem altMask_testBit (n i : Nat) (hi : i < 2 * n) :
+    (altMask n).testBit i = (i % 2 == 0) := by
+  induction n generalizing i with
+  | zero => omega
+  | succ n ih =>
+    rw [altMask]
+    match i with
+    | 0 =>
+      simp only [Nat.testBit_zero, Nat.zero_mod, beq_self_eq_true, decide_eq_true_eq]
+      omega
+    | 1 =>
+      rw [Nat.testBit_succ, Nat.testBit_zero]
+      have h1 : (4 * altMask n + 1) / 2 % 2 = 0 := by omega
+      simp [h1]
+    | k + 2 =>
+      rw [Nat.testBit_succ, Nat.testBit_succ]
+      have hdiv : (4 * altMask n + 1) / 2 / 2 = altMask n := by omega
+      rw [hdiv, ih k (by omega)]
+      simp
+
+theorem maskSound_all (K : Nat) (hK : 1 ≤ K) : MaskSound K := by
+  intro ⟨r, hr⟩ c
+  cases c with
+  | true =>
+    simp only [mask, Bool.true_or, ↓reduceIte, fullSet, Nat.testBit_two_pow_sub_one]
+    exact decide_eq_true hr
+  | false =>
+    have hpow : 2 ^ K = 2 * 2 ^ (K - 1) := by
+      have hK' : K = (K - 1) + 1 := by omega
+      calc 2 ^ K = 2 ^ ((K - 1) + 1) := by rw [← hK']
+        _ = 2 ^ (K - 1) * 2 := Nat.pow_succ 2 (K - 1)
+        _ = 2 * 2 ^ (K - 1) := Nat.mul_comm _ _
+    have hdiv : fullSet K / 3 = altMask (2 ^ (K - 1)) := by
+      unfold fullSet
+      rw [hpow, altMask_eq_div_three]
+    have hr2 : r < 2 * 2 ^ (K - 1) := by omega
+    simp only [mask, Bool.false_or, Bool.false_eq_true, ↓reduceIte, hdiv]
+    cases hb : r.testBit 0 with
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.shiftLeft_zero, altMask_testBit _ _ hr2]
+      have hmod : r % 2 = 0 := by
+        simp [Nat.testBit_zero] at hb
+        omega
+      simp [hmod]
+    | true =>
+      have hmod : r % 2 = 1 := by
+        simp [Nat.testBit_zero] at hb
+        exact hb
+      have hrpos : 1 ≤ r := by omega
+      simp only [↓reduceIte, Nat.testBit_shiftLeft]
+      rw [decide_eq_true hrpos, Bool.true_and, altMask_testBit _ _ (by omega)]
+      simp [show (r - 1) % 2 = 0 by omega]
+
+theorem maskSound_three : MaskSound 3 := maskSound_all 3 (by decide)
+theorem maskSound_four : MaskSound 4 := maskSound_all 4 (by decide)
 
 def readings (f : Nat → Bool) (t : Nat) : Nat → List Bool
   | 0 => []
