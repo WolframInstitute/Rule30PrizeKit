@@ -359,6 +359,7 @@ public import Ruliology.CellularAutomata.Rule30EtherThreeNoFifteen
 public import Ruliology.CellularAutomata.Rule30EtherThreeGate
 public import Ruliology.CellularAutomata.Rule30EtherThreeGateLanguage
 public import Ruliology.CellularAutomata.Rule30PeriodThreeEntry
+public import Ruliology.CellularAutomata.Rule30PeriodThreeWestCut
 public import Ruliology.CellularAutomata.Rule30EtherThreeSharpSlope
 public import Ruliology.CellularAutomata.Rule30PeriodThreeDepthTwelve
 public import Ruliology.CellularAutomata.Rule30AlternatingArrivals
