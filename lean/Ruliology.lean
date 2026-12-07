@@ -458,6 +458,10 @@ public import Ruliology.CellularAutomata.Rule30SpacetimeCirculation
 public import Ruliology.CellularAutomata.Rule30Centralizer
 public import Ruliology.CellularAutomata.Rule30ChiralMoveBounds
 public import Ruliology.CellularAutomata.Rule30SubluminalRealization
+public import Ruliology.CellularAutomata.Rule30MarkedGapsBarriers
+public import Ruliology.CellularAutomata.Rule30PeriodicRestartFamilies
+public import Ruliology.CellularAutomata.Rule30DoublePulseReturns
+public import Ruliology.CellularAutomata.Rule30GapAndEchoBridges
 
 /-!
 # Rule 30 Prize: Lean snapshot
