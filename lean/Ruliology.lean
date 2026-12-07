@@ -408,6 +408,7 @@ public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
 public import Ruliology.CellularAutomata.Rule30MahlerDegreeDynamics
+public import Ruliology.CellularAutomata.Rule30BorderCertificates
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
