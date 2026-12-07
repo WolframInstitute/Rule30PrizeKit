@@ -412,6 +412,7 @@ public import Ruliology.CellularAutomata.Rule30BorderCertificates
 public import Ruliology.CellularAutomata.Rule30LinearShieldMixtures
 public import Ruliology.CellularAutomata.Rule30CrossingAndChiralEquivalences
 public import Ruliology.CellularAutomata.Rule30RightEdgeDoublingParity
+public import Ruliology.CellularAutomata.Rule30ConstantWallComplexity
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
