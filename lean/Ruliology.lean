@@ -458,6 +458,9 @@ public import Ruliology.CellularAutomata.Rule30SpacetimeCirculation
 public import Ruliology.CellularAutomata.Rule30Centralizer
 public import Ruliology.CellularAutomata.Rule30ChiralMoveBounds
 public import Ruliology.CellularAutomata.Rule30SubluminalRealization
+public import Ruliology.CellularAutomata.Rule30TwoColumnEntropy
+public import Ruliology.CellularAutomata.Rule30SevenCellHearing
+public import Ruliology.CellularAutomata.Rule30HearingSixAndBarriers
 
 /-!
 # Rule 30 Prize: Lean snapshot
