@@ -304,8 +304,11 @@ tick, and the pools grow fast with the clock: 68 pairs at clock 16, 2116 at cloc
 clock 64. Shifting time by one tick is a symmetry of the right-diagonal recurrence, so one profile
 pair per rotation class is enough. In the namespace `Rotated` each node names its two left
 extensions by an index into the pool and a rotation (`Kids.live`), or carries the word of partial
-sums that shows it has none (`Kids.dead`). Every comparison is one operation on a whole word
-(`rot`, `stepCheck`), so `Rotated.poolCheck` is linear in the number of classes.
+sums that shows it has none (`Kids.dead`). `Rotated.poolCheck` checks each node with a fixed
+number of operations on whole `P`-bit words (`rot`, `stepCheck`, `deadCheck`) and at most two
+child lookups, in place of a scan of the pool and a tick-by-tick comparison. The pool is a list
+of blocks of 14 rows of 14 nodes, and `Rotated.lookup` of node `i` walks `i / 196` blocks and then
+at most 13 rows and 13 nodes, so a lookup still costs more in a larger pool.
 
 Each node also carries a rank, a lower bound for the number of columns on its left. The check on
 the ranks gives a second statement: if the full clock of a finite right half divides `P`, every
@@ -424,7 +427,8 @@ theorem nth_mem {α : Type} (n : Nat) : ∀ (l : List α) (a : α), nth n l = so
       | nil => exact ih [] a (by simpa [nth] using h)
       | cons b l => exact List.mem_cons_of_mem b (ih l a (by simpa [nth] using h))
 
-/-- A pool is stored in blocks of 14 rows of 14 nodes, so that a lookup is short. -/
+/-- A pool is stored as a list of blocks of 14 rows of 14 nodes. A lookup of node `i` walks
+`i / 196` blocks, then at most 13 rows and 13 nodes. -/
 abbrev Pool := List (List (List RNode))
 
 def lookup (pool : Pool) (i : Nat) : Option RNode :=
