@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30FastImage
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
 public import Ruliology.CellularAutomata.Rule30Prize
 
@@ -20,6 +21,12 @@ Using finite nonnegative pair-state Lyapunov certificates, we prove:
 - **Width 4 (`width_four`):** `5 ^ n * 4 * count 4 n ≤ 167 * 14 ^ n` (exponential base `14 / 5 = 2.8`,
   corresponding to an RMS bound with exponential base `√1.4 ≈ 1.1832`. The width-7
   worst-case bound implies a second-moment bound with exponential base `2 * (63 / 53)^2 ≈ 2.8259`).
+
+For larger widths, the module also provides a width-independent **bit-parallel forward observation**
+(`fastObserve`, `fastObserve_eq`, built on `Rule30FastImage.fimage_eq_image`) and a reusable
+**decoupled weighted-cover / pair-Lyapunov theorem** (`SingleAutomaton`, `PairCover`,
+`PairCover.joint_bound`, `PairCover.count_bound`, `PairCover.covers_and_count_bound`) that separates
+single-state strip-automaton closure from pair-state Lyapunov verification for any width `K ≥ 1`.
 -/
 
 @[expose] public section
@@ -263,7 +270,7 @@ private theorem sum_le {α : Type} (l : List α) {f g : α→Nat}
   | cons x xs ih =>
     exact Nat.add_le_add (bound x (by simp)) (ih (fun q hq=>bound q (List.mem_cons_of_mem _ hq)))
 
-private def child (w s t j : Nat) : Nat×Nat :=
+def child (w s t j : Nat) : Nat×Nat :=
   match j with
   | 0 => (observe w s false false,observe w t false false)
   | 1 => (observe w s false false,observe w t false true)
@@ -271,7 +278,7 @@ private def child (w s t j : Nat) : Nat×Nat :=
   | 3 => (observe w s false true,observe w t false true)
   | _ => (observe w s true true,observe w t true true)
 
-private theorem joint_step (w n s t : Nat) :
+theorem joint_step (w n s t : Nat) :
     joint w (n+1) s t=
       ((List.range 5).map (fun j=>joint w n (child w s t j).1 (child w s t j).2)).sum := by
   unfold joint
@@ -283,10 +290,25 @@ private theorem joint_step (w n s t : Nat) :
   simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,child,Nat.add_zero]
   ac_rfl
 
-private def normalize (a b : Nat) : Nat×Nat :=
+theorem joint_zero_left (w n t : Nat) : joint w n 0 t = 0 := by
+  unfold joint
+  induction centerWords n with
+  | nil => rfl
+  | cons c cs ih => rw [List.map_cons, List.sum_cons, ih, size_empty, Nat.zero_mul]
+
+theorem joint_zero_right (w n s : Nat) : joint w n s 0 = 0 := by
+  unfold joint
+  induction centerWords n with
+  | nil => rfl
+  | cons c cs ih => rw [List.map_cons, List.sum_cons, ih, size_empty, Nat.mul_zero]
+
+theorem joint_comm (w n s t : Nat) : joint w n s t = joint w n t s := by
+  simp only [joint, Nat.mul_comm (size w s _)]
+
+def normalize (a b : Nat) : Nat×Nat :=
   if a=0 ∨ b=0 then (0,0) else if a≤b then (a,b) else (b,a)
 
-private theorem joint_normalize (w n a b : Nat) :
+theorem joint_normalize (w n a b : Nat) :
     joint w n (normalize a b).1 (normalize a b).2=joint w n a b := by
   unfold normalize
   by_cases z : a=0 ∨ b=0
@@ -403,5 +425,352 @@ theorem width_four (n : Nat) : 5^n*4*count 4 n≤167*14^n := by
   rw [p] at b
   change 4*5^n*count 4 n≤14^n*167 at b
   simpa only [Nat.mul_comm 4 (5^n),Nat.mul_comm (14^n) 167] using b
+
+/-! ## Reusable across-widths bit-parallel observation & decoupled weighted-cover engine -/
+
+/-- Bit-parallel width-`K` eastern observation step, using `Rule30FastImage.fimage`. -/
+def fastObserve (K s : Nat) (c y : Bool) : Nat :=
+  Rule30FastImage.fimage K c (s &&& mask K c y)
+
+/-- `fastObserve` equals `observe` identically for every width `K`, strip mask `s`, and bits `c, y`. -/
+theorem fastObserve_eq (K s : Nat) (c y : Bool) :
+    fastObserve K s c y = observe K s c y :=
+  Rule30FastImage.fimage_eq_image K c (s &&& mask K c y)
+
+/-- One row of a single-state strip automaton: mask and its three non-trivial transitions. -/
+structure SingleRow where
+  mask : Nat
+  next00 : Nat
+  next01 : Nat
+  next11 : Nat
+
+/-- A finite single-state strip automaton for observer width `K`, decoupling mask transitions
+from pair-state Lyapunov certificates. -/
+structure SingleAutomaton (K : Nat) where
+  nSingle : Nat
+  sEntry : Nat → SingleRow
+
+def SingleAutomaton.sMask {K : Nat} (A : SingleAutomaton K) (i : Nat) : Nat := (A.sEntry i).mask
+def SingleAutomaton.sNext00 {K : Nat} (A : SingleAutomaton K) (i : Nat) : Nat := (A.sEntry i).next00
+def SingleAutomaton.sNext01 {K : Nat} (A : SingleAutomaton K) (i : Nat) : Nat := (A.sEntry i).next01
+def SingleAutomaton.sNext11 {K : Nat} (A : SingleAutomaton K) (i : Nat) : Nat := (A.sEntry i).next11
+
+/-- Closure and zero-index normalization of a `SingleAutomaton K` under `observe K`. -/
+def SingleAutomaton.Valid {K : Nat} (A : SingleAutomaton K) : Prop :=
+  ∀ i, i < A.nSingle →
+    A.sNext00 i < A.nSingle ∧
+    A.sNext01 i < A.nSingle ∧
+    A.sNext11 i < A.nSingle ∧
+    (i = 0 ↔ A.sMask i = 0) ∧
+    observe K (A.sMask i) false false = A.sMask (A.sNext00 i) ∧
+    observe K (A.sMask i) false true = A.sMask (A.sNext01 i) ∧
+    observe K (A.sMask i) true true = A.sMask (A.sNext11 i)
+
+/-- Bit-parallel Boolean checker for one state of a `SingleAutomaton K`. -/
+def SingleAutomaton.check {K : Nat} (A : SingleAutomaton K) (i : Nat) : Bool :=
+  let r := A.sEntry i
+  let m := r.mask
+  let i00 := r.next00
+  let i01 := r.next01
+  let i11 := r.next11
+  decide (i00 < A.nSingle) &&
+  decide (i01 < A.nSingle) &&
+  decide (i11 < A.nSingle) &&
+  decide ((i == 0) == (m == 0)) &&
+  decide (fastObserve K m false false = A.sMask i00) &&
+  decide (fastObserve K m false true = A.sMask i01) &&
+  decide (fastObserve K m true true = A.sMask i11)
+
+/-- Range checker for chunked kernel verification of `SingleAutomaton.check`. -/
+def SingleAutomaton.checkRange {K : Nat} (A : SingleAutomaton K) (lo : Nat) : Nat → Bool
+  | 0 => true
+  | k + 1 => A.check lo && A.checkRange (lo + 1) k
+
+theorem SingleAutomaton.checkRange_sound {K : Nat} (A : SingleAutomaton K) :
+    ∀ len lo, A.checkRange lo len = true → ∀ i, lo ≤ i → i < lo + len → A.check i = true
+  | 0, _, _, _, hlo, hhi => by omega
+  | k + 1, lo, h, i, hlo, hhi => by
+    simp only [SingleAutomaton.checkRange, Bool.and_eq_true] at h
+    by_cases heq : i = lo
+    · subst heq; exact h.1
+    · exact A.checkRange_sound k (lo + 1) h.2 i (by omega) (by omega)
+
+theorem SingleAutomaton.valid_of_check {K : Nat} (A : SingleAutomaton K)
+    (hok : ∀ i, i < A.nSingle → A.check i = true) : A.Valid := by
+  intro i hi
+  have h := hok i hi
+  unfold SingleAutomaton.check at h
+  dsimp only at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, hz⟩, ht00⟩, ht01⟩, ht11⟩
+  rw [fastObserve_eq] at ht00 ht01 ht11
+  refine ⟨h0, h1, h2, ?_, ht00, ht01, ht11⟩
+  have hz' : (i == 0) = (A.sMask i == 0) := beq_iff_eq.mp hz
+  constructor
+  · intro hi0; subst hi0; simpa using hz'
+  · intro hm0
+    have : (i == 0) = true := by rw [hz']; exact beq_iff_eq.mpr hm0
+    exact beq_iff_eq.mp this
+
+/-- Canonical pair-index normalization: map any zero coordinate to `(0, 0)` and sort `a ≤ b`. -/
+def normIdx (a b : Nat) : Nat × Nat :=
+  if a == 0 || b == 0 then (0, 0) else if Nat.ble a b then (a, b) else (b, a)
+
+/-- One row of a pair-state weighted cover: left/right single-state indices, Lyapunov weight,
+and five normalized child pair indices. -/
+structure PairRow where
+  left : Nat
+  right : Nat
+  weight : Nat
+  n0 : Nat
+  n1 : Nat
+  n2 : Nat
+  n3 : Nat
+  n4 : Nat
+
+/-- A finite pair-state weighted cover (integer Collatz-Wielandt Lyapunov certificate) over a
+`SingleAutomaton K` for any observer width `K`. -/
+structure PairCover (K : Nat) (A : SingleAutomaton K) where
+  nPair : Nat
+  num : Nat
+  den : Nat
+  least : Nat
+  pEntry : Nat → PairRow
+
+def PairCover.pLeft {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q : Nat) : Nat := (C.pEntry q).left
+def PairCover.pRight {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q : Nat) : Nat := (C.pEntry q).right
+def PairCover.pWeight {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q : Nat) : Nat := (C.pEntry q).weight
+def PairCover.pNext {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q j : Nat) : Nat :=
+  let r := C.pEntry q
+  match j with
+  | 0 => r.n0
+  | 1 => r.n1
+  | 2 => r.n2
+  | 3 => r.n3
+  | _ => r.n4
+
+/-- Sum of Lyapunov weights of the five normalized pair children of pair state `q`. -/
+def PairCover.options {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q : Nat) : Nat :=
+  C.pWeight (C.pNext q 0) + C.pWeight (C.pNext q 1) + C.pWeight (C.pNext q 2) +
+  C.pWeight (C.pNext q 3) + C.pWeight (C.pNext q 4)
+
+/-- The `j`-th normalized pair child (`j ∈ {0..4}`) of pair state `q` via `A`. -/
+def PairCover.childIdx {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q j : Nat) : Nat × Nat :=
+  let a := C.pLeft q
+  let b := C.pRight q
+  match j with
+  | 0 => normIdx (A.sNext00 a) (A.sNext00 b)
+  | 1 => normIdx (A.sNext00 a) (A.sNext01 b)
+  | 2 => normIdx (A.sNext01 a) (A.sNext00 b)
+  | 3 => normIdx (A.sNext01 a) (A.sNext01 b)
+  | _ => normIdx (A.sNext11 a) (A.sNext11 b)
+
+/-- Validity of a `PairCover K A`: in-bounds indices, base weight floor on nonempty pairs,
+Lyapunov contraction `den * options q ≤ num * pWeight q`, and exact transition consistency. -/
+def PairCover.Valid {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) : Prop :=
+  ∀ q, q < C.nPair →
+    C.pLeft q < A.nSingle ∧
+    C.pRight q < A.nSingle ∧
+    (C.pLeft q ≠ 0 → C.pRight q ≠ 0 → C.least ≤ C.pWeight q) ∧
+    C.den * C.options q ≤ C.num * C.pWeight q ∧
+    (∀ j, j < 5 →
+      C.pNext q j < C.nPair ∧
+      C.pLeft (C.pNext q j) = (C.childIdx q j).1 ∧
+      C.pRight (C.pNext q j) = (C.childIdx q j).2)
+
+/-- Boolean checker for one pair state of a `PairCover K A`, reading each table row once
+using kernel-native `Nat.blt`/`Nat.ble`/`Nat.beq` primitives. -/
+def PairCover.check {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (q : Nat) : Bool :=
+  let r := C.pEntry q
+  let a := r.left
+  let b := r.right
+  let w := r.weight
+  let n0 := r.n0
+  let n1 := r.n1
+  let n2 := r.n2
+  let n3 := r.n3
+  let n4 := r.n4
+  let ra := A.sEntry a
+  let rb := A.sEntry b
+  let c0 := normIdx ra.next00 rb.next00
+  let c1 := normIdx ra.next00 rb.next01
+  let c2 := normIdx ra.next01 rb.next00
+  let c3 := normIdx ra.next01 rb.next01
+  let c4 := normIdx ra.next11 rb.next11
+  let r0 := C.pEntry n0
+  let r1 := C.pEntry n1
+  let r2 := C.pEntry n2
+  let r3 := C.pEntry n3
+  let r4 := C.pEntry n4
+  Nat.blt a A.nSingle &&
+  Nat.blt b A.nSingle &&
+  (a == 0 || b == 0 || Nat.ble C.least w) &&
+  Nat.ble (C.den * (r0.weight + r1.weight + r2.weight + r3.weight + r4.weight)) (C.num * w) &&
+  Nat.blt n0 C.nPair && r0.left == c0.1 && r0.right == c0.2 &&
+  Nat.blt n1 C.nPair && r1.left == c1.1 && r1.right == c1.2 &&
+  Nat.blt n2 C.nPair && r2.left == c2.1 && r2.right == c2.2 &&
+  Nat.blt n3 C.nPair && r3.left == c3.1 && r3.right == c3.2 &&
+  Nat.blt n4 C.nPair && r4.left == c4.1 && r4.right == c4.2
+
+/-- Range checker for chunked kernel verification of `PairCover.check`. -/
+def PairCover.checkRange {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) (lo : Nat) : Nat → Bool
+  | 0 => true
+  | k + 1 => C.check lo && C.checkRange (lo + 1) k
+
+theorem PairCover.checkRange_sound {K : Nat} {A : SingleAutomaton K} (C : PairCover K A) :
+    ∀ len lo, C.checkRange lo len = true → ∀ q, lo ≤ q → q < lo + len → C.check q = true
+  | 0, _, _, _, hlo, hhi => by omega
+  | k + 1, lo, h, q, hlo, hhi => by
+    simp only [PairCover.checkRange, Bool.and_eq_true] at h
+    by_cases heq : q = lo
+    · subst heq; exact h.1
+    · exact C.checkRange_sound k (lo + 1) h.2 q (by omega) (by omega)
+
+theorem PairCover.valid_of_check {K : Nat} {A : SingleAutomaton K} (C : PairCover K A)
+    (hok : ∀ q, q < C.nPair → C.check q = true) : C.Valid := by
+  intro q hq
+  have h := hok q hq
+  unfold PairCover.check at h
+  dsimp only at h
+  simp only [Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ha, hb⟩, hinit⟩, hlyap⟩, hn0⟩, hl0⟩, hr0⟩, hn1⟩, hl1⟩, hr1⟩, hn2⟩, hl2⟩, hr2⟩, hn3⟩, hl3⟩, hr3⟩, hn4⟩, hl4⟩, hr4⟩
+  refine ⟨ha, hb, ?_, hlyap, fun j hj => ?_⟩
+  · intro ha0 hb0
+    simp only [Bool.or_eq_true, beq_iff_eq, Nat.ble_eq] at hinit
+    rcases hinit with (h0 | h0) | hle
+    · exact absurd h0 ha0
+    · exact absurd h0 hb0
+    · exact hle
+  · match j with
+    | 0 => exact ⟨hn0, hl0, hr0⟩
+    | 1 => exact ⟨hn1, hl1, hr1⟩
+    | 2 => exact ⟨hn2, hl2, hr2⟩
+    | 3 => exact ⟨hn3, hl3, hr3⟩
+    | 4 => exact ⟨hn4, hl4, hr4⟩
+    | _ + 5 => omega
+
+private theorem joint_normIdx {K : Nat} {A : SingleAutomaton K} (hA : A.Valid)
+    (hpos : 0 < A.nSingle) (n a b : Nat) :
+    joint K n (A.sMask (normIdx a b).1) (A.sMask (normIdx a b).2) =
+      joint K n (A.sMask a) (A.sMask b) := by
+  have hz0 : A.sMask 0 = 0 := (hA 0 hpos).2.2.2.1.mp rfl
+  unfold normIdx
+  cases h0 : (a == 0 || b == 0)
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    cases hle : Nat.ble a b
+    · simp only [Bool.false_eq_true, ↓reduceIte, joint_comm]
+    · simp only [↓reduceIte]
+  · simp only [↓reduceIte, hz0, joint_zero_left]
+    simp only [Bool.or_eq_true, beq_iff_eq] at h0
+    rcases h0 with rfl | rfl
+    · rw [hz0, joint_zero_left]
+    · rw [hz0, joint_zero_right]
+
+/-- **Reusable across-widths weighted-cover theorem:** for every observer width `K`, every valid
+`SingleAutomaton K`, every valid `PairCover K A`, every horizon `n`, and every pair state
+`q < C.nPair`, the multiplied second-moment bound
+`C.least * C.den ^ n * joint K n (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) ≤ C.num ^ n * C.pWeight q`
+holds unconditionally (without requiring `C.least` or `C.den` to be positive). -/
+theorem PairCover.joint_bound {K : Nat} {A : SingleAutomaton K} {C : PairCover K A}
+    (hA : A.Valid) (hC : C.Valid) (hpos : 0 < A.nSingle) (n : Nat) :
+    ∀ q, q < C.nPair →
+      C.least * C.den ^ n * joint K n (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) ≤
+        C.num ^ n * C.pWeight q := by
+  induction n with
+  | zero =>
+    intro q hq
+    have hp := hC q hq
+    have ha := hp.1
+    have hb := hp.2.1
+    simp only [Nat.pow_zero, Nat.mul_one, Nat.one_mul]
+    by_cases hz : C.pLeft q = 0 ∨ C.pRight q = 0
+    · rcases hz with h0 | h0
+      · have hm : A.sMask (C.pLeft q) = 0 := (hA _ ha).2.2.2.1.mp h0
+        rw [hm, joint_zero_left]; simp
+      · have hm : A.sMask (C.pRight q) = 0 := (hA _ hb).2.2.2.1.mp h0
+        rw [hm, joint_zero_right]; simp
+    · have ha0 : C.pLeft q ≠ 0 := fun e => hz (Or.inl e)
+      have hb0 : C.pRight q ≠ 0 := fun e => hz (Or.inr e)
+      have hma : A.sMask (C.pLeft q) ≠ 0 := fun e => ha0 ((hA _ ha).2.2.2.1.mpr e)
+      have hmb : A.sMask (C.pRight q) ≠ 0 := fun e => hb0 ((hA _ hb).2.2.2.1.mpr e)
+      have hj0 : joint K 0 (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) = 1 := by
+        simp [joint, centerWords, size, traceCover, hma, hmb]
+      rw [hj0, Nat.mul_one]
+      exact hp.2.2.1 ha0 hb0
+  | succ n ih =>
+    intro q hq
+    have hp := hC q hq
+    have ha := hp.1
+    have hb := hp.2.1
+    have hsa := hA (C.pLeft q) ha
+    have hsb := hA (C.pRight q) hb
+    have hlyap := hp.2.2.2.1
+    have he := hp.2.2.2.2
+    have hstep : joint K (n + 1) (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) =
+        joint K n (A.sMask (C.pLeft (C.pNext q 0))) (A.sMask (C.pRight (C.pNext q 0))) +
+        joint K n (A.sMask (C.pLeft (C.pNext q 1))) (A.sMask (C.pRight (C.pNext q 1))) +
+        joint K n (A.sMask (C.pLeft (C.pNext q 2))) (A.sMask (C.pRight (C.pNext q 2))) +
+        joint K n (A.sMask (C.pLeft (C.pNext q 3))) (A.sMask (C.pRight (C.pNext q 3))) +
+        joint K n (A.sMask (C.pLeft (C.pNext q 4))) (A.sMask (C.pRight (C.pNext q 4))) := by
+      rw [joint_step]
+      rw [show List.range 5 = [0, 1, 2, 3, 4] by decide]
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, child, Nat.add_zero]
+      rw [hsa.2.2.2.2.1, hsa.2.2.2.2.2.1, hsa.2.2.2.2.2.2,
+          hsb.2.2.2.2.1, hsb.2.2.2.2.2.1, hsb.2.2.2.2.2.2]
+      have e0 := he 0 (by decide)
+      have e1 := he 1 (by decide)
+      have e2 := he 2 (by decide)
+      have e3 := he 3 (by decide)
+      have e4 := he 4 (by decide)
+      rw [e0.2.1, e0.2.2, e1.2.1, e1.2.2, e2.2.1, e2.2.2, e3.2.1, e3.2.2, e4.2.1, e4.2.2]
+      simp only [PairCover.childIdx]
+      rw [joint_normIdx hA hpos, joint_normIdx hA hpos, joint_normIdx hA hpos,
+          joint_normIdx hA hpos, joint_normIdx hA hpos]
+      ac_rfl
+    have h0 := ih (C.pNext q 0) (he 0 (by decide)).1
+    have h1 := ih (C.pNext q 1) (he 1 (by decide)).1
+    have h2 := ih (C.pNext q 2) (he 2 (by decide)).1
+    have h3 := ih (C.pNext q 3) (he 3 (by decide)).1
+    have h4 := ih (C.pNext q 4) (he 4 (by decide)).1
+    have hsum :
+        C.least * C.den ^ n * joint K (n + 1) (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) ≤
+          C.num ^ n * C.options q := by
+      rw [hstep, PairCover.options]
+      simp only [Nat.mul_add]
+      exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add h0 h1) h2) h3) h4
+    rw [Nat.pow_succ C.den, Nat.pow_succ C.num]
+    calc
+      C.least * (C.den ^ n * C.den) * joint K (n + 1) (A.sMask (C.pLeft q)) (A.sMask (C.pRight q))
+        = C.den * (C.least * C.den ^ n * joint K (n + 1) (A.sMask (C.pLeft q)) (A.sMask (C.pRight q))) := by
+            ac_rfl
+      _ ≤ C.den * (C.num ^ n * C.options q) := Nat.mul_le_mul_left _ hsum
+      _ = C.num ^ n * (C.den * C.options q) := by ac_rfl
+      _ ≤ C.num ^ n * (C.num * C.pWeight q) := Nat.mul_le_mul_left _ hlyap
+      _ = (C.num ^ n * C.num) * C.pWeight q := by ac_rfl
+
+/-- **Reusable across-widths `L²` joint capacity bound:** specializing `PairCover.joint_bound`
+to any start pair `q0 < C.nPair` representing `(fullSet K, fullSet K)` yields
+`C.den ^ n * C.least * count K n ≤ C.pWeight q0 * C.num ^ n` for every horizon `n`. -/
+theorem PairCover.count_bound {K : Nat} {A : SingleAutomaton K} {C : PairCover K A}
+    (hA : A.Valid) (hC : C.Valid) (hpos : 0 < A.nSingle) {q0 : Nat} (hq0 : q0 < C.nPair)
+    (hL : A.sMask (C.pLeft q0) = fullSet K) (hR : A.sMask (C.pRight q0) = fullSet K) (n : Nat) :
+    C.den ^ n * C.least * count K n ≤ C.pWeight q0 * C.num ^ n := by
+  have b := C.joint_bound hA hC hpos n q0 hq0
+  rw [hL, hR] at b
+  change C.least * C.den ^ n * count K n ≤ C.num ^ n * C.pWeight q0 at b
+  simpa only [Nat.mul_comm C.least (C.den ^ n), Nat.mul_comm (C.num ^ n) (C.pWeight q0)] using b
+
+/-- Combined physical covering and `L²` second-moment bound at any width `K ≥ 1`: every actual
+Rule 30 eastern OR-observation trace lies in the width-`K` cover counted by `count K n`, and
+`count K n` satisfies the weighted-cover exponential bound. -/
+theorem PairCover.covers_and_count_bound {K : Nat} (hK : 1 ≤ K) {A : SingleAutomaton K}
+    {C : PairCover K A} (hA : A.Valid) (hC : C.Valid) (hpos : 0 < A.nSingle)
+    {q0 : Nat} (hq0 : q0 < C.nPair)
+    (hL : A.sMask (C.pLeft q0) = fullSet K) (hR : A.sMask (C.pRight q0) = fullSet K) (n : Nat) :
+    (∀ x t, readings (fun u => evol x u 0 || evol x u 1) t n ∈
+      traceCover (observe K) (· == 0) (fullSet K) (readings (fun u => evol x u 0) t n)) ∧
+    C.den ^ n * C.least * count K n ≤ C.pWeight q0 * C.num ^ n :=
+  ⟨fun x t => covers_actual_at_width K hK (maskSound_all K hK) x t n,
+   C.count_bound hA hC hpos hq0 hL hR n⟩
 
 end Ruliology.CellularAutomata.Rule30JointCapacity
