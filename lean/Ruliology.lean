@@ -405,6 +405,7 @@ public import Ruliology.CellularAutomata.Rule30CheckerboardDynamics
 public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 public import Ruliology.CellularAutomata.Rule30ReusableWire
 public import Ruliology.CellularAutomata.Rule30CoarseGraining
+public import Ruliology.CellularAutomata.Rule30Evasiveness
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
 public import Ruliology.CellularAutomata.Rule30MahlerDegreeDynamics
