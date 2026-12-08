@@ -11,31 +11,32 @@ the `2 n + 1` cells `x (-n), …, x n` of its cone has depth `2 n` or `2 n + 1`
 (`evol_dtree_universal_two_mul_bounds`), and that the depth is `2 n + 1` whenever the signed top Fourier
 coefficient `rule30Delta n`, the sum of `(-1) ^ |x| * evol x n 0` over the `2 ^ (2 n + 1)` configurations of
 the cone, is not zero (`dtree_signed_fourier_evasiveness_criterion`). This module gives tools that go past that
-criterion, for every `n`. It evaluates nothing at a particular `n`.
+criterion, for general `n`. It evaluates nothing at a particular `n`.
 
 * **Recursive subcube certificates** (`Cert`, `cert_depth`, `evasive_of_cert`). On a subcube `(base, vars)`,
   either the signed sum is not zero, or for every first query `v` some answer leads to a certified subcube on
   `vars.erase v`. Then every decision tree that computes the function on the subcube has depth at least
-  `vars.length` (`cert_depth`). Certificates can be moved: off the summed cells the base does not matter
-  (`cert_base`), and a certificate for the cone with `x (-n)` white gives one for the full cone, the left
-  corner being read last (`corner_lift`).
+  `vars.length` (`cert_depth`). Certificates can be moved: if two bases agree off `vars`, a certificate on
+  one is a certificate on the other, so the values of the base on the summed cells can change (`cert_base`).
+  A certificate for the cone with `x (-n)` white gives one for the full cone, the left corner being read last
+  (`corner_lift`).
 * **A bit-sliced signed-sum evaluator** (`fastSigned`, `fastSigned_eq`). Each summed cell becomes a natural
   number of `2 ^ K` bits (`cellTab`), Rule 30 acts bitwise along a row (`stepRow`), and the center's table is
   counted on the configurations of even and of odd weight by a population count in fields of doubling width
   (`popc`, `popc_eq`). `fastSigned_eq` proves the result equal to `signedSubcubeSum`, and `chunked_eq` splits a
   larger sum into such pieces.
-* **The corners, for every `n`.** The left corner enters linearly: flipping `x (-n)` flips the cell
-  (`corner_flip`), so the two faces of `x (-n)` have signed sums `± rule30Delta n / 2` (`corner_halving`). The
-  right corner obeys the eastern OR-collapse of `Rule30ConeNoiseStability`: the cell reads `x (n - 1)` and
-  `x n` only through `x (n - 1) || x n`. It is restated here for `evol` (`evol_east_or_collapse`), from two
-  independence facts proved by induction on `n` from the one-step identity `rule a true c = !a`: if `x n` is
-  black, `evol x n 0` does not read `x (n - 1)` (`right_corner_indep`); if `x (n - 1)` is black, it does not
-  read `x n` (`right_corner_indep'`). So the black faces of `x n` and of `x (n - 1)` have signed sum `0`, and
-  their white faces have signed sum `rule30Delta n` (`face_right_corner`, `face_second_right`). The same facts
-  give the interior formula: `rule30Delta n` is twice the signed sum over the `2 n - 1` cells
-  `x (-(n - 1)), …, x (n - 1)` with both corners white (`rule30Delta_eq_interior`). Whenever
-  `rule30Delta n = 0`, all six faces of `x (-n)`, `x (n - 1)` and `x n` have signed sum `0`, so a certificate
-  for such an `n` needs a second level.
+* **The corners.** The left corner enters linearly: flipping `x (-n)` flips the cell (`corner_flip`), so the
+  two faces of `x (-n)` have signed sums `± rule30Delta n / 2` (`corner_halving`). The right corner obeys the
+  eastern OR-collapse of `Rule30ConeNoiseStability`: the cell reads `x (n - 1)` and `x n` only through
+  `x (n - 1) || x n`. It is restated here for `evol` (`evol_east_or_collapse`), from two independence facts
+  proved by induction on `n` from the one-step identity `rule a true c = !a`: if `x n` is black, `evol x n 0`
+  does not read `x (n - 1)` (`right_corner_indep`); if `x (n - 1)` is black, it does not read `x n`
+  (`right_corner_indep'`). So, for `1 ≤ n`, the black faces of `x n` and of `x (n - 1)` have signed sum `0`,
+  and their white faces have signed sum `rule30Delta n` (`face_right_corner`, `face_second_right`). The same
+  facts give the interior formula, also for `1 ≤ n`: `rule30Delta n` is twice the signed sum over the
+  `2 n - 1` cells `x (-(n - 1)), …, x (n - 1)` with both corners white (`rule30Delta_eq_interior`). So when
+  `1 ≤ n` and `rule30Delta n = 0`, all six faces of `x (-n)`, `x (n - 1)` and `x n` have signed sum `0`, and a
+  certificate for such an `n` needs a second level.
 
 Prior work. The criterion is the parity argument of Rivest and Vuillemin (*On recognizing graph properties
 from adjacency matrices*, Theor. Comput. Sci. 3 (1976) 371–384), in the kit through `Rule30AlgebraicDegree`
