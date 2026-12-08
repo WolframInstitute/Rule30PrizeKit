@@ -16,6 +16,7 @@ public import Rule30Equivalents.Realization
 public import Rule30Equivalents.Lyndon
 public import Rule30Equivalents.GoldenPowers
 public import Rule30Equivalents.ContextFree
+public import Rule30Equivalents.RowLanguages
 public import Rule30Equivalents.AlgebraicDFinite
 public import Rule30Equivalents.Strassmann
 public import Rule30Equivalents.SkolemMahlerLech
