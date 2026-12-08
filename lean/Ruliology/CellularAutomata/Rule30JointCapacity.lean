@@ -667,8 +667,10 @@ private theorem joint_normIdx {K : Nat} {A : SingleAutomaton K} (hA : A.Valid)
     · rw [hz0, joint_zero_right]
 
 /-- **Reusable across-widths weighted-cover theorem:** for every observer width `K`, every valid
-`SingleAutomaton K`, and every valid `PairCover K A`, the exact length-`n` joint second moment
-from any pair state `q < C.nPair` is bounded by `C.num ^ n * C.pWeight q / (C.least * C.den ^ n)`. -/
+`SingleAutomaton K`, every valid `PairCover K A`, every horizon `n`, and every pair state
+`q < C.nPair`, the multiplied second-moment bound
+`C.least * C.den ^ n * joint K n (A.sMask (C.pLeft q)) (A.sMask (C.pRight q)) ≤ C.num ^ n * C.pWeight q`
+holds unconditionally (without requiring `C.least` or `C.den` to be positive). -/
 theorem PairCover.joint_bound {K : Nat} {A : SingleAutomaton K} {C : PairCover K A}
     (hA : A.Valid) (hC : C.Valid) (hpos : 0 < A.nSingle) (n : Nat) :
     ∀ q, q < C.nPair →
