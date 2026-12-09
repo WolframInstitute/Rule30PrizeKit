@@ -416,6 +416,8 @@ public import Ruliology.CellularAutomata.Rule30ConstantWallComplexity
 public import Ruliology.CellularAutomata.Rule30QuantitativeMaskedJen
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
+public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
+public import Ruliology.CellularAutomata.Rule30DiagonalCarryTransducer
 public import Ruliology.CellularAutomata.Rule30RenewalClock
 public import Ruliology.CellularAutomata.Rule30TuringReductions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoQuintupleExclusions
