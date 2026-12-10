@@ -4,7 +4,7 @@ public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
-# The Rule 30 automaton group: wreath recursion, regular branching, and Hausdorff-dimension bounds
+# The Rule 30 automaton group: wreath recursion, branching, and finite-level action bounds
 
 The signed automaton group `G_30 = ⟨a, b, c⟩` acting on the infinite binary tree `{0, 1}^*`
 governs the moving west-frame diagonals of any Rule 30 evolution `Rule30Realization.evol`:
@@ -17,23 +17,27 @@ governs the moving west-frame diagonals of any Rule 30 evolution `Rule30Realizat
   `group_alternating`, `level_two`):** Every signed word acts invertibly on every finite prefix,
   has even level-`k` swap parity for every `k ≥ 3`, and has level-`2` parity equal to word-length
   parity.
-* **Wreath recursion, fractal self-replication, and regular branching (`basic_wreath`,
-  `branching_witnesses`, `self_replication`, `normal_product`):** Every signed word lifts to an
-  exact root stabilizer (`proj_0(Stab(1)) = G_30`), and the normal closure `Normal` of `z2` and
-  `v` is regularly branching (`M × M ≤ M` on the infinite tree).
+* **Wreath recursion, self-replication, and branching (`basic_wreath`,
+  `branching_witnesses`, `self_replication`, `normal_product`):** Every signed word is the
+  `0`-section of a word fixing the first level (`proj_0(Stab(1)) ⊇ G_30`), and the normal closure
+  `Normal` of `z2` and `v` contains `Normal × Normal` acting on the two subtrees (`M × M ≤ M`).
+  Whether `Normal` has finite index, as a regular branch structure would need, is not addressed.
 * **Pure and addressed bit-flip towers (`initial_flips`, `pure_flip_tower`,
   `addressed_flip_tower`, `exact_ab_flip`, `released_in_ab`):** Every pure bit flip at depth `≥ 2`
-  and every cylinder-supported addressed bit flip lies in `Normal`, and an explicit 52-letter
+  and every addressed flip `addressedFlip path (n + 2)` lies in `Normal`, and an explicit 52-letter
   signed `{a, b}` word realizes the exact bit-6 flip on the zero 4-bit cylinder at every depth.
-* **Analytic `3/4` Hausdorff-dimension upper bound (`quartet`, `kernel_quartet`,
+* **Portrait parity cocycle and finite-level action bounds (`quartet`, `kernel_quartet`,
   `level_action_bound`, `fixed_parity_action_bound`):** Every depth-2 portrait quartet shares
-  the global parity `parity 2 w`, yielding a lossless finite-level cover of size `2 ^ (3 * 2 ^ n + 1)`
-  on level `n + 2` for every `n : Nat` (`dim_H(closure(G_30)) ≤ 3/4 < 1`), and `2 ^ (3 * 2 ^ n)`
-  at fixed level-2 parity.
+  the global parity `parity 2 w`, so `2 ^ (3 * 2 ^ n + 1)` words cover every action of `G_30` on
+  bit strings of length `≤ n + 2`, for every `n : Nat`, and `2 ^ (3 * 2 ^ n)` words do so at fixed
+  level-2 parity. By the formula expressing the Hausdorff dimension of a closed subgroup of the
+  tree's automorphism group as a lower limit of level-count ratios, this gives
+  `dim_H(closure(G_30)) ≤ 3/4`; that consequence is not formalized here.
 * **Kernel propagation and level-action accumulation (`lower_step`, `lower_propagation`,
   `accumulate`, `normal_from_anchor`):** Any certified level-`n` kernel family of size `c` in
   `Normal` propagates to `c ^ (2 ^ d)` distinct kernel actions at level `n + d` and accumulates
-  to `2 ^ (m * (2 ^ d - 1))` distinct actions across levels.
+  to `2 ^ (m * (2 ^ d - 1))` distinct actions across levels. No anchor family is constructed
+  here, so these statements apply to any supplied `LowerFamily`.
 -/
 
 @[expose] public section
@@ -253,7 +257,7 @@ theorem level_two (w : List State) : parity 2 w = decide (w.length % 2 = 1) := b
     · simp [p, show (w.length + 1) % 2 ≠ 1 by omega]
     · simp [p, show (w.length + 1) % 2 = 1 by omega]
 
-/-! ## Section 3: Wreath Recursion, Self-Replication, and Regular Branching -/
+/-! ## Section 3: Wreath Recursion, Self-Replication, and Branching -/
 
 /-- Equality of tree actions across all finite bit strings. -/
 def SameAct (u v : List State) : Prop := ∀ x, act u x = act v x
@@ -519,8 +523,8 @@ private theorem letter_lift (s : State) : Wreath (liftLetter s) false [s] (spill
   · exact fixed_inverse left_b
   · exact fixed_inverse left_c
 
-/-- **Fractal self-replication (`proj_0(Stab(1)) = G_30`):** Every signed word `w` is the exact
-left-subtree projection of a root stabilizer `w.flatMap liftLetter`. -/
+/-- **Self-replication (`proj_0(Stab(1)) ⊇ G_30`):** Every signed word `w` is the exact
+left-subtree section of the root-fixing word `w.flatMap liftLetter`. -/
 theorem self_replication (w : List State) :
     Wreath (w.flatMap liftLetter) false w (w.flatMap spillLetter) := by
   induction w with
@@ -574,7 +578,7 @@ private theorem mirror {u w : List State} (h : Wreath u false w []) :
   rw [h, Bool.xor_false, sigma_action, Bool.not_not]
   cases d <;> rfl
 
-/-- **Regular branching (`M × M ≤ M`):** For any two elements `u, w ∈ Normal`, there exists
+/-- **Branching (`M × M ≤ M`):** For any two elements `u, w ∈ Normal`, there exists
 `g ∈ Normal` acting simultaneously as `u` on the `0`-subtree and `w` on the `1`-subtree. -/
 theorem normal_product {u w : List State} (hU : Normal u) (hW : Normal w) :
     ∃ g, Normal g ∧ Wreath g false u w := by
@@ -745,7 +749,7 @@ theorem released_in_ab :
     wordAB52.length = 52 ∧ ∀ s ∈ wordAB52, s = a ∨ s = b ∨ s = ai ∨ s = bi := by
   decide +kernel
 
-/-! ## Section 5: 4-Tuple Portrait Parity Cocycle & Analytic `3/4` Dimension Upper Bound -/
+/-! ## Section 5: 4-Tuple Portrait Parity Cocycle & Finite-Level Action Bounds -/
 
 /-- Section of `w` at vertex `address`. -/
 def subword (w : List State) : List Bool → List State
@@ -982,9 +986,9 @@ private theorem rep_code (n : Nat) (w : List State) :
   rw [dite_eq_left h]
   exact Classical.choose_spec h
 
-/-- **Unconditional `3/4` Hausdorff-dimension upper bound:** A finite cover of size `2 ^ (3 * 2 ^ n + 1)`
-captures every distinct action of `G_30` on all bit strings of length `≤ n + 2` (since
-`(3 * 2 ^ n + 1) / (2 ^ (n + 2) - 1) → 3 / 4 < 1`). -/
+/-- **Finite-level action bound:** A list of `2 ^ (3 * 2 ^ n + 1)` words covers every action of
+`G_30` on bit strings of length `≤ n + 2`. Since `(3 * 2 ^ n + 1) / (2 ^ (n + 2) - 1) → 3 / 4`, this
+bounds the Hausdorff dimension of the closure by `3 / 4`; the dimension is not formalized here. -/
 theorem level_action_bound (n : Nat) :
     ∃ cover : List (List State), cover.length = 2 ^ (3 * 2 ^ n + 1) ∧
       ∀ w : List State, ∃ u ∈ cover, ∀ x : List Bool, x.length ≤ n + 2 → act u x = act w x := by
