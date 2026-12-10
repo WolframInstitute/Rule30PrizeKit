@@ -38,6 +38,16 @@ governs the moving west-frame diagonals of any Rule 30 evolution `Rule30Realizat
   `Normal` propagates to `c ^ (2 ^ d)` distinct kernel actions at level `n + d` and accumulates
   to `2 ^ (m * (2 ^ d - 1))` distinct actions across levels. No anchor family is constructed
   here, so these statements apply to any supplied `LowerFamily`.
+* **Binomial portrait law and the two-thirds level cover (`moment_binomial`,
+  `independent_of_prefix`, `kernel_code_action`, `kernel_word_cover`, `group_cover`,
+  `two_thirds_bound`):** For every signed word `w`, order `n` and vertex `p`, the XOR of the
+  portrait of `w` over the order-`n` stencil below `p` is `binomialParity (exponentSum w) (n + 1)`,
+  the binomial coefficient `(exponentSum w choose (n + 1))` modulo two, whatever `p` is. Hence a
+  `codeSize k`-bit code determines the action of an element of `Kernel k` on bit strings of
+  length `≤ k + 1`, and `2 ^ levelExponent n` words cover every action of `G_30` on bit strings
+  of length `≤ n`, where `3 * levelExponent n ≤ 2 * 2 ^ n + 3 * (n * n)`. By the same
+  level-count formula this gives `dim_H(closure(G_30)) ≤ 2/3`, sharpening the `3/4` above; that
+  consequence is not formalized here, and whether `2/3` is attained is not addressed.
 -/
 
 @[expose] public section
@@ -956,7 +966,8 @@ theorem kernel_quartet (k : Nat) (large : 3 ≤ k) (w : List State)
     rfl
   rw [quartet, p2]
 
-private def bitStrings : Nat → List (List Bool)
+/-- All bit strings of length `n`, in lexicographic order. -/
+def bitStrings : Nat → List (List Bool)
   | 0 => [[]]
   | n + 1 => (bitStrings n).map (false :: ·) ++ (bitStrings n).map (true :: ·)
 
@@ -1182,5 +1193,520 @@ theorem normal_from_anchor (base c : Nat) (anchor : LowerFamily base (2 ^ c)) (d
   have hk : KernelActions Normal (base + k) ((2 ^ c) ^ 2 ^ k) :=
     ⟨⟨layer.word, layer.normal, layer.distinct⟩, layer.kernel⟩
   simpa only [Nat.pow_mul] using Nonempty.intro hk
+
+/-! ## Section 7: Binomial Portrait Law and the Two-Thirds Level Cover -/
+
+/-- Positive generators `a, b, c`; their inverses are the negative letters. -/
+def forward : State → Bool
+  | a | b | c => true
+  | _ => false
+
+/-- Order-`n` stencil XOR: `f` summed over the `2 ^ (n + 2)` bit strings
+`[x, y, false, z₁, false, z₂, ..., false, zₙ]` with `x`, `y` and every `zᵢ` free. -/
+def stencilSum : Nat → (List Bool → Bool) → Bool
+  | 0, f => (f [false, false] ^^ f [false, true]) ^^ (f [true, false] ^^ f [true, true])
+  | n + 1, f => stencilSum n (fun p => f (p ++ [false, false]) ^^ f (p ++ [false, true]))
+
+/-- XOR of the portrait of `w` over the order-`n` stencil below the vertex `p`. -/
+def moment (n : Nat) (w : List State) (p : List Bool) : Bool :=
+  stencilSum n (fun q => portrait w (p ++ q))
+
+private theorem xor_cancel {a b c : Bool} (eq : (a ^^ c) = (b ^^ c)) : a = b := by
+  cases a <;> cases b <;> cases c <;> simp_all
+
+private theorem sum_xor (n : Nat) (f g : List Bool → Bool) :
+    stencilSum n (fun x => f x ^^ g x) = (stencilSum n f ^^ stencilSum n g) := by
+  induction n generalizing f g with
+  | zero =>
+    simp only [stencilSum]
+    rw [xor_shuffle (f [false, false]) (g [false, false]) (f [false, true]) (g [false, true]),
+      xor_shuffle (f [true, false]) (g [true, false]) (f [true, true]) (g [true, true])]
+    exact xor_shuffle ..
+  | succ n ih =>
+    simp only [stencilSum]
+    have eq (p : List Bool) : ((f (p ++ [false, false]) ^^ g (p ++ [false, false])) ^^
+        (f (p ++ [false, true]) ^^ g (p ++ [false, true]))) =
+        ((f (p ++ [false, false]) ^^ f (p ++ [false, true])) ^^
+        (g (p ++ [false, false]) ^^ g (p ++ [false, true]))) := xor_shuffle ..
+    simpa only [eq] using ih
+      (fun p => f (p ++ [false, false]) ^^ f (p ++ [false, true]))
+      (fun p => g (p ++ [false, false]) ^^ g (p ++ [false, true]))
+
+private theorem sum_zero (n : Nat) : stencilSum n (fun _ => false) = false := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact ih
+
+private theorem sum_one (n : Nat) : stencilSum n (fun _ => true) = false := by
+  cases n with
+  | zero => rfl
+  | succ n => exact sum_zero n
+
+private theorem sum_not (n : Nat) (f : List Bool → Bool) :
+    stencilSum n (fun p => !(f p)) = stencilSum n f := by
+  have asXor : (fun p => !(f p)) = (fun p => f p ^^ true) := by
+    funext p
+    cases f p <;> rfl
+  rw [asXor, sum_xor, sum_one, Bool.xor_false]
+
+private theorem positive_section (s : State) (good : forward s = true) (w : List State)
+    (p : List Bool) : ∃ q : State, forward q = true ∧ subword (s :: w) p = q :: subword w p := by
+  induction p generalizing s w with
+  | nil => exact ⟨s, good, rfl⟩
+  | cons d p ih =>
+    have stay (e : Bool) : forward (descend s e) = true := by
+      cases s <;> cases e <;> simp_all [forward, descend]
+    exact ih _ (stay _) _
+
+private theorem positive_third (s : State) (good : forward s = true) (w : List State) (d e : Bool) :
+    portrait (s :: w) [d, e] = (portrait w [d, e] ^^ (output w d || output (below w d) e)) := by
+  have gate (x y : Bool) : swaps (descend (descend s x) y) = (x || y) := by
+    cases s <;> cases x <;> cases y <;> simp_all [forward, descend, swaps]
+  change (output (below (below w d) e) false ^^
+    swaps (descend (descend s (output w d)) (output (below w d) e))) = _
+  rw [gate]
+  rfl
+
+private theorem forward_pair (s : State) (good : forward s = true) (w : List State)
+    (p : List Bool) (d : Bool) :
+    (portrait (s :: w) (p ++ [d, false]) ^^ portrait (s :: w) (p ++ [d, true])) =
+      ((portrait w (p ++ [d, false]) ^^ portrait w (p ++ [d, true])) ^^
+        !(output (subword w p) d)) := by
+  obtain ⟨q, pos, sec⟩ := positive_section s good w p
+  simp only [portrait, section_append, sec]
+  change (portrait (q :: subword w p) [d, false] ^^ portrait (q :: subword w p) [d, true]) = _
+  rw [positive_third q pos, positive_third q pos, output_true]
+  change _ = ((portrait (subword w p) [d, false] ^^ portrait (subword w p) [d, true]) ^^
+    !(output (subword w p) d))
+  generalize portrait (subword w p) [d, false] = v₀
+  generalize portrait (subword w p) [d, true] = v₁
+  change ((v₀ ^^ (output (subword w p) d || output (below (subword w p) d) false)) ^^
+    (v₁ ^^ (output (subword w p) d || !(output (below (subword w p) d) false)))) =
+    ((v₀ ^^ v₁) ^^ !(output (subword w p) d))
+  cases v₀ <;> cases v₁ <;> cases output (subword w p) d <;>
+    cases output (below (subword w p) d) false <;> rfl
+
+/-- Left multiplication by a positive generator flips the order-`0` stencil parity at every
+vertex. -/
+theorem forward_quartet (s : State) (good : forward s = true) (w : List State) (p : List Bool) :
+    moment 0 (s :: w) p = (moment 0 w p ^^ true) := by
+  simp only [moment, stencilSum, forward_pair s good, output_true]
+  have core (x y e : Bool) : ((x ^^ !e) ^^ (y ^^ !(!e))) = ((x ^^ y) ^^ true) := by
+    cases x <;> cases y <;> cases e <;> rfl
+  exact core _ _ _
+
+/-- **Pascal recurrence:** left multiplication by a positive generator adds the order-`n`
+stencil parity to the order-`n + 1` one, at every vertex. -/
+theorem forward_pascal (s : State) (good : forward s = true) (w : List State)
+    (p : List Bool) (n : Nat) :
+    moment (n + 1) (s :: w) p = (moment (n + 1) w p ^^ moment n w p) := by
+  unfold moment
+  rw [stencilSum, stencilSum]
+  simp only [← List.append_assoc, forward_pair s good]
+  change stencilSum n (fun z =>
+    (portrait w ((p ++ z) ++ [false, false]) ^^ portrait w ((p ++ z) ++ [false, true])) ^^
+    !(portrait w (p ++ z))) = _
+  rw [sum_xor, sum_not]
+
+private theorem portrait_read (w : List State) (p : List Bool) :
+    (act w (p ++ [false]))[p.length]? = some (portrait w p) := by
+  induction p generalizing w with
+  | nil => rfl
+  | cons d p ih => simpa only [List.cons_append, act, List.length_cons, List.getElem?_cons_succ,
+      portrait, subword] using ih (below w d)
+
+/-- Stencil parities depend only on the action of the word. -/
+theorem moment_action {u v : List State} (same : ∀ x : List Bool, act u x = act v x)
+    (n : Nat) (p : List Bool) : moment n u p = moment n v p := by
+  unfold moment
+  congr 1
+  funext q
+  apply Option.some.inj
+  rw [← portrait_read, ← portrait_read, same]
+
+private theorem nil_moment (n : Nat) (p : List Bool) : moment n [] p = false := by
+  have nil_portrait (q : List Bool) : portrait [] q = false := by
+    induction q with
+    | nil => rfl
+    | cons d q ih => exact ih
+  simp only [moment, nil_portrait, sum_zero]
+
+private theorem remove_pair (s : State) (w : List State) (n : Nat) (p : List Bool) :
+    moment n (inverse s :: s :: w) p = moment n w p := by
+  apply moment_action
+  intro x
+  change act ([inverse s, s] ++ w) x = act w x
+  rw [act_append, show [inverse s, s] = [inverse s] ++ [s] from rfl, act_append, signed_inverse]
+
+/-- At each order, the portrait stencil of a signed word has the same parity below every vertex,
+whatever the vertex's depth. -/
+theorem independent_of_prefix (w : List State) (n : Nat) (p q : List Bool) :
+    moment n w p = moment n w q := by
+  induction w generalizing n p q with
+  | nil => rw [nil_moment, nil_moment]
+  | cons s w ih =>
+    by_cases good : forward s = true
+    · cases n with
+      | zero => rw [forward_quartet s good, forward_quartet s good, ih]
+      | succ n => rw [forward_pascal s good, forward_pascal s good, ih (n + 1) p q, ih n p q]
+    · have invGood : forward (inverse s) = true := by cases s <;> simp_all [forward, inverse]
+      induction n with
+      | zero =>
+        have x := (remove_pair s w 0 p).symm.trans (forward_quartet (inverse s) invGood (s :: w) p)
+        have y := (remove_pair s w 0 q).symm.trans (forward_quartet (inverse s) invGood (s :: w) q)
+        exact xor_cancel (x.symm.trans ((ih 0 p q).trans y))
+      | succ n prev =>
+        have x := (remove_pair s w (n + 1) p).symm.trans
+          (forward_pascal (inverse s) invGood (s :: w) p n)
+        have y := (remove_pair s w (n + 1) q).symm.trans
+          (forward_pascal (inverse s) invGood (s :: w) q n)
+        have same := x.symm.trans ((ih (n + 1) p q).trans y)
+        rw [prev] at same
+        exact xor_cancel same
+
+/-- Binomial coefficients `m choose t` reduced modulo two, by Pascal's rule. -/
+def chooseParity : Nat → Nat → Bool
+  | _, 0 => true
+  | 0, _ + 1 => false
+  | m + 1, t + 1 => chooseParity m t ^^ chooseParity m (t + 1)
+
+private theorem choose_outside (m t : Nat) (gt : m < t) : chooseParity m t = false := by
+  induction m generalizing t with
+  | zero => cases t <;> simp_all [chooseParity]
+  | succ m ih =>
+    cases t with
+    | zero => omega
+    | succ t => rw [chooseParity, ih t (by omega), ih (t + 1) (by omega)]; rfl
+
+private theorem choose_diagonal (m : Nat) : chooseParity m m = true := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [chooseParity, ih, choose_outside m (m + 1) (by omega)]; rfl
+
+/-- Integer binomial coefficient `z choose t` modulo two. For `z = -(m + 1)` it is the parity of
+`(m + t) choose t`. -/
+def binomialParity (z : Int) (t : Nat) : Bool :=
+  match z with
+  | .ofNat m => chooseParity m t
+  | .negSucc m => chooseParity (m + t) t
+
+@[simp] theorem binomial_zero (z : Int) : binomialParity z 0 = true := by
+  cases z with
+  | ofNat m => cases m <;> rfl
+  | negSucc m => cases m <;> rfl
+
+/-- Pascal's rule for integer binomial coefficients modulo two. -/
+theorem signed_pascal (z : Int) (t : Nat) :
+    binomialParity (z + 1) (t + 1) = (binomialParity z (t + 1) ^^ binomialParity z t) := by
+  cases z with
+  | ofNat m =>
+    change (chooseParity m t ^^ chooseParity m (t + 1)) =
+      (chooseParity m (t + 1) ^^ chooseParity m t)
+    cases chooseParity m t <;> cases chooseParity m (t + 1) <;> rfl
+  | negSucc m =>
+    cases m with
+    | zero =>
+      change false = (chooseParity (0 + (t + 1)) (t + 1) ^^ chooseParity (0 + t) t)
+      simp only [Nat.zero_add]
+      rw [choose_diagonal, choose_diagonal]
+      rfl
+    | succ m =>
+      change chooseParity (m + (t + 1)) (t + 1) =
+        (chooseParity (m + 1 + (t + 1)) (t + 1) ^^ chooseParity (m + 1 + t) t)
+      rw [show m + 1 + (t + 1) = m + (t + 1) + 1 by omega, show m + 1 + t = m + (t + 1) by omega]
+      rw [show chooseParity (m + (t + 1) + 1) (t + 1) =
+        (chooseParity (m + (t + 1)) t ^^ chooseParity (m + (t + 1)) (t + 1)) from rfl]
+      cases chooseParity (m + (t + 1)) t <;> cases chooseParity (m + (t + 1)) (t + 1) <;> rfl
+
+/-- Exponent sum of a signed word: `+1` per positive letter, `-1` per inverse letter. -/
+def exponentSum : List State → Int
+  | [] => 0
+  | s :: w => exponentSum w + (if forward s then 1 else -1)
+
+/-- **Binomial portrait law:** at every vertex `p`, the order-`n` stencil parity of the portrait
+of `w` is `(exponentSum w choose (n + 1)) mod 2`. -/
+theorem moment_binomial (w : List State) (n : Nat) (p : List Bool) :
+    moment n w p = binomialParity (exponentSum w) (n + 1) := by
+  induction w generalizing n p with
+  | nil => rw [nil_moment]; rfl
+  | cons s w ih =>
+    by_cases good : forward s = true
+    · have add : exponentSum (s :: w) = exponentSum w + 1 := by simp [exponentSum, good]
+      rw [add, signed_pascal]
+      cases n with
+      | zero => rw [forward_quartet s good, ih, binomial_zero]
+      | succ n => rw [forward_pascal s good, ih (n + 1), ih n]
+    · have invGood : forward (inverse s) = true := by cases s <;> simp_all [forward, inverse]
+      have add : exponentSum (s :: w) + 1 = exponentSum w := by simp [exponentSum, good]; omega
+      induction n with
+      | zero =>
+        have obs := (remove_pair s w 0 p).symm.trans
+          (forward_quartet (inverse s) invGood (s :: w) p)
+        have coefficient := signed_pascal (exponentSum (s :: w)) 0
+        rw [add, binomial_zero] at coefficient
+        rw [ih] at obs
+        exact xor_cancel (obs.symm.trans coefficient)
+      | succ n prev =>
+        have obs := (remove_pair s w (n + 1) p).symm.trans
+          (forward_pascal (inverse s) invGood (s :: w) p n)
+        have coefficient := signed_pascal (exponentSum (s :: w)) (n + 1)
+        rw [add] at coefficient
+        rw [ih, prev] at obs
+        exact xor_cancel (obs.symm.trans coefficient)
+
+/-- A Boolean field on the vertices of the tree, such as a portrait. -/
+abbrev BitField := List Bool → Bool
+
+/-- `f` has the same order-`n` stencil parity below every vertex at depth `k - 2 * (n + 1)`. -/
+def Uniform (k : Nat) (f : BitField) : Prop :=
+  ∀ n (p q : List Bool), p.length + 2 * (n + 1) = k → q.length + 2 * (n + 1) = k →
+    stencilSum n (fun z => f (p ++ z)) = stencilSum n (fun z => f (q ++ z))
+
+/-- The field `f` read two levels down, below the child pair `[e, d]`. -/
+def branchField (f : BitField) (e d : Bool) : BitField := fun p => f (p ++ [e, d])
+
+/-- XOR of the `[false, false]` and `[false, true]` branches of `f`. -/
+def difference (f : BitField) : BitField :=
+  fun p => branchField f false false p ^^ branchField f false true p
+
+private theorem difference_uniform {k : Nat} {f : BitField} (h : Uniform (k + 2) f) :
+    Uniform k (difference f) := by
+  intro n p q lengthP lengthQ
+  have applied := h (n + 1) p q (by omega) (by omega)
+  simpa only [stencilSum, difference, branchField, List.append_assoc] using applied
+
+/-- Values of `f` on all of level `k`, in lexicographic order. -/
+def slice (k : Nat) (f : BitField) : List Bool := (bitStrings k).map f
+
+private theorem slice_length (k : Nat) (f : BitField) : (slice k f).length = 2 ^ k := by
+  rw [slice, List.length_map, bitStrings_length]
+
+private theorem slice_eq {k : Nat} {f g : BitField} (h : slice k f = slice k g)
+    (p : List Bool) (len : p.length = k) : f p = g p := by
+  unfold slice at h
+  have inList : p ∈ bitStrings k := len ▸ mem_bitStrings p
+  obtain ⟨i, inside, atIndex⟩ := List.mem_iff_getElem.mp inList
+  have eq := congrArg (fun l : List Bool => l[i]?) h
+  rw [List.getElem?_map, List.getElem?_map, List.getElem?_eq_getElem inside, atIndex] at eq
+  exact Option.some.inj eq
+
+/-- Order-`0` stencil parity of `f` below the all-zero vertex of level `k`. -/
+def cornerStencil (k : Nat) (f : BitField) : Bool :=
+  stencilSum 0 (fun z => f (List.replicate k false ++ z))
+
+/-- Binary code of a field on level `k`: two complete branches, the code of the XOR of two
+other branches, and one stencil parity that recovers the last branch. -/
+def code : Nat → BitField → List Bool
+  | 0, f => [f []]
+  | 1, f => [f [false], f [true]]
+  | k + 2, f => cornerStencil k f ::
+      (slice k (branchField f false false) ++
+        (slice k (branchField f true false) ++ code k (difference f)))
+
+/-- Length of `code k`: `2 ^ k - (2 ^ k - 1) / 3 + k / 2`. -/
+def codeSize (k : Nat) : Nat := 2 ^ k - (2 ^ k - 1) / 3 + k / 2
+
+theorem code_length : ∀ k f, (code k f).length = codeSize k
+  | 0, _ => rfl
+  | 1, _ => rfl
+  | k + 2, f => by
+    simp only [code, List.length_cons, List.length_append, slice_length, code_length k, codeSize]
+    rw [Nat.pow_add (2 : Nat) k 2, show (2 : Nat) ^ 2 = 4 by decide]
+    have pos : 0 < (2 : Nat) ^ k := Nat.two_pow_pos _
+    omega
+
+private theorem xor_cancel_left {a b c : Bool} (eq : (a ^^ b) = (a ^^ c)) : b = c := by
+  cases a <;> cases b <;> cases c <;> simp_all
+
+private theorem split_pair {k : Nat} (x : List Bool) (len : x.length = k + 2) :
+    ∃ p d e, p.length = k ∧ x = p ++ [d, e] := by
+  let p := x.take k
+  have size : (x.drop k).length = 2 := by simp [len]
+  have short : p.length = k := by simp [p, len, Nat.min_eq_left (by omega : k ≤ k + 2)]
+  have pair (q : List Bool) (lenQ : q.length = 2) : ∃ d e, q = [d, e] := by
+    cases q with
+    | nil => cases lenQ
+    | cons d rest =>
+      cases rest with
+      | nil => cases lenQ
+      | cons e tail =>
+        have empty : tail = [] :=
+          List.length_eq_zero_iff.mp (by simp only [List.length_cons] at lenQ; omega)
+        subst tail
+        exact ⟨d, e, rfl⟩
+  obtain ⟨d, e, eq⟩ := pair (x.drop k) size
+  exact ⟨p, d, e, short, (List.take_append_drop k x).symm.trans (congrArg (p ++ ·) eq)⟩
+
+/-- Two uniform fields with the same code agree on every vertex of level `k`. -/
+theorem code_exact : ∀ k {f g : BitField}, Uniform k f → Uniform k g → code k f = code k g →
+    ∀ x : List Bool, x.length = k → f x = g x
+  | 0, f, g, _, _, same, x, len => by
+    have empty := List.length_eq_zero_iff.mp len
+    subst x
+    simpa [code] using same
+  | 1, f, g, _, _, same, x, len => by
+    have eq : f [false] = g [false] ∧ f [true] = g [true] := by simpa [code] using same
+    cases x with
+    | nil => cases len
+    | cons d ds =>
+      have empty :=
+        List.length_eq_zero_iff.mp (by simpa only [List.length_cons, Nat.succ_inj] using len)
+      subst ds
+      cases d
+      · exact eq.1
+      · exact eq.2
+  | k + 2, f, g, hf, hg, same, x, len => by
+    obtain ⟨p, d, e, wid, rfl⟩ := split_pair x len
+    simp only [code, List.cons.injEq] at same
+    obtain ⟨fixed, tail⟩ := same
+    obtain ⟨one, rest⟩ := List.append_inj tail ((slice_length ..).trans (slice_length ..).symm)
+    obtain ⟨two, recur⟩ := List.append_inj rest ((slice_length ..).trans (slice_length ..).symm)
+    have ffEq := slice_eq one p wid
+    have tfEq := slice_eq two p wid
+    have diffEq := code_exact k (difference_uniform hf) (difference_uniform hg) recur p wid
+    have fc := hf 0 p (List.replicate k false) (by omega) (by simp)
+    have gc := hg 0 p (List.replicate k false) (by omega) (by simp)
+    have total := fc.trans (fixed.trans gc.symm)
+    have ftEq : branchField f false true p = branchField g false true p := by
+      unfold difference at diffEq
+      rw [ffEq] at diffEq
+      exact xor_cancel_left diffEq
+    have ttEq : branchField f true true p = branchField g true true p := by
+      change ((branchField f false false p ^^ branchField f false true p) ^^
+        (branchField f true false p ^^ branchField f true true p)) =
+        ((branchField g false false p ^^ branchField g false true p) ^^
+        (branchField g true false p ^^ branchField g true true p)) at total
+      rw [ffEq, tfEq, ftEq] at total
+      exact xor_cancel_left (xor_cancel_left total)
+    cases d <;> cases e
+    · exact ffEq
+    · exact ftEq
+    · exact tfEq
+    · exact ttEq
+
+private theorem act_sections (w : List State) (p x : List Bool) :
+    act w (p ++ x) = act w p ++ act (subword w p) x := by
+  induction p generalizing w with
+  | nil => rfl
+  | cons d p ih => simp only [List.cons_append, act, subword, ih]
+
+/-- Two elements of `Kernel k` whose portraits have the same `code k` act identically on every
+bit string of length `≤ k + 1`. -/
+theorem kernel_code_action {k : Nat} {u v : List State} (ku : Kernel k u) (kv : Kernel k v)
+    (same : code k (portrait u) = code k (portrait v))
+    (x : List Bool) (fit : x.length ≤ k + 1) : act u x = act v x := by
+  by_cases old : x.length ≤ k
+  · rw [ku x old, kv x old]
+  have size : x.length = k + 1 := by omega
+  let p := x.take k
+  have len : p.length = k := by simp [p, size, Nat.min_eq_left (by omega : k ≤ k + 1)]
+  have tailLen : (x.drop k).length = 1 := by simp [size]
+  have tail : ∃ d, x.drop k = [d] := by
+    generalize hit : x.drop k = ys at tailLen
+    cases ys with
+    | nil => cases tailLen
+    | cons d rest =>
+      have empty :=
+        List.length_eq_zero_iff.mp (by simpa only [List.length_cons, Nat.succ_inj] using tailLen)
+      subst rest
+      exact ⟨d, rfl⟩
+  obtain ⟨d, drop⟩ := tail
+  have listEq : x = p ++ [d] := (List.take_append_drop k x).symm.trans (congrArg (p ++ ·) drop)
+  have last := code_exact k (fun n a b _ _ => independent_of_prefix u n a b)
+    (fun n a b _ _ => independent_of_prefix v n a b) same p len
+  change output (subword u p) false = output (subword v p) false at last
+  rw [listEq, act_sections, act_sections, ku p (by omega), kv p (by omega)]
+  simp only [act, List.append_cancel_left_eq, List.cons.injEq, and_true]
+  cases d
+  · exact last
+  · rw [output_true, output_true, last]
+
+private noncomputable def kernelRepresentative (k : Nat) (bits : List Bool) : List State := by
+  classical
+  exact if h : ∃ w, Kernel k w ∧ code k (portrait w) = bits then Classical.choose h else []
+
+/-- **Kernel cover:** `2 ^ codeSize k` signed words cover the actions of `Kernel k` on bit strings
+of length `≤ k + 1`. -/
+theorem kernel_word_cover (k : Nat) :
+    ∃ cover : List (List State), cover.length = 2 ^ codeSize k ∧
+      ∀ w, Kernel k w → ∃ u ∈ cover, ∀ x : List Bool, x.length ≤ k + 1 → act w x = act u x := by
+  classical
+  let byCode := (bitStrings (codeSize k)).map (kernelRepresentative k)
+  refine ⟨byCode, by simp [byCode, bitStrings_length], fun w hw => ?_⟩
+  let bits := code k (portrait w)
+  have fact : ∃ u, Kernel k u ∧ code k (portrait u) = bits := ⟨w, hw, rfl⟩
+  let u := kernelRepresentative k bits
+  have cu : Kernel k u ∧ code k (portrait u) = bits := by
+    dsimp [u, kernelRepresentative]
+    rw [dite_eq_left fact]
+    exact Classical.choose_spec fact
+  have mem : bits ∈ bitStrings (codeSize k) := (code_length k (portrait w)) ▸ mem_bitStrings bits
+  refine ⟨u, List.mem_map.mpr ⟨bits, mem, rfl⟩, ?_⟩
+  intro x fit
+  exact kernel_code_action hw cu.1 cu.2.symm x fit
+
+/-- Cover exponent through level `n`: `codeSize 0 + ... + codeSize (n - 1)`. -/
+def levelExponent : Nat → Nat
+  | 0 => 0
+  | n + 1 => levelExponent n + codeSize n
+
+private theorem flatMap_length {α β γ : Type} (xs : List α) (ys : List β) (f : α → β → γ) :
+    (xs.flatMap (fun x => ys.map (f x))).length = xs.length * ys.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih => simp only [List.flatMap_cons, List.length_append, List.length_map,
+      List.length_cons, ih, Nat.succ_mul, Nat.add_comm]
+
+/-- **Level cover:** `2 ^ levelExponent n` signed words cover every action of `G_30` on bit
+strings of length `≤ n`. -/
+theorem group_cover (n : Nat) :
+    ∃ cover : List (List State), cover.length = 2 ^ levelExponent n ∧
+      ∀ w : List State, ∃ u ∈ cover, ∀ x : List Bool, x.length ≤ n → act u x = act w x := by
+  induction n with
+  | zero =>
+    refine ⟨[[]], rfl, fun _ => ⟨[], List.mem_cons_self .., ?_⟩⟩
+    intro x fit
+    have empty : x = [] := List.length_eq_zero_iff.mp (by omega)
+    subst x
+    rfl
+  | succ n ih =>
+    obtain ⟨xs, first, lower⟩ := ih
+    obtain ⟨ys, second, kernel⟩ := kernel_word_cover n
+    refine ⟨xs.flatMap (fun u => ys.map (u ++ ·)), ?_, fun w => ?_⟩
+    · rw [flatMap_length, first, second, levelExponent, Nat.pow_add]
+    · obtain ⟨u, mu, eq⟩ := lower w
+      have fixed : Kernel n (undo u ++ w) := by
+        intro x fit
+        rw [act_append, ← eq x fit, undo_left]
+      obtain ⟨v, mv, agrees⟩ := kernel _ fixed
+      refine ⟨u ++ v, List.mem_flatMap.mpr ⟨u, mu, List.mem_map.mpr ⟨v, mv, rfl⟩⟩, ?_⟩
+      intro x fit
+      have same := congrArg (act u) (agrees x fit)
+      rw [act_append, undo_right, ← act_append] at same
+      exact same.symm
+
+private theorem code_exponent (k : Nat) : 3 * codeSize k ≤ 2 * 2 ^ k + 3 * k + 3 := by
+  have positive : 0 < (2 : Nat) ^ k := Nat.two_pow_pos _
+  have mod := Nat.mod_add_div (2 ^ k - 1) 3
+  have modBound := Nat.mod_lt (2 ^ k - 1) (by decide : 0 < 3)
+  unfold codeSize
+  omega
+
+/-- **Two-thirds bound:** `3 * levelExponent n ≤ 2 * 2 ^ n + 3 * (n * n)`. With `group_cover`, at
+most `2 ^ levelExponent n` actions of `G_30` occur on bit strings of length `≤ n`, against
+`2 ^ (2 ^ n - 1)` tree automorphisms of that depth. The ratio of exponents therefore tends to at
+most `2 / 3`, which bounds the Hausdorff dimension of the closure of `G_30` by `2 / 3`; the
+dimension is not formalized here. -/
+theorem two_thirds_bound (n : Nat) : 3 * levelExponent n ≤ 2 * 2 ^ n + 3 * (n * n) := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    have single := code_exponent n
+    have square : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by
+      rw [Nat.add_mul, Nat.mul_add]
+      simp only [Nat.one_mul, Nat.mul_comm 2 n, Nat.mul_succ]
+      omega
+    rw [levelExponent, Nat.pow_succ, square]
+    omega
 
 end Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
