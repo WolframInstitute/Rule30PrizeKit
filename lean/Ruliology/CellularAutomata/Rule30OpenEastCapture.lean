@@ -19,7 +19,17 @@ hypothesis on the eastern tape `E : Nat → Bool` is required.
   east tape `E` and every block index `n ≥ c.bound`.
 * `PlateauCert.checked_ranges` and `PlateauCert.dichotomy`: any complete non-increasing-rank
   plateau certificate forces every open east orbit to either eventually stay inside `c.alphabet`
-  forever or eventually emit a period-2 block OR-mask sequence.
+  forever or eventually have a 2-periodic block OR-mask sequence (the OR-mask of block `j + 2`
+  equals that of block `j`).
+
+**Relation to the catalog.** Like `Rule30StratifiedStripCertificates.StratifiedCert`, these
+checkers follow the strip east of a column driven by a repeating word, with a rank that cannot
+increase. Here the driven column is given as the wall word and every eastern tape
+`E : Nat → Bool` is allowed; the rank of each packed prefix state is stored in one number
+(`levels`, `ranks`) and each state is checked against all `2 ^ word.length` exterior extensions of
+its cone; and the conclusion bounds the block OR-mask `orMaskInf`, the bits `c || E 0` that enter
+the Rule 30 update of column `0`, instead of excluding an eventual period of the column. The module
+contains no certificate instance.
 -/
 
 @[expose] public section
@@ -362,9 +372,10 @@ theorem capture (c : CaptureCert) (tested : ∀ s < 2 ^ c.width, rowOK c s = tru
 
 end CaptureCert
 
-/-! ## Section 2: Non-Increasing-Rank Plateau / Period-2 Dichotomy Engine -/
+/-! ## Section 2: Non-Increasing-Rank Plateau / 2-Periodic Dichotomy Engine -/
 
-/-- Plateau certificate separating an open-east alphabet from an optional period-2 exceptional locus. -/
+/-- Plateau certificate separating an open-east alphabet from an optional exceptional locus on which
+the OR-mask follows an alternating phase bit. -/
 structure PlateauCert where
   word : List Bool
   width : Nat
@@ -441,7 +452,7 @@ private theorem eventual_same_rank (r : Nat → Nat) (down : ∀ j, r (j + 1) �
   exact ⟨K, same⟩
 
 /-- **Open-east plateau dichotomy:** Every open east orbit `E : Nat → Bool` under a complete
-plateau certificate either eventually emits `c.alphabet` forever or eventually has a period-2
+plateau certificate either eventually emits `c.alphabet` forever or eventually has a 2-periodic
 block OR-mask sequence. -/
 theorem dichotomy (c : PlateauCert) (checked : ∀ s < 2 ^ c.width, rowOK c s = true)
     (E : Nat → Bool) :
