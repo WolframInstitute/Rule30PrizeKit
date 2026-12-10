@@ -7,22 +7,35 @@ public import Ruliology.CellularAutomata.Rule30Ether
 
 For any time-dependent column-`0` wall `wall : Nat → Bool` and any finitely supported initial
 right half encoded as `n : Nat`, the driven eastern evolution `numDrive wall n t` agrees bit-for-bit
-with `Rule30Ether.drv` (`numDrive_eq_drv`). Shifting right by `t` removes the entire driven interior
-and leaves the autonomous lightspeed right-quotient map `rd t n` (`moving_factor`), independent of
-the wall history `wall`.
+with `Rule30Ether.drv` (`numDrive_eq_drv`). Dropping the `t` bits nearest the wall leaves
+`numDrive wall n t >>> t = rd t n` (`step_factor`, `moving_factor`), where `rd` is one Rule 30 step in
+the frame moving right at light speed; the right-hand side does not depend on `wall`.
 
 Extending a finite cap `n` by one low bit `appendBit n b = (n <<< 1) ||| b.toNat` tracks the
 accumulated low-pair OR parity `correction n p` (`iterate_append`), giving:
 
-* Exact wall-shift commutation (`wall_correction`, `corrected_drive`).
-* Low-bit XOR equivariance (`xor_one_rd`) and universal `2^width` return (`power_of_two_return`).
-* Odd-correction period doubling (`odd_phase_swap`, `odd_doubles_least_period`), the exact
+* Wall-shift commutation (`wall_correction`, `corrected_drive`).
+* Low-bit XOR equivariance (`xor_one_rd`) and `rd (2 ^ width) n = n` for every `n < 2 ^ width`
+  (`power_of_two_return`).
+* Odd-correction period doubling (`odd_phase_swap`, `odd_doubles_least_period`), the
   next-extension parity law `correction (appendBit n b) (p + p) = decide (p % 2 = 1) ^^ lowParity n p`
   (`next_correction`), and concrete consecutive-doubling witnesses `4 → 8 → 16` (periods `2, 4, 8`)
   and `32 → 64 → 128` (periods `8, 16, 32`) (`consecutive_doubling_examples`).
-* Three wall-agnostic moving-cap cancellation identities: aligned return (`diagonal_return`),
-  single-bit boundary generation (`wall_flip_boundary`), and mixed four-trajectory boundary
-  cancellation (`mixed_wall_flip`).
+* Three wall-agnostic identities that follow from `moving_factor`: aligned return
+  (`diagonal_return`), single-bit boundary generation (`wall_flip_boundary`), and mixed
+  four-trajectory cancellation (`mixed_wall_flip`).
+
+**Relation to the catalog.** Read from the top bit down, the first `width` bits of a cap
+`n < 2 ^ width` evolve under `rd` like the first `width` bits of the right-edge recurrence of
+`Rule30GateClocks` with every gate `(· || ·)`, and `correction n p` is the forcing parity that
+`Rule30GateClocks.prefixExp` tests over a period when it lifts the period by one bit. So
+`power_of_two_return` corresponds to `Rule30GateClocks.prefix_period_iff` with
+`Rule30GateClocks.prefixExp_succ_cases`; `odd_phase_swap` and `odd_doubles_least_period` correspond
+to `Rule30GateClocks.prefixExp_succ` and `Rule30GateClocks.col_antiperiod`; and `next_correction` is
+`Rule30RightEdgeDoublingParity.forcing_parity` for the appended bit (anti-periodic at `p`) and the
+old lowest bit (periodic at `p`). These are reproved here for the integer encoding, without
+importing those modules. The new part is the wall-independent factorization `moving_factor` and
+the identities derived from it.
 -/
 
 @[expose] public section
@@ -136,8 +149,8 @@ private theorem wide_shift_one (b : Bool) (n : Nat) : wide b n >>> 1 = rdInt n :
   intro i
   rw [Nat.testBit_shiftRight, step_factor, Nat.add_comm 1 i, append_high]
 
-/-- **Moving-cap factorization:** Shifting `numDrive wall n t` right by `t` removes the entire
-driven interior and yields `rd t n`, independent of the wall history `wall`. -/
+/-- **Moving-cap factorization:** Shifting `numDrive wall n t` right by `t` gives `rd t n`, which
+does not depend on the wall history `wall`. -/
 theorem moving_factor (wall : Nat → Bool) (n : Nat) :
     ∀ t : Nat, numDrive wall n t >>> t = rd t n
   | 0 => rfl
