@@ -133,20 +133,20 @@ private theorem flipAt_ne {k j : Nat} {x : Nat → Bool} (h : j ≠ k) : flipAt 
 
 private theorem flipAt_eq (k : Nat) (x : Nat → Bool) : flipAt k x k = !(x k) := ite_eq_left rfl
 
-private theorem shN_apply : ∀ (k : Nat) (x : Nat → Bool) (j : Nat), shN k x j = x (j + k)
+theorem shN_apply : ∀ (k : Nat) (x : Nat → Bool) (j : Nat), shN k x j = x (j + k)
   | 0, _, _ => rfl
   | k + 1, x, j => by
     show shN k x (j + 1) = x (j + (k + 1))
     rw [shN_apply k x (j + 1)]
     exact congrArg x (by omega)
 
-private theorem shN_phi : ∀ (k : Nat) (x : Nat → Bool), phi (shN k x) = shN k (phi x)
+theorem shN_phi : ∀ (k : Nat) (x : Nat → Bool), phi (shN k x) = shN k (phi x)
   | 0, _ => rfl
   | k + 1, x => by
     show sh (phi (shN k x)) = sh (shN k (phi x))
     rw [shN_phi k x]
 
-private theorem phiN_sh : ∀ (j : Nat) (x : Nat → Bool), phiN j (sh x) = sh (phiN j x)
+theorem phiN_sh : ∀ (j : Nat) (x : Nat → Bool), phiN j (sh x) = sh (phiN j x)
   | 0, _ => rfl
   | j + 1, x => phiN_sh j (phi x)
 
@@ -156,7 +156,7 @@ private theorem comm_zero {g : (Nat → Bool) → Bool} (hc : Commutes g) : g (c
   generalize g (cst false) = a
   cases a <;> decide
 
-private theorem canon_spec : ∀ (m : Nat) (v : Nat → Bool),
+theorem canon_spec : ∀ (m : Nat) (v : Nat → Bool),
     (∀ i, i < m → phi (canon m v) i = v i) ∧ (∀ i, m ≤ i → canon m v i = false)
   | 0, _ => ⟨fun i hi => absurd hi (Nat.not_lt_zero i), fun _ _ => rfl⟩
   | m + 1, v => by
@@ -171,7 +171,7 @@ private theorem canon_spec : ∀ (m : Nat) (v : Nat → Bool),
 
 /-- Leftward determinism: the first `m` cells of `phi z` and the cells `m`, `m + 1` of `z` fix the cells
 `0, …, m + 1` of `z`. -/
-private theorem phi_fibre_unique : ∀ (m : Nat) (z z' : Nat → Bool),
+theorem phi_fibre_unique : ∀ (m : Nat) (z z' : Nat → Bool),
     (∀ i, i < m → phi z i = phi z' i) → z m = z' m → z (m + 1) = z' (m + 1) →
     ∀ i, i < m + 2 → z i = z' i
   | 0, _, _, _, h0, h1 => fun i hi => by
@@ -237,14 +237,14 @@ private theorem flip_invariant {m : Nat} {s : (Nat → Bool) → Bool} (hl : Loc
       exact h1 i hi
   exact e3.symm.trans ((hi _).trans (e1.trans ((hi _).symm.trans e2)))
 
-private theorem inv_const : ∀ (n : Nat) (s : (Nat → Bool) → Bool), LocalOn n s →
+theorem inv_const : ∀ (n : Nat) (s : (Nat → Bool) → Bool), LocalOn n s →
     (∀ x, s (phi x) = s x) → ∀ x y, s x = s y
   | 0, _, hl, _ => fun x y => hl x y (fun i hi => absurd hi (Nat.not_lt_zero i))
   | m + 1, s, hl, hi => inv_const m s (local_of_flip hl (flip_invariant hl hi)) hi
 
 /-! ### 3. The left end: `g` ignores cell `0` or is linear in it -/
 
-private theorem phi_flip0 (x : Nat → Bool) : phi (flipAt 0 x) = flipAt 0 (phi x) := by
+theorem phi_flip0 (x : Nat → Bool) : phi (flipAt 0 x) = flipAt 0 (phi x) := by
   funext i
   cases i with
   | zero =>
@@ -260,7 +260,7 @@ private theorem phi_flip0 (x : Nat → Bool) : phi (flipAt 0 x) = flipAt 0 (phi 
       flipAt_ne (show i + 3 ≠ 0 by omega), flipAt_ne (show i + 1 ≠ 0 by omega)]
     rfl
 
-private theorem sens_local {n k : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn n g) :
+theorem sens_local {n k : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn n g) :
     LocalOn n (sens k g) := by
   intro x y h
   have e1 : g x = g y := hl x y h
@@ -285,7 +285,7 @@ private theorem sens0_inv {g : (Nat → Bool) → Bool} (hc : Commutes g) (x : N
   generalize (g (sh x) || g (sh (sh x))) = c
   cases a <;> cases b <;> cases c <;> rfl
 
-private theorem dep_of_not_local {n : Nat} {g : (Nat → Bool) → Bool} (hn : ¬ LocalOn n g)
+theorem dep_of_not_local {n : Nat} {g : (Nat → Bool) → Bool} (hn : ¬ LocalOn n g)
     (hl : LocalOn (n + 1) g) : ∃ x, sens n g x = true := by
   refine Classical.byContradiction (fun hne => hn (local_of_flip hl (fun x => ?_)))
   cases hs : sens n g x with
@@ -299,7 +299,7 @@ private theorem dep_of_not_local {n : Nat} {g : (Nat → Bool) → Bool} (hn : �
 
 /-! ### 4. The right end -/
 
-private theorem rho_local {m : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn (m + 2) g) :
+theorem rho_local {m : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn (m + 2) g) :
     LocalOn (m + 1) (sens (m + 1) g) := by
   refine local_of_flip (sens_local hl) (fun x => ?_)
   show xor (g (flipAt (m + 1) x)) (g (flipAt (m + 1) (flipAt (m + 1) x))) = xor (g x) (g (flipAt (m + 1) x))
@@ -401,7 +401,7 @@ private theorem cons_flip (u : Nat → Bool) : cons true u = flipAt 0 (cons fals
   | zero => exact (flipAt_eq 0 (cons false u)).symm
   | succ i => exact (flipAt_ne (show i + 1 ≠ 0 by omega)).symm
 
-private theorem exists_cons_white {g : (Nat → Bool) → Bool} (hlp : ∀ x, g (flipAt 0 x) = !g x)
+theorem exists_cons_white {g : (Nat → Bool) → Bool} (hlp : ∀ x, g (flipAt 0 x) = !g x)
     (u : Nat → Bool) : ∃ b, g (cons b u) = false := by
   cases h : g (cons false u) with
   | false => exact ⟨false, h⟩
@@ -529,14 +529,15 @@ private theorem glue_gt {m : Nat} {x : Nat → Bool} {c d : Bool} {i : Nat} (h :
   rw [ite_eq_right (show ¬ i < m + 2 by omega), ite_eq_right (show ¬ i = m + 2 by omega)]
 
 /-- `g` takes the same value on a word and on the word of its `phi`-fibre that ends in two white cells. -/
-private theorem fibre_canon {m : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn (m + 2) g) (hc : Commutes g)
+theorem fibre_canon {m : Nat} {g : (Nat → Bool) → Bool} (hl : LocalOn (m + 2) g)
+    (merge : ∀ x y, (∀ i, phi x i = phi y i) → ∀ N, (∀ k, N ≤ k → g (shN k x) = g (shN k y)) → g x = g y)
     (h0 : g (cst false) = false) (h1 : g (cst true) = false) (x z : Nat → Bool) (a b : Bool)
     (ha : x m = a) (hb : x (m + 1) = b) (hP : ∀ i, i < m → phi z i = phi x i)
     (hzm : z m = false) (hzm1 : z (m + 1) = false) : g x = g z := by
   have e1 : g x = g (glue m x a (a && b)) := hl _ _ (fun i hi => (glue_lt hi).symm)
   have e2 : g z = g (glue m z (!a && b) (xor a b)) := hl _ _ (fun i hi => (glue_lt hi).symm)
   refine e1.trans (Eq.trans ?_ e2.symm)
-  refine fibre_merge hc _ _ (fun i => ?_) (m + 3) (fun k hk => ?_)
+  refine merge _ _ (fun i => ?_) (m + 3) (fun k hk => ?_)
   · by_cases c1 : i < m
     · show xor (glue m x a (a && b) i) (glue m x a (a && b) (i + 1) || glue m x a (a && b) (i + 2)) =
         xor (glue m z (!a && b) (xor a b) i)
@@ -590,7 +591,7 @@ private theorem factor_through_phi {m : Nat} {g : (Nat → Bool) → Bool} (hl :
   have h0 := comm_zero hc
   have h1 := ones_white hl hc hlp hdep
   have hfac : ∀ x, g x = g (canon m (phi x)) := fun x =>
-    fibre_canon hl hc h0 h1 x (canon m (phi x)) (x m) (x (m + 1)) rfl rfl
+    fibre_canon hl (fibre_merge hc) h0 h1 x (canon m (phi x)) (x m) (x (m + 1)) rfl rfl
       (canon_spec m (phi x)).1 ((canon_spec m (phi x)).2 m (Nat.le_refl m))
       ((canon_spec m (phi x)).2 (m + 1) (by omega))
   have hloc1 : ∀ v v' : Nat → Bool, (∀ i, i < m → v i = v' i) → g (canon m v) = g (canon m v') := by
@@ -715,7 +716,7 @@ def emb (r : Nat) (y : Nat → Bool) : Int → Bool := fun i => y (i + (r : Int)
 /-- The local function of `G` read through the window `[-r, r]`. -/
 def trace (r : Nat) (G : (Int → Bool) → (Int → Bool)) : (Nat → Bool) → Bool := fun y => G (emb r y) 0
 
-private theorem trace_local {r : Nat} {G : (Int → Bool) → (Int → Bool)} (hloc : OriginLocal r G) :
+theorem trace_local {r : Nat} {G : (Int → Bool) → (Int → Bool)} (hloc : OriginLocal r G) :
     LocalOn (2 * r + 1) (trace r G) := by
   intro y y' h
   refine hloc _ _ (fun j hj1 hj2 => ?_)
@@ -748,7 +749,7 @@ private theorem trace_commutes {r : Nat} {G : (Int → Bool) → (Int → Bool)}
   show G (emb r (phi y)) 0 = xor (G (emb r y) 0) (G (emb r (sh y)) 0 || G (emb r (sh (sh y))) 0)
   rw [hA, hB, hC, hD, hE]
 
-private theorem phiN_evolOp : ∀ (j : Nat) (x : Int → Bool) (w : Nat → Bool) (c : Int),
+theorem phiN_evolOp : ∀ (j : Nat) (x : Int → Bool) (w : Nat → Bool) (c : Int),
     (∀ n : Nat, w n = x (c + (n : Int))) →
     ∀ n : Nat, phiN j w n = evolOp j x (c + (n : Int) + (j : Int))
   | 0, x, w, c, h => fun n => (h n).trans (congrArg x (by omega))
@@ -800,7 +801,7 @@ private theorem stepCfg_shiftCfg (d : Int) (x : Int → Bool) :
   show rule (x (i - 1 + d)) (x (i + d)) (x (i + 1 + d)) = rule (x (i + d - 1)) (x (i + d)) (x (i + d + 1))
   rw [show i - 1 + d = i + d - 1 by omega, show i + 1 + d = i + d + 1 by omega]
 
-private theorem evolOp_shiftCfg : ∀ (t : Nat) (e : Int) (x : Int → Bool),
+theorem evolOp_shiftCfg : ∀ (t : Nat) (e : Int) (x : Int → Bool),
     evolOp t (shiftCfg e x) = shiftCfg e (evolOp t x)
   | 0, _, _ => rfl
   | t + 1, e, x => by
@@ -808,7 +809,7 @@ private theorem evolOp_shiftCfg : ∀ (t : Nat) (e : Int) (x : Int → Bool),
     rw [stepCfg_shiftCfg, evolOp_shiftCfg t e (stepCfg x)]
 
 /-- The light cone: cell `k` after `t` steps reads the cells `k - t, …, k + t`. -/
-private theorem evolOp_local : ∀ (t : Nat) (x y : Int → Bool) (k : Int),
+theorem evolOp_local : ∀ (t : Nat) (x y : Int → Bool) (k : Int),
     (∀ j, k - (t : Int) ≤ j → j ≤ k + (t : Int) → x j = y j) → evolOp t x k = evolOp t y k
   | 0, _, _, k, h => h k (by omega) (by omega)
   | t + 1, x, y, k, h => by
@@ -854,7 +855,7 @@ theorem rule30_centralizer_iff (r : Nat) (G : (Int → Bool) → (Int → Bool))
 /-- The single black cell. -/
 def delta : Int → Bool := fun j => decide (j = 0)
 
-private theorem evol_delta_outside : ∀ (t : Nat) (i : Int), (i < -(t : Int) ∨ (t : Int) < i) →
+theorem evol_delta_outside : ∀ (t : Nat) (i : Int), (i < -(t : Int) ∨ (t : Int) < i) →
     evolOp t delta i = false
   | 0, i, h => by
     show decide (i = 0) = false
@@ -866,7 +867,7 @@ private theorem evol_delta_outside : ∀ (t : Nat) (i : Int), (i < -(t : Int) �
       evol_delta_outside t (i + 1) (by omega)]
     rfl
 
-private theorem evol_delta_west : ∀ t : Nat, evolOp t delta (-(t : Int)) = true
+theorem evol_delta_west : ∀ t : Nat, evolOp t delta (-(t : Int)) = true
   | 0 => by decide
   | t + 1 => by
     rw [evolOp_step_outer]
@@ -877,7 +878,7 @@ private theorem evol_delta_west : ∀ t : Nat, evolOp t delta (-(t : Int)) = tru
       show -((t + 1 : Nat) : Int) + 1 = -(t : Int) by omega, evol_delta_west t]
     rfl
 
-private theorem evol_delta_east : ∀ t : Nat, evolOp t delta (t : Int) = true
+theorem evol_delta_east : ∀ t : Nat, evolOp t delta (t : Int) = true
   | 0 => by decide
   | t + 1 => by
     rw [evolOp_step_outer]
@@ -940,12 +941,12 @@ def iterOp (G : (Int → Bool) → (Int → Bool)) : Nat → (Int → Bool) → 
   | 0, x => x
   | k + 1, x => iterOp G k (G x)
 
-private theorem iterOp_comm (G : (Int → Bool) → (Int → Bool)) : ∀ (k : Nat) (x : Int → Bool),
+theorem iterOp_comm (G : (Int → Bool) → (Int → Bool)) : ∀ (k : Nat) (x : Int → Bool),
     G (iterOp G k x) = iterOp G k (G x)
   | 0, _ => rfl
   | k + 1, x => iterOp_comm G k (G x)
 
-private theorem evolOp_add : ∀ (s t : Nat) (x : Int → Bool), evolOp (s + t) x = evolOp t (evolOp s x)
+theorem evolOp_add : ∀ (s t : Nat) (x : Int → Bool), evolOp (s + t) x = evolOp t (evolOp s x)
   | 0, t, x => by rw [Nat.zero_add]; rfl
   | s + 1, t, x => by rw [Nat.succ_add]; exact evolOp_add s t (stepCfg x)
 
