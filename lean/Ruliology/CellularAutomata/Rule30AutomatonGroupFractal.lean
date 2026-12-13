@@ -48,6 +48,12 @@ governs the moving west-frame diagonals of any Rule 30 evolution `Rule30Realizat
   of length `≤ n`, where `3 * levelExponent n ≤ 2 * 2 ^ n + 3 * (n * n)`. By the same
   level-count formula this gives `dim_H(closure(G_30)) ≤ 2/3`, sharpening the `3/4` above; that
   consequence is not formalized here, and whether `2/3` is attained is not addressed.
+
+`Rule30ChiralVacuumDuality` (Part 4: `run`, `runInv`, `a`, `b`, `a0` to `b1`,
+`actual_west_step`) already writes one driven-west Rule 30 step as an invertible Mealy transducer,
+but on horizontal tails `westTail c seed t` rather than on the moving diagonals `westDiag` used
+here, and with a different machine: there `a` on input `1` continues as `b` (`a1`), here as `c`
+(`descend a true = c`). That module does not study the group its transducer generates.
 -/
 
 @[expose] public section
