@@ -5,9 +5,11 @@ public import Ruliology.CellularAutomata.Rule30Orbit.Discrepancy
 /-!
 # Rule 30 orbit comparisons — Masks
 
-Translate nonperiodic mirror and mask hypotheses into the `High` test via
-`Spectrum.iff_high`. Inputs corresponding to #630 and #652 are parameters
-so these implications can be used independently of either development.
+Use `Spectrum.iff_high` to convert hypotheses about eventual periodicity
+into agreement tests at every dyadic scale. For a mirror XOR the same
+distance must work at every scale. For two masks whose left and right
+endpoints both move strictly right, the hypothesis that their traces
+cannot both be eventually periodic gives `High` for at least one trace.
 -/
 
 @[expose] public section
@@ -15,14 +17,17 @@ so these implications can be used independently of either development.
 namespace Ruliology.CellularAutomata.Rule30Orbit.Across
 open Rule30Jen Rule30Prize Spectrum
 
-/-- Convert the mirror conclusion of #652 to a simultaneous scale test. -/
+/-- If the XOR of the cells at sites `−j` and `j` is not eventually periodic
+for some `1 ≤ j ≤ 4`, that same mirror passes the test at every scale. -/
 theorem mirror (aperiodic : ∃ j : Nat, 1 ≤ j ∧ j ≤ 4 ∧
     ¬ EventuallyPeriodic (fun t => xor (cell t (-(j:Int))) (cell t j))) : ∃ j : Nat, 1 ≤ j ∧ j ≤ 4 ∧
     High (fun t => xor (cell t (-(j:Int))) (cell t j)) := by
   obtain ⟨j,h,l,p⟩ := aperiodic
   exact ⟨j,h,l,(iff_high _).mp p⟩
 
-/- The two mask hypotheses below are the interface to #630. -/
+/- Assume that masks on [a,b] and [c,d] with a < c and b < d cannot
+both have eventually periodic traces, for any choices of taps. The
+half-line argument also assumes that a mask on [0,0] reads the center. -/
 variable (spanParityDf : Int → Int → (Int → Bool) → Nat → Bool)
     (non_nested : ∀ {a b c d : Int}, a ≤ b → c ≤ d → a < c → b < d →
       ∀ tap tap', ¬ (EventuallyPeriodic (spanParityDf a b tap) ∧
@@ -57,6 +62,8 @@ theorem problem1_of_deficient {a b : Int} (s : a≤b)
     (p : b<0 ∨ 0<a) (tap : Int → Bool) (n : ¬High (spanParityDf a b tap)) :
     Problem1 := fun e => n (half spanParityDf non_nested singleton e s p tap)
 
+/-- If no bond trace can be eventually periodic together with the center,
+then an eventually periodic center forces every bond trace to pass `High`. -/
 theorem bonds (xorBondDf : Int → Nat → Bool)
     (exclusive : ∀ k, ¬ (EventuallyPeriodic center ∧ EventuallyPeriodic (xorBondDf k)))
     (e : EventuallyPeriodic center) (k : Int) :

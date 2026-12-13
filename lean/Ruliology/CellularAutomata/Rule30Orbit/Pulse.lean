@@ -5,14 +5,13 @@ public import Ruliology.CellularAutomata.Rule30ConstantWallComplexity
 /-!
 # Rule 30 orbit comparisons — Pulse
 
-Bound length-3n factors using their three phases. The constant-wall head
-complexity theorem then transfers to any gate satisfying `Cut`, the interface
-of the white-boundary reduction for 011.
+For the 011 clock, assume the head of a western row next to a white wall
+emits the gate in triples `[b, b, !b]` after the first sample. Grouping
+length-3n factors by their starting phase transfers unbounded additive
+factor complexity from the head to the gate.
 -/
 
 @[expose] public section
-
-/-! Transfer merged constant-wall factor excess to the sampled gate beside 011. -/
 
 namespace Ruliology.CellularAutomata.Rule30Orbit.Rule30PulseComplexity
 
@@ -85,8 +84,9 @@ private theorem shifted_head (h b : Nat → Bool)
     · rw [show 1+t=3*(t/3)+3 by omega, two]
       cases b (t/3) <;> simp [show t%3=2 by omega]
 
-/-- The conclusion of the white-boundary cut in #615, with the gate kept
-as a parameter. A finite west row emits triples starting at time one. -/
+/-- The row has its leftmost black cell at `−(T−2)`. With a white boundary,
+site `−1` reads `[b, b, !b]` at times `3k+1, 3k+2, 3k+3` for each
+`b = gate (k+1)`. The initial sample `gate 0` is unrestricted. -/
 def Cut (T : Nat) (gate : Nat → Bool) : Prop :=
   ∃ s : Int → Bool,
     s (-((T - 2 : Nat) : Int)) = true ∧

@@ -25,26 +25,31 @@ Take four ages `x,y,z,u` sharing a box. Let the split depths of `(x,y), (x,z), (
 | [WestTree](Ruliology/CellularAutomata/Rule30Orbit/WestTree.lean) and [Relay](Ruliology/CellularAutomata/Rule30Orbit/Relay.lean) | `WestTree.period_bound` bounds a four-way tree of height `j` by `j < T+h` and `4^j ≤ (T+h) 3^j`. The counting proof tracks shared center futures. |
 | [Ancestry](Ruliology/CellularAutomata/Rule30Orbit/Ancestry.lean) and [Discrepancy](Ruliology/CellularAutomata/Rule30Orbit/Discrepancy.lean) | `Balance.uniform` first chooses a divisibility scale and an imbalance bound under periodicity. Only then does it quantify over admissible lags and gaps. `Spectrum.iff_high` characterizes nonperiodicity of a binary trace by agreement tests at all scales. |
 | [Mirrors](Ruliology/CellularAutomata/Rule30Orbit/Mirrors.lean) and [MovingMirror](Ruliology/CellularAutomata/Rule30Orbit/MovingMirror.lean) | Put `M_d(t) = cell t (−d) XOR cell t d`. Unconditionally, for every `a ≥ 1`, some `d ∈ [a,a+7]` makes `M_d XOR F(M_0,…,M_{d−1})` nonperiodic for **every** Boolean function `F`. See `MirrorEight.nonlinear`. Under center periodicity the interval shrinks to seven distances for `a ≥ 2`. The classification for the `011` clock has a separate hypothesis. |
-| [MirrorRanks](Ruliology/CellularAutomata/Rule30Orbit/MirrorRanks.lean) | `Outer.forced_mirror` compares ages `x < y`. Equal center readings through offset `y+18` force a discrepancy at mirror 3 or 4 by then. The certificate tracks pairs of nine-bit windows with free exterior inputs. The proof adapts the paired-window idea from [#652](https://github.com/WolframInstitute/Rule30PrizeKit/pull/652) to different observations. |
+| [MirrorRanks](Ruliology/CellularAutomata/Rule30Orbit/MirrorRanks.lean) | `Outer.forced_mirror` compares ages `x < y`. Equal center readings through offset `y+18` force a discrepancy at mirror 3 or 4 by then. The certificate tracks pairs of nine-bit windows with free exterior inputs. The rank check adapts Dusty Galindo’s paired-window method to the center and the two outer mirror XORs. |
 | [Game](Ruliology/CellularAutomata/Rule30Orbit/Game.lean) and [Pairs](Ruliology/CellularAutomata/Rule30Orbit/Pairs.lean) | `DualLadder.fixed_pair` takes `H = h+2`. For every `N ≥ 2(7H² + 59H)` some word on sites `3,…,N+2` occurs arbitrarily late and eventually determines sites 1 and 2. The length bound is independent of `T`. The word and cutoff may depend on `N`. `Play.problem1_of_trees` gives a finite-tree criterion. |
 | [Observations](Ruliology/CellularAutomata/Rule30Orbit/Observations.lean) and [Leading](Ruliology/CellularAutomata/Rule30Orbit/Leading.lean) | `ShortMark.timed` finds a spatial `010` starting in sites `k+1,…,k+5` between ages `A` and `4A+3k+37`. `Leading.bounded` shows that a first disagreement at `−j` and agreement through `+j` from `−j+1` force `j+2 ≤ T+h`. `LeadingStep.extend` specifies the extra predecessor pair needed to increase this depth. |
 | [Slide](Ruliology/CellularAutomata/Rule30Orbit/Slide.lean) | `Slide.limit` and `Slide.growth` bound the number `L` of different words on sites `1,…,w` by `T+w+2+h·slots(w)` with `2844·250^w·slots(w) ≤ 10000·469^w`. The code scans right to left and tracks two inverse steps with 44 states. A sufficiently large **lower** bound on the singleton vocabulary is still needed. |
 | [Returns](Ruliology/CellularAutomata/Rule30Orbit/Returns.lean) | `Rule30BinaryReturn.joint_excess` applies to a suffix starting at positive age of the joint trace `(c, c OR cell(+1))` tiled by two fixed nonempty words. The binary directive has factor complexity `p(n)−n → ∞`, even for unequal tile lengths. The aligned-period and `011` gap versions specialize this statement. |
 
-[Pulse](Ruliology/CellularAutomata/Rule30Orbit/Pulse.lean) exports a separate complexity transfer assuming the exact cut conclusion from [#615](https://github.com/WolframInstitute/Rule30PrizeKit/pull/615). [Masks](Ruliology/CellularAutomata/Rule30Orbit/Masks.lean) takes the mask or mirror conclusions corresponding to [#630](https://github.com/WolframInstitute/Rule30PrizeKit/pull/630) and [#652](https://github.com/WolframInstitute/Rule30PrizeKit/pull/652) as explicit inputs. No pending PR is needed to build this collection.
+## Conditional transfers
+
+[Pulse](Ruliology/CellularAutomata/Rule30Orbit/Pulse.lean) assumes `Cut T gate` with `T ≥ 3`. A row with leftmost black cell at `−(T−2)` evolves next to a white wall. For every `k`, site `−1` emits `[b,b,!b]` at times `3k+1,3k+2,3k+3` with `b = gate (k+1)`. Under this assumption, the additive factor complexity of the gate tends to infinity, both with and without its first sample.
+
+[Masks](Ruliology/CellularAutomata/Rule30Orbit/Masks.lean) converts the following hypotheses into the dyadic agreement test `Spectrum.High`.
+
+- If some mirror XOR at distance 1 through 4 is not eventually periodic, that same distance passes the test at every scale.
+- If masks on intervals `[a,b]` and `[c,d]` with `a < c` and `b < d` cannot both have eventually periodic traces, at least one passes the test. If the singleton mask on `[0,0]` reads the center, eventual center periodicity then forces every mask strictly on one side of the center to pass.
+- If no bond trace can be eventually periodic together with the center, eventual center periodicity forces every bond trace to pass.
 
 ## Verification
 
-Run from the repository root with the pinned Lean and Lake on PATH. This uses the standalone catalog package.
+From the repository root, build the standalone Lean catalog module and check a theorem in its declaring module.
 
 ```sh
 cd lean
 lake build Ruliology.CellularAutomata.Rule30Orbit
 lake env lean --run ../Check.lean Ruliology.CellularAutomata.Rule30Orbit.Forks \
   --claim partial --headline Ruliology.CellularAutomata.Rule30Orbit.ForkWindow.quick
-lake env python3 -B ../tests/orbit/check.py
 ```
 
-The checker requires a theorem declared in the selected module. Use the individual proof modules as above. The umbrella contains imports, and the two packed-data modules are consumed by the lag and mirror proofs. The script checks the public theorem commands in each proof module and compiles and replays the separate examples. It rejects new axioms. A partial check validates the stated implications with all their premises. It does not establish the missing family of witnesses.
-
-See [finite checks and counterexamples](../tests/orbit/README.md) for the separate Python and C++ replays. They supply no assumptions to the Lean build.
+For another result, replace the module and headline with the corresponding names. The umbrella imports the proof modules. The lag and mirror proofs check the packed data. A partial check verifies the stated implication with its hypotheses. The existence of quick forks at unbounded radii remains open.

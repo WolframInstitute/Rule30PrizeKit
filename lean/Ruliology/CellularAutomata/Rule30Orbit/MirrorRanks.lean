@@ -6,19 +6,18 @@ public import Ruliology.CellularAutomata.Rule30Prize
 /-!
 # Rule 30 orbit comparisons — MirrorRanks
 
-Check a decreasing rank on pairs of nine-cell windows observing the
-center and the XORs at distances three and four. Deduce a finite
-discrepancy deadline and a conditional mirror obstruction.
+Compare two nine-cell windows by their center and the mirror XORs
+at distances three and four. Adapting Dusty Galindo's paired-window
+method, check a rank on pairs with equal observations for every choice
+of exterior inputs. The rank bounds how long the readings can agree
+on two distinct visits to the single-cell orbit.
+
+If the center is eventually periodic, at least one of the two mirror
+XORs is not eventually periodic.
 -/
 
 @[expose] public section
 
-/-!
-The paired-window enumeration follows the design of Dusty Galindo's
-Rule30MirrorPairs, open Rule30PrizeKit PR 652 at 1e1218ab08.
-Here only the center and the two outer XORs are observed. There are
-twice as many paired states. A different rank gives a finite decoder.
--/
 namespace Ruliology.CellularAutomata.Rule30Orbit.Outer
 open Rule30Jen
 structure Row where
