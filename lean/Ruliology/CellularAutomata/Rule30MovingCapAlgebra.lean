@@ -1,41 +1,40 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Ether
+public import Ruliology.CellularAutomata.Rule30GateClocks
+public import Ruliology.CellularAutomata.Rule30RightEdgeDoublingParity
 
 /-!
 # Moving-cap factorization, bit-extension doubling parity, and wall-agnostic cancellation
 
 For any time-dependent column-`0` wall `wall : Nat → Bool` and any finitely supported initial
-right half encoded as `n : Nat`, the driven eastern evolution `numDrive wall n t` agrees bit-for-bit
-with `Rule30Ether.drv` (`numDrive_eq_drv`). Dropping the `t` bits nearest the wall leaves
-`numDrive wall n t >>> t = rd t n` (`step_factor`, `moving_factor`), where `rd` is one Rule 30 step in
-the frame moving right at light speed; the right-hand side does not depend on `wall`.
+right half encoded as `n : Nat`, bit `k` of the driven eastern evolution `numDrive wall n t` is
+column `k + 1` of `Rule30Ether.drv wall (rightTapeOfNat n) t` (`numDrive_eq_drv`). Shifting right
+by `t` drops the `t` columns `1, …, t` inside the light cone of column `0`; the remaining columns
+beyond `t` at time `t` lie outside the light cone of column `0`, do not depend on `wall`, and
+evolve autonomously by `rdInt` (`step_factor`, `moving_factor`; see `Rule30LightCone.evol_window`
+for the whole-line light-cone theorem).
 
-Extending a finite cap `n` by one low bit `appendBit n b = (n <<< 1) ||| b.toNat` tracks the
-accumulated low-pair OR parity `correction n p` (`iterate_append`), giving:
+**Bridge to `Rule30GateClocks` and `Rule30RightEdgeDoublingParity`.** Reading a `width`-bit cap
+`n < 2 ^ width` from its top bit down (`topBits width n`), the bits of `rd t n` evolve identically
+to the `Rule30GateClocks` right-edge recurrence with every gate `orGate = (· || ·)`
+(`rd_eq_gateClocks_col`), `rd p n = n` is equivalent to `Rule30GateClocks.PrefixPer`
+(`rd_return_iff_prefixPer`), and the low-pair OR parity `correction n p` coincides with
+`Rule30GateClocks.xsum (Rule30GateClocks.force orGate ... width) 0 p` (`correction_eq_xsum_force`).
+From this bridge and `Rule30GateClocks` / `Rule30RightEdgeDoublingParity` we derive:
 
-* Wall-shift commutation (`wall_correction`, `corrected_drive`).
-* Low-bit XOR equivariance (`xor_one_rd`) and `rd (2 ^ width) n = n` for every `n < 2 ^ width`
-  (`power_of_two_return`).
-* Odd-correction period doubling (`odd_phase_swap`, `odd_doubles_least_period`), the
-  next-extension parity law `correction (appendBit n b) (p + p) = decide (p % 2 = 1) ^^ lowParity n p`
-  (`next_correction`), and concrete consecutive-doubling witnesses `4 → 8 → 16` (periods `2, 4, 8`)
-  and `32 → 64 → 128` (periods `8, 16, 32`) (`consecutive_doubling_examples`).
-* Three wall-agnostic identities that follow from `moving_factor`: aligned return
-  (`diagonal_return`), single-bit boundary generation (`wall_flip_boundary`), and mixed
-  four-trajectory cancellation (`mixed_wall_flip`).
+* `power_of_two_return` (`rd (2 ^ width) n = n` for `n < 2 ^ width`), from
+  `Rule30GateClocks.prefix_period_iff` and `Rule30GateClocks.prefixExp_succ_cases`.
+* `odd_phase_swap` and `odd_doubles_least_period`, from `Rule30GateClocks.prefix_period_iff`,
+  `Rule30GateClocks.prefixExp_succ`, and `Rule30GateClocks.col_antiperiod`.
+* `next_correction` (`correction (appendBit n b) (p + p) = decide (p % 2 = 1) ^^ lowParity n p`),
+  from `Rule30RightEdgeDoublingParity.forcing_parity`.
 
-**Relation to the catalog.** Read from the top bit down, the first `width` bits of a cap
-`n < 2 ^ width` evolve under `rd` like the first `width` bits of the right-edge recurrence of
-`Rule30GateClocks` with every gate `(· || ·)`, and `correction n p` is the forcing parity that
-`Rule30GateClocks.prefixExp` tests over a period when it lifts the period by one bit. So
-`power_of_two_return` corresponds to `Rule30GateClocks.prefix_period_iff` with
-`Rule30GateClocks.prefixExp_succ_cases`; `odd_phase_swap` and `odd_doubles_least_period` correspond
-to `Rule30GateClocks.prefixExp_succ` and `Rule30GateClocks.col_antiperiod`; and `next_correction` is
-`Rule30RightEdgeDoublingParity.forcing_parity` for the appended bit (anti-periodic at `p`) and the
-old lowest bit (periodic at `p`). These are reproved here for the integer encoding, without
-importing those modules. The new part is the wall-independent factorization `moving_factor` and
-the identities derived from it.
+We also include wall-shift commutation (`wall_correction`, `corrected_drive`), low-bit XOR
+equivariance (`xor_one_rd`), concrete consecutive-doubling witnesses (`consecutive_doubling_examples`),
+and three wall-agnostic identities derived from `moving_factor`: aligned return (`diagonal_return`),
+single-bit boundary generation (`wall_flip_boundary`), and mixed four-trajectory cancellation
+(`mixed_wall_flip`).
 -/
 
 @[expose] public section
@@ -44,6 +43,11 @@ namespace Ruliology.CellularAutomata.Rule30MovingCapAlgebra
 
 open Ruliology.CellularAutomata.Rule30Jen (rule)
 open Ruliology.CellularAutomata.Rule30Ether (drv)
+open Ruliology.CellularAutomata.Rule30GateClocks
+  (col force xsum xsum_mul prefixExp PrefixPer prefixExp_succ prefixExp_succ_cases
+   prefix_period_iff col_antiperiod col_step)
+open Ruliology.CellularAutomata.Rule30RightEdgeDoublingParity
+  (Period AntiPeriod parity forcing_parity)
 
 /-- Append a low bit `b` to `n`: `(n <<< 1) ||| b.toNat`. -/
 def appendBit (n : Nat) (b : Bool) : Nat := (n <<< 1) ||| b.toNat
@@ -82,6 +86,14 @@ def lowParity (n : Nat) : Nat → Bool
 /-- `p` is the least positive return period of `n` under `rd`. -/
 def LeastReturn (n p : Nat) : Prop :=
   0 < p ∧ rd p n = n ∧ ∀ t : Fin p, 0 < t.val → rd t.val n ≠ n
+
+/-- Constant OR gate family for `Rule30GateClocks`. -/
+def orGate (_ : Nat) (a b : Bool) : Bool := a || b
+
+/-- Top-down `width`-bit seed of `n` for `Rule30GateClocks`: index `k < width` reads bit
+`width - 1 - k` of `n`. -/
+def topBits (width n : Nat) (k : Nat) : Bool :=
+  if k < width then n.testBit (width - 1 - k) else false
 
 private theorem append_low (n : Nat) (b : Bool) : (appendBit n b).testBit 0 = b := by
   unfold appendBit
@@ -149,8 +161,11 @@ private theorem wide_shift_one (b : Bool) (n : Nat) : wide b n >>> 1 = rdInt n :
   intro i
   rw [Nat.testBit_shiftRight, step_factor, Nat.add_comm 1 i, append_high]
 
-/-- **Moving-cap factorization:** Shifting `numDrive wall n t` right by `t` gives `rd t n`, which
-does not depend on the wall history `wall`. -/
+/-- **Moving-cap factorization (light-cone independence):** Since bit `k` of `numDrive wall n t`
+is column `k + 1` (`numDrive_eq_drv`), shifting right by `t` retains exactly the columns strictly
+beyond `t` at time `t`—which lie outside the light cone of column `0`—and shows that they do not
+depend on `wall` and evolve autonomously by `rdInt` (`rd t n`). Compare
+`Rule30LightCone.evol_window` for the whole-line light-cone statement. -/
 theorem moving_factor (wall : Nat → Bool) (n : Nat) :
     ∀ t : Nat, numDrive wall n t >>> t = rd t n
   | 0 => rfl
@@ -225,100 +240,330 @@ theorem xor_one_rd (n t : Nat) : rd t (n ^^^ 1) = rd t n ^^^ 1 := by
   rw [encode_append n] at flip
   rw [← flip, complement_append, encode_append]
 
-/-- **Universal power-of-two return:** Every `n < 2 ^ width` returns under `rd (2 ^ width)`. -/
-theorem power_of_two_return (width n : Nat) (fit : n < 2 ^ width) : rd (2 ^ width) n = n := by
-  induction width generalizing n with
-  | zero =>
-    have zero : n = 0 := by omega
-    subst n
-    rfl
-  | succ width ih =>
-    let q := n / 2
-    let b := n.testBit 0
-    let p := 2 ^ width
-    have h : rd p q = q := ih q (by
-      rw [Nat.pow_succ] at fit
-      dsimp [q]
-      omega)
-    have step (c : Bool) : rd p (appendBit q c) = appendBit q (c ^^ correction q p) := by
-      rw [iterate_append, h]
-    rw [show 2 ^ (width + 1) = p + p by rw [Nat.pow_succ]; dsimp [p]; omega,
-        ← encode_append n, rd_add, step, step]
-    change appendBit q ((b ^^ correction q p) ^^ correction q p) = appendBit q b
-    cases b <;> cases correction q p <;> rfl
+/-! ## Bridge to `Rule30GateClocks` and `Rule30RightEdgeDoublingParity` -/
 
-/-- An odd correction over a return period `p` swaps the two bit extensions and gives period `2 * p`. -/
+private theorem rdInt_testBit_ge {width n : Nat} (fit : n < 2 ^ width) {i : Nat} (hi : width ≤ i) :
+    (rdInt n).testBit i = false := by
+  simp only [rdInt, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight]
+  have h0 : n < 2 ^ i := Nat.lt_of_lt_of_le fit (Nat.pow_le_pow_right (by decide) hi)
+  have h1 : n < 2 ^ (1 + i) := Nat.lt_of_lt_of_le fit (Nat.pow_le_pow_right (by decide) (by omega))
+  have h2 : n < 2 ^ (2 + i) := Nat.lt_of_lt_of_le fit (Nat.pow_le_pow_right (by decide) (by omega))
+  rw [Nat.testBit_lt_two_pow h0, Nat.testBit_lt_two_pow h1, Nat.testBit_lt_two_pow h2]
+  rfl
+
+private theorem rdInt_lt_two_pow {width n : Nat} (fit : n < 2 ^ width) : rdInt n < 2 ^ width := by
+  have h1 : n >>> 1 < 2 ^ width := by
+    rw [Nat.shiftRight_eq_div_pow]; exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) fit
+  have h2 : n >>> 2 < 2 ^ width := by
+    rw [Nat.shiftRight_eq_div_pow]; exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) fit
+  exact Nat.xor_lt_two_pow fit (Nat.or_lt_two_pow h1 h2)
+
+private theorem rd_lt_two_pow {width n : Nat} (fit : n < 2 ^ width) (t : Nat) :
+    rd t n < 2 ^ width := by
+  induction t with
+  | zero => exact fit
+  | succ t ih => exact rdInt_lt_two_pow ih
+
+private theorem rd_testBit_ge {width n : Nat} (fit : n < 2 ^ width) (t : Nat) {i : Nat}
+    (hi : width ≤ i) : (rd t n).testBit i = false :=
+  Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (rd_lt_two_pow fit t)
+    (Nat.pow_le_pow_right (by decide) hi))
+
+/-- **Bridge to `Rule30GateClocks`:** For every `n < 2 ^ width`, reading the `width` bits of
+`rd t n` from the top bit down equals `Rule30GateClocks.col orGate (topBits width n) (k + 1) t`. -/
+theorem rd_eq_gateClocks_col {width n : Nat} (fit : n < 2 ^ width) (t : Nat) :
+    ∀ k < width, (rd t n).testBit (width - 1 - k) = col orGate (topBits width n) (k + 1) t := by
+  induction t with
+  | zero =>
+    intro k hk
+    simp [rd, col, Rule30GateClocks.orbit, topBits, hk]
+  | succ t ih =>
+    intro k hk
+    rw [rd, col_step]
+    simp only [rdInt, force, orGate, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight]
+    rw [ih k hk]
+    match k with
+    | 0 =>
+      have h1 : (rd t n).testBit (1 + (width - 1 - 0)) = false := rd_testBit_ge fit t (by omega)
+      have h2 : (rd t n).testBit (2 + (width - 1 - 0)) = false := rd_testBit_ge fit t (by omega)
+      rw [h1, h2]; rfl
+    | 1 =>
+      have h0 : 1 + (width - 1 - 1) = width - 1 - 0 := by omega
+      have h2 : (rd t n).testBit (2 + (width - 1 - 1)) = false := rd_testBit_ge fit t (by omega)
+      rw [h0, ih 0 (by omega), h2]; rfl
+    | j + 2 =>
+      have h1 : 1 + (width - 1 - (j + 2)) = width - 1 - (j + 1) := by omega
+      have h2 : 2 + (width - 1 - (j + 2)) = width - 1 - j := by omega
+      rw [h1, h2, ih (j + 1) (by omega), ih j (by omega)]
+      simp
+
+private theorem topBits_append_lt {width n : Nat} (b : Bool) {k : Nat} (hk : k < width) :
+    topBits (width + 1) (appendBit n b) k = topBits width n k := by
+  have hk1 : k < width + 1 := by omega
+  simp only [topBits, hk, hk1, ite_true]
+  rw [show width + 1 - 1 - k = (width - 1 - k) + 1 by omega, append_high]
+
+private theorem col_topBits_append {width n : Nat} (b : Bool) :
+    ∀ t i, i ≤ width →
+      col orGate (topBits (width + 1) (appendBit n b)) i t = col orGate (topBits width n) i t
+  | 0, 0, _ => rfl
+  | 0, k + 1, hk => by
+    simp only [col, Rule30GateClocks.orbit]
+    exact topBits_append_lt b (by omega)
+  | t + 1, 0, _ => rfl
+  | t + 1, k + 1, hk => by
+    rw [col_step, col_step]
+    simp only [force, orGate]
+    rw [col_topBits_append b t (k + 1) hk, col_topBits_append b t k (by omega),
+        col_topBits_append b t (k - 1) (by omega)]
+
+private theorem appendBit_lt_two_pow {width n : Nat} (fit : n < 2 ^ width) (b : Bool) :
+    appendBit n b < 2 ^ (width + 1) := by
+  have h1 : n <<< 1 < 2 ^ (width + 1) := by
+    rw [Nat.shiftLeft_eq, Nat.pow_one, Nat.pow_succ]; omega
+  have h2 : b.toNat < 2 ^ (width + 1) := by
+    have : 2 ≤ 2 ^ (width + 1) := by
+      rw [Nat.pow_succ]; have := Nat.one_le_two_pow (n := width); omega
+    cases b <;> simp <;> omega
+  exact Nat.or_lt_two_pow h1 h2
+
+/-- **Forcing-parity bridge:** `correction n p` coincides with `Rule30GateClocks.xsum` of the
+OR-gate forcing stream driving the newly appended low bit of `appendBit n b`. -/
+theorem correction_eq_xsum_force {width n : Nat} (fit : n < 2 ^ width) (b : Bool) (p : Nat) :
+    correction n p = xsum (force orGate (topBits (width + 1) (appendBit n b)) width) 0 p := by
+  induction p with
+  | zero => rfl
+  | succ p ih =>
+    simp only [correction, xsum, Nat.zero_add, ih, force, orGate]
+    rw [col_topBits_append b p width (Nat.le_refl _),
+        col_topBits_append b p (width - 1) (by omega)]
+    cases width with
+    | zero =>
+      have h0 : (rd p n).testBit 0 = false := rd_testBit_ge fit p (by omega)
+      have h1 : (rd p n).testBit 1 = false := rd_testBit_ge fit p (by omega)
+      rw [h0, h1]; rfl
+    | succ w =>
+      have e0 : (rd p n).testBit 0 = col orGate (topBits (w + 1) n) (w + 1) p := by
+        simpa [show w + 1 - 1 - w = 0 by omega] using rd_eq_gateClocks_col fit p w (by omega)
+      cases w with
+      | zero =>
+        have e1 : (rd p n).testBit 1 = false := rd_testBit_ge fit p (by omega)
+        rw [e0, e1]; rfl
+      | succ w' =>
+        have e1 : (rd p n).testBit 1 = col orGate (topBits (w' + 2) n) (w' + 1) p := by
+          simpa [show w' + 2 - 1 - w' = 1 by omega] using rd_eq_gateClocks_col fit p w' (by omega)
+        rw [e0, e1]
+        rfl
+
+private theorem prefixExp_topBits_append (width n : Nat) (b : Bool) :
+    ∀ m ≤ width,
+      prefixExp orGate (topBits (width + 1) (appendBit n b)) m =
+        prefixExp orGate (topBits width n) m
+  | 0, _ => rfl
+  | m + 1, hm => by
+    have ih := prefixExp_topBits_append width n b m (by omega)
+    rw [prefixExp_succ, prefixExp_succ, ih]
+    have hforce : ∀ t,
+        force orGate (topBits (width + 1) (appendBit n b)) m t =
+          force orGate (topBits width n) m t := fun t => by
+      simp only [force, orGate]
+      rw [col_topBits_append b t m (by omega), col_topBits_append b t (m - 1) (by omega)]
+    have hxsum : ∀ k,
+        xsum (force orGate (topBits (width + 1) (appendBit n b)) m) 0 k =
+          xsum (force orGate (topBits width n) m) 0 k := fun k => by
+      induction k with
+      | zero => rfl
+      | succ k ihk => simp only [xsum, Nat.zero_add, ihk, hforce]
+    rw [hxsum]
+
+/-- **Return-period bridge:** For `n < 2 ^ width`, `rd p n = n` if and only if `p` is a
+`Rule30GateClocks.PrefixPer` period of the first `width` bits of `topBits width n`. -/
+theorem rd_return_iff_prefixPer {width n : Nat} (fit : n < 2 ^ width) (p : Nat) :
+    rd p n = n ↔ PrefixPer orGate (topBits width n) width p := by
+  constructor
+  · intro hret i hi t
+    cases i with
+    | zero => rfl
+    | succ k =>
+      have hk : k < width := by omega
+      rw [← rd_eq_gateClocks_col fit (t + p) k hk, ← rd_eq_gateClocks_col fit t k hk,
+          Nat.add_comm t p, rd_add, hret]
+  · intro hper
+    apply Nat.eq_of_testBit_eq
+    intro j
+    by_cases hj : j < width
+    · have hk : width - 1 - j < width := by omega
+      have hidx : width - 1 - (width - 1 - j) = j := by omega
+      have h0 := hper (width - 1 - j + 1) (by omega) 0
+      rw [Nat.zero_add, ← rd_eq_gateClocks_col fit p (width - 1 - j) hk,
+          ← rd_eq_gateClocks_col fit 0 (width - 1 - j) hk, hidx] at h0
+      exact h0
+    · rw [rd_testBit_ge fit p (by omega),
+          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le fit (Nat.pow_le_pow_right (by decide) (by omega)))]
+
+private theorem prefixExp_le_width (g : Nat → Bool → Bool → Bool) (x : Nat → Bool) :
+    ∀ width, prefixExp g x width ≤ width
+  | 0 => Nat.le_refl 0
+  | width + 1 => by
+    have ih := prefixExp_le_width g x width
+    rcases prefixExp_succ_cases g x width with h | h <;> omega
+
+/-- **Universal power-of-two return:** Every `n < 2 ^ width` returns under `rd (2 ^ width)`,
+derived directly from `Rule30GateClocks.prefix_period_iff` and `prefixExp_succ_cases`. -/
+theorem power_of_two_return (width n : Nat) (fit : n < 2 ^ width) : rd (2 ^ width) n = n := by
+  rw [rd_return_iff_prefixPer fit, prefix_period_iff]
+  exact Nat.pow_dvd_pow 2 (prefixExp_le_width orGate (topBits width n) width)
+
+private theorem exists_width (n : Nat) : ∃ width, n < 2 ^ width :=
+  ⟨n, Nat.lt_two_pow_self⟩
+
+/-- An odd correction over a return period `p` swaps the two bit extensions and gives period `2 * p`,
+derived from `Rule30GateClocks.prefix_period_iff`, `prefixExp_succ`, and `col_antiperiod`. -/
 theorem odd_phase_swap (p n : Nat) (b : Bool) (returning : rd p n = n)
     (odd : correction n p = true) :
     rd p (appendBit n b) = appendBit n (!b) ∧
       rd (p + p) (appendBit n b) = appendBit n b := by
-  have swap (c : Bool) : rd p (appendBit n c) = appendBit n (!c) := by
-    rw [iterate_append, returning, odd]
-    cases c <;> rfl
-  refine ⟨swap b, ?_⟩
-  rw [rd_add, swap b, swap (!b), Bool.not_not]
+  obtain ⟨width, fit⟩ := exists_width n
+  have fit' : appendBit n b < 2 ^ (width + 1) := appendBit_lt_two_pow fit b
+  let x := topBits (width + 1) (appendBit n b)
+  let e := prefixExp orGate x width
+  have heq : e = prefixExp orGate (topBits width n) width :=
+    prefixExp_topBits_append width n b width (Nat.le_refl _)
+  have hper : PrefixPer orGate (topBits width n) width p :=
+    (rd_return_iff_prefixPer fit p).mp returning
+  obtain ⟨q, hq⟩ := (prefix_period_iff orGate (topBits width n) width p).mp hper
+  rw [← heq] at hq
+  have hforce : ∀ t, force orGate x width (t + 2 ^ e) = force orGate x width t := by
+    have hp := (prefix_period_iff orGate x width (2 ^ e)).mpr (Nat.dvd_refl _)
+    intro t
+    unfold force
+    rw [hp width (Nat.le_refl _) t, hp (width - 1) (by omega) t]
+  have hmul : correction n p = (xsum (force orGate x width) 0 (2 ^ e) && (q % 2 == 1)) := by
+    rw [correction_eq_xsum_force fit b p, hq]
+    exact xsum_mul hforce 0 q
+  rw [odd] at hmul
+  have hxs : xsum (force orGate x width) 0 (2 ^ e) = true := by
+    cases h : xsum (force orGate x width) 0 (2 ^ e) <;> simp [h] at hmul; rfl
+  have hqodd : q % 2 = 1 := by
+    rw [hxs, Bool.true_and] at hmul
+    exact beq_iff_eq.mp hmul.symm
+  have hsucc : prefixExp orGate x (width + 1) = e + 1 := by
+    rw [prefixExp_succ, hxs]; rfl
+  have hanti : ∀ m, col orGate x (width + 1) (2 ^ e * m) =
+      if m % 2 = 1 then !col orGate x (width + 1) 0 else col orGate x (width + 1) 0 := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ihm =>
+      rw [Nat.mul_succ, col_antiperiod orGate x hsucc (2 ^ e * m), ihm]
+      by_cases hm : m % 2 = 1
+      · simp [hm, show (m + 1) % 2 ≠ 1 by omega]
+      · simp [hm, show (m + 1) % 2 = 1 by omega]
+  have hswap : rd p (appendBit n b) = appendBit n (!b) := by
+    apply Nat.eq_of_testBit_eq
+    intro j
+    cases j with
+    | zero =>
+      have hlow : (rd p (appendBit n b)).testBit 0 = col orGate x (width + 1) p := by
+        simpa [show width + 1 - 1 - width = 0 by omega] using
+          rd_eq_gateClocks_col fit' p width (by omega)
+      have hlow0 : col orGate x (width + 1) 0 = b := by
+        have h0 := rd_eq_gateClocks_col fit' 0 width (by omega)
+        simp only [rd, show width + 1 - 1 - width = 0 by omega, append_low] at h0
+        exact h0.symm
+      rw [hlow, hq, hanti q, hqodd, ite_eq_left rfl, hlow0, append_low]
+    | succ j =>
+      rw [append_high]
+      by_cases hj : j < width
+      · have h1 := rd_eq_gateClocks_col fit' p (width - 1 - j) (by omega)
+        have h2 := rd_eq_gateClocks_col fit p (width - 1 - j) (by omega)
+        rw [show width + 1 - 1 - (width - 1 - j) = j + 1 by omega] at h1
+        rw [show width - 1 - (width - 1 - j) = j by omega, returning] at h2
+        rw [h1, col_topBits_append b p (width - 1 - j + 1) (by omega), ← h2]
+      · rw [rd_testBit_ge fit' p (by omega),
+            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le fit (Nat.pow_le_pow_right (by decide) (by omega)))]
+  have h2p : rd (p + p) (appendBit n b) = appendBit n b := by
+    rw [rd_return_iff_prefixPer fit', prefix_period_iff, hsucc]
+    refine ⟨q, ?_⟩
+    rw [hq, Nat.pow_succ, Nat.mul_right_comm, Nat.mul_two]
+  exact ⟨hswap, h2p⟩
 
 /-- When `n` has least positive return period `p` and odd correction, `appendBit n b` has least
-positive return period `p + p`. -/
+positive return period `p + p`, derived from `Rule30GateClocks.prefix_period_iff` and
+`Rule30GateClocks.prefixExp_succ`. -/
 theorem odd_doubles_least_period (p n : Nat) (b : Bool) (returning : rd p n = n)
     (least : ∀ q, 0 < q → q < p → rd q n ≠ n) (odd : correction n p = true) :
     rd (p + p) (appendBit n b) = appendBit n b ∧
       ∀ q, 0 < q → q < p + p → rd q (appendBit n b) ≠ appendBit n b := by
-  have swap := odd_phase_swap p n b returning odd
-  refine ⟨swap.2, fun q positive small returns => ?_⟩
-  have upper : rd q n = n := by
-    rw [iterate_append] at returns
-    apply Nat.eq_of_testBit_eq
-    intro i
-    simpa only [append_high] using congrArg (fun x : Nat => x.testBit (i + 1)) returns
-  by_cases low : q < p
-  · exact least q positive low upper
-  by_cases equal : q = p
-  · subst q
-    have mismatch := congrArg (fun x : Nat => x.testBit 0) (swap.1.symm.trans returns)
-    simp only [append_low] at mismatch
-    cases b <;> contradiction
-  rw [show q = p + (q - p) by omega, rd_add, returning] at upper
-  exact least (q - p) (by omega) (by omega) upper
+  obtain ⟨width, fit⟩ := exists_width n
+  have fit' : appendBit n b < 2 ^ (width + 1) := appendBit_lt_two_pow fit b
+  let x := topBits (width + 1) (appendBit n b)
+  let e := prefixExp orGate x width
+  have heq : e = prefixExp orGate (topBits width n) width :=
+    prefixExp_topBits_append width n b width (Nat.le_refl _)
+  have hp_dvd : 2 ^ e ∣ p := by
+    rw [heq]; exact (prefix_period_iff orGate (topBits width n) width p).mp
+      ((rd_return_iff_prefixPer fit p).mp returning)
+  have hp_pos : 0 < p := by
+    cases p with
+    | zero => simp [correction] at odd
+    | succ p' => omega
+  have hpow_ret : rd (2 ^ e) n = n := by
+    rw [rd_return_iff_prefixPer fit, prefix_period_iff, ← heq]
+    exact Nat.dvd_refl _
+  have hp_eq : p = 2 ^ e := by
+    have hle : 2 ^ e ≤ p := Nat.le_of_dvd hp_pos hp_dvd
+    rcases Nat.lt_or_eq_of_le hle with hlt | heq'
+    · exact absurd hpow_ret (least (2 ^ e) (Nat.two_pow_pos e) hlt)
+    · exact heq'.symm
+  have hsucc : prefixExp orGate x (width + 1) = e + 1 := by
+    rw [prefixExp_succ, ← hp_eq, ← correction_eq_xsum_force fit b p, odd]; rfl
+  have hiff (q : Nat) : rd q (appendBit n b) = appendBit n b ↔ (p + p) ∣ q := by
+    rw [rd_return_iff_prefixPer fit', prefix_period_iff, hsucc, Nat.pow_succ, ← hp_eq]
+    rw [show p * 2 = p + p by omega]
+  refine ⟨(hiff (p + p)).mpr (Nat.dvd_refl _), fun q hpos hlt hret => ?_⟩
+  have hdvd := (hiff q).mp hret
+  have hle := Nat.le_of_dvd hpos hdvd
+  omega
 
-private theorem paired_or (n : Nat) (b : Bool) (p t : Nat)
-    (returns : rd p n = n) (odd : correction n p = true) :
-    (((rd (p + t) (appendBit n b)).testBit 0 || (rd (p + t) (appendBit n b)).testBit 1) ^^
-     ((rd t (appendBit n b)).testBit 0 || (rd t (appendBit n b)).testBit 1)) =
-      !(rd t n).testBit 0 := by
-  rw [rd_add, (odd_phase_swap p n b returns odd).1]
-  simp only [iterate_append, append_low, append_high]
-  cases b <;> cases correction n t <;> cases (rd t n).testBit 0 <;> rfl
+private theorem correction_eq_parity (m : Nat) :
+    ∀ k, correction m k = parity (fun t => (rd t m).testBit 0 || (rd t m).testBit 1) k
+  | 0 => rfl
+  | k + 1 => by simp only [correction, parity, correction_eq_parity m k]
 
-private theorem shuffle_bool (a b c d e : Bool) :
-    (((a ^^ b) ^^ c) ^^ (d ^^ e)) = (((a ^^ c) ^^ d) ^^ (b ^^ e)) := by
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
-
-private theorem parity_succ_bool (n : Nat) (b : Bool) :
-    (decide ((n + 1) % 2 = 1) ^^ b) = (decide (n % 2 = 1) ^^ !b) := by
-  have eq : ((n + 1) % 2 = 1) ↔ ¬(n % 2 = 1) := by omega
-  simp only [eq, decide_not]
-  cases b <;> cases decide (n % 2 = 1) <;> rfl
+private theorem parity_not_eq (n : Nat) :
+    ∀ k, parity (fun t => !(rd t n).testBit 0) k = (decide (k % 2 = 1) ^^ lowParity n k)
+  | 0 => rfl
+  | k + 1 => by
+    simp only [parity, lowParity, parity_not_eq n k]
+    have hmod : ((k + 1) % 2 = 1) ↔ ¬(k % 2 = 1) := by omega
+    simp only [hmod, decide_not]
+    cases decide (k % 2 = 1) <;> cases lowParity n k <;> cases (rd k n).testBit 0 <;> rfl
 
 /-- **Next-extension doubling parity law:** When `n` returns at `p` with odd correction, the next
-extension's correction over `p + p` equals `decide (p % 2 = 1) ^^ lowParity n p`. -/
+extension's correction over `p + p` equals `decide (p % 2 = 1) ^^ lowParity n p`, derived directly
+from `Rule30RightEdgeDoublingParity.forcing_parity`. -/
 theorem next_correction (n p : Nat) (b : Bool)
     (returns : rd p n = n) (odd : correction n p = true) :
     correction (appendBit n b) (p + p) = (decide (p % 2 = 1) ^^ lowParity n p) := by
-  have accumulate (t : Nat) :
-      ((correction (appendBit n b) (p + t) ^^ correction (appendBit n b) p) ^^
-        correction (appendBit n b) t) = (decide (t % 2 = 1) ^^ lowParity n t) := by
-    induction t with
-    | zero => simp [correction, lowParity]
-    | succ t ih =>
-      rw [show p + (t + 1) = p + t + 1 by omega]
-      simp only [correction, lowParity]
-      rw [shuffle_bool, paired_or n b p t returns odd, ih, parity_succ_bool]
-      generalize decide (t % 2 = 1) = a
-      generalize lowParity n t = c
-      generalize (rd t n).testBit 0 = d
-      cases a <;> cases c <;> cases d <;> rfl
-  simpa only [Bool.xor_assoc, Bool.xor_self, Bool.xor_false] using accumulate p
+  let u : Nat → Bool := fun t => (rd t (appendBit n b)).testBit 0
+  let v : Nat → Bool := fun t => (rd t n).testBit 0
+  have hanti : AntiPeriod p u := fun t => by
+    dsimp [u]
+    rw [Nat.add_comm t p, rd_add, (odd_phase_swap p n b returns odd).1,
+        iterate_append, iterate_append, append_low, append_low]
+    cases b <;> cases correction n t <;> rfl
+  have hper : Period p v := fun t => by
+    dsimp [v]
+    rw [Nat.add_comm t p, rd_add, returns]
+  have hbit1 : ∀ t, (rd t (appendBit n b)).testBit 1 = v t := fun t => by
+    dsimp [v]; rw [iterate_append, append_high]
+  have hcorr : correction (appendBit n b) (p + p) = parity (fun t => u t || v t) (2 * p) := by
+    rw [show p + p = 2 * p by omega, correction_eq_parity]
+    have heq : (fun t => (rd t (appendBit n b)).testBit 0 || (rd t (appendBit n b)).testBit 1) =
+        (fun t => u t || v t) := funext fun t => by rw [hbit1 t]
+    rw [heq]
+  rw [hcorr, forcing_parity hanti hper, parity_not_eq]
 
 /-- **Concrete consecutive-doubling witnesses:** Two consecutive zero-bit extensions double the
 least return period twice in a row from both `4` (`2 → 4 → 8`) and `32` (`8 → 16 → 32`). -/
