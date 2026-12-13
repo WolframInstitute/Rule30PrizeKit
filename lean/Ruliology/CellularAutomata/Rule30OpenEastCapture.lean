@@ -21,6 +21,11 @@ hypothesis on the eastern tape `E : Nat → Bool` is required.
   plateau certificate forces every open east orbit to either eventually stay inside `c.alphabet`
   forever or eventually have a 2-periodic block OR-mask sequence (the OR-mask of block `j + 2`
   equals that of block `j`).
+* `capture_0110`, `capture_011000`: two complete capture certificates. With wall word `0110` and
+  width `4`, the block OR-mask lies in `[6, 7, 15]` from block `2` on, for every open east tape;
+  with wall word `011000` and width `2`, it lies in `[55, 63]`. `first_block_0110` and
+  `first_block_011000` show that the excluded masks (`14`; `6`, `38`, `54`, `62`) do occur at
+  block `0`, so neither alphabet holds trivially.
 
 **Relation to the catalog.** Like `Rule30StratifiedStripCertificates.StratifiedCert`, these
 checkers follow the strip east of a column driven by a repeating word, with a rank that cannot
@@ -28,8 +33,7 @@ increase. Here the driven column is given as the wall word and every eastern tap
 `E : Nat → Bool` is allowed; the rank of each packed prefix state is stored in one number
 (`levels`, `ranks`) and each state is checked against all `2 ^ word.length` exterior extensions of
 its cone; and the conclusion bounds the block OR-mask `orMaskInf`, the bits `c || E 0` that enter
-the Rule 30 update of column `0`, instead of excluding an eventual period of the column. The module
-contains no certificate instance.
+the Rule 30 update of column `0`, instead of excluding an eventual period of the column.
 -/
 
 @[expose] public section
@@ -517,5 +521,50 @@ theorem dichotomy (c : PlateauCert) (checked : ∀ s < 2 ^ c.width, rowOK c s = 
     rw [two]
 
 end PlateauCert
+
+/-! ## Section 3: Two Capture Certificates -/
+
+/-- Capture certificate for the wall word `0110` at width `4`: alphabet `[6, 7, 15]` from
+block `2` on. -/
+def cert0110 : CaptureCert :=
+  { word := [false, true, true, false], width := 4, bound := 2,
+    levels := 5499705892994, alphabet := [6, 7, 15] }
+
+/-- **Wall `0110`:** on every open east tape, from block `2` on, the block OR-mask is `6`, `7`
+or `15`; mask `14` never occurs. -/
+theorem capture_0110 (E : Nat → Bool) (n : Nat) (late : 2 ≤ n) :
+    orMaskInf [false, true, true, false] (runEastBlocks [false, true, true, false] n E) ∈
+      [6, 7, 15] :=
+  CaptureCert.capture cert0110
+    (CaptureCert.checked_ranges cert0110 1 16 (by decide) (by decide) (by decide)) E n late
+
+/-- Mask `14` does occur at block `0` under the wall `0110`, so `capture_0110` excludes a
+mask that one block can emit. -/
+theorem first_block_0110 :
+    orMaskInf [false, true, true, false] (fun k => decide (k = 1)) = 14 := by
+  decide
+
+/-- Capture certificate for the wall word `011000` at width `2`: alphabet `[55, 63]` from
+block `2` on. -/
+def cert011000 : CaptureCert :=
+  { word := [false, true, true, false, false, false], width := 2, bound := 2,
+    levels := 66, alphabet := [55, 63] }
+
+/-- **Wall `011000`:** on every open east tape, from block `2` on, the block OR-mask is `55`
+or `63`. -/
+theorem capture_011000 (E : Nat → Bool) (n : Nat) (late : 2 ≤ n) :
+    orMaskInf [false, true, true, false, false, false]
+      (runEastBlocks [false, true, true, false, false, false] n E) ∈ [55, 63] :=
+  CaptureCert.capture cert011000
+    (CaptureCert.checked_ranges cert011000 1 4 (by decide) (by decide) (by decide)) E n late
+
+/-- Masks `6`, `38`, `54` and `62` all occur at block `0` under the wall `011000`, so
+`capture_011000` excludes four masks that one block can emit. -/
+theorem first_block_011000 :
+    orMaskInf [false, true, true, false, false, false] (fun k => decide (k = 3)) = 6 ∧
+    orMaskInf [false, true, true, false, false, false] (fun k => decide (k = 4)) = 38 ∧
+    orMaskInf [false, true, true, false, false, false] (fun _ => false) = 54 ∧
+    orMaskInf [false, true, true, false, false, false] (fun k => decide (k = 1)) = 62 := by
+  decide
 
 end Ruliology.CellularAutomata.Rule30OpenEastCapture
