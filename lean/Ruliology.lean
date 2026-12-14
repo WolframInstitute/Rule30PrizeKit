@@ -76,6 +76,7 @@ public import Ruliology.CellularAutomata.Rule30WestSixReading
 public import Ruliology.CellularAutomata.Rule30WhiteRunEight
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSideways
 public import Ruliology.CellularAutomata.Rule30GapRepetitions
+public import Ruliology.CellularAutomata.Rule30MaskedRepeatLags
 public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30RadiusTwoClock
