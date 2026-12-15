@@ -1,7 +1,6 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30AlternatingPreimageSync
-public import Ruliology.CellularAutomata.Rule30PreimagePeriodLift
 
 /-!
 # Exact least period of a westward predecessor tail
