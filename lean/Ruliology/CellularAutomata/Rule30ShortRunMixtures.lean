@@ -20,11 +20,6 @@ mixtures that also contain a reset block (`not_eventually_diode_reset_mixture_le
   `b = 5`; blocks with `q = 8` and `b ∈ {1, 5}` are not covered.
 * **New: the ray `q = 7, b ≥ 7` (`pumped_seven`, `singleton_pumped_seven`).** A six-cell eastern
   envelope excludes every single repeating clock `0^7 10 1^b 011` with `b ≥ 7`.
-* **Smaller certificates for known statements (`no_mixture_eight`, `pumped_large`,
-  `pumped_eight`).** `no_mixture_eight` (mixtures, `q ≥ 9, b ≥ 2`, width `8`) and `pumped_large`
-  (single clocks, `q ≥ 9, b ≥ 2`, width `6`) are special cases of `no_mixture`; `pumped_eight`
-  (single clocks, `q = 8, b ≥ 6`, width `6`) follows from `not_eventually_mid10Run_leftFinite` with
-  `no_phase`.
 -/
 
 set_option Elab.async false
@@ -209,24 +204,8 @@ private def widthNine : Schedule := ⟨
     0x20202020002020202020002000202020202020000020002020200020002020200020202000202020200000200020002020202000002000202020002000202020,
     0x44440444440404444444040444040444044404404004040444440404440404444404044444040444044004044004040404440440400404044444040444040444⟩⟩
 
-private def widthEight : Schedule := ⟨
-  ⟨fullSet 8, 0xa868b02aa120302920298022a128222ba868a02b2120102220298062a028222b,
-    0xe7d7e5d66695e5c7c7c764156695e5d7a557855646856495c7c764156695e5d7⟩,
-  ⟨0x63d765d66690a5c6c3c764946691a5c621d6a15646812484c3c764946291a5c6,
-    0xa028a02aa020202820288022a020202aa028a02a2020002220288022a020202a,
-    0xc657c4566615e447c64764156685e457a457845646856415c64764156685c457⟩,
-  ⟨0x62d264d26690a4c6c2c664906690a4c620d2a05646802480c2c664906290a4c6,
-    0x2028202820202028202800202020202820282028202000202028002020202028,
-    0x4440044444040444444004044404044404400440400404044440040444040444⟩,
-  ⟨0x220020022280a082820020002080a0822000a00202802080820020002080a082,
-    0x2020202000202020202000200020202020202000002000202020002000202020,
-    0x4440044444040444444004044404044404400440400404044440040444040444⟩⟩
-
 set_option maxRecDepth 25000 in
 private theorem nine_checked : checks 9 1 widthNine = true := by decide +kernel
-
-set_option maxRecDepth 25000 in
-private theorem eight_checked : checks 8 2 widthEight = true := by decide +kernel
 
 /-- Every nonempty periodic mixture of `0^q 10 1^b 011` with `q ≥ 9, b ≥ 1`
 is excluded in every rotation at every column of every left-finite configuration. -/
@@ -236,16 +215,6 @@ theorem no_mixture {x : Int → Bool} {lo : Int} (edge : x lo = true) (vacuum : 
     ¬ ∀ t ≥ T, evol x t j = (word blocks).getD ((t - T + phase) % (word blocks).length) false :=
   no_phase (word_pos nonempty)
     (excludes_schedule (by decide) nine_checked edge vacuum j blocks adm nonempty) T phase
-
-/-- With at least two pumped black ticks (`q ≥ 9, b ≥ 2`), the same mixture exclusion
-needs only an eight-cell eastern envelope. This is a special case of `no_mixture`
-with a smaller certificate. -/
-theorem no_mixture_eight {x : Int → Bool} {lo : Int} (edge : x lo = true) (vacuum : ∀ i < lo, x i = false)
-    (j : Int) (blocks : List (Nat × Nat)) (adm : Admissible 2 blocks) (nonempty : blocks ≠ [])
-    (T phase : Nat) :
-    ¬ ∀ t ≥ T, evol x t j = (word blocks).getD ((t - T + phase) % (word blocks).length) false :=
-  no_phase (word_pos nonempty)
-    (excludes_schedule (by decide) eight_checked edge vacuum j blocks adm nonempty) T phase
 
 /-- Single-seed center specialization of `no_mixture` (`q ≥ 9, b ≥ 1`). -/
 theorem singleton_no_mixture (blocks : List (Nat × Nat)) (adm : Admissible 1 blocks)
@@ -258,19 +227,7 @@ theorem singleton_no_mixture (blocks : List (Nat × Nat)) (adm : Admissible 1 bl
   rw [evol_seed]
   exact tail t late
 
-/-! ## Section 2: Width-6 pumped quadrant `(q ≥ 9, b ≥ 2)` and lower-`q` rays (`q = 8, b ≥ 6` and `q = 7, b ≥ 7`) -/
-
-private def largeSchedule : Schedule := ⟨
-  ⟨0xffffffffffffffff, 0xa869b06ba168322b, 0xe7d7e5d76695e5d7⟩,
-  ⟨0xe3d7e5d66695e5c6, 0xa028a02aa020202a, 0xe6d7e4576695e457⟩,
-  ⟨0xe2d6e4d66690e4c6, 0x2028202820202028, 0x4440044444040444⟩,
-  ⟨0xa202a0822280a082, 0x2020202020202020, 0x4440044444040444⟩⟩
-
-private def eightSchedule : Schedule := ⟨
-  ⟨0xffffffffffffffff, 0xa869b26ba168322b, 0xc6c7c4474685c447⟩,
-  ⟨0xa256e4d66690e4c6, 0x2028202a2020202a, 0x4646444646044446⟩,
-  ⟨0xa202a0822280a082, 0x2028202820202028, 0x4440044444040444⟩,
-  ⟨0xa202a0822280a082, 0x2028202820202028, 0x4440044444040444⟩⟩
+/-! ## Section 2: Width-6 pumped ray `q = 7, b ≥ 7` -/
 
 private def sevenSchedule : Schedule := ⟨
   ⟨0xffffffffffffffff, 0xa869b26ba968322b, 0x4647444746054447⟩,
@@ -349,23 +306,7 @@ private theorem no_schedule6 {q₀ b₀ q b : Nat} {pump : Bool} {s : Schedule}
   exact no_phase pos
     (not_eventuallyWord_of_capture_and_det edge vacuum j pos capture (one_det6 loop det white black)) T phase
 
-private theorem large_checked : checks6 9 2 true largeSchedule = true := by decide +kernel
-private theorem eight_checked6 : checks6 8 6 false eightSchedule = true := by decide +kernel
 private theorem seven_checked6 : checks6 7 7 false sevenSchedule = true := by decide +kernel
-
-/-- Width six excludes the entire `q ≥ 9, b ≥ 2` quadrant of single clocks `0^q 10 1^b 011`.
-This is a special case of `no_mixture` with a smaller certificate. -/
-theorem pumped_large {x : Int → Bool} {lo : Int} (edge : x lo = true) (vacuum : ∀ i < lo, x i = false)
-    (j : Int) (q b : Nat) (white : 9 ≤ q) (black : 2 ≤ b) (T phase : Nat) :
-    ¬ ∀ t ≥ T, evol x t j = (block q b).getD ((t - T + phase) % (block q b).length) false :=
-  no_schedule6 large_checked white black edge vacuum j T phase
-
-/-- Width six excludes all fixed `q = 8` clocks `0^8 10 1^b 011` with `b ≥ 6`. The statement also
-follows from `Rule30ShieldDiodeMixtures.not_eventually_mid10Run_leftFinite` with `no_phase`; the certificate is smaller. -/
-theorem pumped_eight {x : Int → Bool} {lo : Int} (edge : x lo = true) (vacuum : ∀ i < lo, x i = false)
-    (j : Int) (b : Nat) (black : 6 ≤ b) (T phase : Nat) :
-    ¬ ∀ t ≥ T, evol x t j = (block 8 b).getD ((t - T + phase) % (block 8 b).length) false :=
-  no_schedule6 eight_checked6 rfl black edge vacuum j T phase
 
 /-- Width six excludes all fixed `q = 7` clocks `0^7 10 1^b 011` with `b ≥ 7`. -/
 theorem pumped_seven {x : Int → Bool} {lo : Int} (edge : x lo = true) (vacuum : ∀ i < lo, x i = false)
