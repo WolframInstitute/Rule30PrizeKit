@@ -78,7 +78,6 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoSideways
 public import Ruliology.CellularAutomata.Rule30GapRepetitions
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancy
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancySix
-public import Ruliology.CellularAutomata.Rule30LagDiscrepancySeven
 public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30RadiusTwoClock
