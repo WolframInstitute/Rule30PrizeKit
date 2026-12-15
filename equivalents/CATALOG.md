@@ -2809,12 +2809,11 @@ with Turing machines reading n. Notes:
   the only negative integer in K (Φ⁻¹ takes a natural number to a natural number or a negative
   integer, and Φ increases natural numbers), iff for every w the black runs of the rows that start
   just left of a white cell at w are bounded (a negative integer in K is a limit of rows with ever
-  longer such runs). The last form is about the seed alone: if every point of the cycle of 1 modulo
-  2^J is −1 or below 2^J − 2^Q, the conjecture holds for central parts of at most Q cells. A kernel
-  certificate gives Q = 32 at J = 51 (`conjecture1_lt_two_pow_32`), and a computation at J = 100,
-  a cycle of 2^41 points, gives 59; Rowland checked 24. The same question is open in prize entry
-  R30-20261027-61e435, on `Rule30FrozenRuler`: whether every finite row of infinite depth is a row
-  of the single cell (`conjecture1_iff_frozenRuler`).
+  longer such runs). The last form gives a criterion on the seed alone. For Q ≤ J, if every point
+  of the cycle of 1 modulo 2^J is 2^J − 1 or below 2^J − 2^Q, the conjecture holds for central
+  parts of at most Q cells (`runBound_of_cycle` and `conjecture1_below`). The full conjecture
+  is equivalent to the open question in `Rule30FrozenRuler` of whether every finite row of
+  infinite depth is a row of the single cell (`conjecture1_iff_frozenRuler`).
 
 ---
 
