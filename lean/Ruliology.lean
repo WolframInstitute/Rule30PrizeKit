@@ -278,6 +278,7 @@ public import Ruliology.CellularAutomata.Rule30ZeroCoastBridge
 public import Ruliology.CellularAutomata.Rule30IntegerFormImage
 public import Ruliology.CellularAutomata.Rule30AlternatingPreimageSync
 public import Ruliology.CellularAutomata.Rule30PreimagePeriodLift
+public import Ruliology.CellularAutomata.Rule30PreimagePeriodExact
 public import Ruliology.CellularAutomata.Rule30PreimageResetLanguage
 public import Ruliology.CellularAutomata.Rule30BlackWallEvenFibers
 public import Ruliology.CellularAutomata.Rule30NatPreimageCollisions
