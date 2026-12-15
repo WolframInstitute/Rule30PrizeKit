@@ -38,6 +38,7 @@ public import Rule30Equivalents.ProblemTwo
 public import Rule30Equivalents.P2Scales
 public import Rule30Equivalents.BuchiConverse
 public import Rule30Equivalents.Odometer
+public import Rule30Equivalents.RowlandConjecture
 public import Rule30Equivalents.CenterFormulas
 public import Rule30Equivalents.OneTapeRegular
 public import Rule30Equivalents.UniformMorphic

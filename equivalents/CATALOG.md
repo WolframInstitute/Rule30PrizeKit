@@ -2801,7 +2801,20 @@ with Turing machines reading n. Notes:
   Φ_t is balanced and its Walsh coefficient vanishes at every linear function that does not
   involve x_{−t} (`walsh_center_eq_zero`, `card_center_true`), since Φ_t flips with x_{−t}.
 - **Rowland's Conjecture 1** (rigidity of the right edge) has no known relation to Problem 1. The
-  stripe seeds [21] show that the center column does not determine the right edge.
+  stripe seeds [21] show that the center column does not determine the right edge. In the odometer of
+  §7.9 it is a statement about integer points
+  ([RowlandConjecture](Rule30Equivalents/RowlandConjecture.lean)). The black run at the right edge
+  of a finite row x is periodic in time iff it is eventually periodic iff x is not in the orbit
+  closure K of the seed. So the conjecture holds iff the natural numbers in K are the rows, iff −1 is
+  the only negative integer in K (Φ⁻¹ takes a natural number to a natural number or a negative
+  integer, and Φ increases natural numbers), iff for every w the black runs of the rows that start
+  just left of a white cell at w are bounded (a negative integer in K is a limit of rows with ever
+  longer such runs). The last form is about the seed alone: if every point of the cycle of 1 modulo
+  2^J is −1 or below 2^J − 2^Q, the conjecture holds for central parts of at most Q cells. A kernel
+  certificate gives Q = 32 at J = 51 (`conjecture1_lt_two_pow_32`), and a computation at J = 100,
+  a cycle of 2^41 points, gives 59; Rowland checked 24. The same question is open in prize entry
+  R30-20261027-61e435, on `Rule30FrozenRuler`: whether every finite row of infinite depth is a row
+  of the single cell (`conjecture1_iff_frozenRuler`).
 
 ---
 
