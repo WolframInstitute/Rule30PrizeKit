@@ -10,10 +10,10 @@ If N cells encode one bit and N steps implement one step of an elementary
 rule, then for N > 1 that rule is 240, 15, 60 or 195. In particular Rule 30
 does not emulate itself, Rule 90 or Rule 150 in this sense.
 
-We use the full-line equation of Cappallo and Claude, Rule30Emulation
-(PR 616), rather than a search on block widths. A right input that matters
-forces persistent common black sites, preventing a periodic collision that
-every such binary rule admits. No claim is made about the singleton center.
+We use the full-line equation of `Rule30Emulation`. A right input that
+matters forces persistent common black sites, preventing a periodic
+collision that every such binary rule admits. No claim is made about
+the singleton center.
 
 Trevor Cappallo and OpenAI Codex, following Hudcová and Mikolov (2021).
 -/
