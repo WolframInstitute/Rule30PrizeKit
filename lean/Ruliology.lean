@@ -519,6 +519,7 @@ public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30Orbit
+public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 
 /-!
 # Rule 30 Prize: Lean snapshot
