@@ -479,6 +479,8 @@ public import Ruliology.CellularAutomata.Rule30LightSpeedEntropy
 public import Ruliology.CellularAutomata.Rule30DrivenWindow
 public import Ruliology.CellularAutomata.Rule30DrivenLogWindow
 public import Ruliology.CellularAutomata.Rule30HybridNinety
+public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
+public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
 
 /-!
 # Rule 30 Prize: Lean snapshot
