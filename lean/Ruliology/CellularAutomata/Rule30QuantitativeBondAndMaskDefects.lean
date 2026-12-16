@@ -9,7 +9,7 @@ public import Ruliology.CellularAutomata.Rule30BondAndMaskAperiodicity
 Establishes periodicity-free finite-window synchronization theorems, two-stream linear
 doubling-window defect bounds, logarithmic two-stream defect-accumulation bounds, and finite-horizon
 pair-rank defect deadlines for horizontal `xorBond` pairs, non-nested `F_2` parity masks, and chiral
-horizontal `OR` / `00` / `01` / `10` bond windows (built purely over `Rule30Prize`):
+horizontal `OR` / `00` / `01` / `10` bond windows (built over `Rule30Prize` and `Rule30BondAndMaskAperiodicity`):
 
 ## Headlines
 
