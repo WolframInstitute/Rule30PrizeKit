@@ -5,7 +5,8 @@ public import Ruliology.CellularAutomata.Rule30CoincidentForks
 /-!
 # Second arrival of an eastern difference
 
-The branch analysis from the conditional cellular automata paper is applied to
+The branch analysis of *Monotone Branch Rigidity in Conditional Cellular Automata*
+(https://doi.org/10.5281/zenodo.22747654) is applied to
 the Boolean difference of two Rule 30 histories. In contrast with
 Rule30CoincidentForks.east_earliest_arrival_diff_iff, the state carries both
 the leading discrepancy and the one cell behind it. The final theorem gives

@@ -6,7 +6,8 @@ public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 # Fibonacci bound on right-ray Newton support
 
 The Fibonacci budget of Theorem 13 and Corollary 9 in *Diagonal Bases and
-Diagonal Periods of Elementary Cellular Automata* is applied here to the
+Diagonal Periods of Elementary Cellular Automata*
+(https://arxiv.org/abs/2609.25078) is applied here to the
 kit's binary Rule 30 right-ray recurrence. This improves the generic
 `Rule30FiniteDiagonals.Rd_periodic` guarantee for rows white to the right of
 a fixed position. It does not improve the sharper singleton bound.
