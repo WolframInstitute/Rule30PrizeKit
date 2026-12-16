@@ -487,6 +487,7 @@ public import Ruliology.CellularAutomata.Rule30CarryClustersAndDualTowerQ01
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledEntry
 public import Ruliology.CellularAutomata.Rule30Emulation
 public import Ruliology.CellularAutomata.Rule30LinearSpeedup
+public import Ruliology.CellularAutomata.Rule30FlipReachEntropy
 
 /-!
 # Rule 30 Prize: Lean snapshot
