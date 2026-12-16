@@ -465,6 +465,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCellPrefix
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSingleCell
 public import Ruliology.CellularAutomata.Rule30ChiralVacuumDuality
 public import Ruliology.CellularAutomata.Rule30BerlekampMassey
+public import Ruliology.CellularAutomata.Rule30WhitePhaseComplexity
 public import Ruliology.CellularAutomata.Rule30OneColumnCapacity
 public import Ruliology.CellularAutomata.Rule30TruncatedEtherFront
 public import Ruliology.CellularAutomata.Rule30PeriodTwoPure35Exclusions
