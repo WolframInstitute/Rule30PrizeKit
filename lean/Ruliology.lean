@@ -194,6 +194,7 @@ public import Ruliology.CellularAutomata.Rule30EtherCutEdge
 public import Ruliology.CellularAutomata.Rule30RightWall
 public import Ruliology.CellularAutomata.Rule30RightWallLocks
 public import Ruliology.CellularAutomata.Rule30RightWallCloud
+public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30EdgeStaircases
 public import Ruliology.CellularAutomata.Rule30PrefixMerger
 public import Ruliology.CellularAutomata.Rule30LateTwins
