@@ -42,6 +42,7 @@ public import Rule30Equivalents.Odometer
 public import Rule30Equivalents.RowlandConjecture
 public import Rule30Equivalents.RowlandCompletion
 public import Rule30Equivalents.RowlandMismatch
+public import Rule30Equivalents.RowlandBlackTail
 public import Rule30Equivalents.CenterFormulas
 public import Rule30Equivalents.DyadicSources
 public import Rule30Equivalents.OneTapeRegular
