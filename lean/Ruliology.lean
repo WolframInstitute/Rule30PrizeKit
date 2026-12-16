@@ -520,6 +520,8 @@ public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
+public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
+public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
 
 /-!
 # Rule 30 Prize: Lean snapshot
