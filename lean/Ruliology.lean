@@ -528,6 +528,7 @@ public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
 public import Ruliology.CellularAutomata.Rule30FewChanges
 public import Ruliology.CellularAutomata.Rule30DrivenRightCode
+public import Ruliology.CellularAutomata.Rule30SamePhaseFork
 
 /-!
 # Rule 30 Prize: Lean snapshot
