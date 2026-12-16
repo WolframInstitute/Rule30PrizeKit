@@ -510,6 +510,7 @@ public import Ruliology.CellularAutomata.Rule30OpenEastCapture
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
+public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 
 /-!
 # Rule 30 Prize: Lean snapshot
