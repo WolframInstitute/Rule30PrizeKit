@@ -444,6 +444,8 @@ public import Ruliology.CellularAutomata.Rule30TransitionVocabulary
 public import Ruliology.CellularAutomata.Rule30RepeatRecurrence
 public import Ruliology.CellularAutomata.Rule30EtherLockTower
 public import Ruliology.CellularAutomata.Rule30PureEtherEscape
+public import Ruliology.CellularAutomata.Rule30TwoColumnEntropy
+public import Ruliology.CellularAutomata.Rule30HearingSixAndBarriers
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
