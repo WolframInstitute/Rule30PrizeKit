@@ -553,6 +553,7 @@ public import Ruliology.CellularAutomata.Rule30LateDiagonalRank
 public import Ruliology.CellularAutomata.Rule30NewtonCoprime
 public import Ruliology.CellularAutomata.Rule30RightRecordMaskOrder
 public import Ruliology.CellularAutomata.Rule30RecordTruncationDyadicOnset
+public import Ruliology.CellularAutomata.Rule30DeepPairProjection
 public import Ruliology.CellularAutomata.Rule30ZeroMaskVacuumAncestry
 public import Ruliology.CellularAutomata.Rule30RunBoundarySources
 public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
