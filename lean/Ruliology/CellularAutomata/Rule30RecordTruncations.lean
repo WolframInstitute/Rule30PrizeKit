@@ -27,7 +27,7 @@ eventual periods of their extensions. This leaves center periodicity open.
 -/
 
 @[expose] public section
-namespace Ruliology.CellularAutomata.Rule30PartialLifting
+namespace Ruliology.CellularAutomata.Rule30RecordTruncations
 open Rule30Diagonals Rule30LeftReset
 
 /-- Eventual periodicity with the indicated period, as in Rule30LeftReset.EvPer. -/
@@ -842,4 +842,4 @@ theorem recordTruncations (N K : Nat) :
     have v := bound m
     omega
 
-end Ruliology.CellularAutomata.Rule30PartialLifting
+end Ruliology.CellularAutomata.Rule30RecordTruncations
