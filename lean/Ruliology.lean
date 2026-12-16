@@ -507,6 +507,7 @@ public import Ruliology.CellularAutomata.Rule30MovingCapAlgebra
 public import Ruliology.CellularAutomata.Rule30OpenEastCapture
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
+public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 
 /-!
 # Rule 30 Prize: Lean snapshot
