@@ -492,6 +492,7 @@ public import Ruliology.CellularAutomata.Rule30DilationAndHigherMoments
 public import Ruliology.CellularAutomata.Rule30BondAndMaskAperiodicity
 public import Ruliology.CellularAutomata.Rule30UniversalRadixAutomaticity
 public import Ruliology.CellularAutomata.Rule30LayeredStripCertificates
+public import Ruliology.CellularAutomata.Rule30MovingCapAlgebra
 
 /-!
 # Rule 30 Prize: Lean snapshot
