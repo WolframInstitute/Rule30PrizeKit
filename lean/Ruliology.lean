@@ -530,6 +530,7 @@ public import Ruliology.CellularAutomata.Rule30FewChanges
 public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 public import Ruliology.CellularAutomata.Rule30SamePhaseFork
 public import Ruliology.CellularAutomata.Rule30FirstWitnessDelay
+public import Ruliology.CellularAutomata.Rule30EdgeNoSpatialPeriod
 
 /-!
 # Rule 30 Prize: Lean snapshot
