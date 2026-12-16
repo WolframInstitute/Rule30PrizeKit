@@ -531,6 +531,7 @@ public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 public import Ruliology.CellularAutomata.Rule30SamePhaseFork
 public import Ruliology.CellularAutomata.Rule30FirstWitnessDelay
 public import Ruliology.CellularAutomata.Rule30EdgeNoSpatialPeriod
+public import Ruliology.CellularAutomata.Rule30EtherBlockDefect
 
 /-!
 # Rule 30 Prize: Lean snapshot
