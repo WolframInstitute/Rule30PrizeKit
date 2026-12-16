@@ -575,6 +575,7 @@ public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
 public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
 public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
+public import Ruliology.CellularAutomata.Rule30MergerWidths
 
 /-!
 # Rule 30 Prize: Lean snapshot
