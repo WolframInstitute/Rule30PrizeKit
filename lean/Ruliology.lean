@@ -573,6 +573,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodicThreeFive
 public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
+public import Ruliology.CellularAutomata.Rule30AppendPairDensity
 public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
 public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
 
