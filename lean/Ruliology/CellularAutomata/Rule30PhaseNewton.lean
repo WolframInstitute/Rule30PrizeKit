@@ -3,10 +3,12 @@ public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 
 /-!
-Phase-restricted Newton support on actual Rule 30 right diagonals. Combines the
-dyadic support calculus (Nersissian U1, U5), lifted Boolean evaluations
-(Castronuovo–Dennunzio–Margara, arXiv:2610.34096 §6), and phase clocks
-(Söderman, doi:10.5281/zenodo.25199385). No fixed-center claim.
+Phase-restricted Newton support on actual Rule 30 right diagonals. Combines
+Tigran Nersissian's [dyadic support calculus](https://doi.org/10.5281/zenodo.22747739)
+and [binomial decimation](https://doi.org/10.5281/zenodo.22747521), the lifted
+Boolean evaluations of [Castronuovo, Dennunzio and Margara](https://arxiv.org/abs/2610.34096)
+(§6), and [Jimmy Söderman's phase clocks](https://doi.org/10.5281/zenodo.25199385).
+No fixed-center claim.
 -/
 @[expose] public section
 namespace Ruliology.CellularAutomata.Rule30PhaseNewton
