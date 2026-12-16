@@ -549,6 +549,7 @@ public import Ruliology.CellularAutomata.Rule30PairProjection
 public import Ruliology.CellularAutomata.Rule30GradedRightEdge
 public import Ruliology.CellularAutomata.Rule30RightFibonacci
 public import Ruliology.CellularAutomata.Rule30SecondArrival
+public import Ruliology.CellularAutomata.Rule30LateDiagonalRank
 public import Ruliology.CellularAutomata.Rule30ZeroMaskVacuumAncestry
 public import Ruliology.CellularAutomata.Rule30RunBoundarySources
 public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
