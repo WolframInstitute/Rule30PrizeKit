@@ -419,6 +419,8 @@ public import Ruliology.CellularAutomata.Rule30LayeredSemigroupLadders
 public import Ruliology.CellularAutomata.Rule30QuadraticLeftAdditiveControls
 public import Ruliology.CellularAutomata.Rule30AntitheticGreenAndTauberian
 public import Ruliology.CellularAutomata.Rule30EvasivenessCertificate
+public import Ruliology.CellularAutomata.Rule30EtherLockTower
+public import Ruliology.CellularAutomata.Rule30PureEtherEscape
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
