@@ -545,6 +545,7 @@ public import Ruliology.CellularAutomata.Rule30FirstWitnessDelay
 public import Ruliology.CellularAutomata.Rule30EdgeNoSpatialPeriod
 public import Ruliology.CellularAutomata.Rule30EtherBlockDefect
 public import Ruliology.CellularAutomata.Rule30RecordTruncations
+public import Ruliology.CellularAutomata.Rule30ZeroMaskVacuumAncestry
 
 /-!
 # Rule 30 Prize: Lean snapshot
