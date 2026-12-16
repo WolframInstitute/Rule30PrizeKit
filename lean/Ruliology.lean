@@ -25,6 +25,7 @@ public import Ruliology.CellularAutomata.Rule30StripCertificateTable
 public import Ruliology.CellularAutomata.Rule30DrivenLeft
 public import Ruliology.CellularAutomata.Rule30DrivenLeftWindows
 public import Ruliology.CellularAutomata.Rule30RightPeriods
+public import Ruliology.CellularAutomata.Rule30DepartureClock
 public import Ruliology.CellularAutomata.Rule30SameAgeLucasCarry
 public import Ruliology.CellularAutomata.Rule30RecordCharge
 public import Ruliology.CellularAutomata.Rule30DifferenceOrder
@@ -420,6 +421,7 @@ public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 public import Ruliology.CellularAutomata.Rule30ReusableWire
 public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
+public import Ruliology.CellularAutomata.Rule30ElementaryFactors
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
 public import Ruliology.CellularAutomata.Rule30MahlerDegreeDynamics
@@ -545,6 +547,16 @@ public import Ruliology.CellularAutomata.Rule30FirstWitnessDelay
 public import Ruliology.CellularAutomata.Rule30EdgeNoSpatialPeriod
 public import Ruliology.CellularAutomata.Rule30EtherBlockDefect
 public import Ruliology.CellularAutomata.Rule30RecordTruncations
+public import Ruliology.CellularAutomata.Rule30PairProjection
+public import Ruliology.CellularAutomata.Rule30GradedRightEdge
+public import Ruliology.CellularAutomata.Rule30RightFibonacci
+public import Ruliology.CellularAutomata.Rule30SecondArrival
+public import Ruliology.CellularAutomata.Rule30LateDiagonalRank
+public import Ruliology.CellularAutomata.Rule30NewtonCoprime
+public import Ruliology.CellularAutomata.Rule30RightRecordMaskOrder
+public import Ruliology.CellularAutomata.Rule30RecordTruncationDyadicOnset
+public import Ruliology.CellularAutomata.Rule30DeepPairProjection
+public import Ruliology.CellularAutomata.Rule30TruncationPeriods
 public import Ruliology.CellularAutomata.Rule30ZeroMaskVacuumAncestry
 public import Ruliology.CellularAutomata.Rule30RunBoundarySources
 public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
@@ -562,7 +574,8 @@ public import Ruliology.CellularAutomata.Rule30PeriodicThreeFive
 public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
-public import Ruliology.CellularAutomata.Rule30DepartureClock
+public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
+public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
 
 /-!
 # Rule 30 Prize: Lean snapshot
