@@ -446,6 +446,10 @@ public import Ruliology.CellularAutomata.Rule30EtherLockTower
 public import Ruliology.CellularAutomata.Rule30PureEtherEscape
 public import Ruliology.CellularAutomata.Rule30TwoColumnEntropy
 public import Ruliology.CellularAutomata.Rule30HearingSixAndBarriers
+public import Ruliology.CellularAutomata.Rule30MarkedGapsBarriers
+public import Ruliology.CellularAutomata.Rule30PeriodicRestartFamilies
+public import Ruliology.CellularAutomata.Rule30DoublePulseReturns
+public import Ruliology.CellularAutomata.Rule30GapAndEchoBridges
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
