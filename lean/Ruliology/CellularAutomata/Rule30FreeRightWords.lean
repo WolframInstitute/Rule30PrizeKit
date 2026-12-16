@@ -209,8 +209,7 @@ theorem testBit_varMask (i : Nat) :
       · subst hn
         simp [varMask, Nat.testBit_shiftLeft, hzi, Nat.testBit_lt_two_pow hz]
         omega
-      · simp [varMask, hn, Nat.testBit_or, Nat.testBit_shiftLeft, ih, hz, hzi]
-        omega
+      · simp [varMask, hn, Nat.testBit_or, Nat.testBit_shiftLeft, ih, hz, hzi, Nat.not_le.mpr hz]
     · by_cases hz2 : z < 2 ^ (n + 1)
       · obtain ⟨z', rfl⟩ : ∃ z', z = 2 ^ n + z' := ⟨z - 2 ^ n, by omega⟩
         have hz' : z' < 2 ^ n := by omega
