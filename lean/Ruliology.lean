@@ -504,6 +504,7 @@ public import Ruliology.CellularAutomata.Rule30LayeredStripCertificates
 public import Ruliology.CellularAutomata.Rule30MovingCapAlgebra
 public import Ruliology.CellularAutomata.Rule30OpenEastCapture
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
+public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 
 /-!
 # Rule 30 Prize: Lean snapshot
