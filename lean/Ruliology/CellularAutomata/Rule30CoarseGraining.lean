@@ -297,7 +297,7 @@ private theorem G_append (t : Nat) : ∀ (ys zs E : List Bool),
     rw [G_append t ys zs (b :: E), List.reverse_cons, List.append_assoc]
     rfl
 
-private theorem G_local (t : Nat) : ∀ (xs L S S' : List Bool), 2 * t ≤ L.length →
+theorem G_local (t : Nat) : ∀ (xs L S S' : List Bool), 2 * t ≤ L.length →
     G t (L ++ S) xs = G t (L ++ S') xs
   | [], _, _, _, _ => rfl
   | a :: xs, L, S, S', h => by
@@ -340,7 +340,7 @@ private theorem G_Ginv (t : Nat) : ∀ (ys E : List Bool), 2 * t ≤ E.length �
       G_Ginv t ys (xor b (cbit t E) :: E) (by simp only [List.length_cons]; omega)]
 
 /-- The row after `t` steps, cell by cell. -/
-private theorem stepsRow_eq_G (t : Nat) : ∀ (x E : List Bool), E.length = 2 * t →
+theorem stepsRow_eq_G (t : Nat) : ∀ (x E : List Bool), E.length = 2 * t →
     stepsRow t (x ++ E) = (G t E x.reverse).reverse
   | [], E, h => by
     have hl : (stepsRow t E).length = E.length - 2 * t := length_stepsRow t E
@@ -1011,7 +1011,7 @@ private theorem below_one {s n : Nat} {Q : List Bool → List Bool → Prop} (hQ
 
 /-- If the relation joins two rows that first differ after the prefix `pre`, it joins the first of them to every
 row with that prefix. -/
-private theorem below {s n : Nat} {Q : List Bool → List Bool → Prop} (hQ : SlotInv s n Q)
+theorem below {s n : Nat} {Q : List Bool → List Bool → Prop} (hQ : SlotInv s n Q)
     (pre : List Bool) (b1 b2 : Bool) (tu tv : List Bool) (hb : b1 ≠ b2) (hv : tv.length = tu.length)
     (hn : pre.length + 1 + tu.length = n) (h : Q (pre ++ b1 :: tu) (pre ++ b2 :: tv)) :
     ∀ t' : List Bool, t'.length = tu.length + 1 → Q (pre ++ b1 :: tu) (pre ++ t')
