@@ -579,6 +579,7 @@ public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
 public import Ruliology.CellularAutomata.Rule30AppendPairDensity
 public import Ruliology.CellularAutomata.Rule30TruncationReset
+public import Ruliology.CellularAutomata.Rule30PhaseNewton
 public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
 public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
 public import Ruliology.CellularAutomata.Rule30FreeRightWords
