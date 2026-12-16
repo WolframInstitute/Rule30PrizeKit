@@ -164,6 +164,7 @@ public import Ruliology.CellularAutomata.Rule30ClockMask
 public import Ruliology.CellularAutomata.Rule30FiniteClockCertificate
 public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
 public import Ruliology.CellularAutomata.Rule30TerminalClock
+public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
