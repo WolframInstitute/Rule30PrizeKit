@@ -4,10 +4,10 @@ public import Ruliology.CellularAutomata.Rule30TruncationPeriods
 
 /-!
 A one-discrepancy readout for the unsettled suffix of an actual Rule 30
-truncation. Trevor Cappallo's sparse period test (#693) uses the binomial
-reconstruction of Tigran Nersissian (#676). This uses the actual diagonal
-recurrence rather than independent Boolean input streams, addressing #701.
-When the two older diagonals already agree across the chosen jump, a black
+truncation. Trevor Cappallo's sparse period test in `Rule30TruncationPeriods`
+uses the binomial reconstruction of Tigran Nersissian in
+`Rule30RecordTruncations`. Here `Rule30Diagonals.D_step` links the actual
+streams: once the two older diagonals agree across the chosen jump, a black
 bit on the nearer older diagonal resets the last discrepancy. Reading the
 reset mask and establishing the hypothesis are separate costs.
 -/
