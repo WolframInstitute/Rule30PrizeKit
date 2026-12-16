@@ -562,6 +562,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodicThreeFive
 public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
+public import Ruliology.CellularAutomata.Rule30SparseOrderQueries
 
 /-!
 # Rule 30 Prize: Lean snapshot
