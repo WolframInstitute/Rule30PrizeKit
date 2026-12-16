@@ -66,6 +66,7 @@ public import Rule30Equivalents.Fluctuations
 public import Rule30Equivalents.RealDensityRegion
 public import Rule30Equivalents.Computability
 public import Rule30Equivalents.Invertibility
+public import Rule30Equivalents.DrivenRightHalf
 public import Rule30Equivalents.PeriodicPoints
 public import Rule30Equivalents.Autocorrelation
 public import Rule30Equivalents.LinearComplexity
