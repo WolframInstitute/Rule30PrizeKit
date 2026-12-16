@@ -491,6 +491,7 @@ public import Ruliology.CellularAutomata.Rule30FlipReachEntropy
 public import Ruliology.CellularAutomata.Rule30DilationAndHigherMoments
 public import Ruliology.CellularAutomata.Rule30BondAndMaskAperiodicity
 public import Ruliology.CellularAutomata.Rule30UniversalRadixAutomaticity
+public import Ruliology.CellularAutomata.Rule30LayeredStripCertificates
 
 /-!
 # Rule 30 Prize: Lean snapshot
