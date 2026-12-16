@@ -483,6 +483,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
 public import Ruliology.CellularAutomata.Rule30CompletePacket
 public import Ruliology.CellularAutomata.Rule30CarryClustersAndDualTowerQ01
+public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledEntry
 
 /-!
 # Rule 30 Prize: Lean snapshot
