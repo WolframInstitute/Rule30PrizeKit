@@ -25,6 +25,12 @@ period bound gives leastAtRecord and periodShape for the truncation itself.
 Finally recordTruncations uses Rule30LeftUnbounded.D_period_unbounded to
 obtain arbitrarily long exact center prefixes with arbitrarily large least
 eventual periods of their extensions. This leaves center periodicity open.
+
+arbitrarily_deep_large_periods combines Rule30LeftUnbounded.D_least_period_unbounded
+with Rule30RightPeriods.period_gt: at arbitrarily large depths j every positive
+eventual period of D j and of R j exceeds any given bound. white_precedes_large_periods
+takes j at a strict record, so D j is eventually white while every positive eventual
+period of D (j + 1), R j and R (j + 1) exceeds the bound.
 -/
 
 @[expose] public section
