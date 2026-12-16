@@ -9,6 +9,9 @@ Specializes the pair-source projection of *Graded Layers and Pair Sources in
 Rule 30* (https://doi.org/10.5281/zenodo.22747649, Theorem 9 and Remarks 21–22)
 to the singleton orbit. Arbitrarily late, two positions with the same pair
 window at any prescribed radius have unequal successor pair bits.
+The two positions are the right edge, preceded by r + 1 white cells, and a
+site r + 3 further east in the white exterior; positions inside the light cone
+are not treated.
 The argument uses Rule30RightPeriods.per_R_periodic and Rule30RightPeriods.R_init
 to obtain a sufficiently long white region before the isolated right edge.
 -/
