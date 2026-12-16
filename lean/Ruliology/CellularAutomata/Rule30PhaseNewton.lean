@@ -4,9 +4,12 @@ public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 
 /-!
 Phase-restricted Newton support on actual Rule 30 right diagonals. Combines the
-dyadic support calculus (Nersissian U1, U5), lifted Boolean evaluations
-(Castronuovo–Dennunzio–Margara, arXiv:2610.34096 §6), and phase clocks
-(Söderman, doi:10.5281/zenodo.25199385). No fixed-center claim.
+dyadic support calculus and binomial decimation of Tigran Nersissian
+(https://doi.org/10.5281/zenodo.22747739, https://doi.org/10.5281/zenodo.22747521), the lifted
+Boolean evaluations of Castronuovo, Dennunzio and Margara (https://arxiv.org/abs/2610.34096, §6),
+and the phase clocks of Jimmy Söderman, *To Commit Is to Forget*
+(https://doi.org/10.5281/zenodo.25199385), over the kit's `Rule30MahlerLucasEastAlgebra`.
+No fixed-center claim.
 -/
 @[expose] public section
 namespace Ruliology.CellularAutomata.Rule30PhaseNewton

@@ -4,10 +4,12 @@ public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 
 /-!
 Exact all-age pair counts along chains of Trevor Cappallo's right-edge append construction
-(WolframInstitute/Rule30PrizeKit#649, #651), using the adjacent black-pair
-observation from Tigran Nersissian, Graded Layers and Pair Sources in Rule 30
-(https://doi.org/10.5281/zenodo.22747649). This answers the follow-up in #700:
-count the genuine interior black pairs along an arbitrary append chain.
+(`Rule30LiftedSaturation.Appends`, used in `Rule30LiftedShortSeeds`), using the adjacent
+black-pair observation from Tigran Nersissian, *Graded Layers and Pair Sources in Rule 30*
+(https://doi.org/10.5281/zenodo.22747649). After `n` appends, the interior black pairs of a
+matched window are those of the original window, at every age (`append_chain_count`); the
+inserted strip has none (`appended_strip_blank`); the edge pair flips with the parity of `n`
+(`append_chain_edge`, `append_chain_total`).
 -/
 
 @[expose] public section

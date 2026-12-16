@@ -8,7 +8,7 @@ The first two decisions after departure from the alternating 2-adic seed 1/3.
 Jimmy Söderman, "To Commit Is to Forget", Theorem (leaving 1/3),
 https://doi.org/10.5281/zenodo.25199385. The finite-seed consequence is
 expressed in the kit's zero-wall integer dynamics, in the coordinates used
-by Tigran Nersissian's GE2 return congruences (Rule30PrizeKit#699).
+by Tigran Nersissian's GE2 return congruences (`Rule30GE2Returns`).
 -/
 
 @[expose] public section
