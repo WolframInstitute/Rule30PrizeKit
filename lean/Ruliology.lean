@@ -440,8 +440,6 @@ public import Ruliology.CellularAutomata.Rule30BlackAbsorption
 public import Ruliology.CellularAutomata.Rule30TwoLayerParity
 public import Ruliology.CellularAutomata.Rule30LateForks
 public import Ruliology.CellularAutomata.Rule30FreeCubeTriangle
-public import Ruliology.CellularAutomata.Rule30DrivenSevenCell
-public import Ruliology.CellularAutomata.Rule30BlackAbsorption
 public import Ruliology.CellularAutomata.Rule30TransitionVocabulary
 public import Ruliology.CellularAutomata.Rule30RepeatRecurrence
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
@@ -525,7 +523,6 @@ public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
-public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
 public import Ruliology.CellularAutomata.Rule30FewChanges
 public import Ruliology.CellularAutomata.Rule30DrivenRightCode
