@@ -481,6 +481,7 @@ public import Ruliology.CellularAutomata.Rule30DrivenLogWindow
 public import Ruliology.CellularAutomata.Rule30HybridNinety
 public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
+public import Ruliology.CellularAutomata.Rule30CompletePacket
 
 /-!
 # Rule 30 Prize: Lean snapshot
