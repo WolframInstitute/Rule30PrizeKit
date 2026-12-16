@@ -2,8 +2,9 @@ module
 
 public import Rule30Equivalents.FrozenBoundaryCore
 
-/-! A residue-specific reduction of the white-blinking boundary to an unswitched orbit.
-The readout transfer uses every physical step, including the odd phases. -/
+/-! Temporal-column orbit agreement transfers for the white-blinking boundary.
+Under `FinConfRows`, matching two adjacent temporal columns transfers all moving
+readouts from the white-blinking boundary to an unswitched orbit. -/
 
 @[expose] public section
 
@@ -62,69 +63,6 @@ private theorem bstep_mod {n x y : Nat} (h : x % 2^n = y % 2^n) :
     rw [bstep_eq, bstep_eq, Nat.testBit_xor, Nat.testBit_xor, e]
   · simp [Nat.testBit_mod_two_pow, hj]
 
-/-- The good even-phase upper seeds of the white-blinking boundary. -/
-def goodTail (x : Nat) : Prop :=
-  x % 16 = 2 ∨ x % 16 = 3 ∨ x % 16 = 4 ∨ x % 16 = 5 ∨ x % 16 = 10 ∨ x % 16 = 11
-
-instance (x : Nat) : Decidable (goodTail x) := inferInstanceAs (Decidable (_ ∨ _ ∨ _ ∨ _ ∨ _ ∨ _))
-
-private theorem small_check :
-    ∀ x y : Fin 32, goodTail x.val → x.val / 2 = y.val / 2 →
-      goodTail (bStep (Phi x.val)) ∧
-        bStep (Phi x.val) % 32 / 2 = Phi (Phi y.val) % 32 / 2 := by decide +kernel
-
-/-- Two steps preserve the good cylinder and agreement above bit zero. -/
-theorem goodTail_two_step {x y : Nat} (hx : goodTail x) (h : agreesAbove 1 x y) :
-    goodTail (bStep (Phi x)) ∧ agreesAbove 1 (bStep (Phi x)) (Phi (Phi y)) := by
-  have hxy : agreesAbove 1 (x % 32) (y % 32) := by
-    intro j hj
-    simp only [show (32 : Nat) = 2^5 by decide, Nat.testBit_mod_two_pow, h j hj]
-  have hxs : goodTail (x % 32) := by
-    simpa [goodTail, Nat.mod_mod_of_dvd _ (show (16:Nat) ∣ 32 by decide)] using hx
-  obtain ⟨hs, he⟩ := small_check ⟨x % 32, Nat.mod_lt _ (by decide)⟩
-    ⟨y % 32, Nat.mod_lt _ (by decide)⟩ hxs ((agreesAbove_iff_div ..).mp hxy)
-  have hc : bStep (Phi (x % 32)) % 32 = bStep (Phi x) % 32 :=
-    bstep_mod (Phi_mod (n := 5) (Nat.mod_mod _ _))
-  have hd : Phi (Phi (y % 32)) % 32 = Phi (Phi y) % 32 :=
-    Phi_mod (n := 5) (Phi_mod (n := 5) (Nat.mod_mod _ _))
-  simp only at hs he
-  rw [hc, hd] at he
-  have hg (z : Nat) : goodTail (z % 32) ↔ goodTail z := by
-    simp [goodTail, Nat.mod_mod_of_dvd _ (show (16:Nat) ∣ 32 by decide)]
-  constructor
-  · exact (hg _).mp (hc ▸ (hg _).mpr hs)
-  intro j hj
-  by_cases hj5 : j < 5
-  · have hm := (agreesAbove_iff_div 1 _ _).mpr he j hj
-    change (bStep (Phi x) % 2^5).testBit j = (Phi (Phi y) % 2^5).testBit j at hm
-    simpa only [Nat.testBit_mod_two_pow, decide_eq_true hj5, Bool.true_and] using hm
-  · exact (bstep_agrees _ j (by omega)).trans
-      (phi_agreesAbove (phi_agreesAbove h) j (by omega))
-
-/-- The even-phase upper seed stays good and tracks the matching pure orbit. -/
-theorem even_agreement {x : Nat} (hx : goodTail x) (k : Nat) :
-    ∃ z, boundary^[2*k] (4*x) = 4*z ∧ goodTail z ∧ agreesAbove 1 z (Phi^[2*k] x) := by
-  induction k with
-  | zero => exact ⟨x, rfl, hx, fun _ _ => rfl⟩
-  | succ k ih =>
-    obtain ⟨z, hz, hzGood, hag⟩ := ih
-    obtain ⟨hnGood, hnag⟩ := goodTail_two_step hzGood hag
-    refine ⟨bStep (Phi z), ?_, hnGood, ?_⟩
-    · rw [show 2*(k+1) = 2+2*k by omega, Function.iterate_add_apply, hz, step_101_two_steps]
-    · rw [show 2*(k+1) = 2+2*k by omega, Function.iterate_add_apply]
-      exact hnag
-
-/-- After removing the two boundary bits, agreement above depth three holds at every tick. -/
-theorem physical_agreement {x : Nat} (hx : goodTail x) (t : Nat) :
-    agreesAbove 3 (boundary^[t] (4*x) / 4) (Phi^[t] x) := by
-  obtain ⟨z, hz, _, ha⟩ := even_agreement hx (t/2)
-  rcases Nat.mod_two_eq_zero_or_one t with he | ho
-  · rw [show t = 2*(t/2) by omega, hz, show 4*z/4 = z by omega]
-    exact fun j hj => ha j (by omega)
-  · rw [show t = (2*(t/2)).succ by omega, Function.iterate_succ_apply',
-      Function.iterate_succ_apply', hz, step_101_four_mul, show (4*Phi z+1)/4 = Phi z by omega]
-    exact phi_agreesAbove ha
-
 private theorem readout_of_agreement (hΦ : NoPeriodicReadout Phi)
     {seed x n d : Nat} (agree : ∀ t, agreesAbove n (boundary^[t] seed / 4) (Phi^[t] x))
     (hu : ∀ K, ∃ t, K < boundary^[t] seed) :
@@ -156,59 +94,6 @@ private theorem readout_of_agreement (hΦ : NoPeriodicReadout Phi)
       change (boundary^[t+T] seed).testBit (t+n+d+2) = _ at h
       convert h.symm using 2 <;> omega
     simpa only [hh, Nat.add_assoc] using eventuallyPeriodic_shift T hper
-
-private theorem reduce_to_pure (hΦ : NoPeriodicReadout Phi) {x d : Nat} (hx : goodTail x)
-    (hu : ∀ K, ∃ t, K < boundary^[t] (4*x)) :
-    ¬ EventuallyPeriodic (fun t => (boundary^[t] (4*x)).testBit (t+d)) :=
-  readout_of_agreement hΦ (physical_agreement hx) hu
-
-def additional101 (x : Nat) : Prop :=
-  x % 64 = 8 ∨ x % 64 = 12 ∨ x % 64 = 16 ∨ x % 64 = 20 ∨ x % 64 = 21 ∨
-    x % 64 = 25 ∨ x % 64 = 40 ∨ x % 64 = 44 ∨ x % 64 = 45 ∨ x % 64 = 49 ∨
-    x % 64 = 53 ∨ x % 64 = 57
-
-/-- FinConf excludes all readouts on twelve additional classes modulo 64. -/
-theorem noPeriodicReadout_101_additional (hF : FinConfRows) {x d : Nat} (hx : additional101 x)
-    (hu : ∀ K, ∃ t, K < boundary^[t] x) :
-    ¬ EventuallyPeriodic (fun t => (boundary^[t] x).testBit (t+d)) := by
-  have hΦ := noPeriodicReadout_Phi (genuineFrozen_iff_finConfRows.mpr hF)
-  have hs : (x % 4 = 0 ∧ goodTail (x / 4)) ∨
-      (x % 4 = 1 ∧ goodTail (bStep (x / 4))) := by
-    have hd : x/4 % 16 = (x%64)/4 := by omega
-    have hx4 : x%4 = (x%64)%4 := by omega
-    have hf : ∀ r : Fin 64, additional101 r.val →
-        (r.val%4 = 0 ∧ goodTail (r.val/4)) ∨
-          (r.val%4 = 1 ∧ goodTail (bStep (r.val/4))) := by
-      unfold additional101
-      decide +kernel
-    have hr := hf ⟨x%64, Nat.mod_lt _ (by decide)⟩ (by simpa [additional101] using hx)
-    simp only at hr
-    rcases hr with ⟨h0,h⟩ | ⟨h1,h⟩
-    · exact Or.inl ⟨hx4.trans h0, by unfold goodTail at *; simpa only [hd, Nat.mod_eq_of_lt (by omega : x%64/4 < 16)] using h⟩
-    · refine Or.inr ⟨hx4.trans h1, ?_⟩
-      have hh := bstep_mod (n := 4) (x := x/4) (y := (x%64)/4) (by omega)
-      unfold goodTail at h ⊢
-      change bStep (x/4)%16 = bStep ((x%64)/4)%16 at hh
-      rwa [hh]
-  rcases hs with ⟨h0,h⟩ | ⟨h1,h⟩
-  · have ex : x = 4 * (x/4) := by omega
-    have hh := reduce_to_pure hΦ (d := d) h (by rwa [← ex])
-    simpa only [← ex] using hh
-  · have ex : x = 4 * (x/4)+1 := by omega
-    have hstep : boundary x = 4 * bStep (x/4) := by
-      conv_lhs => rw [ex]
-      exact step_101_four_mul_add_one _
-    intro hp
-    refine reduce_to_pure hΦ (d := 1+d) h (fun K => ?_) ?_
-    · obtain ⟨t, ht, htK⟩ := unbounded_after hu 1 K
-      use t-1
-      rw [← hstep]
-      change K < boundary^[t-1] (boundary^[1] x)
-      rwa [← Function.iterate_add_apply, show t-1+1 = t by omega]
-    · have hp' := eventuallyPeriodic_shift 1 hp
-      rw [← hstep]
-      change EventuallyPeriodic (fun t => (boundary^[t] (boundary^[1] x)).testBit (t+(1+d)))
-      simpa only [← Function.iterate_add_apply, Nat.add_assoc] using hp'
 
 /-- The integer above the blinking boundary bits, at the actual physical time. -/
 def upperAt (x t : Nat) : Nat := boundary^[t] (4*x) / 4
@@ -358,118 +243,5 @@ theorem noPeriodicReadout_of_clockMatch (hF : FinConfRows) {n q r s x d : Nat}
       (hm.1.trans (bit_of_mod_eq (by omega : n < n+2) h2).symm),
     (bit_of_mod_eq (by omega : n+1 < n+2) h1).trans
       (hm.2.trans (bit_of_mod_eq (by omega : n+1 < n+2) h2).symm)⟩
-
-/-- An entry records the first matching bit and the two seed representatives. -/
-abbrev ClockWitness := Nat × Nat × Nat
-
-/-- Witnesses beyond the twelve classes, generated by the independent temporal-column search. -/
-def clockWitnesses : Nat → List ClockWitness
-  | 16 => [
-      (10, 0x556, 0x556), (10, 0x557, 0x556),
-      (10, 0x55e, 0x556), (10, 0x56f, 0x556),
-      (10, 0x57e, 0x556), (10, 0x58f, 0x556),
-      (10, 0x5f6, 0x556), (10, 0x637, 0x556),
-      (10, 0xd56, 0xd56), (10, 0xd57, 0xd56),
-      (10, 0xd5e, 0xd56), (10, 0xd6f, 0xd56),
-      (10, 0xd7e, 0xd56), (10, 0xd8f, 0xd56),
-      (10, 0xdf6, 0xd56), (10, 0xe37, 0xd56),
-      (11, 0xaac, 0xaab), (11, 0xaad, 0xaab),
-      (11, 0xabc, 0xaab), (11, 0xadd, 0xaab),
-      (11, 0xafc, 0xaab), (11, 0xb1d, 0xaab),
-      (11, 0xbec, 0xaab), (11, 0xc6d, 0xaab),
-      (11, 0x1aac, 0x1aab), (11, 0x1aad, 0x1aab),
-      (11, 0x1abc, 0x1aab), (11, 0x1add, 0x1aab),
-      (11, 0x1afc, 0x1aab), (11, 0x1b1d, 0x1aab),
-      (11, 0x1bec, 0x1aab), (11, 0x1c6d, 0x1aab)]
-  | 32 => [
-      (27, 0xa5598f, 0xa55556), (27, 0x1e00a37, 0x1e55556),
-      (27, 0x3e55237, 0x3e55556), (27, 0x4c5417e, 0x4c55556),
-      (27, 0x5c5015e, 0x5c55556), (27, 0x7a5196f, 0x7a55556),
-      (27, 0x8e54957, 0x8e55556), (27, 0x98491f6, 0x9855556),
-      (27, 0xae0c97e, 0xac55556), (27, 0xae41157, 0xae55556),
-      (27, 0xbc5895e, 0xbc55556), (27, 0xbec818f, 0xaa55556),
-      (27, 0xc689956, 0xa855556), (27, 0xc855156, 0xc855556),
-      (27, 0xda5416f, 0xda55556), (27, 0xf8559f6, 0xf855556),
-      (27, 0x10a5598f, 0x10a55556), (27, 0x11e00a37, 0x11e55556),
-      (27, 0x13e55237, 0x13e55556), (27, 0x14c5417e, 0x14c55556),
-      (27, 0x15c5015e, 0x15c55556), (27, 0x17a5196f, 0x17a55556),
-      (27, 0x18e54957, 0x18e55556), (27, 0x198491f6, 0x19855556),
-      (27, 0x1ae0c97e, 0x1ac55556), (27, 0x1ae41157, 0x1ae55556),
-      (27, 0x1bc5895e, 0x1bc55556), (27, 0x1bec818f, 0x1aa55556),
-      (27, 0x1c689956, 0x1a855556), (27, 0x1c855156, 0x1c855556),
-      (27, 0x1da5416f, 0x1da55556), (27, 0x1f8559f6, 0x1f855556),
-      (28, 0x14ab31d, 0x14aaaab), (28, 0x3c0146d, 0x3caaaab),
-      (28, 0x7caa46d, 0x7caaaab), (28, 0x98a82fc, 0x98aaaab),
-      (28, 0xb8a02bc, 0xb8aaaab), (28, 0xf4a32dd, 0xf4aaaab),
-      (28, 0x11ca92ad, 0x11caaaab), (28, 0x130923ec, 0x130aaaab),
-      (28, 0x15c192fc, 0x158aaaab), (28, 0x15c822ad, 0x15caaaab),
-      (28, 0x178b12bc, 0x178aaaab), (28, 0x17d9031d, 0x154aaaab),
-      (28, 0x18d132ac, 0x150aaaab), (28, 0x190aa2ac, 0x190aaaab),
-      (28, 0x1b4a82dd, 0x1b4aaaab), (28, 0x1f0ab3ec, 0x1f0aaaab),
-      (28, 0x214ab31d, 0x214aaaab), (28, 0x23c0146d, 0x23caaaab),
-      (28, 0x27caa46d, 0x27caaaab), (28, 0x298a82fc, 0x298aaaab),
-      (28, 0x2b8a02bc, 0x2b8aaaab), (28, 0x2f4a32dd, 0x2f4aaaab),
-      (28, 0x31ca92ad, 0x31caaaab), (28, 0x330923ec, 0x330aaaab),
-      (28, 0x35c192fc, 0x358aaaab), (28, 0x35c822ad, 0x35caaaab),
-      (28, 0x378b12bc, 0x378aaaab), (28, 0x37d9031d, 0x354aaaab),
-      (28, 0x38d132ac, 0x350aaaab), (28, 0x390aa2ac, 0x390aaaab),
-      (28, 0x3b4a82dd, 0x3b4aaaab), (28, 0x3f0ab3ec, 0x3f0aaaab)]
-  | _ => []
-
-private def checkWitness (q : Nat) (w : ClockWitness) : Bool :=
-  decide (clockMatch w.1 q w.2.1 w.2.2)
-
-private theorem checked16 : (clockWitnesses 16).all (checkWitness 16) = true := by
-  decide +kernel
-
-private theorem checked32 : (clockWitnesses 32).all (checkWitness 32) = true := by
-  decide +kernel
-
-theorem clockMatch_of_witness {q : Nat} {w : ClockWitness} (hw : w ∈ clockWitnesses q) :
-    (q=16 ∨ q=32) ∧ clockMatch w.1 q w.2.1 w.2.2 := by
-  by_cases h16 : q = 16
-  · subst q
-    exact ⟨Or.inl rfl, of_decide_eq_true (List.all_eq_true.mp checked16 w hw)⟩
-  by_cases h32 : q = 32
-  · subst q
-    exact ⟨Or.inr rfl, of_decide_eq_true (List.all_eq_true.mp checked32 w hw)⟩
-  · have hm : clockWitnesses q = [] := by
-      unfold clockWitnesses
-      split <;> first | contradiction | rfl
-    simp [hm] at hw
-
-/-- The extra cylinders in either phase of the original `(1,0,1)` boundary. -/
-def deepCylinder (x : Nat) : Prop :=
-  ∃ q, ∃ w ∈ clockWitnesses q,
-    (x%4=0 ∧ (x/4)%2^(w.1+2) = w.2.1%2^(w.1+2)) ∨
-      (x%4=1 ∧ (bStep (x/4))%2^(w.1+2) = w.2.1%2^(w.1+2))
-
-/-- The kernel-checked deep cylinders transfer the full physical readout under FinConf. -/
-theorem noPeriodicReadout_101_clock_cylinders (hF : FinConfRows) {x d : Nat} (hx : deepCylinder x)
-    (hu : ∀ K, ∃ t, K < boundary^[t] x) :
-    ¬ EventuallyPeriodic (fun t => (boundary^[t] x).testBit (t+d)) := by
-  obtain ⟨q, w, hw, hx⟩ := hx
-  obtain ⟨hq, cert⟩ := clockMatch_of_witness hw
-  have pos : 0 < q := by omega
-  have even : q%2=0 := by omega
-  rcases hx with ⟨h0, res⟩ | ⟨h1, res⟩
-  · have ex : x = 4*(x/4) := by omega
-    have hh := noPeriodicReadout_of_clockMatch hF (d := d) pos even cert res (by rwa [← ex])
-    simpa only [← ex] using hh
-  · have ex : x = 4*(x/4)+1 := by omega
-    have hstep : boundary x = 4*bStep (x/4) := by
-      conv_lhs => rw [ex]
-      exact step_101_four_mul_add_one _
-    intro hp
-    refine noPeriodicReadout_of_clockMatch hF (d := 1+d) pos even cert res (fun K => ?_) ?_
-    · obtain ⟨t, ht, htK⟩ := unbounded_after hu 1 K
-      use t-1
-      rw [← hstep]
-      change K < boundary^[t-1] (boundary^[1] x)
-      rwa [← Function.iterate_add_apply, show t-1+1 = t by omega]
-    · have hp' := eventuallyPeriodic_shift 1 hp
-      rw [← hstep]
-      change EventuallyPeriodic (fun t => (boundary^[t] (boundary^[1] x)).testBit (t+(1+d)))
-      simpa only [← Function.iterate_add_apply, Nat.add_assoc] using hp'
 
 end Rule30Equivalents.FrozenBoundaryOrbitAgreement
