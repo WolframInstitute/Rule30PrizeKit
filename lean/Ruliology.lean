@@ -14,6 +14,8 @@ public import Ruliology.CellularAutomata.Rule30ProductParity
 public import Ruliology.CellularAutomata.Rule30Window
 public import Ruliology.CellularAutomata.Rule30MaskedJen
 public import Ruliology.CellularAutomata.Rule30BlackRuns
+public import Ruliology.CellularAutomata.Rule30InterfaceProfile
+public import Ruliology.CellularAutomata.Rule30TwoRunMarkers
 public import Ruliology.CellularAutomata.Rule30BlackRunsLe8
 public import Ruliology.CellularAutomata.Rule30SparseWhitePeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunBlocks
