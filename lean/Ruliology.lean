@@ -422,6 +422,8 @@ public import Ruliology.CellularAutomata.Rule30QuadraticLeftAdditiveControls
 public import Ruliology.CellularAutomata.Rule30AntitheticGreenAndTauberian
 public import Ruliology.CellularAutomata.Rule30EvasivenessCertificate
 public import Ruliology.CellularAutomata.Rule30VariableBands
+public import Ruliology.CellularAutomata.Rule30DrivenSevenCell
+public import Ruliology.CellularAutomata.Rule30BlackAbsorption
 public import Ruliology.CellularAutomata.Rule30EffectiveCyclicStrips
 public import Ruliology.CellularAutomata.Rule30DrivenEdgeRepetition
 public import Ruliology.CellularAutomata.Rule30RenewalClock
