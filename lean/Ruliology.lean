@@ -341,6 +341,7 @@ public import Ruliology.CellularAutomata.Rule30ThreeGapCapture
 public import Ruliology.CellularAutomata.Rule30GapBarrier
 public import Ruliology.CellularAutomata.Rule30GateTrapLadder
 public import Ruliology.CellularAutomata.Rule30GateTrapLadderCore
+public import Ruliology.CellularAutomata.Rule30GateTrapBranching
 public import Ruliology.CellularAutomata.Rule30SourceDensityRegion
 public import Ruliology.CellularAutomata.Rule30SourceDensityCorners
 public import Ruliology.CellularAutomata.Rule30DensitySharpness
