@@ -3,6 +3,7 @@ module
 public import Std
 public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30RightPeriods
 
 /-!
 # Binomial reconstruction and period transfer at left-diagonal records
@@ -187,6 +188,71 @@ theorem infinitely_many_doublings (N : Nat) :
     (Nat.mul_le_mul_left 2 (b (2^(2*Q N))))
   have a := bound (N+2^(2*Q N))
   omega
+
+/-- A positive eventual period of a right diagonal already holds from time
+zero, since the right diagonal has a positive period from time zero. -/
+private theorem rightTail_gt {j p : Nat} (hj : 1 ≤ j) (hp : 0 < p)
+    (tail : Tail (R j) p) : (j + 1) / 2 < p := by
+  apply Rule30RightPeriods.period_gt hj hp
+  obtain ⟨onset, h⟩ := tail
+  intro t
+  have large : onset ≤ onset * 2 ^ j := by
+    simpa [Nat.mul_comm] using Nat.mul_le_mul_left onset (Nat.two_pow_pos j)
+  have e := h (t + onset * 2 ^ j) (by omega)
+  rw [show t + onset * 2 ^ j + p = (t + p) + onset * 2 ^ j by omega,
+    Rule30RightPeriods.PerF.mul (R_periodic j) onset (t + p),
+    Rule30RightPeriods.PerF.mul (R_periodic j) onset t] at e
+  exact e
+
+/-- At arbitrarily large common depths, all positive eventual periods of
+both diagonals exceed any prescribed bound. -/
+theorem arbitrarily_deep_large_periods (depth limit : Nat) :
+    ∃ j ≥ depth, (∀ p, 0 < p → Tail (D j) p → limit < p) ∧
+      ∀ p, 0 < p → Tail (R j) p → limit < p := by
+  let cutoff := depth + 2 * limit + 1
+  obtain ⟨j, noSmall⟩ :=
+    Rule30LeftUnbounded.D_least_period_unbounded (max limit (2 ^ cutoff))
+  have deep : cutoff < j := by
+    apply Nat.lt_of_not_ge
+    intro shallow
+    exact noSmall _ (Nat.two_pow_pos _) (Nat.le_trans
+      (Nat.pow_le_pow_right (by decide : 0 < 2) shallow) (Nat.le_max_right _ _)) (D_periodic j)
+  unfold cutoff at deep
+  refine ⟨j, by omega, ?_, ?_⟩
+  · intro p pos per
+    exact Nat.lt_of_not_ge (fun small => noSmall p pos
+      (Nat.le_trans small (Nat.le_max_left _ _)) per)
+  · intro p pos per
+    have low := rightTail_gt (by omega : 1 ≤ j) pos per
+    omega
+
+/-- Arbitrarily deep white left diagonals immediately precede left diagonals
+with large least periods. Both corresponding right diagonals also have large
+least periods. -/
+theorem white_precedes_large_periods (depth limit : Nat) :
+    ∃ j ≥ depth, EvWhite (D j) ∧
+      (∀ p, 0 < p → Tail (D (j + 1)) p → limit < p) ∧
+      ∀ p, 0 < p → (Tail (R j) p ∨ Tail (R (j + 1)) p) → limit < p := by
+  obtain ⟨j, deep, recordStep, _⟩ :=
+    infinitely_many_doublings (depth + 2 ^ (2 * limit) + 2 * limit + 2)
+  have powPositive : 0 < 2 ^ (2 * limit) := Nat.two_pow_pos _
+  have large : limit < Q j := by
+    apply Nat.lt_of_not_ge
+    intro small
+    have monotone := Nat.pow_le_pow_right (by decide : 0 < 2)
+      (Nat.mul_le_mul_left 2 small)
+    have depthBound := bound j
+    omega
+  refine ⟨j, by omega, reset j recordStep, ?_, ?_⟩
+  · intro p pos per
+    exact Nat.lt_of_le_of_lt (Nat.le_of_lt large)
+      (Nat.lt_of_lt_of_le recordStep ((newLeast j recordStep).2.2 p pos per))
+  · intro p pos per
+    rcases per with h | h
+    · have low := rightTail_gt (by omega : 1 ≤ j) pos h
+      omega
+    · have low := rightTail_gt (by omega : 1 ≤ j + 1) pos h
+      omega
 
 namespace Newton
 
