@@ -527,6 +527,7 @@ public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
 public import Ruliology.CellularAutomata.Rule30FewChanges
+public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 
 /-!
 # Rule 30 Prize: Lean snapshot
