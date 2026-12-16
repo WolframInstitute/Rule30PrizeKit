@@ -54,7 +54,6 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoCoupled
 public import Ruliology.CellularAutomata.Rule30PeriodFourSkeleton
 public import Ruliology.CellularAutomata.Rule30Diagonals
 public import Ruliology.CellularAutomata.Rule30EasternInfluence
-public import Ruliology.CellularAutomata.Rule30RunBoundarySources
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryLanes
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryWidth52
 public import Ruliology.CellularAutomata.Rule30FirstChecks
@@ -71,8 +70,6 @@ public import Ruliology.CellularAutomata.Rule30EtherThree
 public import Ruliology.CellularAutomata.Rule30EtherThreeNoWall
 public import Ruliology.CellularAutomata.Rule30EtherThreeTrap
 public import Ruliology.CellularAutomata.Rule30EtherThreeNotAbsorption
-public import Ruliology.CellularAutomata.Rule30PeriodicHalfline
-public import Ruliology.CellularAutomata.Rule30TrapPeriod21
 public import Ruliology.CellularAutomata.Rule30EtherThreeReach
 public import Ruliology.CellularAutomata.Rule30EtherThreeLeft
 public import Ruliology.CellularAutomata.Rule30EtherThreeSkeleton
@@ -166,7 +163,6 @@ public import Ruliology.CellularAutomata.Rule30ClockMask
 public import Ruliology.CellularAutomata.Rule30FiniteClockCertificate
 public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
 public import Ruliology.CellularAutomata.Rule30TerminalClock
-public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
@@ -194,7 +190,6 @@ public import Ruliology.CellularAutomata.Rule30EtherCutEdge
 public import Ruliology.CellularAutomata.Rule30RightWall
 public import Ruliology.CellularAutomata.Rule30RightWallLocks
 public import Ruliology.CellularAutomata.Rule30RightWallCloud
-public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30EdgeStaircases
 public import Ruliology.CellularAutomata.Rule30PrefixMerger
 public import Ruliology.CellularAutomata.Rule30LateTwins
@@ -551,6 +546,10 @@ public import Ruliology.CellularAutomata.Rule30EdgeNoSpatialPeriod
 public import Ruliology.CellularAutomata.Rule30EtherBlockDefect
 public import Ruliology.CellularAutomata.Rule30RecordTruncations
 public import Ruliology.CellularAutomata.Rule30ZeroMaskVacuumAncestry
+public import Ruliology.CellularAutomata.Rule30RunBoundarySources
+public import Ruliology.CellularAutomata.Rule30FiniteReturnEight
+public import Ruliology.CellularAutomata.Rule30PeriodicHalfline
+public import Ruliology.CellularAutomata.Rule30TrapPeriod21
 public import Ruliology.CellularAutomata.Rule30PeriodicBirthCounterexample
 public import Ruliology.CellularAutomata.Rule30LocalBirthPotential
 public import Ruliology.CellularAutomata.Rule30BirthEpisodeInheritance
@@ -560,6 +559,8 @@ public import Ruliology.CellularAutomata.Rule30GatePastThree
 public import Ruliology.CellularAutomata.Rule30PeriodicGateTail
 public import Ruliology.CellularAutomata.Rule30SynchronizingCarrier
 public import Ruliology.CellularAutomata.Rule30PeriodicThreeFive
+public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
+public import Ruliology.CellularAutomata.Rule30InverseCascade
 
 /-!
 # Rule 30 Prize: Lean snapshot
@@ -580,5 +581,3 @@ says how to build.
 -/
 
 @[expose] public section
-
-public import Ruliology.CellularAutomata.Rule30InverseCascade
