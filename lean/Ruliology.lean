@@ -489,6 +489,7 @@ public import Ruliology.CellularAutomata.Rule30Emulation
 public import Ruliology.CellularAutomata.Rule30LinearSpeedup
 public import Ruliology.CellularAutomata.Rule30FlipReachEntropy
 public import Ruliology.CellularAutomata.Rule30DilationAndHigherMoments
+public import Ruliology.CellularAutomata.Rule30BondAndMaskAperiodicity
 
 /-!
 # Rule 30 Prize: Lean snapshot
