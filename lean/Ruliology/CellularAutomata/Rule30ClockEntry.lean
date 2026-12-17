@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
 # Rule 30 and a last error on the first tick of a periodic column
@@ -30,9 +31,14 @@ abbrev Row := Int → Bool
 
 def step (x : Row) (i : Int) := rule (x (i-1)) (x i) (x (i+1))
 
-def run (x : Row) : Nat → Row
-  | 0 => x
-  | n+1 => run (step x) n
+abbrev run (x : Row) (n : Nat) : Row := Rule30Realization.evol x n
+
+private theorem run_from_step (x : Row) (n : Nat) : run x (n+1) = run (step x) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change step (run x (n+1)) = step (run (step x) n)
+    rw [ih]
 
 private theorem cancel (a b c : Bool) : rule (rule a b c) b c = a := by
   cases a <;> cases b <;> cases c <;> rfl
@@ -239,12 +245,12 @@ private theorem front_of_fits (valid : s.Valid) {a : α} {x : Row}
 
 private theorem translated (x y : Row) (d : Nat) (h : ∀ i, step x i = y (i-d))
     (t : Nat) (i : Int) : run x (t+1) i = run y t (i-d) := by
-  rw [run]
+  rw [run_from_step]
   generalize step x = z at *
   induction t generalizing z y i with
   | zero => exact h i
   | succ t ih =>
-    rw [run,run]
+    rw [run_from_step, run_from_step]
     apply ih
     intro j
     unfold step
@@ -323,7 +329,7 @@ private theorem cone {x y : Row} (t : Nat) (i : Int)
   induction t generalizing x y with
   | zero => exact h i (by omega)
   | succ t ih =>
-    rw [run,run]
+    rw [run_from_step, run_from_step]
     apply ih
     intro j hj
     unfold step
@@ -488,16 +494,13 @@ theorem clocks_valid : clocks.Valid := by
   cases a <;> refine ⟨by decide +kernel,by decide +kernel,?_⟩ <;>
     intro x y <;> cases x <;> cases y <;> decide +kernel
 
-private theorem run_succ (x : Row) (t : Nat) : run x (t+1) = step (run x t) := by
-  induction t generalizing x with
-  | zero => rfl
-  | succ t ih => exact ih (step x)
+private theorem run_succ (x : Row) (t : Nat) : run x (t+1) = step (run x t) := rfl
 
 /-- Full-line evolution of the reference pattern. -/
 theorem background (a : Phase) (t : Nat) (i : Int) :
     run (bg a) t i = bg a (i + ↑t * speed a) := by
   induction t generalizing i with
-  | zero => simp [run]
+  | zero => simp [run, Rule30Realization.evol]
   | succ t ih =>
     rw [run_succ]
     unfold step
