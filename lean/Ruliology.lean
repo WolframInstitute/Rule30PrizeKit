@@ -25,6 +25,7 @@ public import Ruliology.CellularAutomata.Rule30StripCertificateTable
 public import Ruliology.CellularAutomata.Rule30DrivenLeft
 public import Ruliology.CellularAutomata.Rule30DrivenLeftWindows
 public import Ruliology.CellularAutomata.Rule30RightPeriods
+public import Ruliology.CellularAutomata.Rule30DepartureClock
 public import Ruliology.CellularAutomata.Rule30SameAgeLucasCarry
 public import Ruliology.CellularAutomata.Rule30RecordCharge
 public import Ruliology.CellularAutomata.Rule30DifferenceOrder
