@@ -426,6 +426,7 @@ public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
 public import Ruliology.CellularAutomata.Rule30ElementaryFactors
 public import Ruliology.CellularAutomata.Rule30PairReadings
+public import Ruliology.CellularAutomata.Rule30InversePhases
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
 public import Ruliology.CellularAutomata.Rule30MahlerDegreeDynamics
