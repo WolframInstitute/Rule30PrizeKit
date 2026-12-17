@@ -586,6 +586,8 @@ public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
 public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
 public import Ruliology.CellularAutomata.Rule30FreeRightWords
 public import Ruliology.CellularAutomata.Rule30RowRunParity
+public import Ruliology.CellularAutomata.Rule30AllWidthPureEther
+public import Ruliology.CellularAutomata.Rule30RadiatingEtherEscape
 
 /-!
 # Rule 30 Prize: Lean snapshot
