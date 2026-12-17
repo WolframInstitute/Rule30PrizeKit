@@ -258,6 +258,7 @@ public import Ruliology.CellularAutomata.Rule30EtherEdgeZero
 public import Ruliology.CellularAutomata.Rule30RootedFront
 public import Ruliology.CellularAutomata.Rule30EtherDefectTransport
 public import Ruliology.CellularAutomata.Rule30ClosingLaw
+public import Ruliology.CellularAutomata.Rule30ForcedWhite
 public import Ruliology.CellularAutomata.Rule30OddEdgePeriods
 public import Ruliology.CellularAutomata.Rule30FirstBitForgetting
 public import Ruliology.CellularAutomata.Rule30MovingWall
