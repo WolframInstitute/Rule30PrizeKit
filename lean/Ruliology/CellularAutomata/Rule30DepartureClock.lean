@@ -1,6 +1,7 @@
 module
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
+public import Ruliology.CellularAutomata.Rule30ThirdDeparture
 
 /-!
 Jimmy Söderman, "To Commit Is to Forget", https://doi.org/10.5281/zenodo.25199385,
@@ -152,97 +153,16 @@ theorem round_is_actual (X low : Nat) (hl : 3 ≤ low)
   rw [one, show low-1+j-1=low+j-2 by omega] at two
   exact two
 
-private def wall (x : Row) (i : Nat) : Bool :=
-  x (i+1) ^^ (x i || (decide (i ≥ 1) && x (i-1)))
-private def wallRun (x : Row) : Nat → Row
-  | 0 => x
-  | n+1 => wall (wallRun x n)
+/-- The shared alternating-third front starts at odd depth (2*m+1). -/
+abbrev OddDeparture (X m : Nat) : Prop :=
+  Rule30ThirdDeparture.Front X.testBit 0 (2*m+1)
 
-private def thirds (t i : Nat) : Bool :=
-  if i = 0 then decide (t % 2 = 0) else decide (i % 2 = 1)
-
-private theorem thirds_step (t i : Nat) : wall (thirds t) i = thirds (t+1) i := by
-  rcases i with _ | _ | i
-  · rcases Nat.mod_two_eq_zero_or_one t with h | h <;>
-      simp [wall, thirds, h, show (t+1)%2 = (if t%2=0 then 1 else 0) by split <;> omega]
-  · simp [wall, thirds]
-  · have nz1 : i+2-1 ≠ 0 := by omega
-    rcases Nat.mod_two_eq_zero_or_one (i+2) with h | h
-    · have h1 : (i+2+1)%2 = 1 := by omega
-      change ((thirds t (i+2+1)) ^^ (thirds t (i+2) ||
-        (decide (i+2 ≥ 1) && thirds t (i+2-1)))) = thirds (t+1) (i+2)
-      simp [thirds, h,h1, show (i+1)%2=1 by omega]
-    · have h1 : (i+2+1)%2 = 0 := by omega
-      change ((thirds t (i+2+1)) ^^ (thirds t (i+2) ||
-        (decide (i+2 ≥ 1) && thirds t (i+2-1)))) = thirds (t+1) (i+2)
-      simp [thirds, h,h1]
-
-private def Front (x : Row) (t k : Nat) : Prop :=
-  (∀ i < k, x i = thirds t i) ∧ x k = !(thirds t k)
-
-private theorem front_one {x : Row} {t k : Nat} (h : Front x t (k+1)) :
-    Front (wall x) (t+1) k := by
-  obtain ⟨hl, he⟩ := h
-  constructor
-  · intro i hi
-    rw [← thirds_step]
-    unfold wall
-    rw [hl _ (by omega), hl _ (by omega), hl _ (by omega)]
-  · rw [← thirds_step]
-    unfold wall
-    rw [hl k (by omega), hl (k-1) (by omega), he]
-    cases thirds t (k+1) <;>
-      cases (thirds t k || (decide (k ≥ 1) && thirds t (k-1))) <;> rfl
-
-private theorem front_iter {x : Row} {k : Nat} (h : Front x 0 k) :
-    ∀ t ≤ k, Front (wallRun x t) t (k-t) := by
-  intro t
-  induction t with
-  | zero => simpa [wallRun] using h
-  | succ t ih =>
-    intro ht
-    have e : k - t = (k - (t+1))+1 := by omega
-    have h' := ih (by omega)
-    rw [e] at h'
-    exact front_one h'
-
-private theorem bits_of_F (X i : Nat) : (F X).testBit i = wall X.testBit i := by
-  rw [show F X = (X >>> 1) ^^^ (X ||| (X <<< 1)) from rfl]
-  simp [wall, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight, Nat.testBit_shiftLeft,
-    Nat.add_comm]
-
-private theorem run_int (X : Nat) (t : Nat) : wallRun X.testBit t = (iter F t X).testBit := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    change wall (wallRun X.testBit t) = (F (iter F t X)).testBit
-    rw [ih]
-    funext j
-    exact (bits_of_F _ j).symm
-
-
-
-/-- Same first-defect test as the alternating-third departure construction:
-the nearest cell is black, positive depths below the defect are alternating,
-and the odd defect is white. Stated directly to keep this module independent. -/
-def OddDeparture (X m : Nat) : Prop :=
-  X.testBit 0 = true ∧
-  (∀ i, 0 < i → i < 2*m+1 → X.testBit i = decide (i%2=1)) ∧
-  X.testBit (2*m+1) = false
-
-private theorem to_front {X m : Nat} (h : OddDeparture X m) :
-    Front X.testBit 0 (2*m+1) := by
-  constructor
-  · intro i hi
-    by_cases hz : i = 0
-    · simpa [hz,thirds] using h.1
-    · simpa [thirds,hz] using h.2.1 i (by omega) hi
-  · simpa [thirds,show (2*m+1)%2=1 by omega] using h.2.2
+open Rule30ThirdDeparture (Front thirds)
 
 private theorem at_front {X m : Nat} (h : OddDeparture X m) (t : Nat)
     (ht : t ≤ 2*m+1) : Front (iter F t X).testBit t (2*m+1-t) := by
-  rw [← run_int]
-  exact front_iter (to_front h) t ht
+  rw [← Rule30ThirdDeparture.run_int]
+  exact Rule30ThirdDeparture.front_iter h t ht
 
 /-- At each complete double row before the front reaches the wall, the
 two input bits below the moving tower are both white and then both black. -/
