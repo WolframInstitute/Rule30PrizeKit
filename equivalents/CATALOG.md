@@ -2821,6 +2821,24 @@ with Turing machines reading n. Notes:
   parts of at most Q cells (`runBound_of_cycle` and `conjecture1_below`). The full conjecture
   is equivalent to the open question in `Rule30FrozenRuler` of whether every finite row of
   infinite depth is a row of the single cell (`conjecture1_iff_frozenRuler`).
+  [RowlandCompletion](Rule30Equivalents/RowlandCompletion.lean) gives quantitative tests.
+  Count the distinct states S below 2^(2B) on the seed cycle modulo 2^L, where 2B ≤ L.
+  The deficit d = 2B − S, if positive, certifies the conjecture below 2^(2d) (`certify_below`).
+  An extra finite point with highest bit 2q or 2q+1 would force a second state in every
+  subsequent pair of depths, including its own. Thus d ≤ q. Conversely under the conjecture
+  S eventually equals B at fixed B, so unbounded deficits are equivalent to the conjecture
+  (`conjecture_iff_count`). Two other tests use the phase with n trailing ones
+  (`conjecture_iff_all_blocks`) or a lower bound b(a) for each phase a modulo the period P
+  at depth n. It suffices that for every C, at all sufficiently large n some finite cycle at
+  precision L ≥ n certifies 9∑ b(a) > 5P² + CP (`conjecture_iff_average`).
+  [RowlandMismatch](Rule30Equivalents/RowlandMismatch.lean) excludes families of candidates.
+  Let r(t) be the singleton row and P(m) its period on m bits. For x + 2^n r(t) to occur on
+  n+m bits, at most P(m)/2^M ages in any P(m) consecutive ages can pass. Here M counts j < m
+  where P doubles at bit j but stays fixed at bit n+j (`mismatch_bound`, `window_bound`).
+  If n ≥ 4 and x occurs on n+1 bits, at most four ages in any eight can pass on n+5 bits
+  by the five-column closing law. Hence at least four give periodic trailing black runs
+  (`four_of_eight`, `four_periodic`). The fraction tends to zero if n is positive and is
+  not an eventual period of the doubling word (`dyadic_decay`).
 
 ---
 
