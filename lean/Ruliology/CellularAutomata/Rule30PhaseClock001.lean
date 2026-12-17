@@ -102,6 +102,7 @@ theorem deadline_iff_black (M h : Nat) :
       · cases hb : lam a i with
         | false => rfl
         | true => exact (miss ⟨i, by omega, by omega, hb⟩).elim
+    show fits3 colPattern001s (t % 3) (zrow L t 1) = true
     rw [eq, (realization a).1 t]
     exact pat t ht
   · intro hit L fin pat
