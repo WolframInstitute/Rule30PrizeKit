@@ -283,6 +283,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoNoFloor
 public import Ruliology.CellularAutomata.Rule30ConeTip
 public import Ruliology.CellularAutomata.Rule30PeriodTwoLadder
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWidth13
+public import Ruliology.CellularAutomata.Rule30GE2Returns
 public import Ruliology.CellularAutomata.Rule30PeriodTwoExclusions
 public import Ruliology.CellularAutomata.Rule30ZeroCoastBridge
 public import Ruliology.CellularAutomata.Rule30IntegerFormImage
@@ -342,6 +343,7 @@ public import Ruliology.CellularAutomata.Rule30ThreeGapCapture
 public import Ruliology.CellularAutomata.Rule30GapBarrier
 public import Ruliology.CellularAutomata.Rule30GateTrapLadder
 public import Ruliology.CellularAutomata.Rule30GateTrapLadderCore
+public import Ruliology.CellularAutomata.Rule30GateTrapBranching
 public import Ruliology.CellularAutomata.Rule30SourceDensityRegion
 public import Ruliology.CellularAutomata.Rule30SourceDensityCorners
 public import Ruliology.CellularAutomata.Rule30DensitySharpness
@@ -422,6 +424,7 @@ public import Ruliology.CellularAutomata.Rule30ReusableWire
 public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
 public import Ruliology.CellularAutomata.Rule30ElementaryFactors
+public import Ruliology.CellularAutomata.Rule30PairReadings
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
 public import Ruliology.CellularAutomata.Rule30MahlerDegreeDynamics
@@ -537,6 +540,7 @@ public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
+public import Ruliology.CellularAutomata.Rule30LiftedShortSeeds
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
