@@ -2839,6 +2839,14 @@ with Turing machines reading n. Notes:
   by the five-column closing law. Hence at least four give periodic trailing black runs
   (`four_of_eight`, `four_periodic`). The fraction tends to zero if n is positive and is
   not an eventual period of the doubling word (`dyadic_decay`).
+  [RowlandBlackTail](Rule30Equivalents/RowlandBlackTail.lean) gives a uniform count.
+  For every natural x and n ≥ 1, at most 16 of any 32 consecutive ages t give
+  x + 2^n r(t) on the singleton cycle modulo 2^(n+8), where r(t) is the singleton row.
+  Two shorter prefixes each have at most eight extensions (`two_classes`, `sixteen_of_thirtytwo`).
+  Advancing separated pieces to one common time gives the same bound for membership in
+  the orbit closure with an all-black tail above an evolving lower row (`blackTail_bound`).
+  With one isolated black cell instead, at least half of a full window before contact
+  have periodic trailing black runs (`spike_periodic`).
 
 ---
 

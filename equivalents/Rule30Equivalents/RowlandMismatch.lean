@@ -29,7 +29,8 @@ open Rule30GateClocks (prefixExp PrefixPer col prefix_period_iff)
 
 def P (n : ℕ) := per Phi ψΦ 1 n
 
-private theorem positive (n : ℕ) : 0 < P n := by
+/-- The period of the singleton row modulo `2^n` is positive. -/
+theorem positive (n : ℕ) : 0 < P n := by
   obtain ⟨k,_,e⟩ := per_eq_two_pow Phi ψΦ 1 n
   unfold P
   rw [e]
@@ -56,7 +57,8 @@ def Doubles (n : ℕ) := P (n+1) = 2*P n
 
 variable {n : ℕ}
 
-private theorem period_low (t : ℕ) :
+/-- Adding one period preserves the singleton row modulo `2^n` at every age. -/
+theorem period_low (t : ℕ) :
     orbit 1 (t+P n) % 2^n = orbit 1 t % 2^n := by
   rw [Nat.add_comm,orbit_add]
   exact orbit_mod (returns n) t
@@ -66,7 +68,8 @@ def seen (n x : ℕ) : Prop := ∃ t, orbit 1 t % 2^n = x % 2^n
 
 variable {x y j t u : ℕ}
 
-private theorem same {a b : ℕ} (h : orbit 1 a % 2^n = orbit 1 b % 2^n) :
+/-- Equal residues of two singleton rows modulo `2^n` imply equal age phases. -/
+theorem same {a b : ℕ} (h : orbit 1 a % 2^n = orbit 1 b % 2^n) :
     a % P n = b % P n := by
   rw [orbit_mod_period (returns n) a,orbit_mod_period (returns n) b] at h
   have unique (i k : ℕ) (l : i < k) (v : k < P n)
@@ -131,7 +134,9 @@ private theorem packed (s : ℕ) :
     · simp [Rule30GateClocks.step,gate,G]
     · simp [Rule30GateClocks.step,gate,G]
 
-private theorem clock (m : ℕ) : P m = 2^E m := by
+/-- The singleton cycle period is the power of two given by the OR-gate prefix clock. -/
+theorem clock (m : ℕ) : P m = 2 ^ prefixExp (fun _ a b => a || b) (bits 1) m := by
+  change P m = 2^E m
   apply Nat.dvd_antisymm
   · have a : PrefixPer gate (bits 1) m (2^E m) :=
       (prefix_period_iff _ _ _ _).mpr (dvd_refl _)
@@ -150,14 +155,20 @@ private theorem clock (m : ℕ) : P m = 2^E m := by
 private theorem first : P 1 = 1 ∧ P 2 = 2 ∧ P 3 = 2 ∧ P 4 = 4 ∧ P 5 = 8 := by
   decide +kernel
 
-private theorem no_four (hn : 4 ≤ n) (a : Doubles n)
-    (b : Doubles (n+1)) (c : Doubles (n+3)) (d : Doubles (n+4)) : False := by
+/-- Five new columns increase the singleton cycle period by at most eight at depth four or later. -/
+theorem ratio (hn : 4 ≤ n) : P (n+5) ≤ 8 * P n := by
+  have hclock (k : ℕ) : P k = 2^E k := clock k
   have z : 4 ≤ P n := first.2.2.2.1.symm.le.trans (period_mono hn)
-  rw [clock] at z
+  rw [hclock] at z
   have h : 2 ≤ E n := (Nat.pow_le_pow_iff_right (by decide : 1 < (2:ℕ))).mp z
   have f : E (n+5) ≤ E n + 3 := Rule30ClosingLaw.five_letter_or (bits 1) h
   have q := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) f
-  rw [pow_add,← clock,← clock] at q
+  rw [pow_add,← hclock,← hclock,Nat.mul_comm] at q
+  exact q
+
+private theorem no_four (hn : 4 ≤ n) (a : Doubles n)
+    (b : Doubles (n+1)) (c : Doubles (n+3)) (d : Doubles (n+4)) : False := by
+  have q := ratio hn
   have e := period_mono (show n+2 ≤ n+3 by omega)
   change P (n+2) = 2*P (n+1) at b
   change P (n+4) = 2*P (n+3) at c
