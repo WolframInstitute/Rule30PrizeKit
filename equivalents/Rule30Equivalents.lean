@@ -16,6 +16,7 @@ public import Rule30Equivalents.Realization
 public import Rule30Equivalents.Lyndon
 public import Rule30Equivalents.GoldenPowers
 public import Rule30Equivalents.ContextFree
+public import Rule30Equivalents.RowLanguages
 public import Rule30Equivalents.AlgebraicDFinite
 public import Rule30Equivalents.Strassmann
 public import Rule30Equivalents.SkolemMahlerLech
@@ -38,7 +39,11 @@ public import Rule30Equivalents.ProblemTwo
 public import Rule30Equivalents.P2Scales
 public import Rule30Equivalents.BuchiConverse
 public import Rule30Equivalents.Odometer
+public import Rule30Equivalents.RowlandConjecture
+public import Rule30Equivalents.RowlandCompletion
+public import Rule30Equivalents.RowlandMismatch
 public import Rule30Equivalents.CenterFormulas
+public import Rule30Equivalents.DyadicSources
 public import Rule30Equivalents.OneTapeRegular
 public import Rule30Equivalents.UniformMorphic
 public import Rule30Equivalents.MeromorphicExtension
@@ -50,6 +55,10 @@ public import Rule30Equivalents.Genericity
 public import Rule30Equivalents.Preimages
 public import Rule30Equivalents.RandomConfigurations
 public import Rule30Equivalents.Mixing
+public import Rule30Equivalents.PairTraceEntropy
+public import Rule30Equivalents.PairHearing
+public import Rule30Equivalents.ExactHearingStrip
+public import Rule30Equivalents.LookaheadHearing
 public import Rule30Equivalents.HolderMeans
 public import Rule30Equivalents.BlackTimes
 public import Rule30Equivalents.CesaroMeans
@@ -58,8 +67,10 @@ public import Rule30Equivalents.OrbitFrequencies
 public import Rule30Equivalents.QueryComplexity
 public import Rule30Equivalents.BoundedRemainder
 public import Rule30Equivalents.Fluctuations
+public import Rule30Equivalents.RealDensityRegion
 public import Rule30Equivalents.Computability
 public import Rule30Equivalents.Invertibility
+public import Rule30Equivalents.DrivenRightHalf
 public import Rule30Equivalents.PeriodicPoints
 public import Rule30Equivalents.Autocorrelation
 public import Rule30Equivalents.LinearComplexity
@@ -106,5 +117,7 @@ public import Rule30Equivalents.PositiveAutomaton
 public import Rule30Equivalents.FrozenBoundary
 public import Rule30Equivalents.FrozenBoundaryPeriodTwo
 public import Rule30Equivalents.FrozenBoundaryCore
+public import Rule30Equivalents.FrozenBoundaryStripe
+public import Rule30Equivalents.FrozenBoundaryOrbitAgreement
 
 @[expose] public section
