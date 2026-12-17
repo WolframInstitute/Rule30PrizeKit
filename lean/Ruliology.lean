@@ -588,6 +588,7 @@ public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
 public import Ruliology.CellularAutomata.Rule30FreeRightWords
 public import Ruliology.CellularAutomata.Rule30RowRunParity
 public import Ruliology.CellularAutomata.Rule30ExitPhase
+public import Ruliology.CellularAutomata.Rule30InverseTreeSync
 
 /-!
 # Rule 30 Prize: Lean snapshot
