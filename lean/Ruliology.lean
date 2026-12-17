@@ -142,6 +142,7 @@ public import Ruliology.CellularAutomata.Rule30SixTailSharpened
 public import Ruliology.CellularAutomata.Rule30WhitePad10111
 public import Ruliology.CellularAutomata.Rule30TraceEdge
 public import Ruliology.CellularAutomata.Rule30SharpConstantRuns
+public import Ruliology.CellularAutomata.Rule30SharpFibers
 public import Ruliology.CellularAutomata.Rule30WhiteRunPeriodEight
 public import Ruliology.CellularAutomata.Rule30TraceMerge
 public import Ruliology.CellularAutomata.Rule30TraceAmbiguity
