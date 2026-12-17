@@ -4,6 +4,8 @@ public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30GateClocks
 public import Ruliology.CellularAutomata.Rule30UniformEntry
+public import Ruliology.CellularAutomata.Rule30CoincidentForks
+public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
 # Lowry's marks for arbitrary western words
@@ -16,8 +18,8 @@ the centre at tick `d+1`. `Rule30MarkedGaps`
 
 * `SeedFamilies.problem1_of_black`, `SeedFamilies.problem1_of_visible`, `SeedFamilies.problem1_of_batches`: for any
   fixed reference, departures at unbounded depths arriving at a black centre, or at a white centre that passes the
-  local test, give Problem 1. Finite batches of ages, split pairwise at visible first differences, need no common
-  reference.
+  local test, give Problem 1. Arbitrarily large finite batches of ages, split pairwise at visible first differences,
+  also suffice without a common reference.
 * `Visibility.visible_iff`, `Visibility.forever`: the local test on the earlier readings is exact. When it fails, an unrestricted row first differs in the west at that depth and has the same entire centre future. Its west is recovered column by
   column as in `Rule30Realization.column_realizable_unique`, here with a prescribed first difference.
   `Visibility.stripe_visible`: departures from `1010…` at depth `d ≥ 9` arrive white and are visible.
@@ -42,13 +44,16 @@ the centre at tick `d+1`. `Rule30MarkedGaps`
 * `SeedBudget.no_alternation`: four western prefixes departing at `d`, `d+2` and `d+4` and matching through `d+5`,
   for some `d ≥ 14`, at arbitrarily late ages, exclude an eventually alternating centre, by `Rule30UniformEntry`.
 
-Compare `Rule30CoincidentForks`, `Rule30MaskedForkRate` and `Rule30DrivenRightCode`. None of these statements
+Compare `Rule30CoincidentForks`, `Rule30MaskedForkRate` and `Rule30DrivenRightCode`. Spacetime arrays obey Rule 30
+in the sense of `Rule30CoincidentForks.IsR30`, and rows evolve by `Rule30Realization.evol`. None of these statements
 settles a prize problem.
 -/
 
 @[expose] public section
 
 namespace Ruliology.CellularAutomata.Rule30WesternReferences
+
+open Ruliology.CellularAutomata.Rule30CoincidentForks (IsR30)
 
 section
 
@@ -65,8 +70,9 @@ The right-edge clock is stated at all bit positions, without a period bound.
 abbrev Film := Nat → Int → Bool
 abbrev Row := Nat → Bool
 
-def Rule (x : Film) : Prop :=
-  ∀ t i, x (t+1) i = (x t (i-1) ^^ (x t i || x t (i+1)))
+/-- The kit's `Rule30CoincidentForks.IsR30`, with Rule 30 written out. -/
+theorem isR30_iff {x : Film} :
+    IsR30 x ↔ ∀ t i, x (t+1) i = (x t (i-1) ^^ (x t i || x t (i+1))) := Iff.rfl
 
 def Run (x : Film) (c : Bool) (r : Nat) : Prop :=
   (∀ t < r, x t 0 = c) ∧ x r 0 = !c
@@ -77,7 +83,7 @@ def East (x : Film) (c : Bool) (r D : Nat) : Prop :=
 
 variable {x : Film} {c : Bool} {r D : Nat}
 
-theorem east_one (hx : Rule x) (hc : ∀ t < r, x t 0 = false) (he : East x false r D)
+theorem east_one (hx : IsR30 x) (hc : ∀ t < r, x t 0 = false) (he : East x false r D)
     (hd : 0 < D) : ∀ t < r, x t 1 = decide (D ≤ t+1) := by
   have advance : ∀ t i : Nat, 0 < i → t+i ≤ r → t+i ≤ D →
       x t (i : Int) = decide (t+i = D) := by
@@ -95,7 +101,7 @@ theorem east_one (hx : Rule x) (hc : ∀ t < r, x t 0 = false) (he : East x fals
           exact hc t (by omega)
         rw [show (i : Int)-1 = ((i-1 : Nat) : Int) by omega,
             ih (i-1) (by omega) (by omega) (by omega), decide_eq_false (by omega)]
-      rw [hx, west, ih i hi (by omega) (by omega), decide_eq_false (by omega),
+      rw [isR30_iff.1 hx, west, ih i hi (by omega) (by omega), decide_eq_false (by omega),
           show (i : Int)+1 = ((i+1 : Nat) : Int) by omega,
           ih (i+1) (by omega) (by omega) (by omega),
           show t+(i+1) = t+1+i by omega]
@@ -111,7 +117,7 @@ theorem east_one (hx : Rule x) (hc : ∀ t < r, x t 0 = false) (he : East x fals
     by_cases h : t+1+1 ≤ D
     · have a := advance (t+1) 1 (by omega) (by omega) h
       simpa [show (D ≤ t+1+1) = (t+1+1 = D) by apply propext; omega] using a
-    rw [hx, show (1:Int)-1 = 0 by rfl, hc t (by omega), ih (by omega),
+    rw [isR30_iff.1 hx, show (1:Int)-1 = 0 by rfl, hc t (by omega), ih (by omega),
         decide_eq_true (by omega), decide_eq_true (by omega)]
     simp
 
@@ -127,7 +133,7 @@ private theorem template_step (c : Bool) (D t j : Nat) :
 
 /-- At the first difference from the template the digit is complemented.
 The same description applies at every earlier point of its right-going ray. -/
-theorem west_triangle (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D) :
+theorem west_triangle (hx : IsR30 x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D) :
     ∀ k t : Nat, t+k ≤ r →
       x t (-(k : Int)) = (template c D t k ^^ decide (t+k = r)) := by
   intro k
@@ -239,7 +245,7 @@ private theorem clock_shape (m : Mode) (y : Row) (t : Nat) (ht : t ≤ r) :
 
 /-- The virtual neighbours agree with the real ones, except that in the
 two-bit case the farther neighbour is complemented on the last tick. -/
-theorem driving_pair (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
+theorem driving_pair (hx : IsR30 x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
     {t : Nat} (ht : t < r) {y : Row} (hy : Shape (mode c D r) (r-t) y) :
     let n := width (mode c D r)
     x t (-((r-t : Nat) : Int)) = prev y n ∧
@@ -272,7 +278,7 @@ theorem driving_pair (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 0 
 /-- Cells strictly west of the first mismatch, nearest first. -/
 def tail (x : Film) (r : Nat) (j : Nat) := x 0 (-(r : Int)-1-(j : Int))
 
-private theorem moving (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
+private theorem moving (hx : IsR30 x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
     (t : Nat) (ht : t ≤ r) (j : Nat) :
     let m := mode c D r
     let a := clock (prepare m r (tail x r)) t
@@ -290,7 +296,7 @@ private theorem moving (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 
       simpa only [decide_eq_false (show ¬(mode c D r = .near ∧ t = r ∧ i = 0) by omega),
         Bool.xor_false] using ih (by omega) i
     change x (t+1) _ = (step y (width m + j) ^^ decide (m = .near ∧ t+1 = r ∧ j = 0))
-    rw [hx]
+    rw [isR30_iff.1 hx]
     match j with
     | 0 =>
       rw [show (((t+1 : Nat) : Int)-r-1-(↑(0 : Nat):Int))-1 = (t:Int)-r-1-(↑(0 : Nat):Int) by omega,
@@ -318,7 +324,7 @@ private theorem moving (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 
 
 /-- The entire west at the first switch is an ordinary right-edge clock
 with at most three appended digits and one explicit possible bit correction. -/
-theorem break_west (hx : Rule x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
+theorem break_west (hx : IsR30 x) (hc : Run x c r) (he : East x c r D) (hd : 0 < D)
     (j : Nat) :
     let m := mode c D r
     let a := clock (prepare m r (tail x r)) r
@@ -340,7 +346,7 @@ specified runs, every compatible completion has the same run lengths.
 
 def shift (x : Film) (a : Nat) : Film := fun t => x (a+t)
 
-theorem shift_rule {x : Film} (hx : Rule x) (a : Nat) : Rule (shift x a) := by
+theorem shift_rule {x : Film} (hx : IsR30 x) (a : Nat) : IsR30 (shift x a) := by
   intro t i
   exact hx (a+t) i
 
@@ -351,7 +357,7 @@ variable {x y : Film} {c : Bool} {r s k D : Nat}
 
 /-- Through a run the eastern contribution is determined by just D.
 On a black run even this datum is unnecessary. -/
-theorem through_run (hx : Rule x) (hy : Rule y) (xr : Run x c r)
+theorem through_run (hx : IsR30 x) (hy : IsR30 y) (xr : Run x c r)
     (ex : East x c r D) (ey : East y c r D) (hd : 0 < D)
     (hw : SameWest x y (r+k)) :
     Run y c r ∧ SameWest (shift x r) (shift y r) k := by
@@ -365,7 +371,7 @@ theorem through_run (hx : Rule x) (hy : Rule y) (xr : Run x c r)
       | succ t =>
         have prev := ih t (by omega) (by omega)
         have mid := prev i (by omega) hhi
-        rw [hx,hy,prev (i-1) (by omega) (by omega)]
+        rw [isR30_iff.1 hx,isR30_iff.1 hy,prev (i-1) (by omega) (by omega)]
         by_cases z : i = 0
         · subst i
           rw [← mid,xr.1 t ht]
@@ -389,7 +395,7 @@ theorem through_run (hx : Rule x) (hy : Rule y) (xr : Run x c r)
 
 /-- White then black. The first eastern black can be arbitrarily far.
 D>r also represents a right half white through r, including an empty one. -/
-theorem two_runs (hx : Rule x) (hy : Rule y) (xr : Run x false r)
+theorem two_runs (hx : IsR30 x) (hy : IsR30 y) (xr : Run x false r)
     (xs : Run (shift x r) true s)
     (ex : East x false r D) (ey : East y false r D) (hd : 0 < D)
     (hw : SameWest x y (r+s)) : Run y false r ∧ Run (shift y r) true s := by
@@ -399,7 +405,7 @@ theorem two_runs (hx : Rule x) (hy : Rule y) (xr : Run x false r)
 
 /-- Three runs from a black pin. The eastern measurement is taken at the
 first change. In particular, this covers the nine-black shield. -/
-theorem three_runs (hx : Rule x) (hy : Rule y) (xr : Run x true r)
+theorem three_runs (hx : IsR30 x) (hy : IsR30 y) (xr : Run x true r)
     (xs : Run (shift x r) false s) (xk : Run (shift (shift x r) s) true k)
     (ex : East (shift x r) false s D) (ey : East (shift y r) false s D) (hd : 0 < D)
     (hw : SameWest x y (r+(s+k))) :
@@ -407,7 +413,7 @@ theorem three_runs (hx : Rule x) (hy : Rule y) (xr : Run x true r)
   obtain ⟨yr,w⟩ := through_run (D:=1) hx hy xr (by simp [East]) (by simp [East]) (by decide) hw
   exact ⟨yr,two_runs (shift_rule hx r) (shift_rule hy r) xs xk ex ey hd w⟩
 
-theorem stays_01 (hx : Rule x) (xr : Run x true r)
+theorem stays_01 (hx : IsR30 x) (xr : Run x true r)
     (a : x 0 1 = false) (b : x 0 2 = true) :
     ∀ t ≤ r, x t 1 = false ∧ x t 2 = true := by
   intro t
@@ -416,7 +422,7 @@ theorem stays_01 (hx : Rule x) (xr : Run x true r)
   | succ t ih =>
     intro h
     obtain ⟨e,f⟩ := ih (by omega)
-    rw [hx,hx]
+    rw [isR30_iff.1 hx,isR30_iff.1 hx]
     simp [show (1:Int)-1=0 by rfl,show (1:Int)+1=2 by rfl,show (2:Int)-1=1 by rfl,
           e,f,xr.1 t h]
 
@@ -739,7 +745,7 @@ private def black : Nat → List Bool → List Bool
   | 0, row => row
   | n+1, row => black n (tick true row)
 
-private theorem window (hx : Rule x) (t : Nat) (n : Nat) (i : Int) :
+private theorem window (hx : IsR30 x) (t : Nat) (n : Nat) (i : Int) :
     tick (x t (i-1)) (take x t i (n+1)) = take x (t+1) i n := by
   induction n generalizing i with
   | zero => rfl
@@ -748,9 +754,9 @@ private theorem window (hx : Rule x) (t : Nat) (n : Nat) (i : Int) :
     rw [show i+1-1=i by omega] at h
     change (x t (i-1) ^^ (x t i || x t (i+1))) :: tick (x t i) (take x t (i+1) (n+1))
       = x (t+1) i :: take x (t+1) (i+1) n
-    rw [h,hx]
+    rw [h,isR30_iff.1 hx]
 
-private theorem drive_window (hx : Rule x) (t n : Nat) (i : Int)
+private theorem drive_window (hx : IsR30 x) (t n : Nat) (i : Int)
     (h : ∀ u, t ≤ u → u < t+n → x u (i-1) = true) :
     black n (take x t i (3+n)) = take x (t+n) i 3 := by
   induction n generalizing t with
@@ -771,14 +777,14 @@ private theorem eight :
 
 /-- Eight black inputs followed by any bit b give the neighbouring pair (!b,1).
 The usual nine-black shield is the b=1 case. -/
-theorem shield (hx : Rule x) (i : Int) (t : Nat)
+theorem shield (hx : IsR30 x) (i : Int) (t : Nat)
     (h : ∀ u, t ≤ u → u < t+8 → x u i = true) :
     x (t+9) (i+1) = !x (t+8) i ∧ x (t+9) (i+2) = true := by
   have a : ready (black 8 (take x t (i+1) 11)) = true := eight _ _ _ _ _ _ _ _ _ _ _
   have b := drive_window hx t 8 (i+1) (by rw [show i+1-1=i by omega]; exact h)
   rw [b] at a
   simp only [take, ready, Bool.and_eq_true] at a
-  rw [hx (t+8), hx (t+8), show i+2 = i+1+1 by omega, show i+1+1-1=i+1 by omega,
+  rw [isR30_iff.1 hx (t+8), isR30_iff.1 hx (t+8), show i+2 = i+1+1 by omega, show i+1+1-1=i+1 by omega,
       show i+1-1=i by omega,a.1, Bool.xor_true]
   exact ⟨rfl,a.2⟩
 
@@ -789,7 +795,7 @@ def Ends (x : Film) (i : Int) (a b : Nat) :=
 
 /-- The black interval ending at offset b−1 drives a white interval one site
 east and a black interval two sites east, each with a determined end. -/
-theorem transfer (hx : Rule x) {i : Int} {a b : Nat} (h : Ends x i a b)
+theorem transfer (hx : IsR30 x) {i : Int} {a b : Nat} (h : Ends x i a b)
     (h8 : a+8 ≤ b) :
     ((∀ t, a+9 ≤ t → t ≤ b → x t (i+1) = false) ∧ x (b+1) (i+1) = true) ∧
     Ends x (i+2) (a+9) (b+2) := by
@@ -814,7 +820,7 @@ The next more western cell differs. -/
 def Departure (x : Film) (i : Int) (d : Nat) :=
   ∀ j ≤ d, x 0 (i-(j:Int)) = (stripe j ^^ decide (j = d))
 
-theorem erode (hx : Rule x) {i : Int} {d : Nat} (h : Departure x i d) :
+theorem erode (hx : IsR30 x) {i : Int} {d : Nat} (h : Departure x i d) :
     ∀ t j : Nat, t+j ≤ d →
     x t (i-(j:Int)) = (stripe j ^^ decide (t+j = d)) := by
   intro t
@@ -822,7 +828,7 @@ theorem erode (hx : Rule x) {i : Int} {d : Nat} (h : Departure x i d) :
   | zero => simpa [Departure] using h
   | succ t ih =>
     intro j hj
-    rw [hx, show i-(j:Int)-1=i-↑(j+1) by omega, ih (j+1) (by omega),
+    rw [isR30_iff.1 hx, show i-(j:Int)-1=i-↑(j+1) by omega, ih (j+1) (by omega),
         ih j (by omega),decide_eq_false (show t+j ≠ d by omega),
         show t+(j+1)=t+1+j by omega]
     cases j with
@@ -832,7 +838,7 @@ theorem erode (hx : Rule x) {i : Int} {d : Nat} (h : Departure x i d) :
       unfold stripe
       grind
 
-theorem first_end (hx : Rule x) {i : Int} {d : Nat} (h : Departure x i d) :
+theorem first_end (hx : IsR30 x) {i : Int} {d : Nat} (h : Departure x i d) :
     Ends x i 0 d := by
   constructor
   · intro t _ ht
@@ -840,11 +846,11 @@ theorem first_end (hx : Rule x) {i : Int} {d : Nat} (h : Departure x i d) :
   · simpa [stripe] using erode hx h d 0 (by omega)
 
 /-- The white arrival is exactly followed by black. -/
-theorem white_rise (hx : Rule x) {d : Nat} (h : Departure x (-1) d) (hd : 9 ≤ d) :
+theorem white_rise (hx : IsR30 x) {d : Nat} (h : Departure x (-1) d) (hd : 9 ≤ d) :
     (∀ t, 9 ≤ t → t ≤ d → x t 0 = false) ∧ x (d+1) 0 = true :=
   (transfer hx (first_end hx h) (by omega)).1
 
-private theorem advance (hx : Rule x) {d j : Nat} {i : Int}
+private theorem advance (hx : IsR30 x) {d j : Nat} {i : Int}
     (h : Departure x i d) (n : 9*j+1 ≤ d+2*j) :
     Ends x (i+2*(j:Int)) (9*j) (d+2*j) := by
   induction j with
@@ -856,7 +862,7 @@ private theorem advance (hx : Rule x) {d j : Nat} {i : Int}
 
 /-- An alternating interval from −d to −k ending black, and a mismatch
 at −d−1. The gap of k−1 inner bits, the pin and all eastern bits are free. -/
-theorem stripe_window (hx : Rule x) {d k : Nat} (_hk : 1 ≤ k) (hkd : k ≤ d)
+theorem stripe_window (hx : IsR30 x) {d k : Nat} (_hk : 1 ≤ k) (hkd : k ≤ d)
     (h : Departure x (-(k:Int)) (d-k+1)) (wide : 9*((k+1)/2) ≤ d) :
     (∀ t, 9*((k+1)/2) ≤ t → t ≤ d → x t 0 = decide (k % 2 = 0)) ∧
     x (d+1) 0 = !decide (k % 2 = 0) := by
@@ -873,11 +879,11 @@ theorem stripe_window (hx : Rule x) {d k : Nat} (_hk : 1 ≤ k) (hkd : k ≤ d)
     exact b
 
 /-- Reversing the black run template at an arbitrary named site. -/
-theorem departure_iff (hx : Rule x) (i : Int) (d : Nat) :
+theorem departure_iff (hx : IsR30 x) (i : Int) (d : Nat) :
     Departure x i d ↔ Ends x i 0 d := by
   refine ⟨first_end hx,fun h => ?_⟩
   let y : Film := fun t p => x t (i+p)
-  have hy : Rule y := by
+  have hy : IsR30 y := by
     intro t j
     simp only [y]
     rw [hx,Int.add_sub_assoc,Int.add_assoc]
@@ -893,14 +899,14 @@ def Wide (x : Film) : Prop :=
   ∀ n : Nat, ∃ s d k : Nat, 1 ≤ k ∧ k ≤ d ∧ 9*((k+1)/2)+n ≤ d ∧
     Departure (fun t => x (s+t)) (-(k:Int)) (d-k+1)
 
-private theorem later (hx : Rule x) (s : Nat) : Rule (fun t => x (s+t)) := by
+private theorem later (hx : IsR30 x) (s : Nat) : IsR30 (fun t => x (s+t)) := by
   intro t i
   exact hx (s+t) i
 
 /-- Allowing arbitrary inner words is useful at a given finite scale.
 At unbounded scales the exact remaining condition is long black runs
 ending at one of the two named sites. -/
-theorem wide_iff (hx : Rule x) :
+theorem wide_iff (hx : IsR30 x) :
     Wide x ↔ ∀ n : Nat, ∃ i : Int, ∃ s b : Nat,
       (i = -1 ∨ i = 0) ∧ s+n ≤ b ∧ Ends x i s b := by
   constructor
@@ -933,7 +939,7 @@ theorem wide_iff (hx : Rule x) :
 
 /-- A constant centre window with the opposite endpoint breaks any
 candidate eventual period once the surplus covers the onset and period. -/
-theorem not_periodic (hx : Rule x) (w : Wide x) (T P : Nat) (hp : 0 < P) :
+theorem not_periodic (hx : IsR30 x) (w : Wide x) (T P : Nat) (hp : 0 < P) :
     ¬ ∀ t, T ≤ t → x (t+P) 0 = x t 0 := by
   intro per
   obtain ⟨s,d,k,hk,hkd,hb,h⟩ := w (T+P)
@@ -968,14 +974,14 @@ def Prefix (x : Film) (K : Nat) : Prop :=
 
 variable {x y : Film} {K h m : Nat}
 
-theorem stripe_at (hx : Rule x) (a : Prefix x K) :
+theorem stripe_at (hx : IsR30 x) (a : Prefix x K) :
     ∀ t j : Nat, t+j < K → x t (-1-(j:Int)) = stripe j := by
   intro t
   induction t with
   | zero => simpa [Prefix] using a
   | succ t ih =>
     intro j hj
-    rw [hx,show -1-(j:Int)-1 = -1-↑(j+1) by omega,ih (j+1) (by omega),ih j (by omega)]
+    rw [isR30_iff.1 hx,show -1-(j:Int)-1 = -1-↑(j+1) by omega,ih (j+1) (by omega),ih j (by omega)]
     cases j with
     | zero => simp [stripe]
     | succ j =>
@@ -983,12 +989,12 @@ theorem stripe_at (hx : Rule x) (a : Prefix x K) :
       unfold stripe
       grind
 
-theorem pinned (hx : Rule x) (a : Prefix x K) : ∀ t < K, x t (-1) = true := by
+theorem pinned (hx : IsR30 x) (a : Prefix x K) : ∀ t < K, x t (-1) = true := by
   intro t ht
   simpa [stripe] using stripe_at hx a t 0 (by omega)
 
 /-- Starting a black pair of columns extends the alternating shield. -/
-private theorem advance_pair (hx : Rule x) {q t : Nat} (ht : 9*(q+1) ≤ t)
+private theorem advance_pair (hx : IsR30 x) {q t : Nat} (ht : 9*(q+1) ≤ t)
     (h : ∀ u, 9*q ≤ u → u < t → x u (-1+2*(q:Int)) = true) :
     x t (2*(q:Int)) = false ∧ x t (2*(q:Int)+1) = true := by
   have a := shield hx (-1+2*(q:Int)) (t-9) (fun u hu hu' => h u (by omega) (by omega))
@@ -997,7 +1003,7 @@ private theorem advance_pair (hx : Rule x) {q t : Nat} (ht : 9*(q+1) ≤ t)
        h (t-9+8) (by omega) (by omega)] at a
 
 /-- The first 2m sites starting at zero are fixed at tick K. -/
-theorem pinned_strip (hx : Rule x) (a : Prefix x K) (wide : 9*m ≤ K) :
+theorem pinned_strip (hx : IsR30 x) (a : Prefix x K) (wide : 9*m ≤ K) :
     ∀ i : Nat, i < 2*m → x K (i:Int) = decide (i%2 = 1) := by
   have black : ∀ q t : Nat, 9*q ≤ t → t < K → x t (-1+2*(q:Int)) = true := by
     intro q
@@ -1015,7 +1021,7 @@ theorem pinned_strip (hx : Rule x) (a : Prefix x K) (wide : 9*m ≤ K) :
   · rw [decide_eq_false p]
     rwa [show 2*(↑(i/2):Int) = i by omega] at e
 
-private theorem same_triangle (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+private theorem same_triangle (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (hw : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int))) :
     ∀ t ≤ K, ∀ j : Nat, t+j < K+h → x t (-1-(j:Int)) = y t (-1-(j:Int)) := by
   intro t
@@ -1023,7 +1029,7 @@ private theorem same_triangle (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : 
   | zero => intro _; simpa using hw
   | succ t ih =>
     intro ht j hj
-    rw [hx,hy,show -1-(j:Int)-1 = -1-↑(j+1) by omega,
+    rw [isR30_iff.1 hx,isR30_iff.1 hy,show -1-(j:Int)-1 = -1-↑(j+1) by omega,
       ih (by omega) (j+1) (by omega)]
     cases j with
     | zero =>
@@ -1032,12 +1038,12 @@ private theorem same_triangle (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : 
       rw [show -1-↑(j+1)+1 = -1-(j:Int) by omega,ih (by omega) j (by omega),
           ih (by omega) (j+1) (by omega)]
 
-theorem west_same (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+theorem west_same (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (hw : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int))) :
     ∀ j : Nat, j < h → x K (-1-(j:Int)) = y K (-1-(j:Int)) :=
   fun j hj => same_triangle hx hy a b hw K (by omega) j (by omega)
 
-theorem west_diff (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+theorem west_diff (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (hw : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int)))
     (hd : x 0 (-1-↑(K+h)) ≠ y 0 (-1-↑(K+h))) :
     x K (-1-(h:Int)) ≠ y K (-1-(h:Int)) := by
@@ -1052,7 +1058,7 @@ theorem west_diff (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
       exact hd
     | succ t ih =>
       intro ht j hj
-      rw [hx,hy,show -1-(j:Int)-1 = -1-↑(j+1) by omega]
+      rw [isR30_iff.1 hx,isR30_iff.1 hy,show -1-(j:Int)-1 = -1-↑(j+1) by omega]
       have g : (x t (-1-(j:Int)) || x t (-1-(j:Int)+1)) =
           (y t (-1-(j:Int)) || y t (-1-(j:Int)+1)) := by
         cases j with
@@ -1096,7 +1102,7 @@ def Forced (x : Film) (d : Nat) := ∀ y, Fits x y d → gate x d = gate y d
 
 /-- The observation is made at offset d and its consequence read at d+1. -/
 def Visible (x : Film) (d : Nat) :=
-  ∀ z, Rule z → Prefix (west x) (west z) d → Agree x z (d+1) → west x d = west z d
+  ∀ z, IsR30 z → Prefix (west x) (west z) d → Agree x z (d+1) → west x d = west z d
 
 variable {x y z : Film} {d : Nat}
 
@@ -1111,18 +1117,18 @@ theorem black (h : x d 0 = true) : Forced x d := by
   simp [gate, ← hy.1 d (by omega),h]
 
 /-- A second simple case. On the previous white tick the gate was already open. -/
-theorem latch (hc : x d 0 = false) (hg : gate x d = true) (hx : Rule x) :
+theorem latch (hc : x d 0 = false) (hg : gate x d = true) (hx : IsR30 x) :
     Forced x (d+1) := by
   intro y hy
   have c := hy.1 d (by omega)
   have g := hy.2.2 d (by omega)
   simp [gate, hc, ← c] at hg g
-  rw [gate,gate,hx d 1,hy.2.1 d (by omega) 1 (by decide)]
+  rw [gate,gate,isR30_iff.1 hx d 1,hy.2.1 d (by omega) 1 (by decide)]
   simp [show (1:Int)-1 = 0 by decide, ← c, hc, hg, ← g]
 
 /-- The triangular light cone and the left XOR, in the coordinates of the
 western readout. Compare Kurtuluş's Rule30SamePhaseFork.front_moves. -/
-theorem front (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z) d) (c : Agree x z d) :
+theorem front (hx : IsR30 x) (hz : IsR30 z) (p : Prefix (west x) (west z) d) (c : Agree x z d) :
     ∀ t ≤ d, (∀ i : Int, -(d:Int)+t ≤ i → i ≤ 0 → x t i = z t i) ∧
       (x t (-(d:Int)+t-1) = z t (-(d:Int)+t-1) ↔ west x d = west z d) := by
   intro t
@@ -1143,12 +1149,12 @@ theorem front (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z) d) (c : 
     · intro i lo hi
       by_cases h : i = 0
       · subst i; exact c _ ht
-      rw [hx,hz,s (i-1) (by omega) (by omega),s i (by omega) hi,s (i+1) (by omega) (by omega)]
-    · rw [show -(d:Int)+↑(t+1)-1 = -(d:Int)+t by omega,hx,hz,
+      rw [isR30_iff.1 hx,isR30_iff.1 hz,s (i-1) (by omega) (by omega),s i (by omega) hi,s (i+1) (by omega) (by omega)]
+    · rw [show -(d:Int)+↑(t+1)-1 = -(d:Int)+t by omega,isR30_iff.1 hx,isR30_iff.1 hz,
           s (-(d:Int)+t) (by omega) (by omega),s (-(d:Int)+t+1) (by omega) (by omega),
           cancel,a]
 
-theorem fits_of_prefix (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z) d)
+theorem fits_of_prefix (hx : IsR30 x) (hz : IsR30 z) (p : Prefix (west x) (west z) d)
     (c : Agree x z d) : Fits x z d := by
   refine ⟨c,fun t _ i _ => hz t i,?_⟩
   intro t ht
@@ -1158,7 +1164,7 @@ theorem fits_of_prefix (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z)
   change (z t (-1) ^^ gate x t) = (z t (-1) ^^ gate z t) at b
   cases v : z t (-1) <;> simpa [v] using b
 
-theorem visible_of_forced (hx : Rule x) (f : Forced x d) : Visible x d := by
+theorem visible_of_forced (hx : IsR30 x) (f : Forced x d) : Visible x d := by
   intro z hz p c
   have c' : Agree x z d := fun t ht => c t (by omega)
   have g := f z (fits_of_prefix hx hz p c')
@@ -1169,25 +1175,21 @@ theorem visible_of_forced (hx : Rule x) (f : Forced x d) : Visible x d := by
   change (x d (-1) ^^ gate x d) = (z d (-1) ^^ gate z d) at b
   rwa [g,cancel,a] at b
 
-private def evolve (r : Int → Bool) : Film
-  | 0 => r
-  | t+1 => fun i => evolve r t (i-1) ^^ (evolve r t i || evolve r t (i+1))
-
 /-- A different admissible gate hides the changed western digit. Use the
 candidate east with the original west except for this one bit. -/
-theorem hidden (hx : Rule x) (hy : Fits x y d) (ne : gate x d ≠ gate y d) :
-    ∃ z, Rule z ∧ Departure (west x) (west z) d ∧ Agree x z (d+1) ∧
+theorem hidden (hx : IsR30 x) (hy : Fits x y d) (ne : gate x d ≠ gate y d) :
+    ∃ z, IsR30 z ∧ Departure (west x) (west z) d ∧ Agree x z (d+1) ∧
       ∀ i : Int, i < 0 → i ≠ -(d:Int)-1 → z 0 i = x 0 i := by
   let start := fun i : Int =>
     if 0 < i then y 0 i else if i = -(d:Int)-1 then !x 0 i else x 0 i
-  let z := evolve start
-  have hz : Rule z := by intro t i; rfl
+  let z := Rule30Realization.evol start
+  have hz : IsR30 z := by intro t i; rfl
   have p : Departure (west x) (west z) d := by
     constructor
     · intro j hj
-      simp [west,z,evolve,start,show ¬ 1 < -(j:Int) by omega,
+      simp [west,z,Rule30Realization.evol,start,show ¬ 1 < -(j:Int) by omega,
           show -(j:Int)-1 ≠ -(d:Int)-1 by omega]
-    · simp [west,z,evolve,start,show ¬ 1 < -(d:Int) by omega]
+    · simp [west,z,Rule30Realization.evol,start,show ¬ 1 < -(d:Int) by omega]
   have both : ∀ t ≤ d, (∀ i : Int, -(d:Int)+t ≤ i → i ≤ 0 → x t i = z t i) ∧
       (∀ i : Int, 0 ≤ i → z t i = y t i) := by
     intro t
@@ -1196,27 +1198,27 @@ theorem hidden (hx : Rule x) (hy : Fits x y d) (ne : gate x d ≠ gate y d) :
       intro _
       constructor
       · intro i lo hi
-        simp [z,evolve,start,show ¬ 0 < i by omega,show i ≠ -(d:Int)-1 by omega]
+        simp [z,Rule30Realization.evol,start,show ¬ 0 < i by omega,show i ≠ -(d:Int)-1 by omega]
       · intro i hi
         by_cases a : i = 0
         · subst i
-          simpa [z,evolve,start,show (0:Int) ≠ -(d:Int)-1 by omega] using hy.1 0 (by omega)
-        simp [z,evolve,start,show 0 < i by omega]
+          simpa [z,Rule30Realization.evol,start,show (0:Int) ≠ -(d:Int)-1 by omega] using hy.1 0 (by omega)
+        simp [z,Rule30Realization.evol,start,show 0 < i by omega]
     | succ t ih =>
       intro ht
       obtain ⟨ww,ee⟩ := ih (by omega)
       have a : x (t+1) 0 = z (t+1) 0 := by
-        rw [hx,hz,ww (0-1) (by omega) (by omega),ee 0 (by omega),ee (0+1) (by omega)]
+        rw [isR30_iff.1 hx,isR30_iff.1 hz,ww (0-1) (by omega) (by omega),ee 0 (by omega),ee (0+1) (by omega)]
         exact congrArg (fun b => z t (0-1) ^^ b) (hy.2.2 t ht)
       constructor
       · intro i lo hi
         by_cases b : i = 0
         · subst i; exact a
-        rw [hx,hz,ww (i-1) (by omega) (by omega),ww i (by omega) hi,ww (i+1) (by omega) (by omega)]
+        rw [isR30_iff.1 hx,isR30_iff.1 hz,ww (i-1) (by omega) (by omega),ww i (by omega) hi,ww (i+1) (by omega) (by omega)]
       · intro i lo
         by_cases b : i = 0
         · subst i; exact a.symm.trans (hy.1 _ ht)
-        rw [hz,hy.2.1 t ht i (by omega),ee (i-1) (by omega),ee i lo,ee (i+1) (by omega)]
+        rw [isR30_iff.1 hz,hy.2.1 t ht i (by omega),ee (i-1) (by omega),ee i lo,ee (i+1) (by omega)]
   have c : Agree x z d := fun t ht => (both t ht).1 0 (by omega) (by omega)
   have flip := (front hx hz p.1 c d (by omega)).2
   rw [show -(d:Int)+d-1 = -1 by omega] at flip
@@ -1225,13 +1227,13 @@ theorem hidden (hx : Rule x) (hy : Fits x y d) (ne : gate x d ≠ gate y d) :
     by_cases b : u ≤ d
     · exact c u b
     have e := (both d (by omega)).2
-    rw [show u = d+1 by omega,hx,hz,show (0:Int)-1 = -1 by decide,
+    rw [show u = d+1 by omega,isR30_iff.1 hx,isR30_iff.1 hz,show (0:Int)-1 = -1 by decide,
         e 0 (by omega), e (0+1) (by omega)]
     exact change _ _ _ _ (mt flip.mp p.2) ne
   · intro i hi h
-    simp [z,evolve,start,show ¬ 0 < i by omega,h]
+    simp [z,Rule30Realization.evol,start,show ¬ 0 < i by omega,h]
 
-theorem visible_iff (hx : Rule x) : Visible x d ↔ Forced x d := by
+theorem visible_iff (hx : IsR30 x) : Visible x d ↔ Forced x d := by
   refine ⟨?_,visible_of_forced hx⟩
   intro v y h
   by_cases a : gate x d = gate y d
@@ -1259,7 +1261,7 @@ variable {x y z : Film} {d : Nat}
 
 /-- Under centre agreement the first differing western bit and the first
 differing OR input have the same zero-based index. -/
-theorem digit_iff (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z) d)
+theorem digit_iff (hx : IsR30 x) (hz : IsR30 z) (p : Prefix (west x) (west z) d)
     (c : Agree x z (d+1)) : west x d = west z d ↔ gate x d = gate z d := by
   have a := (front hx hz p (fun t ht => c t (by omega)) d (by omega)).2
   rw [show -(d:Int)+d-1 = -1 by omega] at a
@@ -1270,7 +1272,7 @@ theorem digit_iff (hx : Rule x) (hz : Rule z) (p : Prefix (west x) (west z) d)
   revert b
   cases x d (-1) <;> cases z d (-1) <;> cases gate x d <;> cases gate z d <;> decide
 
-theorem prefix_iff (hx : Rule x) (hz : Rule z) (c : Agree x z d) :
+theorem prefix_iff (hx : IsR30 x) (hz : IsR30 z) (c : Agree x z d) :
     Prefix (west x) (west z) d ↔ Prefix (gate x) (gate z) d := by
   induction d with
   | zero => simp [Prefix]
@@ -1310,7 +1312,8 @@ private theorem extneg (t j : Nat) : extend x y t (-(j:Int)) = solve x y j t := 
 
 private theorem twice (u b : Bool) : u = ((u ^^ b) ^^ b) := by cases b <;> simp
 
-private theorem extRule : Rule (extend x y) := by
+private theorem extRule : IsR30 (extend x y) := by
+  rw [isR30_iff]
   intro t i
   by_cases h : 0 < i
   · simp only [extend,ite_eq_left (show 0 ≤ i by omega), ite_eq_left (show 0 ≤ i-1 by omega),
@@ -1346,13 +1349,13 @@ private theorem agree_right (hy : Fits x y d) :
     intro ht i hi
     by_cases v : i = 0
     · subst i; simpa [extend,pin] using hy.1 (t+1) ht
-    rw [extRule,hy.2.1 t ht i (by omega),ih (by omega) (i-1) (by omega),
+    rw [isR30_iff.1 extRule,hy.2.1 t ht i (by omega),ih (by omega) (i-1) (by omega),
       ih (by omega) i hi,ih (by omega) (i+1) (by omega)]
 
 /-- No future pin information at any depth can repair an ambiguous bit,
 unless some restriction on possible completions is used. -/
-theorem forever (hx : Rule x) :
-    ¬ Visible x d ↔ ∃ z, Rule z ∧ Departure (west x) (west z) d ∧ ∀ t, x t 0 = z t 0 := by
+theorem forever (hx : IsR30 x) :
+    ¬ Visible x d ↔ ∃ z, IsR30 z ∧ Departure (west x) (west z) d ∧ ∀ t, x t 0 = z t 0 := by
   constructor
   · intro h
     have nf := mt (visible_iff hx).mpr h
@@ -1373,7 +1376,7 @@ theorem forever (hx : Rule x) :
 
 /-- In particular a deep departure from 1010… has a *white* but visible
 arrival. Any compatible west gives exactly the same eight black inputs. -/
-theorem stripe_visible (hx : Rule x) (h : Stripe.Departure x (-1) d) (hd : 9 ≤ d) :
+theorem stripe_visible (hx : IsR30 x) (h : Stripe.Departure x (-1) d) (hd : 9 ≤ d) :
     x d 0 = false ∧ Visible x d := by
   refine ⟨(Stripe.white_rise hx h hd).1 d hd (by omega),?_⟩
   intro z hz p c
@@ -1414,7 +1417,7 @@ def phase (T P t : Nat) := if t < T then t else T + (t-T)%P
 
 variable {x a b : Film} {T P d e : Nat} {R : Word}
 
-theorem apart_differs (ha : Rule a) (hb : Rule b) (s : Apart a b) :
+theorem apart_differs (ha : IsR30 a) (hb : IsR30 b) (s : Apart a b) :
     ¬ (∀ t, a t 0 = b t 0) := by
   rintro eq
   obtain ⟨j,⟨p,n⟩,v|v⟩ := s
@@ -1459,7 +1462,7 @@ theorem phase_eq (per : Period x T P) (s j : Nat) :
     omega
 
 /-- No restriction on how many different references are used. -/
-theorem batch_bound (hx : Rule x) (hp : 0 < P) (per : Period x T P)
+theorem batch_bound (hx : IsR30 x) (hp : 0 < P) (per : Period x T P)
     {ages : List Nat} (cert : Batch x ages) : ages.length ≤ T+P := by
   have distinct : (ages.map (phase T P)).Nodup := by
     apply List.pairwise_map.mpr
@@ -1477,14 +1480,14 @@ theorem batch_bound (hx : Rule x) (hp : 0 < P) (per : Period x T P)
     split <;> omega)
   simpa using h
 
-theorem many_batches (hx : Rule x) (many : ∀ n, ∃ ages, n < ages.length ∧ Batch x ages)
+theorem many_batches (hx : IsR30 x) (many : ∀ n, ∃ ages, n < ages.length ∧ Batch x ages)
     (t p : Nat) (hp : 0 < p) : ¬ Period x t p := by
   intro per
   obtain ⟨l,h,v⟩ := many (t+p)
   exact Nat.not_lt_of_le (batch_bound hx hp per v) h
 
 /-- A fresh reference may be chosen for each finite family. -/
-theorem many_references (hx : Rule x)
+theorem many_references (hx : IsR30 x)
     (many : ∀ n : Nat, ∃ (r : Word) (t w : Nat → Nat),
       (∀ i < n, Departure (west (shift x (t i))) r (w i) ∧ Visible (shift x (t i)) (w i)) ∧
       ∀ i j, i < j → j < n → w i < w j)
@@ -1503,7 +1506,7 @@ theorem many_references (hx : Rule x)
 /-- In the same phase of an eventual period, any split is necessarily
 invisible on BOTH sides. The earlier gate histories coincide and the two
 white arrivals use opposite east neighbours. -/
-theorem hidden_split (ha : Rule a) (hb : Rule b) (eq : ∀ t, a t 0 = b t 0)
+theorem hidden_split (ha : IsR30 a) (hb : IsR30 b) (eq : ∀ t, a t 0 = b t 0)
     (u : Departure (west a) (west b) d) :
     ¬ Visible a d ∧ ¬ Visible b d ∧ Prefix (gate a) (gate b) d ∧
     a d 0 = false ∧ b d 0 = false ∧ a d 1 ≠ b d 1 := by
@@ -1518,7 +1521,7 @@ theorem hidden_split (ha : Rule a) (hb : Rule b) (eq : ∀ t, a t 0 = b t 0)
 
 /-- One fixed reference suffices under the simpler hypothesis of unbounded
 visible depths. No recurrence at any particular depth is required. -/
-theorem one_reference (hx : Rule x)
+theorem one_reference (hx : IsR30 x)
     (h : ∀ n, ∃ d ≥ n, ∃ t, Departure (west (shift x t)) R d ∧ Visible (shift x t) d)
     (T P : Nat) (hp : 0 < P) : ¬ Period x T P := by
   let w (n : Nat) := Classical.choose (h n)
@@ -1559,7 +1562,7 @@ namespace Stripe
 
 variable {x y : Film} {K h m : Nat}
 
-private theorem moving (hx : Rule x) (a : Prefix x K) :
+private theorem moving (hx : IsR30 x) (a : Prefix x K) :
     ∀ q t : Nat, 9*q ≤ t → t < K+2*q → x t (-1+2*(q:Int)) = true := by
   intro q
   induction q with
@@ -1571,7 +1574,7 @@ private theorem moving (hx : Rule x) (a : Prefix x K) :
     rwa [show t-9+9=t by omega, show -1+2*(q:Int)+2 = -1+2*(↑(q+1):Int) by omega] at s
 
 /-- Both the diagonal bit and its OR with the bit ahead are known. -/
-theorem diagonal (hx : Rule x) (a : Prefix x K) (wide : 7*m+2 ≤ K)
+theorem diagonal (hx : IsR30 x) (a : Prefix x K) (wide : 7*m+2 ≤ K)
     (n : Nat) (hn : n < 2*m) :
     x (K+n) n = decide (n%2 = 1) ∧ (x (K+n) n || x (K+n) (n+1)) = true := by
   by_cases p : n%2 = 1
@@ -1586,7 +1589,7 @@ theorem diagonal (hx : Rule x) (a : Prefix x K) (wide : 7*m+2 ≤ K)
     simp [p,s.1,s.2]
 
 /-- On the moving edge the open OR erases the still unknown input on its right. -/
-theorem inside (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+theorem inside (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (wide : 7*m+2 ≤ K)
     (p : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int))) :
     ∀ n : Nat, ∀ i : Int, -(h:Int)+n ≤ i → i ≤ n → i+n < 4*(m:Int) →
@@ -1605,7 +1608,7 @@ theorem inside (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
     by_cases v : i = ↑(n+1)
     · subst i
       exact (diagonal hx a wide _ (by omega)).1.trans (diagonal hy b wide _ (by omega)).1.symm
-    rw [← Nat.add_assoc,hx,hy,ih (i-1) (by omega) (by omega) (by omega)]
+    rw [← Nat.add_assoc,isR30_iff.1 hx,isR30_iff.1 hy,ih (i-1) (by omega) (by omega) (by omega)]
     by_cases u : i = n
     · subst i
       rw [(diagonal hx a wide n (by omega)).2,(diagonal hy b wide n (by omega)).2]
@@ -1613,7 +1616,7 @@ theorem inside (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
 
 /-- Two extensions first differing at the next digit give opposite outputs
 at precisely that step, even if the two eastern halves are unrelated. -/
-theorem read_next (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+theorem read_next (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (wide : 7*m+2 ≤ K) (short : h+1 < 4*m)
     (p : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int))) :
     (∀ n ≤ h, x (K+n) 0 = y (K+n) 0) ∧
@@ -1630,7 +1633,7 @@ theorem read_next (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
       | succ n ih =>
         intro hn e
         apply ih (by omega)
-        rw [show -(h:Int)+↑(n+1)-1 = -(h:Int)+n by omega, ← Nat.add_assoc,hx,hy,
+        rw [show -(h:Int)+↑(n+1)-1 = -(h:Int)+n by omega, ← Nat.add_assoc,isR30_iff.1 hx,isR30_iff.1 hy,
             s n (-(h:Int)+n) (by omega) (by omega) (by omega),
             s n (-(h:Int)+n+1) (by omega) (by omega) (by omega)] at e
         exact Bool.xor_left_inj.mp e
@@ -1639,7 +1642,7 @@ theorem read_next (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
       · subst h
         exact (diagonal hx a wide 0 (by omega)).2.trans (diagonal hy b wide 0 (by omega)).2.symm
       rw [s h 0 (by omega) (by omega) (by omega),s h 1 (by omega) (by omega) (by omega)]
-    rw [hx,hy,show (0:Int)+1=1 by decide,g] at eq
+    rw [isR30_iff.1 hx,isR30_iff.1 hy,show (0:Int)+1=1 by decide,g] at eq
     have endpt := move h (by omega)
     rw [show -(h:Int)+h-1 = 0-1 by omega] at endpt
     exact Classical.byContradiction fun e => west_diff hx hy a b p e (endpt (Bool.xor_left_inj.mp eq))
@@ -1654,7 +1657,7 @@ theorem read_next (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
 
 
 /-- Every fork in the indicated interval is visible, on either side. -/
-theorem read_visible (hx : Rule x) (a : Prefix x K) (wide : 7*m+2 ≤ K)
+theorem read_visible (hx : IsR30 x) (a : Prefix x K) (wide : 7*m+2 ≤ K)
     (short : h+1 < 4*m) : Visibility.Visible x (K+h) := by
   intro y hy p c
   have agree : ∀ j : Nat, j < K+h → x 0 (-1-(j:Int)) = y 0 (-1-(j:Int)) := by
@@ -1674,7 +1677,7 @@ def grow (r : Int → Bool) : Film
 the prescribed western window, including the initial centre, can be chosen freely. -/
 theorem prescribe (wide : 7*m+2 ≤ K) (short : h < 4*m)
     (r : Int → Bool) (goal : Nat → Bool) :
-    ∃ x, Rule x ∧ Prefix x K ∧
+    ∃ x, IsR30 x ∧ Prefix x K ∧
       (∀ i : Int, i < -↑(K+h) ∨ 0 ≤ i → x 0 i = r i) ∧
       ∀ n < h, x (K+n+1) 0 = goal n := by
   induction h with
@@ -1695,7 +1698,7 @@ theorem prescribe (wide : 7*m+2 ≤ K) (short : h < 4*m)
       · exact e ▸ eq
       exact u n (by omega)
     let y := grow (fun i => if i = -1-↑(K+h) then !x 0 i else x 0 i)
-    have hy : Rule y := fun _ _ => rfl
+    have hy : IsR30 y := fun _ _ => rfl
     have same (i : Int) (hi : i ≠ -1-↑(K+h)) : y 0 i = x 0 i := by simp only [y,grow,ite_eq_right hi]
     have b : Prefix y K := fun j hj => (same _ (by omega)).trans (a j hj)
     have test := read_next hx hy a b wide short (fun j hj => (same _ (by omega)).symm)
@@ -1722,7 +1725,7 @@ alternating digits. This is an upper period, not a least period.
 namespace Stripe
 
 private def Return (h p : Nat) : Prop :=
-  ∀ {x : Film} {K : Nat}, Rule x → 2 ≤ K → Prefix x (K+p) →
+  ∀ {x : Film} {K : Nat}, IsR30 x → 2 ≤ K → Prefix x (K+p) →
     ∀ j : Nat, j < K+h → x p (-1-(j:Int)) = x 0 (-1-↑(p+j))
 
 private theorem once : Return 1 2 := by
@@ -1734,7 +1737,7 @@ private theorem once : Return 1 2 := by
   rw [show j=K by omega]
   have along (t : Nat) (ht : t < 2) :
       x (t+1) (-1-↑(K+1-t)) = !x t (-1-↑(K+2-t)) := by
-    rw [hx, show -1-↑(K+1-t)-(1:Int) = -1-↑(K+2-t) by omega,
+    rw [isR30_iff.1 hx, show -1-↑(K+1-t)-(1:Int) = -1-↑(K+2-t) by omega,
         show -1-↑(K+1-t)+(1:Int) = -1-↑(K-t) by omega,
         stripe_at hx a t (K+1-t) (by omega),stripe_at hx a t (K-t) (by omega)]
     have u : (stripe (K+1-t) || stripe (K-t)) = true := by unfold stripe; grind
@@ -1751,11 +1754,11 @@ private theorem twice {h p : Nat} (e : p%2 = 0) (r : Return h p) : Return (h+1) 
   rw [← Nat.add_assoc] at a
   let u : Film := fun t i => x t (i-p)
   let v : Film := fun t i => x (p+t) i
-  have hu : Rule u := by
+  have hu : IsR30 u := by
     intro t i
     unfold u
     rw [hx,show i-p-1=i-1-p by omega, show i-p+1=i+1-p by omega]
-  have hv : Rule v := fun t i => hx (p+t) i
+  have hv : IsR30 v := fun t i => hx (p+t) i
   have b : Prefix u p := by
     intro i hi
     unfold u
@@ -1795,7 +1798,7 @@ private theorem returns (h : Nat) : Return (h+1) (2^(h+1)) := by
 
 /-- The output code at length K repeats at length K+2^h for h letters.
 No relation between the two right halves, pins or farther west is needed. -/
-theorem code_repeats {x y : Film} {K m h : Nat} (hx : Rule x) (hy : Rule y)
+theorem code_repeats {x y : Film} {K m h : Nat} (hx : IsR30 x) (hy : IsR30 y)
     (a : Prefix x K) (b : Prefix y (K+2^h)) (wide : 7*m+2 ≤ K) (short : h < 4*m)
     (same : ∀ j : Nat, j < h → x 0 (-1-↑(K+j)) = y 0 (-1-↑(K+2^h+j))) :
     ∀ j : Nat, j < h → x (K+j+1) 0 = y (K+2^h+j+1) 0 := by
@@ -1804,7 +1807,7 @@ theorem code_repeats {x y : Film} {K m h : Nat} (hx : Rule x) (hy : Rule y)
   | succ n =>
     let p := 2^(n+1)
     let z : Film := fun t i => y (p+t) i
-    have hz : Rule z := fun t i => hy (p+t) i
+    have hz : IsR30 z := fun t i => hy (p+t) i
     have c : Prefix z K := fun i hi => stripe_at hy b p i (by omega)
     have r : Return (n+1) p := returns n
     have near : ∀ i : Nat, i < K+(n+1) → x 0 (-1-(i:Int)) = z 0 (-1-(i:Int)) := by
@@ -1829,11 +1832,11 @@ private theorem eight_codes : ∀ a b c : Bool,
   decide +kernel
 
 /-- At K=9 the three-letter permutation is affine over the two-element field. -/
-theorem three_bits {x : Film} (hx : Rule x) (p : Prefix x 9) :
+theorem three_bits {x : Film} (hx : IsR30 x) (p : Prefix x 9) :
     x 10 0 = x 0 (-10) ∧ x 11 0 = (x 0 (-10) == x 0 (-11)) ∧
       x 12 0 = (x 0 (-10) ^^ x 0 (-12)) := by
   let y := sample (x 0 (-10)) (x 0 (-11)) (x 0 (-12))
-  have hy : Rule y := fun _ _ => rfl
+  have hy : IsR30 y := fun _ _ => rfl
   have q : Prefix y 9 := by
     intro j hj
     simp only [y,sample,grow,ite_eq_left (show -9 ≤ -1-(j:Int) ∧ -1-(j:Int) < 0 by omega),
@@ -1979,7 +1982,7 @@ def FirstWest (x y : Film) (d : Nat) : Prop :=
 private theorem xor_eq (a b c : Bool) : ((a ^^ c) = (b ^^ c)) ↔ a = b := by
   cases c <;> simp
 
-private theorem west_ray {x y : Film} {d : Nat} (rx : Rule x) (ry : Rule y)
+private theorem west_ray {x y : Film} {d : Nat} (rx : IsR30 x) (ry : IsR30 y)
     (pin : ∀ t, x t 0 = y t 0) (w : FirstWest x y d) :
     ∀ t j : Nat, t+j ≤ d →
     (x t (-(j:Int)-1) = y t (-(j:Int)-1) ↔ t+j < d) := by
@@ -1999,7 +2002,7 @@ private theorem west_ray {x y : Film} {d : Nat} (rx : Rule x) (ry : Rule y)
       · subst j; exact pin t
       rw [show -(j:Int)-1+1 = -((↑(j-1)):Int)-1 by omega]
       exact (ih _ (by omega)).mpr (by omega)
-    rw [rx, ry, right, (ih j (by omega)).mpr (by omega), xor_eq,
+    rw [isR30_iff.1 rx, isR30_iff.1 ry, right, (ih j (by omega)).mpr (by omega), xor_eq,
         show -(j:Int)-1-1 = -((↑(j+1)):Int)-1 by omega, ih (j+1) (by omega)]
     omega
 
@@ -2009,7 +2012,7 @@ def Alt (x : Film) (e : Fin 2) :=
 
 def gate (x : Film) (e : Fin 2) (i : Nat) := x (2*i+e.val) 1
 
-def Admissible (x : Film) (e : Fin 2) := Rule x ∧ Alt x e ∧ Legal (gate x e)
+def Admissible (x : Film) (e : Fin 2) := IsR30 x ∧ Alt x e ∧ Legal (gate x e)
 
 def Fork (x : Film) (e : Fin 2) (d : Nat) :=
   ∃ y : Film, Admissible y e ∧ FirstWest x y d
@@ -2830,7 +2833,7 @@ namespace SeedFamilies
 open Ruliology.CellularAutomata Rule30Jen
 open Recurrent Families
 
-theorem physical : Rule cell := by intro t i; rfl
+theorem physical : IsR30 cell := by intro t i; rfl
 
 theorem problem1_of_batches
     (many : ∀ n, ∃ ages, n < ages.length ∧ Batch cell ages) :
@@ -3113,7 +3116,7 @@ def suffix (x : Film) (K : Nat) : Row := fun j => x 0 (-1-↑(K+j))
 
 /-- Two stripe lengths induce the same h-digit permutation. -/
 def Repeats (K h p : Nat) : Prop :=
-  ∀ (x y : Film), Rule x → Rule y → Prefix x K → Prefix y (K+p) →
+  ∀ (x y : Film), IsR30 x → IsR30 y → Prefix x K → Prefix y (K+p) →
     (∀ j < h, suffix x K j = suffix y (K+p) j) →
     ∀ j < h, x (K+j+1) 0 = y (K+p+j+1) 0
 
@@ -3140,7 +3143,7 @@ private theorem toggles (a : z 0 = true) (t : Nat) :
     have f : phase (t+1) = !phase t := by unfold phase; grind
     simp [orbit,Rule30GateClocks.step,gates,tip a,ih.1,ih.2,f]
 
-private theorem near (hx : Rule x) (a : Prefix x K) (t : Nat) (ht : t < K) :
+private theorem near (hx : IsR30 x) (a : Prefix x K) (t : Nat) (ht : t < K) :
     x t (-1-↑(K-t-1)) = orbit gates (edge x K) t 1 := by
   rw [stripe_at hx a _ _ (by omega),(toggles (z:=edge x K) rfl t).1]
   unfold stripe
@@ -3148,7 +3151,7 @@ private theorem near (hx : Rule x) (a : Prefix x K) (t : Nat) (ht : t < K) :
   unfold phase
   grind
 
-private theorem shielded (hx : Rule x) (a : Prefix x K) (t : Nat) (ht : t < K) :
+private theorem shielded (hx : IsR30 x) (a : Prefix x K) (t : Nat) (ht : t < K) :
     (x t (-1-↑(K-t-1)) || x t (-1-↑(K-t-1)+1)) = true := by
   rw [stripe_at hx a _ _ (by omega)]
   by_cases e : K-t = 1
@@ -3158,7 +3161,7 @@ private theorem shielded (hx : Rule x) (a : Prefix x K) (t : Nat) (ht : t < K) :
   grind
 
 /-- The suffix in a frame moving east at unit speed. -/
-theorem moving (hx : Rule x) (a : Prefix x K) :
+theorem moving (hx : IsR30 x) (a : Prefix x K) :
     ∀ t ≤ K, ∀ j : Nat, x t (-1-↑(K-t+j)) = orbit gates (edge x K) t (j+2) := by
   intro t
   induction t with
@@ -3166,7 +3169,7 @@ theorem moving (hx : Rule x) (a : Prefix x K) :
   | succ t ih =>
     intro ht j
     have prev := ih (by omega)
-    rw [hx,show -1-↑(K-(t+1)+j)-(1:Int) = -1-↑(K-t+j) by omega,prev,
+    rw [isR30_iff.1 hx,show -1-↑(K-(t+1)+j)-(1:Int) = -1-↑(K-t+j) by omega,prev,
       orbit,Rule30GateClocks.step,gates]
     match j with
     | 0 =>
@@ -3180,7 +3183,7 @@ theorem moving (hx : Rule x) (a : Prefix x K) :
         show K-(t+1)+(j+2)=K-t+(j+1) by omega,prev,prev]
 
 /-- In the shielded range, equality of outputs is exactly equality of inputs. -/
-private theorem compare (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y K)
+private theorem compare (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y K)
     (wide : 7*m+2 ≤ K) (short : h < 4*m) :
     (∀ j < h, x (K+j+1) 0 = y (K+j+1) 0) ↔
       ∀ j < h, suffix x K j = suffix y K j := by
@@ -3200,7 +3203,7 @@ private theorem compare (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix
     exact and_congr_right step
 
 private theorem realise (K : Nat) (z : Row) :
-    ∃ x, Rule x ∧ Prefix x K ∧ ∀ j : Nat, suffix x K j = z (j+2) := by
+    ∃ x, IsR30 x ∧ Prefix x K ∧ ∀ j : Nat, suffix x K j = z (j+2) := by
   let r (i : Int) := if -↑K ≤ i then stripe (-i-1).toNat else z ((-i-1).toNat-K+2)
   refine ⟨grow r,fun _ _ => rfl,?_,?_⟩
   · intro j hj
@@ -3212,13 +3215,13 @@ private theorem realise (K : Nat) (z : Row) :
 
 /-- After p ticks of the longer stripe, read the same length-K code
 with the transported suffix. -/
-private theorem shift_iff (hx : Rule x) (hy : Rule y) (a : Prefix x K) (b : Prefix y (K+p))
+private theorem shift_iff (hx : IsR30 x) (hy : IsR30 y) (a : Prefix x K) (b : Prefix y (K+p))
     (wide : 7*m+2 ≤ K) (short : h < 4*m)
     (same : ∀ j < h, suffix x K j = suffix y (K+p) j) :
     (∀ j < h, x (K+j+1) 0 = y (K+p+j+1) 0) ↔
     ∀ j < h, orbit gates (edge y (K+p)) p (j+2) = edge y (K+p) (j+2) := by
   let u : Film := fun t i => y (p+t) i
-  have hu : Rule u := fun t i => hy (p+t) i
+  have hu : IsR30 u := fun t i => hy (p+t) i
   have c : Prefix u K := fun i hi => stripe_at hy b p i (by omega)
   have eq (j : Nat) : u (K+j+1) 0 = y (K+p+j+1) 0 := by
     unfold u
