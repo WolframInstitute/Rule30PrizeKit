@@ -127,6 +127,7 @@ theorem C3s001_of_deadline (D : Nat → Nat) (fail : ∀ M, Deadline001 M (D M))
   have eq : Rule30DrivenLeft.L c s (3 * K + t) (-1) = zrow row t 1 :=
     (Rule30DrivenLeft.L_add c s (3 * K) t (-1) (by decide)).trans
       (L_eq_zrow y t 1 (by decide))
+  show fits3 colPattern001s (t % 3) (zrow row t 1) = true
   rw [← eq]
   exact hx
 
