@@ -34,6 +34,7 @@ multiple of its period (`phase_of_periodic`), and `ExitBound` is equivalent to P
 `Rule30WhitePhaseComplexity.exit_bound_iff_frozen_east`. Hence Problem 1 is equivalent to the
 two nontrivial cases (`problem1_iff_exitBoundCore`).
 
+On the phase constructed by `strip`, the column-one and exit signals have high-complexity difference streams and are not eventually periodic, so proving `ExitBound` requires a contradiction in each nontrivial case, not finding a periodic signal.
 None of this proves `ExitBound` or Problem 1: it is a reduction of the target.
 -/
 

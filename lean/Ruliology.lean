@@ -38,6 +38,7 @@ public import Ruliology.CellularAutomata.Rule30FiveColumnBound
 public import Ruliology.CellularAutomata.Rule30FactorWindow
 public import Ruliology.CellularAutomata.Rule30PeriodTwo
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
+public import Ruliology.CellularAutomata.Rule30ThirdDeparture
 public import Ruliology.CellularAutomata.Rule30SignedClusterInverse
 public import Ruliology.CellularAutomata.Rule30SidewaysColumns
 public import Ruliology.CellularAutomata.Rule30SpatialPeriodLifting
@@ -257,6 +258,7 @@ public import Ruliology.CellularAutomata.Rule30EtherEdgeZero
 public import Ruliology.CellularAutomata.Rule30RootedFront
 public import Ruliology.CellularAutomata.Rule30EtherDefectTransport
 public import Ruliology.CellularAutomata.Rule30ClosingLaw
+public import Ruliology.CellularAutomata.Rule30ForcedWhite
 public import Ruliology.CellularAutomata.Rule30OddEdgePeriods
 public import Ruliology.CellularAutomata.Rule30FirstBitForgetting
 public import Ruliology.CellularAutomata.Rule30MovingWall
@@ -577,8 +579,13 @@ public import Ruliology.CellularAutomata.Rule30PeriodicThreeFive
 public import Ruliology.CellularAutomata.Rule30EdgeClockDrop
 public import Ruliology.CellularAutomata.Rule30InverseCascade
 public import Ruliology.CellularAutomata.Rule30QuantitativeBondAndMaskDefects
+public import Ruliology.CellularAutomata.Rule30AppendPairDensity
+public import Ruliology.CellularAutomata.Rule30TruncationReset
+public import Ruliology.CellularAutomata.Rule30PhaseNewton
 public import Ruliology.CellularAutomata.Rule30NegabinaryTripling
 public import Ruliology.CellularAutomata.Rule30SpacetimeColumnComplexity
+public import Ruliology.CellularAutomata.Rule30FreeRightWords
+public import Ruliology.CellularAutomata.Rule30RowRunParity
 public import Ruliology.CellularAutomata.Rule30ExitPhase
 
 /-!
