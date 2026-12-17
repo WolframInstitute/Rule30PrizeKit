@@ -591,6 +591,7 @@ public import Ruliology.CellularAutomata.Rule30RowRunParity
 public import Ruliology.CellularAutomata.Rule30ExitPhase
 public import Ruliology.CellularAutomata.Rule30InverseTreeSync
 public import Ruliology.CellularAutomata.Rule30WildcardStripLadder
+public import Ruliology.CellularAutomata.Rule30SignedDamage
 
 /-!
 # Rule 30 Prize: Lean snapshot
