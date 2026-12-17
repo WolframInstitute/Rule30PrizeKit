@@ -107,10 +107,10 @@ private theorem move_law {x y : Row} {i j d : Int} {C : Code} {k r : Nat}
   rw [e (i+d) (j+d) (.inl rfl) (by omega), e (i+d+1) (j+d+1) (.inr rfl) (by omega), v] at hx
   exact hx
 
-private def A (x : Row) (i : Int) := rule (x i) (x (i+1)) (x (i+2))
-private def frame (x : Row) (t : Nat) (i : Int) := evol x t (i+t)
+def A (x : Row) (i : Int) := rule (x i) (x (i+1)) (x (i+2))
+def frame (x : Row) (t : Nat) (i : Int) := evol x t (i+t)
 
-private theorem step (x : Row) (t : Nat) : frame x (t+1) = A (frame x t) := by
+theorem step (x : Row) (t : Nat) : frame x (t+1) = A (frame x t) := by
   funext i
   simp only [frame, evol, A]
   congr 2 <;> omega
@@ -123,7 +123,7 @@ private theorem add_frame (x : Row) (s t : Nat) :
   | zero => rw [Nat.add_zero, frame_zero]
   | succ t ih => rw [Nat.add_succ, step, ih, step]
 
-private def EndAt (x : Row) (R : Int) := x R = true ∧ ∀ i, R < i → x i = false
+def EndAt (x : Row) (R : Int) := x R = true ∧ ∀ i, R < i → x i = false
 
 private theorem end_frame {x : Row} {R : Int} (h : EndAt x R) (t : Nat) :
     EndAt (frame x t) R := by
@@ -184,10 +184,10 @@ private theorem progression (a q n T m : Nat) :
 
 /-! ## The past of a finite seed -/
 
-private def Anc (x : Row) (R : Int) (y : Row) :=
+def Anc (x : Row) (R : Int) (y : Row) :=
   EndAt y R ∧ ∃ n, frame y n = x
 
-private theorem copy_prefix {x y : Row} {R : Int} (hy : Anc x R y)
+theorem copy_prefix {x y : Row} {R : Int} (hy : Anc x R y)
     (a q T : Nat) (b : Int) :
     ∃ t : Nat, T ≤ t ∧ (∃ j : Nat, t = a+(2*q+1)*j) ∧
       ∀ i, b ≤ i → frame x t i = y i := by
@@ -235,8 +235,8 @@ private theorem earlier {x y : Row} {R : Int} (h : Anc x R y) :
   refine ⟨_,⟨hb,1+n,?_⟩,ha⟩
   rw [add_frame, show frame (before y R) 1 = y by rw [step, frame_zero, ha], hn]
 
-private def Solid (x : Row) (b : Bool) := ∃ l : Int, ∀ i, i ≤ l → x i = b
-private def Live (x : Row) := ∀ l : Int, ∃ i, i ≤ l ∧ x i = true
+def Solid (x : Row) (b : Bool) := ∃ l : Int, ∀ i, i ≤ l → x i = b
+def Live (x : Row) := ∀ l : Int, ∃ i, i ≤ l ∧ x i = true
 
 private theorem black_or_shorter {y : Row} {l : Int} (h : ∀ i, i ≤ l → A y i = false) :
     Solid y true ∨ ∀ i, i ≤ l+2 → y i = false := by
@@ -287,10 +287,10 @@ private theorem live_back {x : Row} (h : Live (A x)) : Live x := by
   · exact ⟨i+1,by omega,b⟩
   exact ⟨i+2,by omega,by simpa [A, rule, a, b] using e⟩
 
-private def Layers (x : Row) (R : Int) (Y : Nat → Row) :=
+def Layers (x : Row) (R : Int) (Y : Nat → Row) :=
   Solid (Y 0) true ∧ (∀ j, A (Y (j+1)) = Y j) ∧ ∀ j, Anc x R (Y j) ∧ Live (Y j)
 
-private theorem get_layers {x : Row} {L R : Int} (s : Seed x L R) :
+theorem get_layers {x : Row} {L R : Int} (s : Seed x L R) :
     ∃ Y, Layers x R Y := by
   obtain ⟨y,hy,l,hl⟩ := first_black s
   let Y : Nat → Row := Nat.rec y (fun _ z => before z R)
