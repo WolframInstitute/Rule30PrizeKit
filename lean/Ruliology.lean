@@ -430,6 +430,7 @@ public import Ruliology.CellularAutomata.Rule30OverlappingFactors
 public import Ruliology.CellularAutomata.Rule30ElementaryFactors
 public import Ruliology.CellularAutomata.Rule30PairReadings
 public import Ruliology.CellularAutomata.Rule30SampledPairs
+public import Ruliology.CellularAutomata.Rule30PairCones
 public import Ruliology.CellularAutomata.Rule30InversePhases
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
