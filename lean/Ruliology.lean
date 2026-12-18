@@ -571,6 +571,7 @@ public import Ruliology.CellularAutomata.Rule30LiftedArity
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
+public import Ruliology.CellularAutomata.Rule30FiniteStateTime
 public import Ruliology.CellularAutomata.Rule30FewChanges
 public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 public import Ruliology.CellularAutomata.Rule30SamePhaseFork
