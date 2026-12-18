@@ -18,6 +18,10 @@ shattered if every labeling occurs this way.
 * `complete_length` gives `k + 2 ≤ w.length` for every complete word on the white
   background in `k ≥ 2` variables. The order, multiplicity and presence of
   variables need no hypotheses. `simple_lower_bound` uses the kit's `Simple`.
+* `Windows.lifted_root_bound` formalizes the general product of root window images
+  with the periodic shallow tables. `Windows.product_bound_count` gives its
+  numerical bound without constructing the product. The root argument is
+  independent of the four-row length proof.
 
 Castronuovo, Dennunzio and Margara (arXiv:2610.34096, end of Section 2) use
 restriction of inputs for monotonicity in the arity. The key here is to find
@@ -251,5 +255,269 @@ theorem simple_lower_bound {k : Nat} (hk : 2 ≤ k) {w : List Letter} (_hw : Sim
   intro hc
   have := complete_length hk hc
   omega
+
+/-! ## The product of root window images
+
+The length obstruction needs only four rows. For larger words one can bound
+the full set of truth tables. This is the root-group method described outside
+Lean in `Rule30LiftedShortSeeds`, formalized for arbitrary supplied groups.
+Each group has one base row. The members follow its orbit, then use `a` black
+appends and `c` white appends. A certificate needs only these forward
+equalities. Minimality or uniqueness of roots is unnecessary.
+
+Truth tables are lists of bits in group order. Take `us` in `lifted_root_bound`
+to be all assignments in that same order. For example, a free singleton has
+its own base, all offsets zero, and a window of width one. Zero evaluations
+are handled directly. -/
+
+namespace Windows
+
+open Rule30LiftedSaturation (orbit orbit_succ orbit_odd testBit_Phi_add_two
+  Rd_row row_white evol_row evol_row_white)
+open Rule30FiniteDiagonals (Rd_periodic_mul)
+
+private theorem orbit_add (x t s : Nat) : orbit (orbit x t) s = orbit x (t + s) := by
+  induction s with
+  | zero => rfl
+  | succ s ih => rw [orbit_succ, ih, Nat.add_succ, orbit_succ]
+
+/-- At an output depth `d` at least `2*s`, a length-`w` window beginning
+at depth `q` suffices for computing bit `q+d` after `s` steps. -/
+theorem window_orbit (x q w s d : Nat) (h : 2 * s ≤ d) (hd : d < w) :
+    (orbit ((x >>> q) % 2 ^ w) s).testBit d = (orbit x s).testBit (q + d) := by
+  induction s generalizing d with
+  | zero =>
+    rw [orbit, orbit, Nat.testBit_mod_two_pow, decide_eq_true hd, Nat.testBit_shiftRight]
+    rfl
+  | succ s ih =>
+    obtain ⟨i, rfl⟩ : ∃ i, d = i + 2 := ⟨d - 2, by omega⟩
+    rw [orbit_succ, orbit_succ, testBit_Phi_add_two, ← Nat.add_assoc, testBit_Phi_add_two,
+      ih (i+2) (by omega) (by omega), ih (i+1) (by omega) (by omega),
+      ih i (by omega) (by omega)]
+    rfl
+
+private theorem period (x J d t : Nat) (hd : d < J) :
+    (orbit x t).testBit d = (orbit x (t % 2 ^ J)).testBit d := by
+  rw [← Rd_row, ← Rd_row]
+  have he : t = t % 2 ^ J + ((t / 2 ^ J) * 2 ^ (J-d)) * 2 ^ d := by
+    rw [Nat.mul_assoc, ← Nat.pow_add, Nat.sub_add_cancel (Nat.le_of_lt hd),
+      Nat.mul_comm (t / 2 ^ J), Nat.mod_add_div]
+  conv => lhs; rw [he]
+  exact Rd_periodic_mul (row_white x) d _ _
+
+def blackAppends (y : Nat) : Nat → Nat
+  | 0 => y
+  | a + 1 => A (blackAppends y a)
+
+private theorem black_odd {y : Nat} (hy : y % 2 = 1) (a : Nat) :
+    (blackAppends y a) % 2 = 1 := by
+  cases a with
+  | zero => exact hy
+  | succ a =>
+    rw [blackAppends, A]
+    cases (blackAppends y a).testBit 1 <;> simp only [Bool.cond_true, Bool.cond_false] <;> omega
+
+private theorem black_deeper {y : Nat} (a : Nat) (hy : a = 0 ∨ y % 2 = 1) :
+    Deeper a (blackAppends y a) y := by
+  induction a with
+  | zero => exact Deeper.refl y
+  | succ a ih =>
+    have odd := hy.resolve_left (Nat.succ_ne_zero a)
+    rw [blackAppends, Nat.add_comm a 1]
+    exact (deeper_A (black_odd odd a) rfl).trans (ih (Or.inr odd))
+
+private theorem white_deeper (y c : Nat) : Deeper c (2 ^ c * y) y := by
+  induction c with
+  | zero => rw [Nat.pow_zero, Nat.one_mul]; exact Deeper.refl y
+  | succ c ih =>
+    rw [Nat.pow_succ, Nat.mul_comm (2 ^ c) 2, Nat.mul_assoc, Nat.add_comm c 1]
+    exact (deeper_two_mul rfl).trans ih
+
+/-- An evaluated row and its numbers of white appends, black appends and steps. -/
+structure Member where
+  x : Nat
+  c : Nat
+  a : Nat
+  b : Nat
+
+/-- The window at depth `i` starts at `i-back`, at time `t+tau` of the base orbit. -/
+structure Group where
+  root : Nat
+  tau : Nat
+  back : Nat
+  width : Nat
+  members : List Member
+
+/-- The certificate only needs arithmetic and a finite equality per member. -/
+def Fits (J : Nat) (g : Group) (e : Member) : Prop :=
+  e.x = 0 ∨ ((e.a = 0 ∨ g.root % 2 = 1) ∧
+    e.x = 2 ^ e.c * blackAppends (orbit g.root e.b) e.a ∧
+    e.c + e.a < J ∧ g.tau ≤ e.b ∧ g.back ≤ J ∧
+    e.c + e.a + 2 * (e.b - g.tau) ≤ g.back ∧ g.back - (e.c + e.a) < g.width)
+
+instance (J : Nat) (g : Group) (e : Member) : Decidable (Fits J g e) := by
+  unfold Fits
+  infer_instance
+
+def valid (J : Nat) (gs : List Group) : Prop :=
+  ∀ g ∈ gs, ∀ e ∈ g.members, Fits J g e
+
+def answer (g : Group) (v : Nat) (e : Member) : Bool :=
+  if e.x = 0 then false
+  else (orbit v (e.b - g.tau)).testBit (g.back - (e.c + e.a))
+
+def image (g : Group) : List (List Bool) :=
+  ((List.range (2 ^ g.width)).map (fun v => g.members.map (answer g v))).eraseDups
+
+private theorem entry {J : Nat} {g : Group} {e : Member} (h : Fits J g e)
+    (t i : Nat) (hi : J ≤ i) :
+    answer g (((orbit g.root (g.tau + t)) >>> (i - g.back)) % 2 ^ g.width) e =
+      (orbit e.x t).testBit i := by
+  unfold answer
+  by_cases hx : e.x = 0
+  · rw [ite_eq_left hx, hx, orbit_zero, Nat.zero_testBit]
+  rw [ite_eq_right hx]
+  obtain ⟨ha, he, hm, ht, hb, hlo, hhi⟩ := h.resolve_left hx
+  have move : Deeper (e.c + e.a) e.x (orbit g.root e.b) := by
+    rw [he]
+    exact (white_deeper _ _).trans (black_deeper _ (ha.imp_right (fun odd => orbit_odd odd _)))
+  have shifted : (orbit e.x t).testBit i =
+      (orbit (orbit g.root e.b) t).testBit (i - (e.c + e.a)) := by
+    have hh := move t (i - (e.c + e.a) - 1)
+    rw [show e.c + e.a + (i - (e.c + e.a) - 1) + 1 = i by omega,
+        show i - (e.c + e.a) - 1 + 1 = i - (e.c + e.a) by omega] at hh
+    exact hh
+  rw [window_orbit _ _ _ _ _ (by omega) hhi, shifted, orbit_add, orbit_add,
+    show g.tau + t + (e.b - g.tau) = e.b + t by omega,
+    show i - g.back + (g.back - (e.c + e.a)) = i - (e.c + e.a) by omega]
+
+/-- Every member of a group uses the same finite window, including at different
+time offsets. -/
+theorem group_image {J : Nat} {g : Group} (h : ∀ e ∈ g.members, Fits J g e)
+    (t i : Nat) (hi : J ≤ i) :
+    g.members.map (fun e => (orbit e.x t).testBit i) ∈ image g := by
+  apply List.mem_eraseDups.mpr
+  exact List.mem_map.mpr ⟨((orbit g.root (g.tau + t)) >>> (i - g.back)) % 2 ^ g.width,
+    List.mem_range.mpr (Nat.mod_lt _ (Nat.two_pow_pos _)),
+    List.map_congr_left (fun e he => entry (h e he) t i hi)⟩
+
+def rows (gs : List Group) : List Nat :=
+  gs.flatMap (fun g => g.members.map Member.x)
+
+/-- Cartesian product, concatenating the bits in the fixed group order. -/
+def product : List Group → List (List Bool)
+  | [] => [[]]
+  | g :: gs => (image g).flatMap (fun a => (product gs).map (fun b => a ++ b))
+
+private theorem cat_length (l r : List (List Bool)) :
+    (l.flatMap (fun a => r.map (fun b => a ++ b))).length = l.length * r.length := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    rw [List.flatMap_cons, List.length_append, List.length_map, ih, List.length_cons,
+      Nat.succ_mul, Nat.add_comm]
+
+/-- The enumerated deep list has exactly the product of the per-group image sizes. -/
+theorem product_size (gs : List Group) :
+    (product gs).length = (gs.map (fun g => (image g).length)).prod := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih =>
+    rw [product, cat_length, ih, List.map_cons, List.prod_cons]
+
+private theorem in_product {J : Nat} {gs : List Group} (h : valid J gs)
+    (t i : Nat) (hi : J ≤ i) :
+    (rows gs).map (fun x => (orbit x t).testBit i) ∈ product gs := by
+  induction gs with
+  | nil => exact List.mem_cons_self
+  | cons g gs ih =>
+    have ht : valid J gs := fun f hf => h f (List.mem_cons_of_mem _ hf)
+    rw [product]
+    apply List.mem_flatMap.mpr
+    refine ⟨_, group_image (h g List.mem_cons_self) t i hi, List.mem_map.mpr ⟨_, ih ht, ?_⟩⟩
+    rw [rows, rows, List.flatMap_cons, List.map_append, List.map_map]
+    rfl
+
+/-- Depths below `J` need just one dyadic period. -/
+def shallow (J : Nat) (gs : List Group) : List (List Bool) :=
+  ((List.range J).flatMap (fun i => (List.range (2 ^ J)).map
+    (fun t => (rows gs).map (fun x => (orbit x t).testBit i)))).eraseDups
+
+/-- Finite union of the white table, the shallow tables and the deep product.
+The last deduplication takes care of overlaps between the three parts. -/
+def bound (J : Nat) (gs : List Group) : List (List Bool) :=
+  ((rows gs).map (fun _ => false) :: (shallow J gs ++ product gs)).eraseDups
+
+/-- Universal inclusion for any supplied root groups and all space-time cells. -/
+theorem root_bound {J : Nat} {gs : List Group} (h : valid J gs) (t : Nat) (p : Int) :
+    (rows gs).map (fun x => evol (row x) t p) ∈ bound J gs := by
+  apply List.mem_eraseDups.mpr
+  apply List.mem_cons.mpr
+  by_cases hp : p ≤ (t : Int)
+  · right
+    obtain ⟨i, rfl⟩ := exists_nat_sub hp
+    have eq : (rows gs).map (fun x => evol (row x) t ((t : Int) - i)) =
+        (rows gs).map (fun x => (orbit x t).testBit i) :=
+      List.map_congr_left (fun x _ => evol_row x t i)
+    rw [eq, List.mem_append]
+    by_cases hi : J ≤ i
+    · exact Or.inr (in_product h t i hi)
+    · left
+      have hlt := Nat.lt_of_not_ge hi
+      apply List.mem_eraseDups.mpr
+      apply List.mem_flatMap.mpr
+      exact ⟨i, List.mem_range.mpr hlt, List.mem_map.mpr
+        ⟨t % 2 ^ J, List.mem_range.mpr (Nat.mod_lt _ (Nat.two_pow_pos _)),
+          List.map_congr_left (fun x _ => (period x J i t hlt).symm)⟩⟩
+  · left
+    exact List.map_congr_left (fun x _ => evol_row_white x t p (int_lt_of_not_le hp))
+
+/-- The bound for the ordinary lifted word, listing assignments in group order. -/
+theorem lifted_root_bound {J : Nat} {gs : List Group} {w : List Letter} {us : List Nat}
+    (h : valid J gs) (he : us.map (evalW w) = rows gs) (t : Nat) (p : Int) :
+    us.map (lifted w t p) ∈ bound J gs := by
+  have hh := root_bound h t p
+  rw [← he, List.map_map] at hh
+  exact hh
+
+/-- Any collection of distinct realized tables has at most this finite size. -/
+theorem root_bound_count {J : Nat} {gs : List Group} (h : valid J gs)
+    {tables : List (List Bool)} (hd : tables.Nodup)
+    (hreal : ∀ a ∈ tables, ∃ (t : Nat) (p : Int),
+       a = (rows gs).map (fun x => evol (row x) t p)) :
+    tables.length ≤ (bound J gs).length := by
+  apply hd.length_le_of_subset
+  intro a ha
+  obtain ⟨t, p, rfl⟩ := hreal a ha
+  exact root_bound h t p
+
+/-- A count that needs only the separate group images and the shallow set.
+No enumeration of the Cartesian product is required to use this bound. -/
+theorem product_bound_count {J : Nat} {gs : List Group} (h : valid J gs)
+    {tables : List (List Bool)} (hd : tables.Nodup)
+    (hreal : ∀ a ∈ tables, ∃ (t : Nat) (p : Int),
+       a = (rows gs).map (fun x => evol (row x) t p)) :
+    tables.length ≤ (shallow J gs).length + (gs.map (fun g => (image g).length)).prod + 1 := by
+  have sub : tables ⊆ (rows gs).map (fun _ => false) :: (shallow J gs ++ product gs) := by
+    intro a ha
+    obtain ⟨t, p, rfl⟩ := hreal a ha
+    exact List.mem_eraseDups.mp (root_bound h t p)
+  have hh := hd.length_le_of_subset sub
+  rwa [List.length_cons, List.length_append, product_size] at hh
+
+/-- A missed restriction already excludes completeness. The chosen assignments
+may be just a subset of all inputs and need not be in numerical order. -/
+theorem incomplete_of_missing {k J : Nat} {gs : List Group} {w : List Letter} {us : List Nat}
+    (h : valid J gs) (he : us.map (evalW w) = rows gs)
+    (hu : ∀ u ∈ us, u < 2 ^ k) (f : Nat → Bool) (hf : us.map f ∉ bound J gs) :
+    ¬ Complete w k := by
+  intro hc
+  obtain ⟨t, p, hp⟩ := hc f
+  apply hf
+  rw [show us.map f = us.map (lifted w t p) from
+    List.map_congr_left (fun u ha => (hp u (hu u ha)).symm)]
+  exact lifted_root_bound h he t p
+
+end Windows
 
 end Ruliology.CellularAutomata.Rule30LiftedArity
