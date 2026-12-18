@@ -419,6 +419,7 @@ public import Ruliology.CellularAutomata.Rule30VacuumGapAncestry
 public import Ruliology.CellularAutomata.Rule30SlabHistoryBands
 public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
 public import Ruliology.CellularAutomata.Rule30BlackPhasePeriods
+public import Ruliology.CellularAutomata.Rule30MarkedPeriods
 public import Ruliology.CellularAutomata.Rule30EasternDeficits
 public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 public import Ruliology.CellularAutomata.Rule30InverseDoublingPause
