@@ -5,6 +5,7 @@ public import Ruliology.CellularAutomata.Rule30PredecessorCounts
 public import Ruliology.CellularAutomata.Rule30Blocks
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30WhiteDegree
+public import Ruliology.CellularAutomata.Rule30RemoteParity
 public import Ruliology.CellularAutomata.Rule30ClockEntry
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30CommonGauge
