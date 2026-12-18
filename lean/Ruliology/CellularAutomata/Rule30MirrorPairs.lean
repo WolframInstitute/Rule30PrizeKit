@@ -107,7 +107,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 4000000
 theorem verified : allN (fun i => allN (check i) 32) 512 = true := by decide +kernel
 
-private theorem allN_get {p : Nat → Bool} {n : Nat} (h : allN p n = true) (i : Nat)
+theorem allN_get {p : Nat → Bool} {n : Nat} (h : allN p n = true) (i : Nat)
     (hi : i < n) : p i = true := by
   induction n with
   | zero => omega
@@ -117,19 +117,19 @@ private theorem allN_get {p : Nat → Bool} {n : Nat} (h : allN p n = true) (i :
     · exact e ▸ h.1
     exact ih h.2 (by omega)
 
-private theorem both_get {p : Bool → Bool} (h : both p = true) (x : Bool) : p x = true := by
+theorem both_get {p : Bool → Bool} (h : both p = true) (x : Bool) : p x = true := by
   rw [both, Bool.and_eq_true] at h
   cases x
   · exact h.1
   · exact h.2
 
-private theorem encoding (x : Row) : pack x < 512 ∧ read (pack x) = x := by
+theorem encoding (x : Row) : pack x < 512 ∧ read (pack x) = x := by
   have tab : ∀ a b c d e f g h i, let u : Row := ⟨a,b,c,d,e,f,g,h,i⟩
     pack u < 512 ∧ read (pack u) = u := by decide +kernel
   cases x
   exact tab _ _ _ _ _ _ _ _ _
 
-private theorem represent (x y : Row) (h : same x y) : ∃ m, m < 32 ∧ partner x m = y := by
+theorem represent (x y : Row) (h : same x y) : ∃ m, m < 32 ∧ partner x m = y := by
   let q : Row := ⟨xor x.a y.a, xor x.b y.b, xor x.c y.c, xor x.d y.d, xor x.e y.e,
     false, false, false, false⟩
   refine ⟨pack q, ?_, ?_⟩
