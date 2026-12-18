@@ -4,6 +4,7 @@ public import Ruliology.CellularAutomata.Rule30Predecessors
 public import Ruliology.CellularAutomata.Rule30PredecessorCounts
 public import Ruliology.CellularAutomata.Rule30Blocks
 public import Ruliology.CellularAutomata.Rule30Jen
+public import Ruliology.CellularAutomata.Rule30ClockEntry
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30CommonGauge
 public import Ruliology.CellularAutomata.Rule30LocalConservation
@@ -430,6 +431,7 @@ public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
 public import Ruliology.CellularAutomata.Rule30ElementaryFactors
 public import Ruliology.CellularAutomata.Rule30PairReadings
+public import Ruliology.CellularAutomata.Rule30SampledPairs
 public import Ruliology.CellularAutomata.Rule30InversePhases
 public import Ruliology.CellularAutomata.Rule30WhiteRunBlocks
 public import Ruliology.CellularAutomata.Rule30Problem3Equivalences
@@ -460,6 +462,7 @@ public import Ruliology.CellularAutomata.Rule30HearingSixAndBarriers
 public import Ruliology.CellularAutomata.Rule30MarkedGapsBarriers
 public import Ruliology.CellularAutomata.Rule30PeriodicRestartFamilies
 public import Ruliology.CellularAutomata.Rule30DoublePulseReturns
+public import Ruliology.CellularAutomata.Rule30PeriodicRestartFailure
 public import Ruliology.CellularAutomata.Rule30GapAndEchoBridges
 public import Ruliology.CellularAutomata.Rule30PeriodFourLockTower
 public import Ruliology.CellularAutomata.Rule30PeriodFourSecondary
