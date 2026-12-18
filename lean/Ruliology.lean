@@ -617,8 +617,12 @@ public import Ruliology.CellularAutomata.Rule30WesternForkBudget
 public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
 public import Ruliology.CellularAutomata.Rule30WesternGateBudget
 public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
+<<<<<<< HEAD
 public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
+=======
+public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
+>>>>>>> 3f3a003 (feat: `Rule30EastChannelCapacity`: exact all-N far-east influence `(2N-1)2^-N` and SFT/Collatz–Wielandt capacity `<= 0.44552` bits/tick)
 
 /-!
 # Rule 30 Prize: Lean snapshot
