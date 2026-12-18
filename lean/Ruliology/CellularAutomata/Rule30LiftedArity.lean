@@ -26,7 +26,7 @@ shattered if every labeling occurs this way.
 Castronuovo, Dennunzio and Margara (arXiv:2610.34096, end of Section 2) use
 restriction of inputs for monotonicity in the arity. The key here is to find
 a forbidden restriction within a prescribed width. We use the two-variable
-exclusions of `Rule30LiftedShortSeeds` (PR #651), which treats short simple
+exclusions of `Rule30LiftedShortSeeds`, which treats short simple
 words through arity four. Completeness of the bracketed words at every arity
 would make the length bound sharp. We do not prove that conjecture.
 -/
