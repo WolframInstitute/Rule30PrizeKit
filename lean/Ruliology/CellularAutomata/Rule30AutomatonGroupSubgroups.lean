@@ -64,7 +64,7 @@ private theorem length_preserved (w : List State) (x : List Bool) : (act w x).le
   | nil => rfl
   | cons d xs ih => simp only [act, List.length_cons, ih]
 
-private theorem power_add (g : List State) (p q : Nat) :
+theorem power_add (g : List State) (p q : Nat) :
     wordPower g (p + q) = wordPower g p ++ wordPower g q := by
   induction p with
   | zero => simp only [Nat.zero_add, wordPower, List.nil_append]
@@ -123,7 +123,8 @@ theorem tree_power (n : Nat) (g : List State) :
       rw [iter (2 ^ n) (g ++ g) (square_output g) xs]
       exact congrArg (d :: ·) (ih (below (g ++ g) d) xs small)
 
-private theorem power_mod (n : Nat) (g : List State) (k : Nat)
+/-- A time on a finite prefix can be reduced modulo its dyadic level bound. -/
+theorem power_mod (n : Nat) (g : List State) (k : Nat)
     (x : List Bool) (fit : x.length ≤ n) :
     act (wordPower g k) x = act (wordPower g (k % 2 ^ n)) x := by
   have trivial (m : Nat) : act (wordPower g (2 ^ n * m)) x = x := by
