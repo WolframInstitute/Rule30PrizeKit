@@ -495,6 +495,7 @@ public import Ruliology.CellularAutomata.Rule30TruncatedEtherFront
 public import Ruliology.CellularAutomata.Rule30PeriodTwoPure35Exclusions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoGE6Exclusions
 public import Ruliology.CellularAutomata.Rule30PeriodTwoGapFamilies
+public import Ruliology.CellularAutomata.Rule30PeriodTwoSwapBlocks
 public import Ruliology.CellularAutomata.Rule30ChiralConeCircuits
 public import Ruliology.CellularAutomata.Rule30SpaceAndLoops
 public import Ruliology.CellularAutomata.Rule30WalshFourier
