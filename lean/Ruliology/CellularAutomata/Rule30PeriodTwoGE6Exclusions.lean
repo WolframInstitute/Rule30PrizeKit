@@ -2206,7 +2206,7 @@ private theorem reads_prefix_of_gapWord {f : Nat → Bool} {j : Nat} {pre suf : 
   rw [← gapWord_take_append pre suf]
   exact Rule30GateTrapWords.reads_take hr (gapWord pre).length
 
-private theorem exists_white_m1_after (T : Nat) (hT : Rule30PeriodTwoWidth13.AltFrom T) (N : Nat) :
+theorem exists_white_m1_after (T : Nat) (hT : Rule30PeriodTwoWidth13.AltFrom T) (N : Nat) :
     ∃ k0, N ≤ k0 ∧ cell (T + 2 * k0 + 1) (-1) = false := by
   refine Classical.byContradiction fun hno' => ?_
   have hno : ∀ k0, N ≤ k0 → cell (T + 2 * k0 + 1) (-1) ≠ false :=
