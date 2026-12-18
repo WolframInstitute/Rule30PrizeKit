@@ -39,16 +39,16 @@ the lane two to the west to be white at every time.
 * `odd_two_white_rays_periodic`: if lanes `0` and `2m + 1` are white at every time, lane `1`
   satisfies an `m`-bit feedback recurrence, and every lane is eventually periodic in time with a
   period `p ≤ 2^m`. This holds for every `m`.
-* `weave_zero_entropy_sft_sound`, `even_two_white_rays_periodic_le_20`: for even separations `2m`,
-  lane `1` walks in a `2^(m-1)`-state graph; a rank certificate showing that no strongly connected
-  component branches gives eventual periodicity. Certificates are checked for
-  `r ∈ {2, 4, 6, 10, 12, 18, 20}`.
+* `weave_zero_entropy_sft_sound`: for an even separation `2m`, lane `1` walks in a
+  `2^(m-1)`-state graph (`sftStep m`). Whenever a rank certificate shows that no strongly connected
+  component of that graph branches (`checkZeroEntropySFT`), every lane is eventually periodic. This
+  is a soundness criterion for every `m`; even separations other than `8` are not classified here.
 * `two_white_rays_r8_plastic`: at separation `8` this fails. Every concatenation of `10` and
   `010` is read on lane `1` of a configuration whose lanes `0` and `8` are white and whose lane `6`
   is black at every time; their number grows like `ρ^n` with `ρ^3 = ρ + 1`.
 
-Outside Lean, the same search found branching components at `r = 14, 16, 32` as well; they are not
-proved here, and even separations above `20` are not classified.
+Outside Lean, a search of the same graphs found branching components at `r = 14, 16, 32` as well;
+they are not proved here.
 
 ## Relation to other modules
 
@@ -1302,7 +1302,7 @@ theorem odd_two_white_rays_periodic (c : Int → Bool) (j0 : Int) (m : Nat)
       simpa using this
   exact ⟨t1, p, hp_pos, hp_le, weave_all_lanes_periodic hV h0 hy_per⟩
 
-/-! ### Even separations: SFT soundness and the separations `r ∈ {2, 4, 6, 10, 12, 18, 20}` -/
+/-! ### Even separations: a zero-entropy soundness criterion -/
 
 /-- Exact bit-packed lane evaluator: given `m` bits of lane `1` (with lane `0` all white),
     returns `(V (2*m) t, interMask)` where bit `r` (`2 ≤ r ≤ 2*m`) of `interMask` is `V r t`. -/
@@ -1639,39 +1639,6 @@ theorem weave_zero_entropy_sft_sound (m sccPack sccBits : Nat) (hm : 1 ≤ m)
            show t - (m - 1) + (m - 1) = t by omega] using this
   exact ⟨N + (m - 1), p, hp, weave_all_lanes_periodic hV h0 hper1⟩
 
-def sccPack_r2 : Nat := 0
-private theorem zero_sft_r2 : checkZeroEntropySFT 1 sccPack_r2 1 = true := by decide +kernel
-def sccPack_r4 : Nat := 1
-private theorem zero_sft_r4 : checkZeroEntropySFT 2 sccPack_r4 2 = true := by decide +kernel
-def sccPack_r6 : Nat := 1672
-private theorem zero_sft_r6 : checkZeroEntropySFT 3 sccPack_r6 3 = true := by decide +kernel
-def sccPack_r10 : Nat := 16489305973556061968
-private theorem zero_sft_r10 : checkZeroEntropySFT 5 sccPack_r10 4 = true := by decide +kernel
-def sccPack_r12 : Nat := 1318544122666246667030807768568396266606683233444
-private theorem zero_sft_r12 : checkZeroEntropySFT 6 sccPack_r12 5 = true := by decide +kernel
-def sccPack_r18 : Nat := 32189775719817482417742093513543498980215042230052210805470509852360475476476703254131753114614277282627258614378919533456128368026494288748690323027190890194432738305068363003778897681898494719602533387940850581528303244810653896588864645001249857447133782006335336859716460879638965203505536462975951767257621841294052558389744568160531561670443093573352871601283940930471628743822497706287461394945796827828599017518098961142994661850455825338942174882654120209906730968284917220507686583950275808037276313112828723655191342159984510024699355420744107878979289102759198657309063815190949308981557933605328208920832
-private theorem zero_sft_r18 : checkZeroEntropySFT 9 sccPack_r18 8 = true := by decide +kernel
-def sccPack_r20 : Nat := 13920061076145872299269183876270885087219618589544055819329485247712341859347054389056506338189854957698444919486383761679999156065649709203185009359017774621773696091005971678372504361777841125642991315748982524177011525689208660544533155954840036772198738492029100373992467527561907648879458309176251662100474574358751447041639234599115746995771935138959850638535337986788659981964391798966950503851382603055523670315968686058557312522929204442614169845932512754294406554770219333832781651117005805338881082585332708896367122960375936887410003843333260941610197263553866738066264661724952605556905913613526009364301526690702127443354211895313867654438278670804528545582044131335187257004157027710299210789621504520318270784072554844424859621433874389404603007442360941168778848906668640685705201114820733447841701848096394673784195948829215934593202574077373816143638082048359809864431213374572504468634051272629647944087259853445670245914478834099290889307154673678528647135607655327106952945951538716145163975399435857151259189011757806626071370893423208897889418908376618701718907809059442101215581319729123123948869591481540460029475512612022806763314716245263851043658757262964647706731203613839961944564845571698775371536653556329258200536443361769922107692246334427665002693577805030219111039274886143726833471442265325509547948497795949713558220929991679638848594815443674336261
-private theorem zero_sft_r20 : checkZeroEntropySFT 10 sccPack_r20 9 = true := by decide +kernel
-
-/-- **Physical zero-entropy even separations `r ∈ {2, 4, 6, 10, 12, 18, 20}`.**
-    For every separation `r ∈ {2, 4, 6, 10, 12, 18, 20}`, any bi-infinite Rule 30 configuration
-    with two all-white left-moving diagonals at separation `r` is eventually temporally periodic
-    on every lane `k : Nat`. -/
-theorem even_two_white_rays_periodic_le_20 (c : Int → Bool) (j0 : Int) (r : Nat)
-    (hr : r = 2 ∨ r = 4 ∨ r = 6 ∨ r = 10 ∨ r = 12 ∨ r = 18 ∨ r = 20)
-    (h0 : ∀ t, leftDiag c j0 0 t = false)
-    (hwr : ∀ t, leftDiag c j0 r t = false) :
-    ∃ N p : Nat, 0 < p ∧ ∀ k t, t ≥ N → leftDiag c j0 k (t + p) = leftDiag c j0 k t := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact weave_zero_entropy_sft_sound 1 sccPack_r2 1 (by decide) zero_sft_r2 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 2 sccPack_r4 2 (by decide) zero_sft_r4 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 3 sccPack_r6 3 (by decide) zero_sft_r6 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 5 sccPack_r10 4 (by decide) zero_sft_r10 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 6 sccPack_r12 5 (by decide) zero_sft_r12 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 9 sccPack_r18 8 (by decide) zero_sft_r18 c j0 h0 hwr
-  · exact weave_zero_entropy_sft_sound 10 sccPack_r20 9 (by decide) zero_sft_r20 c j0 h0 hwr
-
 /-! ### Separation `8`: a four-state channel with a black lane `6`, and its realization -/
 
 def pos8_n : Nat := 4
@@ -1913,8 +1880,9 @@ private theorem pos8Cfg_realizes {w : List Bool} (hr : runWord pos8Graph 1 w = s
     left-moving diagonals `0` and `8` are white at every time and whose diagonal `6` is black at
     every time. `padovanCount (n + 3) = padovanCount (n + 1) + padovanCount n`, so the count grows
     like `ρ^n` with `ρ^3 = ρ + 1`, `1.324 < ρ < 1.325`. The lane-`1` words of configurations with
-    two white rays at separation `8` therefore have positive entropy, unlike the separations of
-    `odd_two_white_rays_periodic` and `even_two_white_rays_periodic_le_20`. -/
+    two white rays at separation `8` therefore have positive entropy, unlike the odd separations
+    of `odd_two_white_rays_periodic` and any even separation whose graph passes
+    `weave_zero_entropy_sft_sound`. -/
 theorem two_white_rays_r8_plastic :
     (1324 ^ 3 < 1324 * 1000 ^ 2 + 1000 ^ 3 ∧ 1325 ^ 3 > 1325 * 1000 ^ 2 + 1000 ^ 3) ∧
     (∀ n, padovanCount (n + 3) = padovanCount (n + 1) + padovanCount n) ∧
