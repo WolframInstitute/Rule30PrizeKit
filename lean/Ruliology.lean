@@ -617,6 +617,7 @@ public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
 public import Ruliology.CellularAutomata.Rule30WesternGateBudget
 public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
 public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
+public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
 
 /-!
 # Rule 30 Prize: Lean snapshot
