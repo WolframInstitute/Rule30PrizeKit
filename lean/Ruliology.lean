@@ -553,6 +553,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodFourCoupledEntry
 public import Ruliology.CellularAutomata.Rule30GrammarRunsCoupled
 public import Ruliology.CellularAutomata.Rule30GrammarCategoriesCoupled
 public import Ruliology.CellularAutomata.Rule30WesternPhaseReturns
+public import Ruliology.CellularAutomata.Rule30WesternPhaseAmbiguity
 public import Ruliology.CellularAutomata.Rule30CoupledMass
 public import Ruliology.CellularAutomata.Rule30PhaseClock001
 public import Ruliology.CellularAutomata.Rule30Emulation
