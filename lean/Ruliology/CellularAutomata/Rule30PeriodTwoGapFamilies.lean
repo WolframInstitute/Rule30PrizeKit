@@ -44,7 +44,10 @@ hypothesis is used.
 Since the families are excluded from every step `s ≥ 1`, they enter the period-2 language with no
 backward extension: `GE2FamilyWords` is `GE2ThirtyWords` with every word of both families avoided,
 late traces under `AltFrom T` lie in it (`lang_GE2FamilyWords`), and `NoSeedGE2FamilyWords`
-excludes eventual period 2 (`not_eventually_period_two_of_noSeed_GE2FamilyWords`).
+excludes eventual period 2 (`not_eventually_period_two_of_noSeed_GE2FamilyWords`). The new
+language is strictly smaller: the infinite trace `sepTraceFamily`, with gaps
+`5, 5, 3, 5, 3, 5, 5, 5, 5, 2, 5, 2, 2, 2, …`, lies in `GE2ThirtyWords` at every horizon but reads
+`535 · 35555 · 2` (`strict_refinement_GE2FamilyWords_lt_GE2ThirtyWords`).
 `NoSeedGE2FamilyWords` and period 2 remain open.
 -/
 
@@ -349,6 +352,123 @@ theorem not_eventually_period_two_of_noSeed_GE2FamilyWords (h : NoSeedGE2FamilyW
   exact hK k0 hk0 hw m
 
 end Language
+
+/-! ### The families cut the 30-word language -/
+
+section Separation
+
+open Rule30PeriodTwoExclusions (kickOfLeft AvoidsWordBefore)
+open Rule30PeriodTwoWidth13 (GE2 run run_succ)
+open Rule30PeriodTwoGE6Exclusions (GE2ThirtyWords thirtyExcludedGapWords)
+
+/-- An infinite left trace with gaps `5, 5, 3, 5, 3, 5, 5, 5, 5, 2, 5, 2, 2, 2, …` (white cells at the
+even times `0, 10, 20, 26, 36, 42, 52, 62, 72, 82, 86` and `96 + 4 i`). From the kick `5` it reads
+the family word `535 · 35555 · 2`. -/
+def sepTraceFamily (t : Nat) : Bool :=
+  decide (t ≠ 0 ∧ t ≠ 10 ∧ t ≠ 20 ∧ t ≠ 26 ∧ t ≠ 36 ∧ t ≠ 42 ∧ t ≠ 52 ∧ t ≠ 62 ∧ t ≠ 72 ∧
+    t ≠ 82 ∧ t ≠ 86 ∧ (t < 96 ∨ (t - 96) % 4 ≠ 0))
+
+theorem sepTraceFamily_kick_tail {j : Nat} (hj : 48 ≤ j) :
+    kickOfLeft sepTraceFamily j = decide (j % 2 = 0) := by
+  unfold kickOfLeft sepTraceFamily
+  by_cases hm : j % 2 = 0
+  · have h4 : (2 * j - 96) % 4 = 0 := by omega
+    simp [hm, h4]; omega
+  · have h4 : (2 * j - 96) % 4 ≠ 0 := by omega
+    simp [hm, h4]; omega
+
+theorem sepTraceFamily_run_ge100 :
+    ∀ k, run 1 (fun s => s % 2 == 0 && !sepTraceFamily s) 10 (100 + k) = some (20 + k % 4) := by
+  intro k
+  induction k with
+  | zero => decide +kernel
+  | succ k ih =>
+    rw [show 100 + (k + 1) = (100 + k) + 1 by omega, run_succ, ih]
+    dsimp [Option.bind]
+    have hkick : ((100 + k + 1) % 2 == 0 && !sepTraceFamily (100 + k + 1)) =
+        decide ((k + 1) % 4 = 0) := by
+      unfold sepTraceFamily
+      by_cases hm4 : (k + 1) % 4 = 0
+      · have hm2 : (100 + k + 1) % 2 = 0 := by omega
+        simp [hm4, hm2]; omega
+      · by_cases hm2 : (100 + k + 1) % 2 = 0
+        · simp [hm4, hm2]; omega
+        · have hm2b : ((100 + k + 1) % 2 == 0) = false := by simp; omega
+          simp [hm4, hm2b]
+    rw [hkick]
+    rcases (by omega : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3) with h | h | h | h
+    · rw [h, show (k + 1) % 4 = 1 by omega]; decide
+    · rw [h, show (k + 1) % 4 = 2 by omega]; decide
+    · rw [h, show (k + 1) % 4 = 3 by omega]; decide
+    · rw [h, show (k + 1) % 4 = 0 by omega]; decide
+
+theorem sepTraceFamily_prefix_checks :
+    (List.range 100).all (fun j =>
+      (run 1 (fun s => s % 2 == 0 && !sepTraceFamily s) 10 j).isSome) = true ∧
+    (List.range 48).all (fun j => sepTraceFamily (2 * j) || sepTraceFamily (2 * j + 2)) = true ∧
+    thirtyExcludedGapWords.all (fun w =>
+      (List.range 48).all (fun j =>
+        (List.range w.length).any (fun i =>
+          kickOfLeft sepTraceFamily (j + i) != w.getD i false))) = true ∧
+    thirtyExcludedGapWords.all (fun w =>
+      (w.getD 0 false == true) &&
+      ((List.range w.length).any (fun i => w.getD i false != decide (i % 2 = 0)))) = true ∧
+    (List.range 39).all (fun i =>
+      kickOfLeft sepTraceFamily (5 + i) == (gapWord [5, 3, 5, 3, 5, 5, 5, 5, 2]).getD i false) = true ∧
+    (gapWord [5, 3, 5, 3, 5, 5, 5, 5, 2]).length = 39 := by
+  decide +kernel
+
+theorem sepTraceFamily_GE2ThirtyWords (m : Nat) : GE2ThirtyWords sepTraceFamily m := by
+  obtain ⟨hrun, hpair, hpre, hnon2, -, -⟩ := sepTraceFamily_prefix_checks
+  refine ⟨⟨⟨fun _ => rfl, fun j _ => ?_, fun j _ => ?_⟩, fun j _ => ?_⟩, fun w hw j _ hr => ?_⟩
+  · unfold sepTraceFamily; simp; omega
+  · by_cases h48 : 48 ≤ j
+    · unfold sepTraceFamily; simp; omega
+    · exact List.all_eq_true.mp hpair j (List.mem_range.mpr (by omega))
+  · by_cases hlt : j < 100
+    · exact List.all_eq_true.mp hrun j (List.mem_range.mpr hlt)
+    · rw [show j = 100 + (j - 100) by omega, sepTraceFamily_run_ge100]; rfl
+  · by_cases hj : j < 48
+    · obtain ⟨i, hi, hne⟩ := List.any_eq_true.mp
+        (List.all_eq_true.mp (List.all_eq_true.mp hpre w hw) j (List.mem_range.mpr hj))
+      rw [hr i (List.mem_range.mp hi)] at hne; simp at hne
+    · have hw2 := List.all_eq_true.mp hnon2 w hw
+      simp only [Bool.and_eq_true, beq_iff_eq] at hw2
+      obtain ⟨hw0, hany⟩ := hw2
+      obtain ⟨i, hi, hne⟩ := List.any_eq_true.mp hany
+      have hilen := List.mem_range.mp hi
+      have hlen : 0 < w.length := by omega
+      have hk0 := hr 0 hlen
+      rw [Nat.add_zero, hw0, sepTraceFamily_kick_tail (by omega)] at hk0
+      have hki := hr i hilen
+      rw [sepTraceFamily_kick_tail (by omega)] at hki
+      have hj2 : j % 2 = 0 := by simpa using hk0
+      have hpar : decide ((j + i) % 2 = 0) = decide (i % 2 = 0) := by
+        by_cases hi2 : i % 2 = 0
+        · simp [hi2]; omega
+        · simp [hi2]; omega
+      rw [hpar] at hki
+      rw [← hki] at hne; simp at hne
+
+theorem sepTraceFamily_not_GE2FamilyWords : ¬ GE2FamilyWords sepTraceFamily 44 := by
+  intro ⟨_, havoid⟩
+  obtain ⟨-, -, -, -, hread, hlen⟩ := sepTraceFamily_prefix_checks
+  have hfam : FamilyGapWord (gapWord [5, 3, 5, 3, 5, 5, 5, 5, 2]) :=
+    Or.inr ⟨1, [2], Or.inl rfl, rfl⟩
+  apply havoid _ hfam 5 (by rw [hlen]; decide)
+  intro i hi
+  rw [hlen] at hi
+  simpa using List.all_eq_true.mp hread i (List.mem_range.mpr hi)
+
+/-- **The families are a strict refinement.** `GE2FamilyWords` implies `GE2ThirtyWords`, and an
+infinite trace lies in `GE2ThirtyWords` at every horizon but leaves `GE2FamilyWords`. -/
+theorem strict_refinement_GE2FamilyWords_lt_GE2ThirtyWords :
+    (∀ b m, GE2FamilyWords b m → GE2ThirtyWords b m) ∧
+    ∃ b, (∀ m, GE2ThirtyWords b m) ∧ ¬ (∀ m, GE2FamilyWords b m) :=
+  ⟨fun _ _ h => h.1, ⟨sepTraceFamily, sepTraceFamily_GE2ThirtyWords,
+    fun hall => sepTraceFamily_not_GE2FamilyWords (hall 44)⟩⟩
+
+end Separation
 
 end Rule30PeriodTwoGapFamilies
 end Ruliology.CellularAutomata
