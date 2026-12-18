@@ -23,7 +23,7 @@ suffices for the conjecture.
 
 We use the moving-edge rule, power-of-two returns and the growth
 theorem from Rule30DrivenRightCode. The degree convention and dyadic
-identity agree with Rule30MahlerDegreeDynamics (PR 617). No bound on periods
+identity agree with Rule30MahlerDegreeDynamics. No bound on periods
 as a function of depth is needed. The conjecture remains open.
 -/
 

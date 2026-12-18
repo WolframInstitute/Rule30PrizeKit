@@ -15,7 +15,7 @@ group word on the portrait through relative depth 2*(N-1), for N a power
 of two, needs at least min(u,N-u) states, where u is the exponent sum
 modulo N. Agreement on just the binomial stencils suffices.
 
-We use Mateo Molina et al., Rule30AutomatonGroupFractal (PR 637),
+We use Mateo Molina et al., Rule30AutomatonGroupFractal,
 for the binomial law and Rule30AutomatonGroupSubgroups for the level
 order bound. The state bound uses an invertible triangular minor
 in a matrix built from the stencil sums.
@@ -272,7 +272,7 @@ def Approximates (f : List Bool → Bool) (s : Address) : Prop :=
     (∃ z : Int, exponentSum w = ↑(s.val k) + ↑((2:Nat)^k)*z) ∧
     ∀ p : List Bool, p.length ≤ B → f p = portrait w p
 
-/-- The addresses in the order-n stencil of PR 637. -/
+/-- The addresses in the order-n binomial stencil of Rule30AutomatonGroupFractal. -/
 inductive Sample : Nat → List Bool → Prop
   | pair (x y : Bool) : Sample 0 [x,y]
   | more {n : Nat} {w : List Bool} : Sample n w → (b : Bool) →
