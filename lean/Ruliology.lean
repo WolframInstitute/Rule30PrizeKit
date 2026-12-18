@@ -89,6 +89,7 @@ public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30RadiusTwoClock
 public import Ruliology.CellularAutomata.Rule30DividedDifference
 public import Ruliology.CellularAutomata.Rule30DyadicDefectParity
+public import Ruliology.CellularAutomata.Rule30DyadicSeparation
 public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
 public import Ruliology.CellularAutomata.Rule30Coupled
 public import Ruliology.CellularAutomata.Rule30CoupledGerms
@@ -286,6 +287,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoNoFloor
 public import Ruliology.CellularAutomata.Rule30ConeTip
 public import Ruliology.CellularAutomata.Rule30PeriodTwoLadder
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWidth13
+public import Ruliology.CellularAutomata.Rule30SparseEscape
 public import Ruliology.CellularAutomata.Rule30GE2Returns
 public import Ruliology.CellularAutomata.Rule30PeriodTwoExclusions
 public import Ruliology.CellularAutomata.Rule30ZeroCoastBridge
@@ -596,6 +598,10 @@ public import Ruliology.CellularAutomata.Rule30InverseTreeSync
 public import Ruliology.CellularAutomata.Rule30WildcardStripLadder
 public import Ruliology.CellularAutomata.Rule30SignedDamage
 public import Ruliology.CellularAutomata.Rule30WesternReferences
+public import Ruliology.CellularAutomata.Rule30WesternForkBudget
+public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
+public import Ruliology.CellularAutomata.Rule30WesternGateBudget
+public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
 
 /-!
 # Rule 30 Prize: Lean snapshot
