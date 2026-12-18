@@ -460,6 +460,7 @@ public import Ruliology.CellularAutomata.Rule30HearingSixAndBarriers
 public import Ruliology.CellularAutomata.Rule30MarkedGapsBarriers
 public import Ruliology.CellularAutomata.Rule30PeriodicRestartFamilies
 public import Ruliology.CellularAutomata.Rule30DoublePulseReturns
+public import Ruliology.CellularAutomata.Rule30PeriodicRestartFailure
 public import Ruliology.CellularAutomata.Rule30GapAndEchoBridges
 public import Ruliology.CellularAutomata.Rule30PeriodFourLockTower
 public import Ruliology.CellularAutomata.Rule30PeriodFourSecondary
