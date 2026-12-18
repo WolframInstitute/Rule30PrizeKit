@@ -21,8 +21,7 @@ that started that difference with black. Counting preimages under two
 permutations then leaves no gaps among attainable first black positions.
 
 These results concern free composition, not occurrence in a single orbit.
-The block operation and subalgebras are those of Rule30Emulation (PR 616).
-This extends the original odd-width argument in PR 724.
+The block operation and subalgebras are those of Rule30Emulation.
 -/
 
 @[expose] public section
