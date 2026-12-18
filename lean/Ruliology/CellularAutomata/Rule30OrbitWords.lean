@@ -2,7 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30DrivenLeft
-public import Ruliology.CellularAutomata.Rule30Certificates.MirrorPairs
+public import Ruliology.CellularAutomata.Rule30MirrorPairs
 
 /-!
 # A finite linear gap for factor counts
@@ -423,71 +423,17 @@ end Ruliology.CellularAutomata.Rule30OrbitWords
 
 namespace Ruliology.CellularAutomata.Rule30OrbitWords
 open Rule30Jen
+open Rule30MirrorPairs (Row pack read tick middle outer same partner rank follow both allN
+  allN_get both_get encoding represent row repeatFollow eight)
 
-/- Radius-four rank argument using the table from
-   Rule30Certificates.MirrorPairs. The edge check now also proves strict descent
-   outside ranks 10 and 11, and distinct packed rows at a rank-10 tie. -/
-
-structure Row where
-  a : Bool
-  b : Bool
-  c : Bool
-  d : Bool
-  e : Bool
-  f : Bool
-  g : Bool
-  h : Bool
-  i : Bool
-  deriving DecidableEq
-
-def pack (x : Row) : Nat :=
-  x.a.toNat + 2*x.b.toNat + 4*x.c.toNat + 8*x.d.toNat + 16*x.e.toNat +
-  32*x.f.toNat + 64*x.g.toNat + 128*x.h.toNat + 256*x.i.toNat
-
-def read (n : Nat) : Row :=
-  ⟨n.testBit 0, n.testBit 1, n.testBit 2, n.testBit 3, n.testBit 4, n.testBit 5,
-    n.testBit 6, n.testBit 7, n.testBit 8⟩
-
-def tick (x : Row) (l r : Bool) : Row :=
-  ⟨rule l x.a x.b, rule x.a x.b x.c, rule x.b x.c x.d, rule x.c x.d x.e,
-   rule x.d x.e x.f, rule x.e x.f x.g, rule x.f x.g x.h, rule x.g x.h x.i, rule x.h x.i r⟩
-
-def middle (x : Row) := (xor x.d x.f, xor x.c x.g, xor x.b x.h)
-
-def outer (x : Row) := xor x.a x.i
-
-def same (x y : Row) : Prop := middle x = middle y ∧ outer x = outer y
-
-def partner (x : Row) (m : Nat) : Row :=
-  let a := m.testBit 0
-  let b := m.testBit 1
-  let c := m.testBit 2
-  let d := m.testBit 3
-  let e := m.testBit 4
-  ⟨xor x.a a, xor x.b b, xor x.c c, xor x.d d, xor x.e e, xor x.f d,
-    xor x.g c, xor x.h b, xor x.i a⟩
-
-open Rule30Certificates.MirrorPairs (table)
-
-def rank (x y : Row) : Nat :=
-  let u := pack x
-  (table >>> (5 * (u + 512 * ((u ^^^ pack y) % 32)))) % 32
-
-def follow (n : Nat) : Nat :=
-  match n with
-  | 170 => 170 | 341 => 341
-  | 34 => 375 | 375 => 273 | 273 => 443 | 443 => 136
-  | 136 => 477 | 477 => 68 | 68 => 238 | 238 => 34
-  | _ => 0
-
+/-- Strengthen the mirror-pair edge test. Outside ranks 10 and 11 the rank
+must decrease, and a tie at rank 10 requires distinct packed rows. -/
 def legal (x y u v : Row) : Bool :=
   let r := rank x y
   let s := rank u v
   decide (s < r) || ((s == r) &&
     (if r == 11 then x.d == y.d && x.e == y.e else
        r == 10 && pack u == follow (pack x) && pack x != pack y))
-
-def both (p : Bool → Bool) : Bool := p false && p true
 
 def check (i m : Nat) : Bool :=
   let x := read i
@@ -499,50 +445,9 @@ def check (i m : Nat) : Bool :=
       outer u != outer v || legal x y u v
   else true
 
-def allN (p : Nat → Bool) : Nat → Bool
-  | 0 => true
-  | n+1 => p n && allN p n
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 4000000
 theorem verified : allN (fun i => allN (check i) 32) 512 = true := by decide +kernel
-
-private theorem allN_get {p : Nat → Bool} {n : Nat} (h : allN p n = true) (i : Nat)
-    (hi : i < n) : p i = true := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [allN, Bool.and_eq_true] at h
-    by_cases e : i = n
-    · exact e ▸ h.1
-    exact ih h.2 (by omega)
-
-private theorem both_get {p : Bool → Bool} (h : both p = true) (x : Bool) : p x = true := by
-  rw [both, Bool.and_eq_true] at h
-  cases x
-  · exact h.1
-  · exact h.2
-
-private theorem encoding (x : Row) : pack x < 512 ∧ read (pack x) = x := by
-  have tab : ∀ a b c d e f g h i, let u : Row := ⟨a,b,c,d,e,f,g,h,i⟩
-    pack u < 512 ∧ read (pack u) = u := by decide +kernel
-  cases x
-  exact tab _ _ _ _ _ _ _ _ _
-
-private theorem represent (x y : Row) (h : same x y) : ∃ m, m < 32 ∧ partner x m = y := by
-  let q : Row := ⟨xor x.a y.a, xor x.b y.b, xor x.c y.c, xor x.d y.d, xor x.e y.e,
-    false, false, false, false⟩
-  refine ⟨pack q, ?_, ?_⟩
-  · exact (by decide : ∀ a b c d e, pack ⟨a,b,c,d,e,false,false,false,false⟩ < 32) _ _ _ _ _
-  have recover : ∀ a b c d : Bool, xor a b = xor c d → xor b (xor a c) = d := by decide
-  have cancel : ∀ a b : Bool, xor a (xor a b) = b := by decide
-  have r := (encoding q).2
-  simp only [read, q, Row.mk.injEq] at r
-  simp only [same, middle, outer, Prod.mk.injEq] at h
-  obtain ⟨ra,rb,rc,rd,re,_⟩ := r
-  obtain ⟨⟨hd,hc,hb⟩,ha⟩ := h
-  simp only [partner, q, ra, rb, rc, rd, re, cancel, recover _ _ _ _ ha,
-    recover _ _ _ _ hb, recover _ _ _ _ hc, recover _ _ _ _ hd]
 
 theorem step (x y : Row) (a b c d : Bool) (h : same x y)
     (h' : same (tick x a b) (tick y c d)) : legal x y (tick x a b) (tick y c d) = true := by
@@ -553,21 +458,6 @@ theorem step (x y : Row) (a b c d : Bool) (h : same x y)
   simp only [check, e.2, mid, BEq.rfl, ite_true] at g
   have ok := both_get (both_get (both_get (both_get g a) b) c) d
   simpa only [h'.2, bne_self_eq_false, Bool.false_or] using ok
-
-def row (t : Nat) : Row :=
-  ⟨cell t (-4), cell t (-3), cell t (-2), cell t (-1), cell t 0,
-   cell t 1, cell t 2, cell t 3, cell t 4⟩
-
-theorem evolve (t : Nat) : row (t+1) = tick (row t) (cell t (-5)) (cell t 5) := rfl
-
-def repeatFollow (x : Nat) : Nat → Nat
-  | 0 => x
-  | n+1 => follow (repeatFollow x n)
-
-private theorem nine (t : Nat) :
-    repeatFollow (pack (row t)) 9 = repeatFollow (pack (row t)) 1 :=
-  (by decide +kernel : ∀ i : Fin 512, repeatFollow i.val 9 = repeatFollow i.val 1)
-    ⟨_, (encoding (row t)).1⟩
 
 open Rule30DrivenLeft (exists_least_nat)
 
@@ -682,7 +572,7 @@ private theorem flat (lt : i < j) {r : Nat} (lo : j+44 ≤ r) (hi : r+18 < n) :
         repeatFollow, ih (by omega)]
   apply pack_inj
   rw [show i+r=i+(b+1) by unfold b; omega, show i+(b+1)+8=i+(b+9) by omega, z 1 (by omega),
-    z 9 (by omega), nine]
+    z 9 (by omega), eight]
 
 theorem suffix (lt : i < j) {r : Nat} (lo : j+44 ≤ r) (hi : r+18 < n) :
     mirror (i+r) = mirror (i+r+8) :=
