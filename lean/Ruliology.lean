@@ -539,6 +539,7 @@ public import Ruliology.CellularAutomata.Rule30CompletePacket
 public import Ruliology.CellularAutomata.Rule30CarryClustersAndDualTowerQ01
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledEntry
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupled001
+public import Ruliology.CellularAutomata.Rule30PeriodFourCoupled0011
 public import Ruliology.CellularAutomata.Rule30PhaseClock001
 public import Ruliology.CellularAutomata.Rule30Emulation
 public import Ruliology.CellularAutomata.Rule30LinearSpeedup
