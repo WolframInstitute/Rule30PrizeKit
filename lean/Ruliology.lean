@@ -537,6 +537,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledEntry
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupled001
 public import Ruliology.CellularAutomata.Rule30PhaseClock001
 public import Ruliology.CellularAutomata.Rule30Emulation
+public import Ruliology.CellularAutomata.Rule30WhiteBlocks
 public import Ruliology.CellularAutomata.Rule30LinearSpeedup
 public import Ruliology.CellularAutomata.Rule30FlipReachEntropy
 public import Ruliology.CellularAutomata.Rule30DilationAndHigherMoments
