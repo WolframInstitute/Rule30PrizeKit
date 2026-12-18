@@ -523,6 +523,7 @@ public import Ruliology.CellularAutomata.Rule30CancellationRace
 public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30VacuumGapPeriodLocks
 public import Ruliology.CellularAutomata.Rule30ForcingSets
+public import Ruliology.CellularAutomata.Rule30ClueBounds
 public import Ruliology.CellularAutomata.Rule30JointCapacity
 public import Ruliology.CellularAutomata.Rule30SubluminalBorders
 public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
