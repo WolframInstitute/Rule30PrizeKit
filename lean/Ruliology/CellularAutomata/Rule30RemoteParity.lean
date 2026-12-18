@@ -1,6 +1,6 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Jen
+public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 public import Ruliology.CellularAutomata.Rule30Prize
 
 /-!
@@ -23,33 +23,18 @@ continuation, as in Rowland's first conjecture, remains possible.
 
 namespace Ruliology.CellularAutomata.Rule30RemoteParity
 
-open Rule30Jen (rule)
+open Rule30DrivenRightCode (Agree U Ui pre Ui_add Ui_period)
 
 set_option autoImplicit false
 
 /-- Indices increase westwards from the right edge. -/
 abbrev Ray := Nat → Bool
-def Agree (n : Nat) (x y : Ray) : Prop := ∀ i, i < n → x i = y i
 
 def Top (x : Ray) (c : Nat) : Prop := x c = true ∧ ∀ i, c < i → x i = false
 
-/-- One step of Rule 30 with a white exterior in the moving frame. -/
-def step (x : Ray) : Ray
-  | 0 => x 0
-  | 1 => rule (x 1) (x 0) false
-  | i+2 => rule (x (i+2)) (x (i+1)) (x i)
-
-def iter (f : Ray → Ray) : Nat → Ray → Ray
-  | 0, x => x
-  | t+1, x => f (iter f t x)
-
-abbrev run := iter step
-
-private theorem plus (f : Ray → Ray) (s t : Nat) (x : Ray) :
-    iter f (s+t) x = iter f t (iter f s x) := by
-  induction t with
-  | zero => rfl
-  | succ t ih => rw [Nat.add_succ, iter, ih, iter]
+private theorem uiPlus (s t : Nat) (x : Ray) :
+    Ui (s+t) x = Ui t (Ui s x) := by
+  simpa only [Nat.add_comm s t] using Ui_add x s t
 
 private theorem same {n : Nat} {x y : Ray} :
     Agree (n+1) x y ↔ Agree n x y ∧ x n = y n := by
@@ -68,80 +53,61 @@ private theorem nextEq {f : Ray → Ray} (hf : Tri f) {n : Nat} {x y : Ray}
   have H := hf (n+1) x y
   rwa [same, same, and_iff_right ((hf n x y).mpr h), and_iff_right h] at H
 
-private theorem triStep : Tri step := by
+private theorem triU : Tri U := by
   intro n x y
   induction n with
   | zero => simp [Agree]
   | succ i ih =>
     rw [same, same, ih]
     refine and_congr_right fun h => ?_
-    match i with
-    | 0 => rfl
-    | 1 => simp [step, rule, h 0 (by decide)]
-    | j+2 => simp [step, rule, h (j+1) (by omega), h j (by omega)]
+    rw [U, U, Rule30DrivenRightCode.pre_agree h i (Nat.le_refl _)]
+    cases pre y i <;> simp
 
-private theorem triIter {f : Ray → Ray} (hf : Tri f) (t : Nat) : Tri (iter f t) := by
+private theorem triUi (t : Nat) : Tri (Ui t) := by
   intro n x y
   induction t with
   | zero => rfl
-  | succ t ih => simp only [iter, hf n, ih]
-
-/-- Every triangular map returns each prefix after a power of two. -/
-private theorem dyadic {f : Ray → Ray} (hf : Tri f) (n : Nat) (x : Ray) :
-    Agree n (iter f (2^n) x) x := by
-  induction n with
-  | zero => simp [Agree]
-  | succ n ih =>
-    let g := iter f (2^n)
-    have hg := triIter hf (2^n)
-    have ha : Agree n (g (g x)) (g x) := (hg n _ _).mpr ih
-    rw [Nat.pow_succ, Nat.mul_two, plus, same]
-    refine ⟨fun i h => (ha i h).trans (ih i h), ?_⟩
-    have e : g (g x) n = g x n ↔ g x n = x n := nextEq hg ih
-    change g (g x) n = x n
-    generalize g (g x) n = a, g x n = b, x n = c at *
-    cases a <;> cases b <;> cases c <;> simp_all
+  | succ t ih => simp only [Ui, triU n, ih]
 
 private theorem topRun {x : Ray} {c : Nat} (h : Top x c) (t : Nat) :
-    Top (run t x) (c+2*t) := by
+    Top (Ui t x) (c+2*t) := by
   induction t with
   | zero => exact h
   | succ t ih =>
     rw [show c+2*(t+1) = c+2*t+2 by omega]
-    change Top (step (run t x)) _
+    change Top (U (Ui t x)) _
     constructor
-    · simp only [step, ih.1, ih.2 _ (show c+2*t < c+2*t+1 by omega),
+    · simp only [U, pre, ih.1, ih.2 _ (show c+2*t < c+2*t+1 by omega),
         ih.2 _ (show c+2*t < c+2*t+2 by omega)]
       rfl
     · intro j hj
       obtain ⟨i,rfl⟩ : ∃ i, j = i+2 := ⟨j-2,by omega⟩
-      simp only [step, rule]
+      simp only [U, pre]
       rw [ih.2 _ (by omega), ih.2 _ (by omega), ih.2 _ (by omega)]
       rfl
 
 /-- The least return time of the first n bits. -/
 structure Period (x : Ray) (n p : Nat) : Prop where
   pos : 0 < p
-  ret : Agree n (run p x) x
-  least : ∀ k, 0 < k → Agree n (run k x) x → p ≤ k
+  ret : Agree n (Ui p x) x
+  least : ∀ k, 0 < k → Agree n (Ui k x) x → p ≤ k
 
 private theorem existsPeriod (x : Ray) (n : Nat) : ∃ p, Period x n p := by
-  suffices ∀ k, 0 < k → Agree n (run k x) x → ∃ p, Period x n p from
-    this (2^n) (Nat.pow_pos (by decide)) (dyadic triStep n x)
+  suffices ∀ k, 0 < k → Agree n (Ui k x) x → ∃ p, Period x n p from
+    this (2^n) (Nat.pow_pos (by decide)) (Ui_period n x)
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
     intro hk e
-    by_cases a : ∃ j, 0 < j ∧ Agree n (run j x) x ∧ j < k
+    by_cases a : ∃ j, 0 < j ∧ Agree n (Ui j x) x ∧ j < k
     · obtain ⟨j,hj,b,lt⟩ := a
       exact ih j lt hj b
     exact ⟨k,hk,e,fun j hj b => Nat.le_of_not_gt (fun lt => a ⟨j,hj,b,lt⟩)⟩
 
-private theorem shifted {x : Ray} {n p : Nat} (e : Agree n (run p x) x) (t : Nat) :
-    Agree n (run (p+t) x) (run t x) := by
-  unfold run
-  rw [plus]
-  exact (triIter triStep t n _ _).mpr e
+private theorem shifted {x : Ray} {n p : Nat} (e : Agree n (Ui p x) x) (t : Nat) :
+    Agree n (Ui (p+t) x) (Ui t x) := by
+  rw [uiPlus]
+  exact (triUi t n _ _).mpr e
 
 
 /-! ## A dyadic parity test -/
@@ -266,23 +232,24 @@ private theorem flag_eq {p q : Prop} (e : p ↔ q) : flag p = flag q :=
   congrArg flag (propext e)
 
 private theorem light {l n : Nat} {x y : Ray} (h : Match l n x y) (r : Nat) :
-    Match (l+2*r) n (run r x) (run r y) := by
+    Match (l+2*r) n (Ui r x) (Ui r y) := by
   induction r with
-  | zero => simpa [run,iter] using h
+  | zero => simpa [Ui] using h
   | succ r ih =>
     intro i hi hn
     obtain ⟨j,rfl⟩ : ∃ j, i = j+2 := ⟨i-2,by omega⟩
-    change step (run r x) (j+2) = step (run r y) (j+2)
-    rw [step,step,ih _ (by omega) (by omega),ih _ (by omega) (by omega),ih j (by omega) (by omega)]
+    change U (Ui r x) (j+2) = U (Ui r y) (j+2)
+    simp only [U, pre]
+    rw [ih _ (by omega) (by omega),ih _ (by omega) (by omega),ih j (by omega) (by omega)]
 
 private def gate (j : Nat) (x : Ray) := x (j+1) || x j
 
 private theorem lap {x : Ray} (j p : Nat) :
-    run p x (j+2) = xor (x (j+2)) (parity p (fun i => gate j (run i x))) := by
+    Ui p x (j+2) = xor (x (j+2)) (parity p (fun i => gate j (Ui i x))) := by
   induction p with
-  | zero => simp [run,iter,parity]
+  | zero => simp [Ui,parity]
   | succ p ih =>
-    change rule (run p x (j+2)) (run p x (j+1)) (run p x j) = _
+    change xor (Ui p x (j+2)) (gate j (Ui p x)) = _
     rw [ih,parity]
     exact Bool.xor_assoc _ _ _
 
@@ -292,25 +259,25 @@ def Uses (m : Nat) (A : Ray → Bool) := ∀ x y, Agree m x y → A x = A y
 /-- A window projection of the marked phases, with multiplicities
 counted over exactly one lap of the length n cycle. -/
 noncomputable def oddWord (x : Ray) (p l n : Nat) (A : Ray → Bool) (w : Ray) : Bool :=
-  parity p fun i => A (run i x) && flag (Match l n (run i x) w)
+  parity p fun i => A (Ui i x) && flag (Match l n (Ui i x) w)
 
 private theorem oddPart {x : Ray} {p l n : Nat} {A B : Ray → Bool}
     (localB : ∀ y z, Match l n y z → B y = B z)
-    (yes : parity p (fun i => A (run i x) && B (run i x)) = true) :
+    (yes : parity p (fun i => A (Ui i x) && B (Ui i x)) = true) :
     ∃ w, oddWord x p l n A w = true := by
-  let f := fun i => A (run i x) && B (run i x)
+  let f := fun i => A (Ui i x) && B (Ui i x)
   have parts (k : Nat) : ∃ w, parity p
-      (fun i => f i && flag (Match l (l+k) (run i x) w)) = true := by
+      (fun i => f i && flag (Match l (l+k) (Ui i x) w)) = true := by
     induction k with
     | zero =>
       refine ⟨x,Eq.trans (parityCongr (g := f) p ?_) yes⟩
       intro i _
-      have a : Match l (l+0) (run i x) x := fun j hj h => by omega
+      have a : Match l (l+0) (Ui i x) x := fun j hj h => by omega
       rw [flag_yes.mpr a,Bool.and_true]
     | succ k ih =>
       obtain ⟨w,hw⟩ := ih
       let v (b : Bool) := fun j => if j = l+k then b else w j
-      let q (b : Bool) (i : Nat) := f i && flag (Match l (l+(k+1)) (run i x) (v b))
+      let q (b : Bool) (i : Nat) := f i && flag (Match l (l+(k+1)) (Ui i x) (v b))
       have eq (b : Bool) (y : Ray) :
           Match l (l+(k+1)) y (v b) ↔ Match l (l+k) y w ∧ y (l+k) = b := by
         constructor
@@ -332,33 +299,33 @@ private theorem oddPart {x : Ray} {p l n : Nat} {A B : Ray → Bool}
           apply Bool.eq_iff_iff.mpr
           simp
         simp only [flagAnd]
-        cases run i x (l+k) <;> simp [flag]
+        cases Ui i x (l+k) <;> simp [flag]
       cases u : parity p (q false) with
       | true => exact ⟨v false,u⟩
       | false => exact ⟨v true,by simpa only [u,Bool.false_xor] using split⟩
-  have part : ∃ w, parity p (fun i => f i && flag (Match l n (run i x) w)) = true := by
+  have part : ∃ w, parity p (fun i => f i && flag (Match l n (Ui i x) w)) = true := by
     by_cases le : l ≤ n
     · simpa only [Nat.add_sub_of_le le] using parts (n-l)
     · refine ⟨x,Eq.trans (parityCongr (g := f) p ?_) yes⟩
       intro i _
-      rw [flag_yes.mpr (show Match l n (run i x) x from fun j hj h => by omega),Bool.and_true]
+      rw [flag_yes.mpr (show Match l n (Ui i x) x from fun j hj h => by omega),Bool.and_true]
   obtain ⟨w,hw⟩ := part
   have val : B w = true := by
     cases b : B w with
     | true => rfl
     | false =>
       have z := parityZero p
-      have e : parity p (fun i => f i && flag (Match l n (run i x) w)) = false := by
+      have e : parity p (fun i => f i && flag (Match l n (Ui i x) w)) = false := by
         refine Eq.trans (parityCongr p ?_) z
         intro i _
-        cases u : flag (Match l n (run i x) w) with
+        cases u : flag (Match l n (Ui i x) w) with
         | false => simp
         | true => simp [f,localB _ _ (flag_yes.mp u),b]
       rw [hw] at e
       contradiction
   refine ⟨w,Eq.trans (parityCongr p ?_) hw⟩
   intro i _
-  cases u : flag (Match l n (run i x) w) with
+  cases u : flag (Match l n (Ui i x) w) with
   | false => simp
   | true => simp [f,localB _ _ (flag_yes.mp u),val]
 
@@ -367,13 +334,13 @@ selection of m-bit prefixes has odd multiplicity at some window
 word in [l,n). It suffices to keep the last twice the prefix period
 many bits, even if the gap to the first m bits is very large. -/
 theorem parity_rank {x : Ray} {m k l n p : Nat}
-    (early : Agree m (run (2^k) x) x) (h : Period x n p)
-    (flip : run p x n ≠ x n) (fit : l+2*2^k ≤ n) (mn : m ≤ n)
-    {A : Ray → Bool} (uses : Uses m A) (hit : ∃ t, A (run t x) = true) :
+    (early : Agree m (Ui (2^k) x) x) (h : Period x n p)
+    (flip : Ui p x n ≠ x n) (fit : l+2*2^k ≤ n) (mn : m ≤ n)
+    {A : Ray → Bool} (uses : Uses m A) (hit : ∃ t, A (Ui t x) = true) :
     ∃ w, oddWord x p l n A w = true := by
   have pos : 0 < 2^k := Nat.pow_pos (by decide)
   obtain ⟨j,rfl⟩ : ∃ j, n = j+2 := ⟨n-2,by omega⟩
-  let g (i : Nat) := gate j (run i x)
+  let g (i : Nat) := gate j (Ui i x)
   have hg (i : Nat) : g (p+i) = g i := by
     unfold g gate
     rw [shifted h.ret i _ (by omega),shifted h.ret i _ (by omega)]
@@ -381,19 +348,19 @@ theorem parity_rank {x : Ray} {m k l n p : Nat}
     cases u : parity p g with
     | true => rfl
     | false =>
-      have b : run p x (j+2) = xor (x (j+2)) (parity p g) := lap j p
+      have b : Ui p x (j+2) = xor (x (j+2)) (parity p g) := lap j p
       simp only [u,Bool.xor_false] at b
       exact (flip b).elim
-  have ha (i : Nat) : A (run (p+i) x) = A (run i x) :=
+  have ha (i : Nat) : A (Ui (p+i) x) = A (Ui i x) :=
     uses _ _ (fun a b => shifted h.ret i a (by omega))
-  obtain ⟨r,hr,yes⟩ := odd_detects (a := fun i => A (run i x)) (k := k) ha hg odd
+  obtain ⟨r,hr,yes⟩ := odd_detects (a := fun i => A (Ui i x)) (k := k) ha hg odd
     (fun i => uses _ _ (shifted early i)) hit
-  apply oddPart (B := fun y => gate j (run r y))
+  apply oddPart (B := fun y => gate j (Ui r y))
   · intro y z e
     unfold gate
     rw [light e r _ (by omega) (by omega),light e r _ (by omega) (by omega)]
-  · unfold g run at yes
-    simp only [plus] at yes
+  · dsimp only [g] at yes
+    simp only [uiPlus] at yes
     exact yes
 
 
@@ -404,18 +371,18 @@ The first one at or beyond L ends no later than the front of the
 first return of the L-bit prefix. -/
 theorem next_doubling {x : Ray} {b L p : Nat} (ht : Top x b)
     (per : Period x L p) :
-    ∃ n, L ≤ n ∧ n ≤ b+2*p ∧ Period x n p ∧ run p x n ≠ x n := by
-  have diff : run p x (b+2*p) ≠ x (b+2*p) := by
+    ∃ n, L ≤ n ∧ n ≤ b+2*p ∧ Period x n p ∧ Ui p x n ≠ x n := by
+  have diff : Ui p x (b+2*p) ≠ x (b+2*p) := by
     have := per.pos
     rw [(topRun ht p).1,ht.2 _ (by omega)]
     decide
-  suffices ∀ k, run p x k ≠ x k →
-      ∃ n, L ≤ n ∧ n ≤ k ∧ Period x n p ∧ run p x n ≠ x n from this _ diff
+  suffices ∀ k, Ui p x k ≠ x k →
+      ∃ n, L ≤ n ∧ n ≤ k ∧ Period x n p ∧ Ui p x n ≠ x n from this _ diff
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
     intro d
-    by_cases a : ∃ j, j < k ∧ run p x j ≠ x j
+    by_cases a : ∃ j, j < k ∧ Ui p x j ≠ x j
     · obtain ⟨j,lt,e⟩ := a
       obtain ⟨n,h,le,r,u⟩ := ih j lt e
       exact ⟨n,h,by omega,r,u⟩
@@ -427,9 +394,9 @@ theorem next_doubling {x : Ray} {b L p : Nat} (ht : Top x b)
 /-- At arbitrarily large distances the same bound on window width
 works for every selection of prefixes. -/
 theorem remote_rank {x : Ray} {b m k : Nat} (ht : Top x b)
-    (early : Agree m (run (2^k) x) x) (distance : Nat) :
+    (early : Agree m (Ui (2^k) x) x) (distance : Nat) :
     ∃ l p, m+distance ≤ l ∧ Period x (l+2*2^k) p ∧
-      ∀ A, Uses m A → (∃ t, A (run t x) = true) →
+      ∀ A, Uses m A → (∃ t, A (Ui t x) = true) →
       ∃ w, oddWord x p l (l+2*2^k) A w = true := by
   obtain ⟨p,hp⟩ := existsPeriod x (m+distance+2*2^k)
   obtain ⟨n,h,_,r,f⟩ := next_doubling ht hp
@@ -438,21 +405,20 @@ theorem remote_rank {x : Ray} {b m k : Nat} (ht : Top x b)
   exact ⟨r,fun _ u h' => parity_rank early r f (by omega) (by omega) u h'⟩
 
 private theorem uniquePhase {x : Ray} {n p i j : Nat} (h : Period x n p)
-    (hi : i < p) (hj : j < p) (eq : Agree n (run i x) (run j x)) : i = j := by
-  have aux (a b : Nat) (ha : a < p) (e : Agree n (run a x) (run b x)) : a ≤ b := by
+    (hi : i < p) (hj : j < p) (eq : Agree n (Ui i x) (Ui j x)) : i = j := by
+  have aux (a b : Nat) (ha : a < p) (e : Agree n (Ui a x) (Ui b x)) : a ≤ b := by
     apply Nat.le_of_not_gt
     intro lt
-    have q : Agree n (run (a-b) x) x := by
-      apply (triIter triStep b n _ _).mp
-      unfold run
-      rw [← plus,Nat.sub_add_cancel (by omega)]
+    have q : Agree n (Ui (a-b) x) x := by
+      apply (triUi b n _ _).mp
+      rw [← uiPlus,Nat.sub_add_cancel (by omega)]
       exact e
     have := h.least _ (by omega) q
     omega
   exact Nat.le_antisymm (aux i j hi eq) (aux j i hj (fun k hk => (eq k hk).symm))
 
 private theorem smallPhase {x : Ray} {n p : Nat} (h : Period x n p) (t : Nat) :
-    ∃ i, i < p ∧ Agree n (run i x) (run t x) := by
+    ∃ i, i < p ∧ Agree n (Ui i x) (Ui t x) := by
   induction t using Nat.strongRecOn with
   | ind t ih =>
     by_cases lt : t < p
@@ -492,15 +458,15 @@ private theorem oneFlag {f : Nat → Bool} {p : Nat}
 /-- A length n word on the cycle starts with m bits of u and
 continues with sites m through n-1 of w. -/
 def Follows (x : Ray) (m n : Nat) (u w : Ray) : Prop :=
-  ∃ t, Agree m (run t x) u ∧ Match m n (run t x) w
+  ∃ t, Agree m (Ui t x) u ∧ Match m n (Ui t x) w
 
 private noncomputable def marked (m : Nat) (u y : Ray) : Bool := flag (Agree m y u)
 
 private theorem odd_iff {x : Ray} {n p m : Nat} (per : Period x n p)
     (le : m ≤ n) (u w : Ray) :
     oddWord x p m n (marked m u) w = true ↔ Follows x m n u w := by
-  let f (i : Nat) := marked m u (run i x) && flag (Match m n (run i x) w)
-  have he (i : Nat) : f i = true ↔ Agree m (run i x) u ∧ Match m n (run i x) w := by
+  let f (i : Nat) := marked m u (Ui i x) && flag (Match m n (Ui i x) w)
+  have he (i : Nat) : f i = true ↔ Agree m (Ui i x) u ∧ Match m n (Ui i x) w := by
     simp [f,marked]
   have uniq (i j : Nat) (hi : i < p) (hj : j < p) (fi : f i = true) (fj : f j = true) :
       i = j := by
@@ -528,18 +494,18 @@ private theorem markedUses (m : Nat) (u : Ray) : Uses m (marked m u) := by
 /-- Every distinct pair of allowed prefixes can be separated by
 a finite continuation on the first sufficiently distant doubling. -/
 theorem separate_at {x : Ray} {m k n p : Nat}
-    (early : Agree m (run (2^k) x) x) (h : Period x n p)
-    (flip : run p x n ≠ x n) (fit : m+2*2^k ≤ n)
-    {u v : Ray} (hu : ∃ i, Agree m (run i x) u) (ne : ¬ Agree m u v) :
+    (early : Agree m (Ui (2^k) x) x) (h : Period x n p)
+    (flip : Ui p x n ≠ x n) (fit : m+2*2^k ≤ n)
+    {u v : Ray} (hu : ∃ i, Agree m (Ui i x) u) (ne : ¬ Agree m u v) :
     ∃ w, ¬ (Follows x m n u w ↔ Follows x m n v w) := by
   let A (y : Ray) := xor (marked m u y) (marked m v y)
   have uses : Uses m A := by
     intro y z e
     unfold A
     rw [markedUses m u y z e,markedUses m v y z e]
-  have hit : ∃ i, A (run i x) = true := by
+  have hit : ∃ i, A (Ui i x) = true := by
     obtain ⟨i,e⟩ := hu
-    have f : ¬ Agree m (run i x) v := fun eq =>
+    have f : ¬ Agree m (Ui i x) v := fun eq =>
       ne (fun j hj => (e j hj).symm.trans (eq j hj))
     exact ⟨i,by simp [A,marked,flag,e,f]⟩
   obtain ⟨w,a⟩ := parity_rank early h flip fit (by omega) uses hit
@@ -555,7 +521,7 @@ theorem separate_at {x : Ray} {m k n p : Nat}
     apply parityCongr
     intro i _
     unfold A
-    cases flag (Match m n (run i x) w) <;> simp
+    cases flag (Match m n (Ui i x) w) <;> simp
   rw [q,eq,Bool.xor_self] at a
   contradiction
 
@@ -564,36 +530,34 @@ theorem separate_at {x : Ray} {m k n p : Nat}
 /-! ## Separating in the prescribed direction -/
 
 private theorem twoLifts {x : Ray} {k i j : Nat}
-    (e : Agree k (run i x) (run j x)) (ne : run i x k ≠ run j x k) (t : Nat) (bit : Bool) :
-    ∃ s, Agree k (run s x) (run t x) ∧ run s x k = bit := by
-  have aux (a b : Nat) (le : b ≤ a) (g : Agree k (run a x) (run b x))
-      (d : run a x k ≠ run b x k) :
-      ∃ s, Agree k (run s x) (run t x) ∧ run s x k = bit := by
-    have h : Agree k (run (a-b) x) x := by
-      apply (triIter triStep b k _ _).mp
-      unfold run
-      rw [← plus,Nat.sub_add_cancel le]
+    (e : Agree k (Ui i x) (Ui j x)) (ne : Ui i x k ≠ Ui j x k) (t : Nat) (bit : Bool) :
+    ∃ s, Agree k (Ui s x) (Ui t x) ∧ Ui s x k = bit := by
+  have aux (a b : Nat) (le : b ≤ a) (g : Agree k (Ui a x) (Ui b x))
+      (d : Ui a x k ≠ Ui b x k) :
+      ∃ s, Agree k (Ui s x) (Ui t x) ∧ Ui s x k = bit := by
+    have h : Agree k (Ui (a-b) x) x := by
+      apply (triUi b k _ _).mp
+      rw [← uiPlus,Nat.sub_add_cancel le]
       exact g
-    have diff (l : Nat) : run (a-b+l) x k ≠ run l x k := by
-      unfold run at *
-      rw [plus]
+    have diff (l : Nat) : Ui (a-b+l) x k ≠ Ui l x k := by
+      rw [uiPlus]
       intro eq
-      have q := (nextEq (triIter triStep l) h).mp eq
-      have r := (nextEq (triIter triStep b) h).mpr q
-      rw [← plus,Nat.sub_add_cancel le] at r
+      have q := (nextEq (triUi l) h).mp eq
+      have r := (nextEq (triUi b) h).mpr q
+      rw [← uiPlus,Nat.sub_add_cancel le] at r
       exact d r
-    by_cases same : run t x k = bit
+    by_cases same : Ui t x k = bit
     · exact ⟨t,fun _ _ => rfl,same⟩
     refine ⟨_,shifted h t,?_⟩
     have u := diff t
-    generalize run (a-b+t) x k = v, run t x k = w at *
+    generalize Ui (a-b+t) x k = v, Ui t x k = w at *
     cases v <;> cases w <;> cases bit <;> first | rfl | contradiction
   rcases Nat.le_total j i with l | l
   · exact aux i j l e ne
   · exact aux j i l (fun a b => (e a b).symm) (Ne.symm ne)
 
 private theorem reverse_inclusion {x u v : Ray} {m n : Nat}
-    (hu : ∃ i, Agree m (run i x) u)
+    (hu : ∃ i, Agree m (Ui i x) u)
     (sub : ∀ w, Follows x m n u w → Follows x m n v w) :
     ∀ w, Follows x m n v w → Follows x m n u w := by
   have aux (k : Nat) (le : k ≤ n) (w : Ray) (hv : Follows x m k v w) : Follows x m k u w := by
@@ -607,20 +571,20 @@ private theorem reverse_inclusion {x u v : Ray} {m n : Nat}
         exact ⟨i,e,fun j _ h => by omega⟩
       obtain ⟨i,e,w₁⟩ := hv
       obtain ⟨j,a,w₂⟩ := ih (by omega) ⟨i,e,fun l g h => w₁ l g (by omega)⟩
-      by_cases ok : run j x k = w k
+      by_cases ok : Ui j x k = w k
       · refine ⟨j,a,?_⟩
         intro l hl hk
         by_cases eq : l = k
         · subst l; exact ok
         · exact w₂ _ hl (by omega)
-      obtain ⟨r,b,w₃⟩ := sub (run j x) ⟨j,a,fun _ _ _ => rfl⟩
-      have same : Agree k (run r x) (run i x) := by
+      obtain ⟨r,b,w₃⟩ := sub (Ui j x) ⟨j,a,fun _ _ _ => rfl⟩
+      have same : Agree k (Ui r x) (Ui i x) := by
         intro l hl
         by_cases z : l < m
         · exact (b l z).trans (e l z).symm
         exact ((w₃ l (by omega) (by omega)).trans (w₂ l (by omega) hl)).trans
           (w₁ l (by omega) (by omega)).symm
-      have ne : run r x k ≠ run i x k := by
+      have ne : Ui r x k ≠ Ui i x k := by
         rw [w₃ _ (by omega) (by omega),w₁ _ (by omega) (by omega)]
         exact ok
       obtain ⟨t,d,y⟩ := twoLifts same ne j (w k)
@@ -634,16 +598,16 @@ private theorem reverse_inclusion {x u v : Ray} {m n : Nat}
 /-- An ordinary row extending the first prescribed prefix and
 admitting no alternative with the second prefix, up to site n. -/
 theorem avoid_one {x u v : Ray} {b m : Nat} (ht : Top x b)
-    (hu : ∃ i, Agree m (run i x) u) (ne : ¬ Agree m u v) :
-    ∃ n t, m ≤ n ∧ Agree m (run t x) u ∧ ¬ Follows x m n v (run t x) := by
+    (hu : ∃ i, Agree m (Ui i x) u) (ne : ¬ Agree m u v) :
+    ∃ n t, m ≤ n ∧ Agree m (Ui t x) u ∧ ¬ Follows x m n v (Ui t x) := by
   obtain ⟨p,hp⟩ := existsPeriod x (m+2*2^m)
   obtain ⟨n,h,_,r,f⟩ := next_doubling ht hp
-  obtain ⟨w,sep⟩ := separate_at (k := m) (dyadic triStep m x) r f h hu ne
+  obtain ⟨w,sep⟩ := separate_at (k := m) (Ui_period m x) r f h hu ne
   apply Classical.byContradiction
   intro no
   have sub (y : Ray) (a : Follows x m n u y) : Follows x m n v y := by
     obtain ⟨i,e,d⟩ := a
-    have q : Follows x m n v (run i x) := Classical.byContradiction
+    have q : Follows x m n v (Ui i x) := Classical.byContradiction
       (fun z => no ⟨n,i,by omega,e,z⟩)
     obtain ⟨j,g,l⟩ := q
     exact ⟨j,g,fun k hk hn => (l k hk hn).trans (d k hk hn)⟩
@@ -654,23 +618,23 @@ theorem avoid_one {x u v : Ray} {b m : Nat} (ht : Top x b)
 /-! ## Determining the whole hidden prefix at once -/
 
 private theorem exclude_finitely {x : Ray} {b m : Nat} (ht : Top x b) (u k : Nat) :
-    ∃ n t, m ≤ n ∧ Agree m (run t x) (run u x) ∧
-      ∀ j, j < k → Follows x m n (run j x) (run t x) → Agree m (run j x) (run u x) := by
+    ∃ n t, m ≤ n ∧ Agree m (Ui t x) (Ui u x) ∧
+      ∀ j, j < k → Follows x m n (Ui j x) (Ui t x) → Agree m (Ui j x) (Ui u x) := by
   induction k with
   | zero => exact ⟨m,u,Nat.le_refl _,fun _ _ => rfl,by simp⟩
   | succ k ih =>
     obtain ⟨n,t,hn,eq,sep⟩ := ih
-    by_cases ok : Follows x m n (run k x) (run t x) → Agree m (run k x) (run u x)
+    by_cases ok : Follows x m n (Ui k x) (Ui t x) → Agree m (Ui k x) (Ui u x)
     · refine ⟨n,t,hn,eq,?_⟩
       intro j hj
       by_cases a : j = k
       · subst j; exact ok
       exact sep j (by omega)
-    have clash : Follows x m n (run k x) (run t x) :=
+    have clash : Follows x m n (Ui k x) (Ui t x) :=
       Classical.byContradiction (fun a => ok (fun e => (a e).elim))
-    have ne : ¬ Agree m (run k x) (run u x) := fun e => ok (fun _ => e)
+    have ne : ¬ Agree m (Ui k x) (Ui u x) := fun e => ok (fun _ => e)
     obtain ⟨i,ei,mi⟩ := clash
-    have diff : ¬ Agree n (run t x) (run i x) := fun d =>
+    have diff : ¬ Agree n (Ui t x) (Ui i x) := fun d =>
       ne (fun l hl => (ei l hl).symm.trans ((d l (by omega)).symm.trans (eq l hl)))
     obtain ⟨N,T,hN,e,no⟩ := avoid_one (m := n) ht ⟨t,fun _ _ => rfl⟩ diff
     refine ⟨N,T,by omega,fun l hl => (e l (by omega)).trans (eq l hl),?_⟩
@@ -691,8 +655,8 @@ private theorem exclude_finitely {x : Ray} {b m : Nat} (ht : Top x b) (u k : Nat
 strictly after the hidden prefix, determining it among all phases.
 One can put the cut m arbitrarily far beyond the desired bits. -/
 theorem determining_window {x : Ray} {b : Nat} (ht : Top x b) (m u : Nat) :
-    ∃ n t, m ≤ n ∧ Agree m (run t x) (run u x) ∧
-      ∀ s, Match m n (run s x) (run t x) → Agree m (run s x) (run u x) := by
+    ∃ n t, m ≤ n ∧ Agree m (Ui t x) (Ui u x) ∧
+      ∀ s, Match m n (Ui s x) (Ui t x) → Agree m (Ui s x) (Ui u x) := by
   obtain ⟨p,hp⟩ := existsPeriod x m
   obtain ⟨n,t,hn,e,a⟩ := exclude_finitely (m := m) ht u p
   refine ⟨n,t,hn,e,?_⟩
@@ -702,7 +666,7 @@ theorem determining_window {x : Ray} {b : Nat} (ht : Top x b) (m u : Nat) :
   exact fun l hl => (eq l hl).symm.trans (g l hl)
 
 /-- Closure of the right-edge orbit in prefix topology. -/
-def orbit (x y : Ray) : Prop := ∀ n, ∃ t, Agree n (run t x) y
+def orbit (x y : Ray) : Prop := ∀ n, ∃ t, Agree n (Ui t x) y
 
 /-- Dense recovery. In any nonempty open cylinder of the orbit
 closure there is a smaller nonempty cylinder on which a finite
@@ -710,8 +674,8 @@ window starting beyond any prescribed gap uniquely determines
 every bit preceding that window, even among all closure points. -/
 theorem dense_recovery {x y : Ray} {b : Nat} (ht : Top x b)
     (hy : orbit x y) (m : Nat) :
-    ∃ n t, m ≤ n ∧ Agree m (run t x) y ∧
-      ∀ z, orbit x z → Match m n z (run t x) → Agree m z y := by
+    ∃ n t, m ≤ n ∧ Agree m (Ui t x) y ∧
+      ∀ z, orbit x z → Match m n z (Ui t x) → Agree m z y := by
   obtain ⟨u,hu⟩ := hy m
   obtain ⟨n,t,hn,e,h⟩ := determining_window ht m u
   refine ⟨n,t,hn,fun l hl => (e l hl).trans (hu l hl),?_⟩
@@ -729,13 +693,13 @@ private theorem singleTop : Top singleton 0 :=
 width 2^(m+1). The sharper remote_rank accepts any early return. -/
 theorem singleton_rank (m distance : Nat) :
     ∃ l p, m+distance ≤ l ∧ Period singleton (l+2*2^m) p ∧
-      ∀ A, Uses m A → (∃ t, A (run t singleton) = true) →
+      ∀ A, Uses m A → (∃ t, A (Ui t singleton) = true) →
       ∃ w, oddWord singleton p l (l+2*2^m) A w = true :=
-  remote_rank (m := m) singleTop (dyadic triStep m singleton) distance
+  remote_rank (m := m) singleTop (Ui_period m singleton) distance
 
 theorem singleton_recovery {y : Ray} (hy : orbit singleton y) (m : Nat) :
-    ∃ n t, m ≤ n ∧ Agree m (run t singleton) y ∧
-      ∀ z, orbit singleton z → Match m n z (run t singleton) → Agree m z y :=
+    ∃ n t, m ≤ n ∧ Agree m (Ui t singleton) y ∧
+      ∀ z, orbit singleton z → Match m n z (Ui t singleton) → Agree m z y :=
   dense_recovery singleTop hy m
 
 end Ruliology.CellularAutomata.Rule30RemoteParity
