@@ -627,6 +627,11 @@ public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
 public import Ruliology.CellularAutomata.Rule30PeriodThreeBlockObservables
 public import Ruliology.CellularAutomata.Rule30PeriodThreeSilentDefects
 public import Ruliology.CellularAutomata.Rule30XorBoundaryLeftHalf
+public import Ruliology.CellularAutomata.Rule30MultipulseReturns
+public import Ruliology.CellularAutomata.Rule30SecondReturnFamilies
+public import Ruliology.CellularAutomata.Rule30DefectRecurrence
+public import Ruliology.CellularAutomata.Rule30MultiEpochDefects
+public import Ruliology.CellularAutomata.Rule30DefectClusters
 
 /-!
 # Rule 30 Prize: Lean snapshot
