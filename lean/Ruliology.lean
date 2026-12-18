@@ -615,6 +615,7 @@ public import Ruliology.CellularAutomata.Rule30WesternForkBudget
 public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
 public import Ruliology.CellularAutomata.Rule30WesternGateBudget
 public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
+public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
 
 /-!
 # Rule 30 Prize: Lean snapshot
