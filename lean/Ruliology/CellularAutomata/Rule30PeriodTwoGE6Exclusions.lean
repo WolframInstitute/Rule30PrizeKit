@@ -135,7 +135,7 @@ private theorem drv_step_pos (c R : Nat → Bool) (t p : Nat) :
     drv c R (t + 1) (p + 1) =
       bne (drv c R t p) (drv c R t (p + 1) || drv c R t (p + 2)) := rfl
 
-private theorem encOddW_lt : ∀ (w : Nat) (row : Nat → Bool), encOddW w row < 2 ^ w
+theorem encOddW_lt : ∀ (w : Nat) (row : Nat → Bool), encOddW w row < 2 ^ w
   | 0, _ => Nat.zero_lt_one
   | w + 1, row => by
     dsimp [encOddW]
@@ -298,7 +298,7 @@ private theorem oddDstepW_bit0_iff {W u : Nat} {x1 x2 : Bool} (hW : 3 ≤ W) :
   rw [hmod8]
   cases u.testBit 0 <;> cases u.testBit 1 <;> cases u.testBit 2 <;> decide
 
-private theorem testBit_eq_of_lor_eq {m t k : Nat} (heq : Nat.lor m t = t) (hm : m.testBit k = true) :
+theorem testBit_eq_of_lor_eq {m t k : Nat} (heq : Nat.lor m t = t) (hm : m.testBit k = true) :
     t.testBit k = true := by
   have hb := congrArg (fun x => x.testBit k) heq
   rw [testBit_nat_lor, hm, Bool.true_or] at hb
@@ -306,10 +306,10 @@ private theorem testBit_eq_of_lor_eq {m t k : Nat} (heq : Nat.lor m t = t) (hm :
 
 /-- `keyW W u` rearranges `u < 2^W` so its top two bits sit in bits `0..1` and its low `W - 2`
 bits sit in bits `2..W-1`. -/
-private def keyW (W u : Nat) : Nat :=
+def keyW (W u : Nat) : Nat :=
   Nat.add (Nat.shiftLeft (u % Nat.shiftLeft 1 (W - 2)) 2) (Nat.shiftRight u (W - 2))
 
-private theorem keyW_lt {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) : keyW W u < 2 ^ W := by
+theorem keyW_lt {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) : keyW W u < 2 ^ W := by
   unfold keyW
   rw [nat_add_eq, nat_shiftLeft_eq, nat_shift1_eq_pow, Nat.shiftLeft_eq, nat_shiftRight_eq, Nat.shiftRight_eq_div_pow]
   have hp : 2 ^ W = 2 ^ (W - 2) * 4 := by
@@ -320,7 +320,7 @@ private theorem keyW_lt {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) : keyW W u <
   rw [show (2 : Nat) ^ 2 = 4 from rfl]
   omega
 
-private theorem keyW_decode {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) :
+theorem keyW_decode {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) :
     Nat.shiftRight (keyW W u) 2 + Nat.shiftLeft (keyW W u % 4) (W - 2) = u := by
   unfold keyW
   simp only [nat_add_eq, nat_shiftLeft_eq, Nat.shiftLeft_eq, Nat.one_mul,
@@ -338,9 +338,9 @@ private theorem keyW_decode {W u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) :
   rw [Nat.mul_comm] at hdm
   omega
 
-private def top4LutLE : Nat := 0x5aa5124812cc5aed
+def top4LutLE : Nat := 0x5aa5124812cc5aed
 
-private def insOdd4Fast (wm2 wm3 maskW1 maskW2 u acc : Nat) : Nat :=
+def insOdd4Fast (wm2 wm3 maskW1 maskW2 u acc : Nat) : Nat :=
   let ev0 := Nat.land (Nat.xor (Nat.shiftLeft u 1) (Nat.lor u (Nat.shiftRight u 1))) maskW1
   let v_lo := Nat.land (Nat.xor (Nat.add (Nat.shiftLeft ev0 1) 1) (Nat.lor ev0 (Nat.shiftRight ev0 1))) maskW2
   let idx := Nat.add (Nat.shiftLeft (Nat.shiftRight u wm2) 2) (Nat.land (Nat.shiftRight ev0 wm3) 3)
@@ -590,18 +590,18 @@ private theorem insOdd4Fast_hits {W u acc : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W)
   rw [hsound, Bool.or_true]
 
 /-- Flat binary mask tree for nibble-leaf `keyW`-bitset traversal without `Prod` matching. -/
-private inductive MTree where
+inductive MTree where
   | leaf
   | node (half bits mask : Nat) (next : MTree)
 
-private def mkMTree : Nat → MTree
+def mkMTree : Nat → MTree
   | 0 => .leaf
   | d + 1 =>
     let h := Nat.shiftLeft 1 d
     let b := Nat.shiftLeft h 2
     .node h b (Nat.shiftLeft 1 b - 1) (mkMTree d)
 
-private def foldStep4Opt (wm2 wm3 m1 m2 p1 p2 p3 : Nat) : MTree → Nat → Nat → Nat → Nat
+def foldStep4Opt (wm2 wm3 m1 m2 p1 p2 p3 : Nat) : MTree → Nat → Nat → Nat → Nat
   | .leaf, base, S, acc =>
     let a0 := if Nat.beq (Nat.land S 1) 0 then acc else insOdd4Fast wm2 wm3 m1 m2 base acc
     let a1 := if Nat.beq (Nat.land S 2) 0 then a0 else insOdd4Fast wm2 wm3 m1 m2 (Nat.add base p1) a0
@@ -616,16 +616,16 @@ private def foldStep4Opt (wm2 wm3 m1 m2 p1 p2 p3 : Nat) : MTree → Nat → Nat 
       let a1 := if Nat.beq lo 0 then acc else foldStep4Opt wm2 wm3 m1 m2 p1 p2 p3 next base lo acc
       foldStep4Opt wm2 wm3 m1 m2 p1 p2 p3 next (Nat.add base half) hi a1
 
-private def buildStrideMask : Nat → Nat → Nat
+def buildStrideMask : Nat → Nat → Nat
   | 0, m => m
   | k + 1, m =>
     let s := buildStrideMask k m
     Nat.lor s (Nat.shiftLeft s (Nat.shiftLeft 1 (k + 5)))
 
-private def maskTrueW (W : Nat) : Nat := buildStrideMask (W - 5) 15
-private def maskFalseW (W : Nat) : Nat := buildStrideMask (W - 5) (0xffffffff - 15)
+def maskTrueW (W : Nat) : Nat := buildStrideMask (W - 5) 15
+def maskFalseW (W : Nat) : Nat := buildStrideMask (W - 5) (0xffffffff - 15)
 
-private def runStep4Opt (W S : Nat) (bs : List Bool) : Nat :=
+def runStep4Opt (W S : Nat) (bs : List Bool) : Nat :=
   let wm2 := W - 2; let wm3 := W - 3
   let m1 := Nat.shiftLeft 1 (W - 1) - 1
   let m2 := Nat.shiftLeft 1 wm2 - 1
@@ -640,7 +640,7 @@ private def runStep4Opt (W S : Nat) (bs : List Bool) : Nat :=
     if Nat.beq M' 0 then 0 else foldStep4Opt wm2 wm3 m1 m2 p1 p2 p3 mt 0 M' 0) S
 
 /-- O(1) bitwise widening from width `W` to width `W + 1` in `keyW`-indexed bitset space. -/
-private def widen1Fast (W S : Nat) : Nat :=
+def widen1Fast (W S : Nat) : Nat :=
   let p0 := buildStrideMask (W - 5) 0x11111111
   let s0 := Nat.land S p0
   let s1 := Nat.land (Nat.shiftRight S 1) p0
@@ -652,12 +652,12 @@ private def widen1Fast (W S : Nat) : Nat :=
                     (Nat.lor (Nat.shiftLeft s3 1) (Nat.shiftLeft s3 3))
   Nat.lor lo (Nat.shiftLeft hi (Nat.shiftLeft 1 W))
 
-private def dup4 (x : Nat) : Nat :=
+def dup4 (x : Nat) : Nat :=
   let y := Nat.lor x (Nat.shiftLeft x 1)
   Nat.lor y (Nat.shiftLeft y 2)
 
 /-- O(1) bitwise widening from width `W` to width `W + 2` in `keyW`-indexed bitset space. -/
-private def widen2Fast (W S : Nat) : Nat :=
+def widen2Fast (W S : Nat) : Nat :=
   let p0 := buildStrideMask (W - 5) 0x11111111
   let sh := Nat.shiftLeft 1 W
   let s0 := dup4 (Nat.land S p0)
@@ -667,7 +667,7 @@ private def widen2Fast (W S : Nat) : Nat :=
   Nat.lor (Nat.lor s0 (Nat.shiftLeft s1 sh))
           (Nat.shiftLeft (Nat.lor s2 (Nat.shiftLeft s3 sh)) (Nat.shiftLeft sh 1))
 
-private def warm4LoopG4 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
+def warm4LoopG4 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
   | 0, acc => acc
   | q + 1, acc =>
     let b := Nat.shiftLeft q 4
@@ -677,7 +677,7 @@ private def warm4LoopG4 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
     let a4 := insOdd4Fast wm2 wm3 m1 m2 (Nat.shiftLeft (Nat.add b 10) 3) a3
     warm4LoopG4 wm2 wm3 m1 m2 q (insOdd4Fast wm2 wm3 m1 m2 (Nat.shiftLeft (Nat.add b 14) 3) a4)
 
-private def warm4LoopG5 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
+def warm4LoopG5 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
   | 0, acc => acc
   | q + 1, acc =>
     let b := Nat.shiftLeft q 4
@@ -687,10 +687,10 @@ private def warm4LoopG5 (wm2 wm3 m1 m2 : Nat) : Nat → Nat → Nat
     let a4 := insOdd4Fast wm2 wm3 m1 m2 (Nat.shiftLeft (Nat.add b 9) 3) a3
     warm4LoopG5 wm2 wm3 m1 m2 q (insOdd4Fast wm2 wm3 m1 m2 (Nat.shiftLeft (Nat.add b 13) 3) a4)
 
-private def warm4G4 (W : Nat) : Nat :=
+def warm4G4 (W : Nat) : Nat :=
   warm4LoopG4 (W - 2) (W - 3) (Nat.shiftLeft 1 (W - 1) - 1) (Nat.shiftLeft 1 (W - 2) - 1) (Nat.shiftLeft 1 (W - 7)) 0
 
-private def warm4G5 (W : Nat) : Nat :=
+def warm4G5 (W : Nat) : Nat :=
   warm4LoopG5 (W - 2) (W - 3) (Nat.shiftLeft 1 (W - 1) - 1) (Nat.shiftLeft 1 (W - 2) - 1) (Nat.shiftLeft 1 (W - 7)) 0
 
 private def codesKeyMask16 : List Nat → Nat → Nat
@@ -1047,7 +1047,7 @@ private theorem foldStep4Opt_hits {W S u : Nat} (hW : 3 ≤ W) (hu : u < 2 ^ W) 
     rw [hp]; exact keyW_lt hW hu
   exact foldStep4Opt_hits_aux W hW hu x1 x2 (W - 2) 0 (keyW W u) S 0 hlt4 (by simp) hS
 
-private theorem runStep4Opt_hits (W : Nat) (hW : 5 ≤ W) (R : Nat → Bool) :
+theorem runStep4Opt_hits (W : Nat) (hW : 5 ≤ W) (R : Nat → Bool) :
     ∀ (bs : List Bool) (s S : Nat),
       S.testBit (keyW W (encOddW W (drv altCol R (2 * s + 1)))) = true →
       (∀ i, i < bs.length → u R (s + 1 + i) = bs.getD i false) →
@@ -1206,7 +1206,7 @@ private theorem widen1Fast_hits_aux {W S v : Nat} (hW : 5 ≤ W) (hv : v < 2 ^ (
         decide_eq_true (show 3 ≤ 4 * lo_v + 3 by omega), show 4 * lo_v + 3 - 3 = 4 * lo_v by omega,
         show 3 + 4 * lo_v = 4 * lo_v + 1 + 2 by omega, hS, hp0]; simp
 
-private theorem widen1Fast_hits {W S : Nat} {row : Nat → Bool} (hW : 5 ≤ W)
+theorem widen1Fast_hits {W S : Nat} {row : Nat → Bool} (hW : 5 ≤ W)
     (hS : S.testBit (keyW W (encOddW W row)) = true) :
     (widen1Fast W S).testBit (keyW (W + 1) (encOddW (W + 1) row)) = true :=
   widen1Fast_hits_aux hW (encOddW_lt (W + 1) row) (by rwa [encOddW_mod_eq (by omega) row])
@@ -1229,7 +1229,7 @@ private theorem testBit_dup4_of_p0 {x k : Nat} (hx : x.testBit (k - k % 4) = tru
     have h1 : 1 ≤ k - 2 := by omega
     simp [h2, h1, show k - 2 - 1 = k - 3 by omega, hx]
 
-private theorem widen2Fast_hits {W S : Nat} {row : Nat → Bool} (hW : 5 ≤ W)
+theorem widen2Fast_hits {W S : Nat} {row : Nat → Bool} (hW : 5 ≤ W)
     (hS : S.testBit (keyW W (encOddW W row)) = true) :
     (widen2Fast W S).testBit (keyW (W + 2) (encOddW (W + 2) row)) = true := by
   let v := encOddW (W + 2) row
@@ -1419,7 +1419,7 @@ private theorem mod8_ne_zero_of_u_false {W : Nat} (hW : 3 ≤ W) (R : Nat → Bo
     have h0 := Nat.eq_of_beq_eq_true hb
     rw [h0] at hu; simp at hu
 
-private theorem warm4G4_hits {W s : Nat} (hW : 7 ≤ W) (hs : 1 ≤ s) (R : Nat → Bool)
+theorem warm4G4_hits {W s : Nat} (hW : 7 ≤ W) (hs : 1 ≤ s) (R : Nat → Bool)
     (bs : List Bool) (hr : Reads (u R) s (true :: false :: false :: false :: true :: bs)) :
     (warm4G4 W).testBit (keyW W (encOddW W (drv altCol R (2 * s + 1)))) = true := by
   let sp := s - 1
@@ -1500,7 +1500,7 @@ private theorem warm4G4_hits {W s : Nat} (hW : 7 ≤ W) (hs : 1 ≤ s) (R : Nat 
   rw [hstep]
   exact warm4LoopG4_hits W hW _ q r 0 _ _ hq_lt hr_mem hltW
 
-private theorem warm4G5_hits {W s : Nat} (hW : 7 ≤ W) (hs : 1 ≤ s) (R : Nat → Bool)
+theorem warm4G5_hits {W s : Nat} (hW : 7 ≤ W) (hs : 1 ≤ s) (R : Nat → Bool)
     (bs : List Bool) (hr : Reads (u R) s (true :: false :: false :: false :: false :: true :: bs)) :
     (warm4G5 W).testBit (keyW W (encOddW W (drv altCol R (2 * s + 1)))) = true := by
   let sp := s - 1
@@ -1623,7 +1623,7 @@ private theorem decode_encOddW_16 (R : Nat → Bool) (t : Nat) :
   simp only [hi, decide_true, Bool.true_and] at he
   rw [he, show i + 1 = 0 + i + 1 by omega]
 
-private theorem false_of_beq_zero {M i : Nat} (hM : M.testBit i = true) (h0 : Nat.beq M 0 = true) : False := by
+theorem false_of_beq_zero {M i : Nat} (hM : M.testBit i = true) (h0 : Nat.beq M 0 = true) : False := by
   rw [Nat.eq_of_beq_eq_true h0] at hM; simp at hM
 
 private theorem mem_trap_of_sub16 {M : Nat} {R : Nat → Bool} {t : Nat}
@@ -1640,7 +1640,7 @@ private theorem mem_trap_of_sub16 {M : Nat} {R : Nat → Bool} {t : Nat}
   · rw [← decode_encOddW_16]
     exact List.mem_map.mpr ⟨_, hmem, rfl⟩
 
-private theorem reads_slice {f : Nat → Bool} {s a : Nat} {w sub : List Bool}
+theorem reads_slice {f : Nat → Bool} {s a : Nat} {w sub : List Bool}
     (hr : Reads f s w)
     (hchk : (List.range sub.length).all (fun i =>
       decide (a + i < w.length) && (sub.getD i false == w.getD (a + i) false)) = true) :
@@ -1651,7 +1651,7 @@ private theorem reads_slice {f : Nat → Bool} {s a : Nat} {w sub : List Bool}
   rw [show s + a + i = s + (a + i) by omega, hm.2]
   exact hr (a + i) hm.1
 
-private theorem reads_slice_off {f : Nat → Bool} {s k a : Nat} {w sub : List Bool}
+theorem reads_slice_off {f : Nat → Bool} {s k a : Nat} {w sub : List Bool}
     (hr : Reads f s w) (hoff : s + k + 1 = s + a)
     (hchk : (List.range sub.length).all (fun i =>
       decide (a + i < w.length) && (sub.getD i false == w.getD (a + i) false)) = true) :
@@ -1660,7 +1660,7 @@ private theorem reads_slice_off {f : Nat → Bool} {s k a : Nat} {w sub : List B
   rw [show s + k + 1 + i = s + a + i by omega]
   exact reads_slice (a := a) hr hchk i hi
 
-private theorem runStep4Opt_append (W S : Nat) (p q : List Bool) :
+theorem runStep4Opt_append (W S : Nat) (p q : List Bool) :
     runStep4Opt W S (p ++ q) = runStep4Opt W (runStep4Opt W S p) q := by
   unfold runStep4Opt; rw [List.foldl_append]
 
