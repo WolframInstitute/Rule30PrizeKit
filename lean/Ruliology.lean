@@ -599,6 +599,7 @@ public import Ruliology.CellularAutomata.Rule30InverseTreeSync
 public import Ruliology.CellularAutomata.Rule30WildcardStripLadder
 public import Ruliology.CellularAutomata.Rule30SignedDamage
 public import Ruliology.CellularAutomata.Rule30WesternReferences
+public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 
 /-!
 # Rule 30 Prize: Lean snapshot
