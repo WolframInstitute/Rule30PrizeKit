@@ -4,6 +4,7 @@ public import Ruliology.CellularAutomata.Rule30Predecessors
 public import Ruliology.CellularAutomata.Rule30PredecessorCounts
 public import Ruliology.CellularAutomata.Rule30Blocks
 public import Ruliology.CellularAutomata.Rule30Jen
+public import Ruliology.CellularAutomata.Rule30WhiteDegree
 public import Ruliology.CellularAutomata.Rule30ClockEntry
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30CommonGauge
@@ -162,6 +163,7 @@ public import Ruliology.CellularAutomata.Rule30WallDeadlines
 public import Ruliology.CellularAutomata.Rule30ControlledResponse
 public import Ruliology.CellularAutomata.Rule30ResponseAncestry
 public import Ruliology.CellularAutomata.Rule30ResponseWidth
+public import Ruliology.CellularAutomata.Rule30SingleProbe
 public import Ruliology.CellularAutomata.Rule30PeriodicProfileCounter
 public import Ruliology.CellularAutomata.Rule30FeedbackErasure
 public import Ruliology.CellularAutomata.Rule30ClockMask
@@ -281,6 +283,7 @@ public import Ruliology.CellularAutomata.Rule30CenterCylinders
 public import Ruliology.CellularAutomata.Rule30BlackTimeGrowth
 public import Ruliology.CellularAutomata.Rule30ConeCube
 public import Ruliology.CellularAutomata.Rule30RightEdgeGrowth
+public import Ruliology.CellularAutomata.Rule30ConePacking
 public import Ruliology.CellularAutomata.Rule30SourceEnergy
 public import Ruliology.CellularAutomata.Rule30BlackPhaseEscape
 public import Ruliology.CellularAutomata.Rule30PeriodTwoMass
@@ -420,6 +423,7 @@ public import Ruliology.CellularAutomata.Rule30VacuumGapAncestry
 public import Ruliology.CellularAutomata.Rule30SlabHistoryBands
 public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
 public import Ruliology.CellularAutomata.Rule30BlackPhasePeriods
+public import Ruliology.CellularAutomata.Rule30MarkedPeriods
 public import Ruliology.CellularAutomata.Rule30EasternDeficits
 public import Ruliology.CellularAutomata.Rule30MultiStrainHealing
 public import Ruliology.CellularAutomata.Rule30InverseDoublingPause
@@ -524,6 +528,7 @@ public import Ruliology.CellularAutomata.Rule30CancellationRace
 public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30VacuumGapPeriodLocks
 public import Ruliology.CellularAutomata.Rule30ForcingSets
+public import Ruliology.CellularAutomata.Rule30ClueBounds
 public import Ruliology.CellularAutomata.Rule30JointCapacity
 public import Ruliology.CellularAutomata.Rule30SubluminalBorders
 public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
@@ -548,6 +553,8 @@ public import Ruliology.CellularAutomata.Rule30PeriodFourCoupled0011
 public import Ruliology.CellularAutomata.Rule30PeriodFourCoupledEntry
 public import Ruliology.CellularAutomata.Rule30GrammarRunsCoupled
 public import Ruliology.CellularAutomata.Rule30GrammarCategoriesCoupled
+public import Ruliology.CellularAutomata.Rule30WesternPhaseReturns
+public import Ruliology.CellularAutomata.Rule30CoupledMass
 public import Ruliology.CellularAutomata.Rule30PhaseClock001
 public import Ruliology.CellularAutomata.Rule30Emulation
 public import Ruliology.CellularAutomata.Rule30WhiteBlocks
@@ -568,6 +575,7 @@ public import Ruliology.CellularAutomata.Rule30LiftedArity
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
+public import Ruliology.CellularAutomata.Rule30FiniteStateTime
 public import Ruliology.CellularAutomata.Rule30FewChanges
 public import Ruliology.CellularAutomata.Rule30DrivenRightCode
 public import Ruliology.CellularAutomata.Rule30SamePhaseFork
@@ -621,6 +629,14 @@ public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
 public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
 public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
+public import Ruliology.CellularAutomata.Rule30PeriodThreeBlockObservables
+public import Ruliology.CellularAutomata.Rule30PeriodThreeSilentDefects
+public import Ruliology.CellularAutomata.Rule30XorBoundaryLeftHalf
+public import Ruliology.CellularAutomata.Rule30MultipulseReturns
+public import Ruliology.CellularAutomata.Rule30SecondReturnFamilies
+public import Ruliology.CellularAutomata.Rule30DefectRecurrence
+public import Ruliology.CellularAutomata.Rule30MultiEpochDefects
+public import Ruliology.CellularAutomata.Rule30DefectClusters
 
 /-!
 # Rule 30 Prize: Lean snapshot

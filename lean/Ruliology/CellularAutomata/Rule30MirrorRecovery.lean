@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
 
 /-!
@@ -30,9 +31,6 @@ set_option maxHeartbeats 4000000
 
 abbrev History := Nat → Int → Bool
 
-def Evolves (X : History) : Prop :=
-  ∀ t i, X (t+1) i = rule (X t (i-1)) (X t i) (X t (i+1))
-
 def strip9 (X : History) (t : Nat) : Row :=
   ⟨X t (-4),X t (-3),X t (-2),X t (-1),X t 0,X t 1,X t 2,X t 3,X t 4⟩
 
@@ -44,7 +42,7 @@ def mirrors (X : History) (t : Nat) :=
 def Match {α : Type} (x y : Nat → α) (i j n : Nat) : Prop :=
   ∀ k, k < n → x (i+k) = y (j+k)
 
-private theorem update {X : History} (h : Evolves X) (t : Nat) :
+private theorem update {X : History} (h : Rule30CoincidentForks.IsR30 X) (t : Nat) :
     strip9 X (t+1) = tick (strip9 X t) (X t (-5)) (X t 5) := by
   unfold strip9 tick
   simp only [h t]
@@ -112,7 +110,7 @@ private theorem east_add (X : History) (t : Nat) (i : Int) (n : Nat) :
     rw [ih]
     rw [show i+1+(n:Int)=i+((n+1:Nat):Int) by omega]
 
-private theorem east_step {X : History} (h : Evolves X) (t : Nat) (i : Int) (n : Nat) :
+private theorem east_step {X : History} (h : Rule30CoincidentForks.IsR30 X) (t : Nat) (i : Int) (n : Nat) :
     east (X t i) (readEast X t (i+1) (n+1)) = readEast X (t+1) (i+1) n := by
   induction n generalizing i with
   | zero => rfl
@@ -159,7 +157,7 @@ private theorem pack_eq {x y : Row} (h : pack x = pack y) : x=y :=
 
 variable {X Y : History} {i j t n a b u : Nat}
 
-private theorem realizes (h : Evolves X)
+private theorem realizes (h : Rule30CoincidentForks.IsR30 X)
     (p : ∀ r, r ≤ n → pack (strip9 X (t+r)) = path u r) :
     viable u n (readEast X t 5 n) = true := by
   induction n generalizing t u with
@@ -183,7 +181,7 @@ private theorem realizes (h : Evolves X)
     rw [ne]
     exact (Bool.and_eq_true _ _).mpr ⟨by simp, z⟩
 
-private theorem admits (h : Evolves X) (k : Nat)
+private theorem admits (h : Rule30CoincidentForks.IsR30 X) (k : Nat)
     (p : ∀ r, r ≤ n+k → pack (strip9 X (t+r)) = path u r) :
     excluded u (readEast X t 5 n) k = false := by
   induction k generalizing n with
@@ -196,7 +194,7 @@ private theorem admits (h : Evolves X) (k : Nat)
     rw [excluded, east_len, realizes h (fun r hr => p r (by omega))]
     cases v : X t (5+n) <;> rw [v] at a <;> simp [a]
 
-theorem no_departure (h : Evolves X) (z : u = 13 ∨ u = 245)
+theorem no_departure (h : Rule30CoincidentForks.IsR30 X) (z : u = 13 ∨ u = 245)
     (p : ∀ r, r ≤ 15 → pack (strip9 X (t+r)) = path u r) : False := by
   have a := admits (t:=t) (u:=u) (n:=0) h 15 p
   rcases z with rfl | rfl
@@ -217,7 +215,7 @@ private theorem transition (x y : Row) (a b c d : Bool) (h : same x y)
 private def bitrow (X : History) (t : Nat) := pack (strip9 X t)
 
 section Strip
-variable (hx : Evolves X) (hy : Evolves Y) (eq : Match (mirrors X) (mirrors Y) i j n)
+variable (hx : Rule30CoincidentForks.IsR30 X) (hy : Rule30CoincidentForks.IsR30 Y) (eq : Match (mirrors X) (mirrors Y) i j n)
 include hx hy eq
 
 private theorem arcs {k : Nat} (hk : k+1 < n) :
@@ -402,7 +400,7 @@ private theorem four {u v : Nat}
 /-- Remove 15 initial and 25 final readings. If the remaining
 nine-cell rows disagree, each strip follows one of eleven periodic
 phases. At every retained date the two rows are then different. -/
-theorem recovery (hx : Evolves X) (hy : Evolves Y)
+theorem recovery (hx : Rule30CoincidentForks.IsR30 X) (hy : Rule30CoincidentForks.IsR30 Y)
     (m : Match (mirrors X) (mirrors Y) i j (n+40)) :
     Match (strip9 X) (strip9 Y) (i+15) (j+15) n ∨
     ∃ u v, u ∈ phases ∧ v ∈ phases ∧
@@ -442,8 +440,8 @@ theorem recovery (hx : Evolves X) (hy : Evolves Y)
 
 /-- Once one history is specified there are just two possible
 alternatives for the entire retained word, even across other seeds. -/
-theorem three_lifts (hx : Evolves X) (i n : Nat) :
-    ∃ u v : Nat, ∀ (Y : History) (j : Nat), Evolves Y →
+theorem three_lifts (hx : Rule30CoincidentForks.IsR30 X) (i n : Nat) :
+    ∃ u v : Nat, ∀ (Y : History) (j : Nat), Rule30CoincidentForks.IsR30 Y →
       Match (mirrors X) (mirrors Y) i j (n+40) →
       Match (strip9 X) (strip9 Y) (i+15) (j+15) n ∨
         Reads Y (j+15) u n ∨ Reads Y (j+15) v n := by
@@ -459,7 +457,7 @@ theorem three_lifts (hx : Evolves X) (i n : Nat) :
 private def blank : History := fun _ _ => false
 private def board (b : Bool) : History := fun _ k => xor b (decide (k % 2 = 0))
 
-private theorem board_step (b : Bool) : Evolves (board b) := by
+private theorem board_step (b : Bool) : Rule30CoincidentForks.IsR30 (board b) := by
   intro t i
   unfold board
   have h1 : decide ((i-1)%2=0) = !decide (i%2=0) := by
@@ -475,7 +473,7 @@ private theorem board_step (b : Bool) : Evolves (board b) := by
 /-- Three different stationary strips can agree forever on all four
 readings, so the uniform bound of three is attained. -/
 theorem three_attained :
-    ∃ X Y Z : History, Evolves X ∧ Evolves Y ∧ Evolves Z ∧
+    ∃ X Y Z : History, Rule30CoincidentForks.IsR30 X ∧ Rule30CoincidentForks.IsR30 Y ∧ Rule30CoincidentForks.IsR30 Z ∧
       ∀ t, mirrors X t = mirrors Y t ∧ mirrors X t = mirrors Z t ∧
         strip9 X t ≠ strip9 Y t ∧ strip9 X t ≠ strip9 Z t ∧ strip9 Y t ≠ strip9 Z t := by
   refine ⟨blank,board false,board true,fun _ _ => rfl,board_step _,board_step _,?_⟩
@@ -520,7 +518,7 @@ theorem mirror_bound (lt : i < j) (m : Match (mirrors cell) (mirrors cell) i j n
     n < j+70 := by
   by_cases short : n < 40
   · omega
-  have ev : Evolves cell := fun _ _ => rfl
+  have ev : Rule30CoincidentForks.IsR30 cell := fun _ _ => rfl
   obtain ⟨k,rfl⟩ : ∃ k, n = k+40 := ⟨n-40,by omega⟩
   rcases recovery ev ev m with d | ⟨u,v,a,_,_,_,x,_,_⟩
   · have := edge (by omega) d
