@@ -89,7 +89,7 @@ private theorem cone {x y : Row} (t : Nat) (i j : Int)
       rw [show i+1+u = i+(u+1) by omega, show j+1+u = j+(u+1) by omega]
       exact h _ (by omega) (by omega)
 
-private theorem move_law {x y : Row} {i j d : Int} {C : Code} {k r : Nat}
+theorem move_law {x y : Row} {i j d : Int} {C : Code} {k r : Nat}
     {g : Row → Bool} (hg : Local g r) (hx : Law C k d g x i)
     (h : ∀ u : Int, -((r+k+d.natAbs+2 : Nat) : Int) ≤ u →
       u ≤ (r+k+d.natAbs+2 : Nat) → x (i+u) = y (j+u)) :
@@ -117,7 +117,7 @@ theorem step (x : Row) (t : Nat) : frame x (t+1) = A (frame x t) := by
 
 private theorem frame_zero (x : Row) : frame x 0 = x := by funext i; simp [frame,evol]
 
-private theorem add_frame (x : Row) (s t : Nat) :
+theorem add_frame (x : Row) (s t : Nat) :
     frame x (s+t) = frame (frame x s) t := by
   induction t with
   | zero => rw [Nat.add_zero, frame_zero]
@@ -125,7 +125,7 @@ private theorem add_frame (x : Row) (s t : Nat) :
 
 def EndAt (x : Row) (R : Int) := x R = true ∧ ∀ i, R < i → x i = false
 
-private theorem end_frame {x : Row} {R : Int} (h : EndAt x R) (t : Nat) :
+theorem end_frame {x : Row} {R : Int} (h : EndAt x R) (t : Nat) :
     EndAt (frame x t) R := by
   induction t with
   | zero => rw [frame_zero]; exact h
@@ -305,7 +305,7 @@ theorem get_layers {x : Row} {L R : Int} (s : Seed x L R) :
   exact ⟨Y,⟨l,hl⟩,fun j => (before_ok (all j).1.1).2,all⟩
 
 /-- Pull the proposed update back to the western tail of every live ancestor. -/
-private theorem pull {x y : Row} {L R d : Int} {a q T D r k : Nat} {C : Code}
+theorem pull {x y : Row} {L R d : Int} {a q T D r k : Nat} {C : Code}
     {g : Row → Bool} (hg : Local g r) (h : Works x L R a q T D r C k d g)
     (hy : Anc x R y) (hl : Live y) :
     ∃ b : Int, ∀ i, i ≤ b → Law C k d g y i := by
