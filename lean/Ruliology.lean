@@ -547,6 +547,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupled001
 public import Ruliology.CellularAutomata.Rule30PeriodFourCoupled0011
 public import Ruliology.CellularAutomata.Rule30PeriodFourCoupledEntry
 public import Ruliology.CellularAutomata.Rule30GrammarRunsCoupled
+public import Ruliology.CellularAutomata.Rule30GrammarCategoriesCoupled
 public import Ruliology.CellularAutomata.Rule30PhaseClock001
 public import Ruliology.CellularAutomata.Rule30Emulation
 public import Ruliology.CellularAutomata.Rule30WhiteBlocks
@@ -563,6 +564,7 @@ public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30LiftedShortSeeds
+public import Ruliology.CellularAutomata.Rule30LiftedArity
 public import Ruliology.CellularAutomata.Rule30Orbit
 public import Ruliology.CellularAutomata.Rule30ShortRunMixtures
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupSubgroups
@@ -616,6 +618,9 @@ public import Ruliology.CellularAutomata.Rule30WesternForkBudget
 public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
 public import Ruliology.CellularAutomata.Rule30WesternGateBudget
 public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
+public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
+public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
+public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
 
 /-!
 # Rule 30 Prize: Lean snapshot
