@@ -624,6 +624,9 @@ public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
 public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
 public import Ruliology.CellularAutomata.Rule30EastChannelCapacity
+public import Ruliology.CellularAutomata.Rule30PeriodThreeBlockObservables
+public import Ruliology.CellularAutomata.Rule30PeriodThreeSilentDefects
+public import Ruliology.CellularAutomata.Rule30XorBoundaryLeftHalf
 
 /-!
 # Rule 30 Prize: Lean snapshot
