@@ -534,7 +534,7 @@ residue. The endpoint can be chosen after the test is known. -/
 def Target (B k u : Nat) : Prop :=
   u < 2^k ∧ ∀ m, ∃ t, t % 2^k = u ∧ Blank B m t
 
-private theorem target_zero {B : Nat} (hb : 0 < B) (k : Nat) :
+theorem target_zero {B : Nat} (hb : 0 < B) (k : Nat) :
     Target B k 0 := by
   refine ⟨Nat.pow_pos (by decide),fun m => ⟨0,by simp,?_⟩⟩
   intro j hj _

@@ -317,7 +317,7 @@ private theorem neg_reduce (s : Address) (i j t : Nat) (ij : i ≤ j) :
     (s.val i + t) % 2^i = (s.val j + t) % 2^i := by
   rw [← s.compat i j ij,Nat.mod_add_mod]
 
-private theorem bounded (s : Address) (b : Nat)
+theorem bounded (s : Address) (b : Nat)
     (h : ∀ k, min (s.val k) (2^k - s.val k) ≤ b) :
     ∃ t ≤ b, (∀ k, s.val k = t % 2^k) ∨ (∀ k, (s.val k + t) % 2^k = 0) := by
   let m := b+b+1
