@@ -657,6 +657,8 @@ public import Ruliology.CellularAutomata.Rule30East11Recurrence
 public import Ruliology.CellularAutomata.Rule30SparseCut
 public import Ruliology.CellularAutomata.Rule30EasternRecovery
 public import Ruliology.CellularAutomata.Rule30EtherTiles
+public import Ruliology.CellularAutomata.Rule30BinaryLimits
+public import Ruliology.CellularAutomata.Rule30EtherReturns
 
 /-!
 # Rule 30 Prize: Lean snapshot

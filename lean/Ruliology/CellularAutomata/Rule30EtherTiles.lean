@@ -39,7 +39,7 @@ abbrev Last := Rule30DistinctionHorizons.HasRightmostDistinction
 def Damage (c : Int) (x : Row) (l r : Int) : Prop :=
   First x (ether c) l ∧ Last x (ether c) r
 
-private theorem east {x y : Row} {r : Int} (h : Last x y r) (t : Nat) :
+theorem east {x y : Row} {r : Int} (h : Last x y r) (t : Nat) :
     Last (evol x t) (evol y t) (r+t) := by
   have law := Rule30DistinctionHorizons.relational_distinction_and_east_horizon_invariance x y
   obtain ⟨rest,edge⟩ := law.2.1 r h t
@@ -57,7 +57,7 @@ private theorem tick2 (x : Row) (t : Nat) (i : Int) :
   simp only [evol, two, show i-1-1 = i-2 by omega, Int.sub_add_cancel,
     Int.add_sub_cancel, show i+1+1 = i+2 by omega]
 
-private theorem shift {x : Row} {t : Nat} {c : Int} (hx : evol x t = ether c) :
+theorem shift {x : Row} {t : Nat} {c : Int} (hx : evol x t = ether c) :
     evol x (t+2) = ether (c-1) := by
   funext i
   rw [tick2, hx]
@@ -412,7 +412,7 @@ theorem no_binary_orbit (hn : 1 < N) (h : Damage c x l r) :
   rw [shift (x:=ether c) (c:=c) (t:=0) rfl] at hv
   exact hv
 
-private theorem least {P : Nat → Prop} {n : Nat} (h : P n) :
+theorem least {P : Nat → Prop} {n : Nat} (h : P n) :
     ∃ i, P i ∧ ∀ j < i, ¬ P j := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
@@ -421,7 +421,7 @@ private theorem least {P : Nat → Prop} {n : Nat} (h : P n) :
       exact ih j hj pj
     exact ⟨n,h,fun j hj pj => e ⟨j,hj,pj⟩⟩
 
-private theorem change_word (hn : 1 < N) (u : Tiled N w g (ether c))
+theorem change_word (hn : 1 < N) (u : Tiled N w g (ether c))
     (diff : ∃ i : Int, 0 ≤ i ∧ i < N ∧ w false i ≠ w true i) :
     ∃ z l r, Tiled N w g z ∧ Damage c z l r := by
   obtain ⟨a,ha⟩ := u g (by rw [Int.sub_self]; exact Int.dvd_zero _)
