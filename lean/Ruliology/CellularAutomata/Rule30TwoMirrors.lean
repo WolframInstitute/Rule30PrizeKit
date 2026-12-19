@@ -23,6 +23,7 @@ membership and shifts the tags. The three translations cancel in decode.
 
 -/
 
+noncomputable section
 @[expose] public section
 namespace Ruliology.CellularAutomata.Rule30TwoMirrors
 
@@ -511,3 +512,5 @@ theorem singleton_aperiodic :
 
 
 end Ruliology.CellularAutomata.Rule30TwoMirrors
+
+end
