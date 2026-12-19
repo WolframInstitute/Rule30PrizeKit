@@ -436,6 +436,7 @@ public import Ruliology.CellularAutomata.Rule30TopologicalConjugacy
 public import Ruliology.CellularAutomata.Rule30ReusableWire
 public import Ruliology.CellularAutomata.Rule30CoarseGraining
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
+public import Ruliology.CellularAutomata.Rule30AffineFactors
 public import Ruliology.CellularAutomata.Rule30ElementaryFactors
 public import Ruliology.CellularAutomata.Rule30PairReadings
 public import Ruliology.CellularAutomata.Rule30PairAncestry
@@ -643,6 +644,8 @@ public import Ruliology.CellularAutomata.Rule30SecondReturnFamilies
 public import Ruliology.CellularAutomata.Rule30DefectRecurrence
 public import Ruliology.CellularAutomata.Rule30MultiEpochDefects
 public import Ruliology.CellularAutomata.Rule30DefectClusters
+public import Ruliology.CellularAutomata.Rule30EtherExpansion
+public import Ruliology.CellularAutomata.Rule30WallLocking
 
 /-!
 # Rule 30 Prize: Lean snapshot
