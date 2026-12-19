@@ -47,7 +47,7 @@ set_option maxHeartbeats 2400000
 
 /-! ## Sideways reconstruction -/
 
-private theorem run_from {F : Nat → Int → Bool} (h : IsR30 F) (s : Nat) :
+theorem run_from {F : Nat → Int → Bool} (h : IsR30 F) (s : Nat) :
     ∀ j p, evol (F s) j p = F (s+j) p := by
   intro j
   induction j with
@@ -117,11 +117,11 @@ private theorem recover_ok {x : Int → Bool} {c d : Nat}
 
 /-! ## The mask tree. Bit r of S denotes the strip with packed state r. -/
 
-private def selectMask (K : Nat) (a b : Bool) (S : Nat) : Nat :=
+def selectMask (K : Nat) (a b : Bool) (S : Nat) : Nat :=
   if a then (if b then S else 0)
   else S &&& (if b then bm 0 K else fullSet K ^^^ bm 0 K)
 
-private theorem selected {K r S : Nat} (a : Bool) (hr : r < 2^K)
+theorem selected {K r S : Nat} (a : Bool) (hr : r < 2^K)
     (hs : S.testBit r = true) :
     (selectMask K a (a || r.testBit 0) S).testBit r = true := by
   cases a <;> cases h : r.testBit 0 <;>
