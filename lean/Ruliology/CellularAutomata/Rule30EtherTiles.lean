@@ -14,12 +14,10 @@ independently. On a common grid the time difference must be divisible by 2N.
 Only the damaged row has to be tiled. No local rule on the tiles is assumed.
 
 The exact four-tick law comes from observing the first disagreement every two
-ticks. Related front calculations are in Rule30EtherEpisode (Gareth Herbert
-and collaborators, black right edge) and Rule30EtherExpansion (Mateo Molina
-and collaborators, a lower bound on the growth of finite defects).
-Dot suggested combining expansion with Rule30BlockRigidity.
+ticks. `Rule30EtherEpisode` has a related front calculation behind a black right
+edge, and `Rule30BlockRigidity` treats words that emulate an elementary rule.
 
-Trevor Cappallo with OpenAI Codex and Dot. This leaves the singleton center open.
+This leaves the singleton center open.
 -/
 
 @[expose] public section
