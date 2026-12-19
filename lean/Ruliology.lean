@@ -646,6 +646,8 @@ public import Ruliology.CellularAutomata.Rule30DefectClusters
 public import Ruliology.CellularAutomata.Rule30MirrorLowerBound
 public import Ruliology.CellularAutomata.Rule30SubluminalRayComplexity
 public import Ruliology.CellularAutomata.Rule30WhiteCutValuation
+public import Ruliology.CellularAutomata.Rule30MaskedAnchors
+public import Ruliology.CellularAutomata.Rule30RenewableEasternObservation
 
 /-!
 # Rule 30 Prize: Lean snapshot
