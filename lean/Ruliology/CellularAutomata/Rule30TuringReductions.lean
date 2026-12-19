@@ -52,7 +52,7 @@ private theorem tape_noop {α : Type} (tp : Int -> α) (h : Int) :
   · subst hi; simp
   · simp [hi]
 
-private theorem cfg_inr_eq {M : Machine} {c1 c2 : Cfg M}
+theorem cfg_inr_eq {M : Machine} {c1 c2 : Cfg M}
     (hs : c1.state.val = c2.state.val) (hh : c1.head = c2.head) (ht : c1.tape = c2.tape) :
     (Sum.inr c1 : Bool ⊕ Cfg M) = Sum.inr c2 := by
   cases c1; cases c2; dsimp only at hs hh ht
@@ -72,7 +72,7 @@ private theorem trailingOnes_le_bitLen (n : Nat) : trailingOnes n ≤ bitLen n :
       have := ih (n / 2) (by omega); omega
     · rw [ite_eq_right h1]; exact Nat.zero_le _
 
-private theorem bitLen_le_self (n : Nat) : bitLen n ≤ n := by
+theorem bitLen_le_self (n : Nat) : bitLen n ≤ n := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     unfold bitLen
@@ -219,18 +219,18 @@ def runFrom {M : Machine} (c : Cfg M) : Nat -> Bool ⊕ Cfg M
     | .inl b => .inl b
     | .inr c' => c'.step
 
-private theorem run_eq_runFrom (M : Machine) (n : Nat) : forall t : Nat, M.run n t = runFrom (M.init n) t
+theorem run_eq_runFrom (M : Machine) (n : Nat) : forall t : Nat, M.run n t = runFrom (M.init n) t
   | 0 => rfl
   | t + 1 => by rw [Machine.run, runFrom, run_eq_runFrom M n t]; rfl
 
-private theorem runFrom_add {M : Machine} (c : Cfg M) (t1 : Nat) : forall t2 : Nat,
+theorem runFrom_add {M : Machine} (c : Cfg M) (t1 : Nat) : forall t2 : Nat,
     runFrom c (t1 + t2) = match runFrom c t1 with | .inl b => .inl b | .inr c1 => runFrom c1 t2
   | 0 => by cases runFrom c t1 <;> rfl
   | t2 + 1 => by
       rw [← Nat.add_assoc, runFrom, runFrom_add c t1 t2]
       cases runFrom c t1 <;> rfl
 
-private theorem runFrom_chain {M : Machine} {c c1 : Cfg M} {t1 t2 : Nat}
+theorem runFrom_chain {M : Machine} {c c1 : Cfg M} {t1 t2 : Nat}
     (h1 : runFrom c t1 = Sum.inr c1) : runFrom c (t1 + t2) = runFrom c1 t2 := by
   rw [runFrom_add, h1]
 
@@ -239,7 +239,7 @@ private theorem runFrom_one {M : Machine} (c : Cfg M) : runFrom c 1 = c.step := 
 private theorem runFrom_two {M : Machine} (c : Cfg M) :
     runFrom c 2 = match c.step with | .inl b => .inl b | .inr c1 => c1.step := rfl
 
-private theorem runFrom_embed {M M' : Machine}
+theorem runFrom_embed {M M' : Machine}
     (emb : Fin (M.q + 1) -> Fin (M'.q + 1))
     (fSym : Fin (M.s + 3) -> Fin (M'.s + 3))
     (hδ : forall (p : Fin (M.q + 1)) (a : Fin (M.s + 3)),
@@ -1174,7 +1174,7 @@ private theorem sq_le_two_pow (d : Nat) : 5 ≤ d -> d * d ≤ 2 ^ d := by
     · have hm4 : m = 4 := by omega
       subst hm4; decide
 
-private theorem pow_mono_left {a b : Nat} (hab : a ≤ b) : forall k : Nat, a ^ k ≤ b ^ k
+theorem pow_mono_left {a b : Nat} (hab : a ≤ b) : forall k : Nat, a ^ k ≤ b ^ k
   | 0 => by simp
   | k + 1 => by rw [Nat.pow_succ, Nat.pow_succ]; exact Nat.mul_le_mul (pow_mono_left hab k) hab
 
@@ -1222,7 +1222,7 @@ private theorem bitLen_littleO_linear (k : Nat) : exists N : Nat, forall n : Nat
       _ ≤ (bitLen n - 1) * (bitLen n - 1) := Nat.mul_le_mul_right _ h1
   exact Nat.le_trans hprod (Nat.le_trans (hS (bitLen n - 1) (by omega)) hlo)
 
-private theorem bitLen_n_o1 (A B k : Nat) : exists N : Nat, forall n : Nat, N ≤ n -> (A * bitLen n + B) ^ k ≤ n := by
+theorem bitLen_n_o1 (A B k : Nat) : exists N : Nat, forall n : Nat, N ≤ n -> (A * bitLen n + B) ^ k ≤ n := by
   obtain ⟨S, hS⟩ := poly_le_two_pow (2 * k)
   refine ⟨2 ^ (S + 2 * A + 2 * B + 8), fun n hn => ?_⟩
   have hn1 : 1 ≤ n := by have := Nat.two_pow_pos (S + 2 * A + 2 * B + 8); omega
@@ -1513,7 +1513,7 @@ theorem problem3_hierarchy_implies_blackCountParity_and_seed_equivalences :
 
 /-! ### 5. Unconditional Jen dyadic-shell time and space lower bounds on `(center, cellW)` & `(center, cell135)` -/
 
-private theorem cw_time_ge {M : Machine} {f : Nat -> Bool} {T : Nat -> Nat}
+theorem cw_time_ge {M : Machine} {f : Nat -> Bool} {T : Nat -> Nat}
     (hM : Computes M f T) {k : Nat} (hnot : ¬ Rule30LeftReset.EvPer f (2 ^ k)) :
     exists r : Nat, 2 ^ (k - 1) ≤ r ∧ r < 2 ^ (k - 1) + 2 ^ k ∧ k + 1 ≤ T r := by
   refine Classical.byContradiction fun h => ?_
@@ -1521,7 +1521,7 @@ private theorem cw_time_ge {M : Machine} {f : Nat -> Bool} {T : Nat -> Nat}
     intro r hr1 hr2; refine Classical.byContradiction fun hgt => h ⟨r, hr1, hr2, by omega⟩
   exact hnot ⟨2 ^ (k - 1), period_of_canon_window_time_le hM hwin⟩
 
-private theorem cw_rightSpan_ge {M : Machine} {f : Nat -> Bool} {T : Nat -> Nat}
+theorem cw_rightSpan_ge {M : Machine} {f : Nat -> Bool} {T : Nat -> Nat}
     (hM : Computes M f T) {k : Nat} (hnot : ¬ Rule30LeftReset.EvPer f (2 ^ k)) :
     exists r : Nat, 2 ^ (k - 1) ≤ r ∧ r < 2 ^ (k - 1) + 2 ^ k ∧ k + 1 ≤ RightSpan M r (T r) := by
   refine Classical.byContradiction fun h => ?_
