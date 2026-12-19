@@ -34,6 +34,9 @@ These are necessary conditions on an eventual period. None of them settles a pri
 
 @[expose] public section
 
+/- The finite checks run one after another, so that their memory does not add up. -/
+set_option Elab.async false
+
 section
 
 /-!
