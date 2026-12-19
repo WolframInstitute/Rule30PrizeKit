@@ -643,6 +643,7 @@ public import Ruliology.CellularAutomata.Rule30SecondReturnFamilies
 public import Ruliology.CellularAutomata.Rule30DefectRecurrence
 public import Ruliology.CellularAutomata.Rule30MultiEpochDefects
 public import Ruliology.CellularAutomata.Rule30DefectClusters
+public import Ruliology.CellularAutomata.Rule30WhiteCutValuation
 
 /-!
 # Rule 30 Prize: Lean snapshot
