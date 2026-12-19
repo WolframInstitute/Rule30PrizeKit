@@ -12,8 +12,7 @@ old samples shifted by one block. Neither side needs a gap assumption.
 The exact left-only conjecture for 0001 is Q01 restricted to free-bit
 streams which are themselves black at every even position.
 
-Trevor Cappallo with OpenAI Codex, December 2026. We use the
-white-wall cut theorem of Mateo Molina and Claude (Rule30ZeroBoundaryWallCuts).
+The proof uses the white-wall cut theorem of `Rule30ZeroBoundaryWallCuts`.
 -/
 
 @[expose] public section
