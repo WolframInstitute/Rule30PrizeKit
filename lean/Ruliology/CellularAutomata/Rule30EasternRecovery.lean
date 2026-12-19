@@ -1,6 +1,8 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30RightPeriods
+public import Ruliology.CellularAutomata.Rule30SidewaysSynchronization
 
 /-!
 # Recover earlier columns from a proper part of the singleton east
@@ -11,124 +13,36 @@ even against arbitrary Rule 30 histories. Both k and L are arbitrary.
 One subprogression can serve all offsets up to a prescribed bound. Including
 site zero also recovers the earlier western neighbors.
 
-A six-cell word at the left edge erases the unknown inverse state. Copy
+The reset 010 at the left edge erases the unknown inverse state. Copy
 it at the same depth from the right edge by diagonal periodicity. Further
 refinements put each next copy inside the part already reconstructed.
-
-Trevor Cappallo with OpenAI Codex, December 2026.
 -/
 
 @[expose] public section
 namespace Ruliology.CellularAutomata.Rule30EasternRecovery
 open Rule30Jen Rule30Diagonals Rule30RightPeriods
-
-/-- No boundary restriction on the competing history. -/
-def Evolution (X : Nat → Int → Bool) : Prop :=
-  ∀ s i, X (s+1) i = rule (X s (i-1)) (X s i) (X s (i+1))
-
-private theorem seed : Evolution cell := fun _ _ => rfl
-
-/-- The two possible words are 001000 and 011110, in physical order. -/
-def Mark (f : Nat → Bool) : Prop :=
-  ∃ b, f 0 = false ∧ f 1 = b ∧ f 2 = true ∧ f 3 = b ∧ f 4 = b ∧ f 5 = false
-
-private theorem west (a : Nat) (ha : 4 ≤ a) : Mark (fun j => D (2+j) a) := by
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le ha
-  induction n with
-  | zero => exact ⟨false, by decide⟩
-  | succ n ih =>
-    let a := 4+n
-    specialize ih (by omega)
-    have ha : 4 ≤ a := by unfold a; omega
-    obtain ⟨b,h2,h3,h4,h5,h6,h7⟩ := ih
-    have h1 : D 1 a = true := by
-      rw [show a = a - 1 + 1 by omega]
-      exact D_one _
-    change D 2 a = false at h2
-    change D 3 a = b at h3
-    change D 4 a = true at h4
-    change D 5 a = b at h5
-    change D 6 a = b at h6
-    change D 7 a = false at h7
-    refine ⟨!b, ?_⟩
-    change D 2 (a+1) = false ∧ D 3 (a+1) = !b ∧ D 4 (a+1) = true ∧
-      D 5 (a+1) = !b ∧ D 6 (a+1) = !b ∧ D 7 (a+1) = false
-    rw [D_step 0, D_step 1, D_step 2, D_step 3, D_step 4, D_step 5]
-    simp only [Nat.reduceAdd, D_zero, h1,h2,h3,h4,h5,h6,h7]
-    cases b <;> decide
-
-private def state (f : Int → Bool) (i : Int) := (f i, f i || f (i+1))
-private def scan (c : Bool) (s : Bool × Bool) := (xor c s.2, xor c s.2 || s.1)
-
-private theorem back {X : Nat → Int → Bool} (hx : Evolution X) (s : Nat) (i : Int) :
-    state (X s) (i-1) = scan (X (s+1) i) (state (X s) i) := by
-  rw [hx]
-  simp only [state,scan,rule,Int.sub_add_cancel]
-  cases X s (i-1) <;> cases X s i <;> cases X s (i+1) <;> rfl
-
-private theorem erase (b u v : Bool) :
-    scan false (scan b (scan true (scan b (scan b (scan false (u, u || v)))))) =
-      (true,true) := by cases b <;> cases u <;> cases v <;> rfl
-
-private theorem reset {X : Nat → Int → Bool} (hx : Evolution X) (s : Nat) (i : Int)
-    (hm : Mark (fun j => X (s+1) (i+j))) : state (X s) (i-1) = (true,true) := by
-  obtain ⟨b,h0,h1,h2,h3,h4,h5⟩ := hm
-  change X (s+1) (i+0) = false at h0
-  rw [Int.add_zero] at h0
-  change X (s+1) (i+1) = b at h1
-  change X (s+1) (i+2) = true at h2
-  change X (s+1) (i+3) = b at h3
-  change X (s+1) (i+4) = b at h4
-  change X (s+1) (i+5) = false at h5
-  rw [back hx s i]
-  have step (j : Int) : state (X s) j = scan (X (s+1) (j+1)) (state (X s) (j+1)) := by
-    simpa only [Int.add_sub_cancel] using back hx s (j+1)
-  rw [step i, step (i+1), step (i+1+1), step (i+1+1+1), step (i+1+1+1+1)]
-  simp only [Int.add_assoc, Int.reduceAdd, h0,h1,h2,h3,h4,h5]
-  exact erase b (X s (i+5)) (X s (i+5+1))
-
-/-- Common child cells and a reset imply a common reconstructed interval. -/
-theorem recover_step {X Y : Nat → Int → Bool} (hx : Evolution X) (hy : Evolution Y)
-    (t s : Nat) (lo i : Int) (hl : lo ≤ i)
-    (hm : Mark (fun j => X (t+1) (i+j)))
-    (eq : ∀ j, lo ≤ j → j ≤ i+5 → X (t+1) j = Y (s+1) j) :
-    ∀ j, lo-1 ≤ j → j ≤ i-1 → X t j = Y s j := by
-  have he : state (X t) (i-1) = state (Y s) (i-1) := by
-    rw [reset hx t i hm, reset hy s i]
-    obtain ⟨b,h0,h1,h2,h3,h4,h5⟩ := hm
-    exact ⟨b,(eq _ (by omega) (by omega)).symm.trans h0,
-      (eq _ (by omega) (by omega)).symm.trans h1,(eq _ (by omega) (by omega)).symm.trans h2,
-      (eq _ (by omega) (by omega)).symm.trans h3,(eq _ (by omega) (by omega)).symm.trans h4,
-      (eq _ (by omega) (by omega)).symm.trans h5⟩
-  have sweep (n : Nat) (hn : lo + (n:Int) ≤ i) :
-      state (X t) (i-1-n) = state (Y s) (i-1-n) := by
-    induction n with
-    | zero => simpa using he
-    | succ n ih =>
-      rw [show i - 1 - (↑(n+1):Int) = i - 1 - n - 1 by omega,
-        back hx, back hy, eq _ (by omega) (by omega), ih (by omega)]
-  intro j hj hj'
-  have h := sweep (i-1-j).toNat (by omega)
-  rw [show i-1-((i-1-j).toNat:Int) = j by omega] at h
-  exact congrArg Prod.fst h
-
-
+open Rule30CoincidentForks (IsR30)
+open Rule30SidewaysSynchronization (sync_010 singleton_crystal_has_010 crystal010Offset)
 
 /-- Inside every progression, choose one right depth that works throughout
-a subprogression. The whole six-cell word avoids the omitted tip. -/
+a subprogression. The whole reset avoids the omitted tip. -/
 private theorem copied (a d L : Nat) (hd : 0 < d) :
-    ∃ b q r : Nat, 0 < q ∧ L+5 ≤ r ∧ ∀ n : Nat,
+    ∃ b q r : Nat, 0 < q ∧ L+2 ≤ r ∧ ∀ n : Nat,
       let t := a+d*(b+q*n)
-      r+2 ≤ t ∧ Mark (fun j => cell t ((t:Int)-r+j)) := by
-  let A := a+d*(L+8)
-  let r := 2*A-2
+      r+2 ≤ t ∧ cell t ((t:Int)-r+2) = false ∧
+      cell t ((t:Int)-r+1) = true ∧ cell t ((t:Int)-r) = false := by
+  let A := a+d*(L+20)
+  let u := crystal010Offset (A % 4)
+  let r := 2*A-u
   let q := 2^r
-  have hA : L+8 ≤ A := Nat.le_trans (Nat.le_mul_of_pos_left _ hd) (Nat.le_add_left _ _)
-  have hr : L+5 ≤ r := by unfold r; omega
+  have hA : L+20 ≤ A := Nat.le_trans (Nat.le_mul_of_pos_left _ hd) (Nat.le_add_left _ _)
+  obtain ⟨hu,h0,h1,h2⟩ := singleton_crystal_has_010 (a := A) (by omega)
+  change u+2 < 20 at hu
+  have hr : L+2 ≤ r := by unfold r; omega
   have hq : 0 < q := Nat.pow_pos (by decide)
-  refine ⟨L+8+q*(r+2),q,r,hq,hr,?_⟩
+  refine ⟨L+20+q*(r+2),q,r,hq,hr,?_⟩
   intro n
-  let t := a+d*(L+8+q*(r+2)+q*n)
+  let t := a+d*(L+20+q*(r+2)+q*n)
   have ht : t = A+d*(r+2+n)*q := by
     unfold t A
     rw [Nat.mul_comm q (r+2), Nat.mul_comm q n]
@@ -139,32 +53,27 @@ private theorem copied (a d L : Nat) (hd : 0 < d) :
     have h := Nat.le_mul_of_pos_left (r+2+n) hd
     have h' := Nat.le_mul_of_pos_right (d*(r+2+n)) hq
     omega
-  have equal (j : Nat) (hj : j ≤ 5) : cell t ((t:Int)-r+j) = D (2+j) A := by
+  have equal (j : Nat) (hj : j ≤ 2) : cell t ((t:Int)-r+j) = cell A (-(A:Int) + ((u+j:Nat):Int)) := by
     calc
       _ = R (r-j) t := by unfold R; congr 1; omega
       _ = R (r-j) A := by
         rw [ht]
         exact ((per_R_periodic (r-j)).pow_mono (show r-j ≤ r by omega)).mul (d*(r+2+n)) A
-      _ = _ := by unfold R D r; congr 1; omega
-  obtain ⟨b,h⟩ := west A (by omega)
-  refine ⟨b,?_⟩
-  dsimp only
-  rw [equal 0 (by decide),equal 1 (by decide),equal 2 (by decide),
-    equal 3 (by decide),equal 4 (by decide),equal 5 (by decide)]
-  exact h
-
-
+      _ = _ := by unfold R r; congr 1; omega
+  refine ⟨(equal 2 (by decide)).trans h0, (equal 1 (by decide)).trans h1, ?_⟩
+  simpa only [Int.add_zero, Int.ofNat_zero, Nat.add_zero] using (equal 0 (by decide)).trans h2
 
 /-- A comparison with any other history of sufficient age. Start the
 known interval at 1 for center recovery or at 0 for western recovery. -/
 def Reads (k L t : Nat) : Prop :=
-  k ≤ t ∧ ∀ (X : Nat → Int → Bool), Evolution X → ∀ s : Nat, k ≤ s →
+  k ≤ t ∧ ∀ (X : Nat → Int → Bool), IsR30 X → ∀ s : Nat, k ≤ s →
     ∀ lo : Int, 0 ≤ lo → lo ≤ 1 →
     (∀ j : Int, lo ≤ j → j ≤ (t:Int)-L → cell t j = X s j) →
     ∀ h : Nat, 0 < h → h ≤ k → cell (t-h) (lo-1) = X (s-h) (lo-1)
 
-private theorem descend (k L r t : Nat) (hr : L+5 ≤ r) (ht : r+2 ≤ t)
-    (hm : Mark (fun j => cell t ((t:Int)-r+j))) (prev : Reads k r (t-1)) :
+private theorem descend (k L r t : Nat) (hr : L+2 ≤ r) (ht : r+2 ≤ t)
+    (hm : cell t ((t:Int)-r+2) = false ∧
+      cell t ((t:Int)-r+1) = true ∧ cell t ((t:Int)-r) = false) (prev : Reads k r (t-1)) :
     Reads (k+1) L t := by
   cases t with
   | zero => omega
@@ -176,17 +85,21 @@ private theorem descend (k L r t : Nat) (hr : L+5 ≤ r) (ht : r+2 ≤ t)
     cases s with
     | zero => omega
     | succ s =>
-      have same := recover_step seed hx t s lo ((↑(t+1):Int)-r) (by omega) hm
-        (fun j hj hj' => eq j hj (by omega))
+      let p : Int := ↑(t+1)-r+2
+      have same := sync_010 (cell t) (X s) (q := lo) (p := p)
+        (fun j hj hj' => (eq j hj (by unfold p at hj'; omega)).trans (hx s j))
+        (by unfold p; omega) hm.1
+        (by rw [show p-1 = (↑(t+1):Int)-r+1 by unfold p; omega]; exact hm.2.1)
+        (by rw [show p-2 = (↑(t+1):Int)-r by unfold p; omega]; exact hm.2.2)
       cases h with
       | zero => omega
       | succ h =>
         rw [Nat.succ_sub_succ_eq_sub,Nat.succ_sub_succ_eq_sub]
         by_cases hz : h = 0
         · subst h
-          exact same _ (by omega) (by omega)
+          exact same _ (by omega) (by unfold p; omega)
         · exact lower X hx s (by omega) lo hl hu
-            (fun j hj hj' => same j (by omega) (by omega)) h (by omega) (by omega)
+            (fun j hj hj' => same j (by omega) (by unfold p; omega)) h (by omega) (by omega)
 
 /-- Every positive-step progression contains a positive-step subprogression. -/
 def Frequent (P : Nat → Prop) : Prop :=
@@ -264,7 +177,7 @@ theorem simultaneous_recovery (k L m : Nat) :
 
 /-- With the current center included, recover both earlier columns. -/
 theorem western_recovery {k L t s : Nat} {X : Nat → Int → Bool}
-    (ht : Reads k L t) (hx : Evolution X) (hs : k ≤ s)
+    (ht : Reads k L t) (hx : IsR30 X) (hs : k ≤ s)
     (eq : ∀ j : Int, 0 ≤ j → j ≤ (t:Int)-L → cell t j = X s j)
     (h : Nat) (hpos : 0 < h) (hk : h ≤ k) :
     cell (t-h) 0 = X (s-h) 0 ∧ cell (t-h) (-1) = X (s-h) (-1) :=

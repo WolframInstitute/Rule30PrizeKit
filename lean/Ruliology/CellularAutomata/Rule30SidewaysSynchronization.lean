@@ -52,7 +52,7 @@ private theorem reset_at (x : Int → Bool) (p : Int)
 
 /-- Apply the reset to a shared finite window and propagate the agreeing
 predecessor bits westward as long as the successor is known. -/
-private theorem sync_010 (x y : Int → Bool) {q p : Int}
+theorem sync_010 (x y : Int → Bool) {q p : Int}
     (hsame : ∀ j : Int, q ≤ j → j ≤ p → step30 x j = step30 y j)
     (hq : q ≤ p - 2)
     (h0 : step30 x p = false) (h1 : step30 x (p - 1) = true)
