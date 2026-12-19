@@ -13,6 +13,21 @@ public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
 public import Ruliology.CellularAutomata.Rule30ParametricStripCertificates
 public import Ruliology.CellularAutomata.Rule30FastImage
 public import Ruliology.CellularAutomata.Rule30StratifiedStripCertificates
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded1111Ge7
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded11111Ge8
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded111111Ge14
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded1pow8Ge16
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded10001Ge10
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded11101Ge8
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded100011Ge13
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded101011Ge8
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded101101Ge15
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded111001Ge15
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded111101Ge22
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded110101Ge14
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded111011Ge15
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded100111Ge17
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded110001Ge14
 
 /-!
 # Padded words: one bound for every tail
@@ -27,16 +42,20 @@ theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
 - Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17` (lowered from `49`), and is
   excluded for every `r ≥ 17` across every column of every left-finite configuration
   (`no_short_tail_leftFinite_17`, `no_padded_word_len_le_4_ge_17`).
-- Seven of the eight five-bit black-ended cores are lowered from `69` to `8..18` (`11111` is
-  lowered from `17` to `15`; `10101` remains `69`).
-- Fifteen of the sixteen six-bit black-ended cores are lowered from `74` to `8..23` (`111111` is
-  lowered from `17` to `15`, `110111` is lowered to `9`; `110001` remains `74`).
-- For seven-bit tails, `1^7` is lowered from `17` to `16` (`not_eventually_zeros_seven_black_leftmost`),
-  `1101001` is lowered from `Rule30ArbitraryWhitePadding.paddingThreshold 7` to `9`
+- Seven of the eight five-bit black-ended cores are lowered from `69` to `8..18` (`11111` and `11101`
+  are lowered to `8`, `10001` to `10`; `10101` remains `69`).
+- All sixteen six-bit black-ended cores are lowered to `8..22` (uniform 6-bit ceiling lowered from
+  `74` to `22` via `paddedBound_le_22_of_sixCores` and `no_six_core_ge_22`, with `110001` lowered
+  from `74` to `14`, `111101` to `22`, `110101` and `111111` to `14`, `111011`, `101101`, and
+  `111001` to `15`, `100111` to `17`, `100011` to `13`, `101011` to `8`).
+- `0^q 1111` (`q ≥ 7`) is lifted from single-seed to every column of every left-finite configuration
+  via `Rule30Certificates.Padded1111Ge7.not_eventually_0q_1111_ge7`.
+- For seven- and eight-bit tails, `1^7` is lowered from `17` to `16` (`not_eventually_zeros_seven_black_leftmost`),
+  `1^8` is lowered from `17` to `16`, `1101001` is lowered from `Rule30ArbitraryWhitePadding.paddingThreshold 7` to `9`
   (`not_eventually_zeros_1101001_ge9_leftmost`, using a `d = 2` cyclic stratified certificate at `r = 9`),
   and `1011011` is lowered from `Rule30ArbitraryWhitePadding.paddingThreshold 7` to `7`
   (`not_eventually_zeros_1011011_ge7_leftmost`).
-- Pure black tails `1^k` (`k ≥ 8`) keep bound `17`, and all other tails of length `≥ 7` use
+- Pure black tails `1^k` (`k ≥ 9`) keep bound `17`, and all other tails of length `≥ 7` use
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
 - Every tail `u` satisfies `6 ≤ paddedBound u` (`six_le_paddedBound`), with `paddedBound` lowered to `6` for `101111011` and `8` for `1000011` and `1111011` via `Rule30ShieldDiodeMixtures`.
 
@@ -1217,6 +1236,9 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, true] then 8
   else if v = [true, false, false, true, true] then 8
   else if v = [true, true, false, false, true, true] then 8
+  else if v = [true, true, true, false, true] then 8
+  else if v = [true, true, true, true, true] then 8
+  else if v = [true, false, true, false, true, true] then 8
   else if v = [true] then 9
   else if v = [true, false, true] then 9
   else if v = [true, false, true, true] then 9
@@ -1224,25 +1246,23 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, false, true, true, true] then 9
   else if v = [true, true, false, true, true] then 9
   else if v = [true, false, true, false, false, true] then 9
-  else if v = [true, false, true, false, true, true] then 9
   else if v = [true, false, true, true, true, true] then 9
-  else if v = [true, true, true, false, true] then 10
   else if v = [true, true, false, true, true, true] then 9
-  else if v = [true, false, false, false, true] then 13
-  else if v = [true, false, false, false, true, true] then 14
-  else if v = [true, true, true, true, true] then 15
-  else if v = [true, true, true, true, true, true] then 15
+  else if v = [true, false, false, false, true] then 10
+  else if v = [true, false, false, false, true, true] then 13
+  else if v = [true, true, false, false, false, true] then 14
+  else if v = [true, true, false, true, false, true] then 14
+  else if v = [true, true, true, true, true, true] then 14
+  else if v = [true, false, true, true, false, true] then 15
+  else if v = [true, true, true, false, false, true] then 15
+  else if v = [true, true, true, false, true, true] then 15
   else if v = [true, false, false, true, false, true] then 16
-  else if v = [true, false, true, true, false, true] then 16
-  else if v = [true, true, true, false, false, true] then 16
   else if v = [true, true, true] then 17
   else if v = [true, false, false, true] then 17
   else if v = [true, false, false, false, false, true] then 17
-  else if v = [true, true, false, true, false, true] then 17
+  else if v = [true, false, false, true, true, true] then 17
   else if v = [true, true, false, false, true] then 18
-  else if v = [true, false, false, true, true, true] then 18
-  else if v = [true, true, true, false, true, true] then 18
-  else if v = [true, true, true, true, false, true] then 23
+  else if v = [true, true, true, true, false, true] then 22
   else if v = [true, false, true, false, true] then 69
   else 74
 
@@ -1263,6 +1283,7 @@ def paddedBound (u : List Bool) : Nat :=
     if u.all (! ·) then 7
     else sharpenedCoreBound (trimFalse u)
   else if u = [true, true, true, true, true, true, true] then 16
+  else if u = [true, true, true, true, true, true, true, true] then 16
   else if u = [true, true, false, true, false, false, true] then 9
   else if u = [true, false, true, true, false, true, true] then 7
   else if u = [true, false, false, false, false, true, true] then 8
@@ -1288,33 +1309,32 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact lift_fparam_seed (by decide) (by decide) cert_1001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1011 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1101 (by simpa [sharpenedCoreBound] using hr)
-  · exact not_eventuallyWord_zeros_1111 r (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_10001 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded1111Ge7.not_eventually_0q_1111_ge7_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded10001Ge10.not_eventually_0q_10001_ge10_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_10011 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30FiveTail.no_five_tail_seed [true, false, true, false, true] (by decide) r
       (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_10111 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11011 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_11101 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_11111 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded11101Ge8.not_eventually_0q_11101_ge8_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded11111Ge8.not_eventually_0q_11111_ge8_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_100001 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_100011 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded100011Ge13.not_eventually_0q_100011_ge13_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_100101 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_100111 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded100111Ge17.not_eventually_0q_100111_ge17_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_101001 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_101011 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_101101 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded101011Ge8.not_eventually_0q_101011_ge8_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded101101Ge15.not_eventually_0q_101101_ge15_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_101111 (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30SixTailSharpened.no_six_tail_seed [true, true, false, false, false, true] (by decide) r
-      (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded110001Ge14.not_eventually_0q_110001_ge14_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_110011 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_110101 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded110101Ge14.not_eventually_0q_110101_ge14_center r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventually_zeros_110111_ge9 r (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_111001 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_111011 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_111101 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_111111 (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded111001Ge15.not_eventually_0q_111001_ge15_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded111011Ge15.not_eventually_0q_111011_ge15_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded111101Ge22.not_eventually_0q_111101_ge22_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact Rule30Certificates.Padded111111Ge14.not_eventually_0q_111111_ge14_center r (by simpa [sharpenedCoreBound] using hr)
 
 private def wordsLe6 : List (List Bool) := (List.range 7).flatMap Rule30Jen.allLists
 
@@ -1362,10 +1382,12 @@ theorem six_le_paddedBound (u : List Bool) : 6 ≤ paddedBound u := by
               · omega
               · split
                 · omega
-                · unfold Rule30ArbitraryWhitePadding.paddingThreshold
-                    Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
-                    Rule30ArbitraryWhitePadding.stripeWidth
-                  omega
+                · split
+                  · omega
+                  · unfold Rule30ArbitraryWhitePadding.paddingThreshold
+                      Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
+                      Rule30ArbitraryWhitePadding.stripeWidth
+                    omega
 
 /-- Every tail `u` of length `≤ 4` satisfies `paddedBound u ≤ 17`. -/
 theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
@@ -1421,76 +1443,84 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
         unfold paddedBound at hr
         simpa using hr
       exact not_eventually_zeros_seven_black r hq
-    · by_cases h7a : u = [true, true, false, true, false, false, true]
-      · subst h7a
-        have hq : 9 ≤ r := by
+    · by_cases h8b : u = [true, true, true, true, true, true, true, true]
+      · subst h8b
+        have hq : 16 ≤ r := by
           unfold paddedBound at hr
           simpa using hr
-        exact not_eventually_zeros_1101001_ge9 r hq
-      · by_cases h7c : u = [true, false, true, true, false, true, true]
-        · subst h7c
-          have hq : 7 ≤ r := by
+        exact Rule30Certificates.Padded1pow8Ge16.not_eventually_0q_1pow8_ge16_center r hq
+      · by_cases h7a : u = [true, true, false, true, false, false, true]
+        · subst h7a
+          have hq : 9 ≤ r := by
             unfold paddedBound at hr
             simpa using hr
-          exact not_eventually_zeros_1011011_ge7 r hq
-        · by_cases h7d : u = [true, false, false, false, false, true, true]
-          · subst h7d
-            have hq : 8 ≤ r := by
+          exact not_eventually_zeros_1101001_ge9 r hq
+        · by_cases h7c : u = [true, false, true, true, false, true, true]
+          · subst h7c
+            have hq : 7 ≤ r := by
               unfold paddedBound at hr
               simpa using hr
-            have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
-              [.fixed r .t1000011] (by simp)
-              (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
-            simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
-              Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
-          · by_cases h7e : u = [true, true, true, true, false, true, true]
-            · subst h7e
+            exact not_eventually_zeros_1011011_ge7 r hq
+          · by_cases h7d : u = [true, false, false, false, false, true, true]
+            · subst h7d
               have hq : 8 ≤ r := by
                 unfold paddedBound at hr
                 simpa using hr
               have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
-                [.fixed r .t1111011] (by simp)
+                [.fixed r .t1000011] (by simp)
                 (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
               simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
                 Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
-            · by_cases h9a : u = [true, false, true, true, true, true, false, true, true]
-              · subst h9a
-                have hq : 6 ≤ r := by
+            · by_cases h7e : u = [true, true, true, true, false, true, true]
+              · subst h7e
+                have hq : 8 ≤ r := by
                   unfold paddedBound at hr
                   simpa using hr
-                simpa [Rule30ShieldDiodeMixtures.tail101111011] using
-                  Rule30ShieldDiodeMixtures.not_eventually_white6_101111011_center r hq
-              · by_cases hb : u = List.replicate u.length true
-                · have hq : 17 ≤ r := by
+                have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
+                  [.fixed r .t1111011] (by simp)
+                  (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
+                simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
+                  Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
+              · by_cases h9a : u = [true, false, true, true, true, true, false, true, true]
+                · subst h9a
+                  have hq : 6 ≤ r := by
                     unfold paddedBound at hr
-                    rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c,
-                      ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a, ite_eq_left hb] at hr
-                  have hlen : 3 ≤ u.length := by omega
-                  have hno := no_padded_word_black u.length hlen r hq
-                  rwa [← hb] at hno
-                · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
-                    unfold paddedBound at hr
-                    rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h7a, ite_eq_right h7c,
-                      ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a, ite_eq_right hb] at hr
-                  by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
-                  · intro hw
-                    have hpos : 0 < (List.replicate r false ++ u).length := by
-                      obtain ⟨j, hj, _⟩ := hblack
-                      simp only [List.length_append, List.length_replicate]
-                      omega
-                    exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
-                      (eventuallyWord_swap hpos hw)
-                  · apply not_eventuallyWord_all_white
-                    intro b hmem
-                    rcases List.mem_append.mp hmem with hmem | hmem
-                    · exact (List.mem_replicate.mp hmem).2
-                    · cases b with
-                      | false => rfl
-                      | true =>
-                          obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
-                          have hget : u.getD j false = true := by
-                            simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
-                          exact False.elim (hblack ⟨j, hj, hget⟩)
+                    simpa using hr
+                  simpa [Rule30ShieldDiodeMixtures.tail101111011] using
+                    Rule30ShieldDiodeMixtures.not_eventually_white6_101111011_center r hq
+                · by_cases hb : u = List.replicate u.length true
+                  · have hq : 17 ≤ r := by
+                      unfold paddedBound at hr
+                      rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h8b, ite_eq_right h7a,
+                        ite_eq_right h7c, ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a,
+                        ite_eq_left hb] at hr
+                    have hlen : 3 ≤ u.length := by omega
+                    have hno := no_padded_word_black u.length hlen r hq
+                    rwa [← hb] at hno
+                  · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
+                      unfold paddedBound at hr
+                      rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h8b, ite_eq_right h7a,
+                        ite_eq_right h7c, ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a,
+                        ite_eq_right hb] at hr
+                    by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
+                    · intro hw
+                      have hpos : 0 < (List.replicate r false ++ u).length := by
+                        obtain ⟨j, hj, _⟩ := hblack
+                        simp only [List.length_append, List.length_replicate]
+                        omega
+                      exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
+                        (eventuallyWord_swap hpos hw)
+                    · apply not_eventuallyWord_all_white
+                      intro b hmem
+                      rcases List.mem_append.mp hmem with hmem | hmem
+                      · exact (List.mem_replicate.mp hmem).2
+                      · cases b with
+                        | false => rfl
+                        | true =>
+                            obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
+                            have hget : u.getD j false = true := by
+                              simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
+                            exact False.elim (hblack ⟨j, hj, hget⟩)
 
 /-! ## Two-sided split and post-padded exclusions for `paddedBound u` -/
 
@@ -1509,5 +1539,20 @@ theorem seven_le_paddedBound_and_no_split_padded_word (u : List Bool) (a b : Nat
       simp only [List.length_append, List.length_replicate]; omega
     have hrot := eventuallyWord_swap hlen hword
     exact no_padded_word u (a + b) hab hrot
+
+private theorem sharpenedCoreBound_le_22_sixCores_check :
+    sixCores.all (fun v => decide (sharpenedCoreBound v ≤ 22)) = true := by
+  decide +kernel
+
+/-- Uniform 6-bit ceiling: every six-bit black-ended core satisfies `sharpenedCoreBound v ≤ 22`
+(lowered from `74`). -/
+theorem paddedBound_le_22_of_sixCores (v : List Bool) (hv : v ∈ sixCores) :
+    sharpenedCoreBound v ≤ 22 :=
+  decide_eq_true_eq.mp (List.all_eq_true.mp sharpenedCoreBound_le_22_sixCores_check v hv)
+
+/-- Every six-bit black-ended core `v` is excluded as `0^r v` for all `r ≥ 22`. -/
+theorem no_six_core_ge_22 (v : List Bool) (hv : v ∈ sixCores) (r : Nat) (hr : 22 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ v) :=
+  no_sharpened_core_seed v (by simp [hv]) r (Nat.le_trans (paddedBound_le_22_of_sixCores v hv) hr)
 
 end Ruliology.CellularAutomata.Rule30PaddedWords

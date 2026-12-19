@@ -1,0 +1,58 @@
+module
+
+public import Ruliology.CellularAutomata.Rule30StratifiedSemigroupLadders
+
+/-!
+# Stratified semigroup bitmask certificate for `0^q 101011` (`q ≥ 8`)
+
+Per-family certificate data and exclusion theorem for `0^q 101011` (`∀ q ≥ 8`) across every column
+of every left-finite Rule 30 configuration.
+-/
+
+@[expose] public section
+
+namespace Ruliology.CellularAutomata.Rule30Certificates.Padded101011Ge8
+
+open Rule30Jen Rule30Prize Rule30Realization Rule30FiniteConfigs Rule30StratifiedSemigroupLadders
+
+set_option maxHeartbeats 4000000
+
+private def cert_101011_ge8_u : List Bool := [true, false, true, false, true, true]
+
+private def cert_101011_ge8_steps : List LadderStep := [
+  { isSink := true, g := 0, mask := [true, false, true, false, true, true],
+    R := 0x20282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028,
+    Z := 0x20282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028202820282028 },
+  { isSink := false, g := 0, mask := [],
+    R := 0xffbffefcf7bfffffffbffefbffffbf7fbdfffffdf7bffffbffbffefffeffbffffdfffffdffbfffffffbffefffefffffffffffeffffbffffff7bffffbffbffefdffbffefcf7bfffffffbffefbffffbf7fbdfffffdf7bffffbffbffefffeffbfffbdfffffdf7bffffbfffffefffeffbfffffbffeffffffffffffbffefbffbfffffffbffefcf7bfffffffbffefbffffbf7fbdfffffdf7bffffbffbffefffeffbffffdfffffdffbfffffffbffefffefffffffffffeffffbffffff7bffffbffbffefdfdfffffdffbfffffffbffefffeffffffbdfffffdf7bffffbffbffefffeffffffbdfffffdf7bffffbffbffefffeffbfffffbffefbf7bffffbf7bffefffebfbeff,
+    Z := 0xe82efeb8f32d66faecb8fe7a77fd2b3ab5fef878f32df37af82c667afe6e38ea7deee9b9fa2e76faeeb8fefe66fbefbeec79fe7ef82de6fef32d772af82efe6ce82efeb8f32d66faecb8fe7a77fd2b3ab5fef878f32df37af82c667afe6e38eab5fef878f32df37aec79fe7e6eee2bbeeeb8fefef9eef57ffa2efe7be92de7fae82efeb8f32d66faecb8fe7a77fd2b3ab5fef878f32df37af82c667afe6e38ea7deee9b9fa2e76faeeb8fefe66fbefbeec79fe7ef82de6fef32d772af82efe6c7deee9b9fa2e76faeeb8fefe66fbefbeb5fef878f32df37af82d6e7afe6e79eab5fef878f32df37aec38fe7e66ea2bbeecb8fe7af32df37af32dfe7efe2c26ae },
+  { isSink := false, g := 0, mask := [],
+    R := 0xffbffffcf7bfffffffbffffbffffbf7ffdfffffdf7bffffbffbffeffffffbffffffffffdffbfffffffbffffffeffffffffffffffffbffffff7bfffffffbfffffffbffffcf7bfffffffbffffbffffbf7ffdfffffdf7bffffbffbffeffffffbffffdfffffdf7bffffbffffffffffffbfffffbfffffffffffffffbffffbffbfffffffbffffcf7bfffffffbffffbffffbf7ffdfffffdf7bffffbffbffeffffffbffffffffffdffbfffffffbffffffeffffffffffffffffbffffff7bfffffffbffffffffffffdffbfffffffbffffffefffffffdfffffdf7bffffbffbffffffffffffffdfffffdf7bffffbffbffffffeffbfffffbffffbf7bffffbf7bfffffffbfbeff,
+    Z := 0xe82fffb8f32d66faecb8ff7a77fd2b3af5fff878f32df37af82c667aff6e38eaffeee9b9fa2e76faeeb8fffe66ffefbeec79ff7ef82de6fef32d773ff82eff6ee82fffb8f32d66faecb8ff7a77fd2b3af5fff878f32df37af82c667aff6e38eaf5fff878f32df37aec79ff7e6fee2bbeeeb8fffef9eeff7ffa2eff7be92de7fae82fffb8f32d66faecb8ff7a77fd2b3af5fff878f32df37af82c667aff6e38eaffeee9b9fa2e76faeeb8fffe66ffefbeec79ff7ef82de6fef32d773ff82eff6effeee9b9fa2e76faeeb8fffe66ffefbef5fff878f32df37af82d6f7bff6e79eaf5fff878f32df37aec38ff7e66ee2bbeecb8ff7af32df37af32dff7eff2c26ae },
+  { isSink := true, g := 1, mask := [true, false, true, false, true, true, false],
+    R := 0xfffffffef7ffffffffffffffffffff7ffffffffff7fffffbfffffefffffffffffffffffffffffffffffffffffefffffffffffffffffffffff7fffffffffffffffffffffef7ffffffffffffffffffff7ffffffffff7fffffbfffffefffffffffffffffffff7fffffbfffffffffffffffffffffffffffffffffffffffffffffffffffffffef7ffffffffffffffffffff7ffffffffff7fffffbfffffefffffffffffffffffffffffffffffffffffefffffffffffffffffffffff7fffffffffffffffffffffffffffffffffffffffefffffffffffffff7fffffbfffffffffffffffffffffffff7fffffbfffffffffefffffffffffffff7fffffbf7fffffffffffeff,
+    Z := 0xfd7fffbaf77df6faedfeff7effff7b7ffffffefbf77dfffbfb7dee7afffffefafffeffbbfb7ff7faeffefffeeeffffbefdffff7efb7df7fef77dfffffe7ffffefd7fffbaf77df6faedfeff7effff7b7ffffffefbf77dfffbfb7dee7afffffefafffffefbf77dfffbfdffff7eefff7bbeeffefffefbfffffffb7fff7fff7dfffefd7fffbaf77df6faedfeff7effff7b7ffffffefbf77dfffbfb7dee7afffffefafffeffbbfb7ff7faeffefffeeeffffbefdffff7efb7df7fef77dfffffe7ffffefffeffbbfb7ff7faeffefffeeeffffbefffffefbf77dfffbfb7def7bfffffffbfffffefbf77dfffbedfeff7eeeff7bbeedfeff7ef77dfffbf77dff7eff7d7efe },
+  { isSink := false, g := 0, mask := [],
+    R := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    Z := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff }
+]
+
+private theorem cert_101011_ge8_ok :
+    bitmaskLadderOk 11 cert_101011_ge8_u 8 cert_101011_ge8_steps = true := by
+  decide +kernel
+
+/-- **`0^q 101011` is unconditionally excluded for all `q ≥ 8`** at every column of every
+left-finite Rule 30 configuration (`K = 11`, `5` stratified semigroup bitmask steps;
+q >= 8 (kit: 9 -> 8)). -/
+theorem not_eventually_0q_101011_ge8 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (q : Nat) (hq : 8 ≤ q) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate q false ++ [true, false, true, false, true, true]) :=
+  bitmaskLadder_sound hlo hzero j 11 cert_101011_ge8_u 8 cert_101011_ge8_steps cert_101011_ge8_ok q hq
+
+/-- Single-seed center-column corollary: `0^q 101011` is excluded for all `q ≥ 8` (q >= 8 (kit: 9 -> 8)). -/
+theorem not_eventually_0q_101011_ge8_center (q : Nat) (hq : 8 ≤ q) :
+    ¬ Rule30StripCertificates.EventuallyWord (List.replicate q false ++ [true, false, true, false, true, true]) :=
+  bitmaskLadder_sound_center 11 cert_101011_ge8_u 8 cert_101011_ge8_steps cert_101011_ge8_ok q hq
+
+end Ruliology.CellularAutomata.Rule30Certificates.Padded101011Ge8
