@@ -5,7 +5,7 @@ public import Ruliology.CellularAutomata.Rule30Prize
 
 Read a minimal window of width w at stride B after every k steps, with w, B, k positive.
 The observed update must see both sides. A mixed difference on a causal diagonal excludes
-affine updates over any abelian group. Unlike the scalar binary case covered by
+affine updates over any abelian group. Unlike the nonconstant scalar binary affine case covered by
 `Rule30ElementaryFactors.no_xor_last`, a rightmost endomorphism can have a nontrivial kernel.
 Encoded subspaces are outside the hypotheses.
 -/
