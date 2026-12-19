@@ -341,7 +341,9 @@ theorem lowerSeven : ∃ x, FinConfig x ∧ (∀ i, i<61 → evol x i 0=true) �
   · apply failsAt
     exact (iterBit 61 12 (by decide) (by decide)).symm.trans lastBit
 
-/-- The additive 5 in 17k + 5 ≤ 2n cannot be reduced to 4. -/
+/-- Every valid bound needs at least 62 black ticks for seven pairs, the
+value of (17k+6)/2 at k = 7. In particular the additive 5 in 17k + 5 ≤ 2n
+cannot be reduced to 3. -/
 theorem sharpSeven {H : Nat → Nat} (b : Builds H) : 62 ≤ H 7 := by
   obtain ⟨x,_,run,bad⟩ := lowerSeven
   by_cases enough : 62 ≤ H 7
