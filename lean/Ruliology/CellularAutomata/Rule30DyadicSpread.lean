@@ -303,12 +303,12 @@ theorem degree_at {s : Address} {B k d : Nat} (hb : 0 < B)
   · have uv := circular_span hb rfl test low target (target_zero hb (k+1))
     have vu := circular_span hb rfl test low (target_zero hb (k+1)) target
     have pos : 0 < 2^k := Nat.pow_pos (by decide)
-    simp only [signed, if_pos pos] at uv vu
+    simp only [signed, ite_eq_left pos] at uv vu
     by_cases small : s.val (k+1) < 2^k
-    · rw [if_pos small] at uv
+    · rw [ite_eq_left small] at uv
       rw [Nat.pow_succ] at lt ⊢
       omega
-    · rw [if_neg small] at vu
+    · rw [ite_eq_right small] at vu
       rw [Nat.pow_succ] at lt ⊢
       omega
   · rw [Nat.pow_succ] at lt ⊢
@@ -336,7 +336,7 @@ theorem degree_spread {s : Address} {B n : Nat} (hb : 0 < B)
   rw [Nat.mul_add] at bound
   rw [Nat.add_mul, Nat.mul_assoc 2 (numer n), Nat.mul_comm 2 (numer n * 2^k),
       Nat.mul_assoc (numer n), ← Nat.pow_succ]
-  omega
+  exact Nat.le_trans (Nat.add_le_add_left hit _) bound
 
 /-- The state bound applies to any signed-action limit with this address.
 Both the machine and the cylinder can be chosen after the precision. -/
