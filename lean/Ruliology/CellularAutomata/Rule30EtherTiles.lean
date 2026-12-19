@@ -2,6 +2,8 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
+public import Ruliology.CellularAutomata.Rule30FiniteRoots
 
 /-!
 # Two-word tilings of a damaged 0001 background
@@ -32,11 +34,8 @@ abbrev Row := Int → Bool
 /-- Black at c modulo four. -/
 def ether (c i : Int) : Bool := (i - c) % 4 == 0
 
-def First (x y : Row) (l : Int) : Prop :=
-  x l ≠ y l ∧ ∀ i < l, x i = y i
-
-def Last (x y : Row) (r : Int) : Prop :=
-  x r ≠ y r ∧ ∀ i > r, x i = y i
+abbrev First := Rule30DistinctionHorizons.HasLeftmostDistinction
+abbrev Last := Rule30DistinctionHorizons.HasRightmostDistinction
 
 /-- A nonempty finite disturbance, with both endpoints included. -/
 def Damage (c : Int) (x : Row) (l r : Int) : Prop :=
@@ -44,18 +43,12 @@ def Damage (c : Int) (x : Row) (l r : Int) : Prop :=
 
 private theorem east {x y : Row} {r : Int} (h : Last x y r) (t : Nat) :
     Last (evol x t) (evol y t) (r+t) := by
-  induction t with
-  | zero => simpa [evol] using h
-  | succ t ih =>
-    rw [show r+↑(t+1 : Nat) = r+t+1 by omega]
-    constructor
-    · rw [evol, evol, Int.add_sub_cancel, ih.2 (r+t+1) (by omega), ih.2 (r+t+1+1) (by omega)]
-      intro eq
-      apply ih.1
-      unfold rule at eq
-      exact Bool.xor_left_inj.mp eq
-    · intro i hi
-      rw [evol, evol, ih.2 _ (by omega), ih.2 _ (by omega), ih.2 _ (by omega)]
+  have law := Rule30DistinctionHorizons.relational_distinction_and_east_horizon_invariance x y
+  obtain ⟨rest,edge⟩ := law.2.1 r h t
+  refine ⟨fun eq => ?_,fun i hi => (law.1 t i).2.mp (rest i hi)⟩
+  have zero := (law.1 t _).2.mpr eq
+  rw [edge] at zero
+  contradiction
 
 private def two (a b c d e : Bool) : Bool :=
   rule (rule a b c) (rule b c d) (rule c d e)
@@ -477,14 +470,6 @@ private theorem change_word (hn : 1 < N) (u : Tiled N w g (ether c))
   have eq := Classical.byContradiction (mk (g+N-1-p).toNat (by omega))
   rwa [show g+N-1-↑(g+N-1-p).toNat = p by omega] at eq
 
-private theorem add_time (x : Row) (s t : Nat) :
-    evol (evol x s) t = evol x (s+t) := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    funext i
-    rw [evol,← Nat.add_assoc,evol,ih]
-
 /-- The free concatenations of two distinct words cannot both contain
 the background and be closed under N ticks of Rule 30. This excludes
 every equal-scale elementary emulation containing any phase of 0001. -/
@@ -499,7 +484,7 @@ theorem no_closed_pair (hn : 1 < N)
   induction k with
   | zero => rw [Nat.zero_mul]; exact tz
   | succ k ih =>
-    rw [Nat.succ_mul,← add_time]
+    rw [Nat.succ_mul,← Rule30FiniteRoots.evol_add]
     exact closed _ ih
 
 end Ruliology.CellularAutomata.Rule30EtherTiles
