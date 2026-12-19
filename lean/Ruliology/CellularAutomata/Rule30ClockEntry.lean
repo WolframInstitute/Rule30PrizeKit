@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30BinaryLimits
 
 /-!
 # Rule 30 and a last error on the first tick of a periodic column
@@ -286,44 +287,6 @@ private theorem finite (valid : s.Valid) (n : Nat) (a : α) :
             ↑(s.position (s.next a) t) by omega]
         exact ne
 
--- Diagonal argument adapted from the private lemmas of Rule30EtherThreeSharpSlope.
-private def Often (P : Nat → Prop) : Prop := ∀ n, ∃ i, n ≤ i ∧ P i
-
-private theorem often_split {P : Nat → Prop} (h : Often P) (b : Nat → Bool) :
-    ∃ v, Often fun i => P i ∧ b i = v := by
-  by_cases h1 : Often fun i => P i ∧ b i = true
-  · exact ⟨true, h1⟩
-  · refine ⟨false, fun n => ?_⟩
-    unfold Often at h1
-    simp only [Classical.not_forall, not_exists] at h1
-    obtain ⟨u, hu⟩ := h1
-    obtain ⟨i, hi, pi⟩ := h (max n u)
-    exact ⟨i, by omega, pi, Bool.eq_false_iff.mpr fun e => hu i ⟨by omega, pi, e⟩⟩
-
-private structure Pool where
-  pred : Nat → Prop
-  often : Often pred
-
-private noncomputable def pools (bits : Nat → Nat → Bool) : Nat → Pool
-  | 0 => ⟨fun _ => True, fun n => ⟨n, Nat.le_refl _, trivial⟩⟩
-  | n+1 => ⟨_, (often_split (pools bits n).often (fun i => bits i n)).choose_spec⟩
-
-private theorem limit (bits : Nat → Nat → Bool) :
-    ∃ x : Nat → Bool, ∀ n, Often fun i => ∀ p, p < n → bits i p = x p := by
-  let x := fun n => (often_split (pools bits n).often (fun i => bits i n)).choose
-  have fits (n i : Nat) (h : (pools bits n).pred i) : ∀ p, p < n → bits i p = x p := by
-    induction n with
-    | zero => intro p hp; omega
-    | succ n ih =>
-      change (pools bits n).pred i ∧ bits i n = x n at h
-      intro p hp
-      by_cases eq : p = n
-      · exact eq ▸ h.2
-      · exact ih h.1 p (by omega)
-  exact ⟨x, fun n bound => by
-    obtain ⟨i,hi,h⟩ := (pools bits n).often bound
-    exact ⟨i,hi,fits n i h⟩⟩
-
 private theorem cone {x y : Row} (t : Nat) (i : Int)
     (h : ∀ j : Int, j ≤ i+t → x j = y j) : run x t i = run y t i := by
   induction t generalizing x y with
@@ -342,7 +305,7 @@ theorem itinerary (valid : s.Valid) (a : α) :
       ∀ t, Front (run x t) (run (s.sky a) t) (s.position a t) := by
   let rows := fun n => (s.finite valid n a).choose
   have spec := fun n => (s.finite valid n a).choose_spec
-  obtain ⟨bits,h⟩ := limit fun n j => rows n j
+  obtain ⟨bits,h⟩ := Rule30BinaryLimits.limit_prefix fun n j => rows n j
   let x : Row := fun i => if i < 0 then s.sky a i else bits i.toNat
   have approx (k t : Nat) : ∃ n, t ≤ n ∧ ∀ i : Int, i ≤ k → rows n i = x i := by
     obtain ⟨n,hn,agree⟩ := h (k+1) t

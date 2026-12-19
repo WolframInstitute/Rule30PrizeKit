@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30RecurrentStrip
 public import Ruliology.CellularAutomata.Rule30EveryKInverse
+public import Ruliology.CellularAutomata.Rule30BinaryLimits
 
 /-! Uniform reset depth on periodic finite bands, from unbounded closed runs on
 each pointed recurrent strip. All widths count wheels starting at wheel zero. -/
@@ -17,46 +18,6 @@ Here the prescribed phase itself must have arbitrarily deep closed runs. -/
 def LInfinity : Prop := ∀ (d : Nat → Nat → Bool), Recurrence d → d 0 0 = true →
   (∀ m, ∃ p, 0 < p ∧ Clock d m p) →
   ∀ s lo, ∃ j n, lo ≤ j ∧ Reset (fun i => d i s) j n
-
-private def Often (P : Nat → Prop) := ∀ bound, ∃ i, bound ≤ i ∧ P i
-
-private theorem split_often {P : Nat → Prop} (h : Often P) (f : Nat → Bool) :
-    ∃ b, Often (fun i => P i ∧ f i = b) := by
-  classical
-  by_cases ht : Often (fun i => P i ∧ f i = true)
-  · exact ⟨true, ht⟩
-  · simp only [Often, Classical.not_forall, not_exists, not_and] at ht
-    obtain ⟨u, hu⟩ := ht
-    refine ⟨false, fun bound => ?_⟩
-    obtain ⟨i, hi, pi⟩ := h (max bound u)
-    exact ⟨i, by omega, pi, Bool.eq_false_iff.mpr (hu i (by omega) pi)⟩
-
-private structure Pool where
-  pred : Nat → Prop
-  often : Often pred
-
-private noncomputable def pools (bits : Nat → Nat → Bool) : Nat → Pool
-  | 0 => ⟨fun _ => True, fun n => ⟨n, Nat.le_refl _, trivial⟩⟩
-  | n+1 =>
-    let p := pools bits n
-    let pick := split_often p.often (fun i => bits i n)
-    ⟨_, pick.choose_spec⟩
-
-private theorem limit_prefix (bits : Nat → Nat → Bool) :
-    ∃ x : Nat → Bool, ∀ n, Often (fun i => ∀ j, j < n → bits i j = x j) := by
-  let x := fun n => (split_often (pools bits n).often (fun i => bits i n)).choose
-  have matchBits (n i) (h : (pools bits n).pred i) : ∀ j, j < n → bits i j = x j := by
-    induction n with
-    | zero => intro j hj; omega
-    | succ n ih =>
-      change (pools bits n).pred i ∧ bits i n = x n at h
-      intro j hj
-      by_cases eq : j = n
-      · exact eq ▸ h.2
-      · exact ih h.1 j (by omega)
-  exact ⟨x, fun n bound => by
-    obtain ⟨i,hi,h⟩ := (pools bits n).often bound
-    exact ⟨i,hi,matchBits n i h⟩⟩
 
 private def orbit (x : Nat → Bool) : Nat → Nat → Bool
   | 0 => x
@@ -98,7 +59,7 @@ theorem uniform_factor (deep : LInfinity) (lo : Nat) :
   have pos (i) : 0 < p i := (data i).2.2.1
   have cyc (i) : bandAt (w i) (v i) (p i) = v i := (data i).2.2.2.1
   have bad := fun i => (data i).2.2.2.2
-  obtain ⟨x, approx⟩ := limit_prefix (fun i j => (v i).testBit j)
+  obtain ⟨x, approx⟩ := Rule30BinaryLimits.limit_prefix (fun i j => (v i).testBit j)
   let d := fun j t => orbit x t j
   have recurrence : Recurrence d := ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   have edge : d 0 0 = true := by

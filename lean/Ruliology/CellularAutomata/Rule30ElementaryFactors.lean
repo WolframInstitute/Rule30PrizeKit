@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30OverlappingFactors
 public import Ruliology.CellularAutomata.Rule30Centralizer
+public import Ruliology.CellularAutomata.Rule30BinaryLimits
 
 /-!
 # Elementary factors of Rule 30
@@ -105,54 +106,11 @@ private theorem fork {y : Row} (h : White y) :
   rw [pre_const _ _ _ _ (by omega),pre_const _ _ _ _ (by omega)] at q
   contradiction
 
-/- The finite-prefix compactness argument of Rule30ResetCompactness, specialized to bits. -/
-private def Often (P : Nat → Prop) := ∀ bound, ∃ i, bound ≤ i ∧ P i
-
-private theorem split_often {P : Nat → Prop} (h : Often P) (f : Nat → Bool) :
-    ∃ b, Often (fun i => P i ∧ f i = b) := by
-  classical
-  by_cases ht : Often (fun i => P i ∧ f i = true)
-  · exact ⟨true, ht⟩
-  · simp only [Often, Classical.not_forall, not_exists, not_and] at ht
-    obtain ⟨u, hu⟩ := ht
-    refine ⟨false, fun bound => ?_⟩
-    obtain ⟨i, hi, pi⟩ := h (max bound u)
-    exact ⟨i, by omega, pi, Bool.eq_false_iff.mpr (hu i (by omega) pi)⟩
-
-private structure Pool where
-  pred : Nat → Prop
-  often : Often pred
-
-private noncomputable def pools (bits : Nat → Nat → Bool) : Nat → Pool
-  | 0 => ⟨fun _ => True, fun n => ⟨n, Nat.le_refl _, trivial⟩⟩
-  | n+1 =>
-    let p := pools bits n
-    let pick := split_often p.often (fun i => bits i n)
-    ⟨_, pick.choose_spec⟩
-
-private theorem limit_prefix (bits : Nat → Nat → Bool) :
-    ∃ x : Nat → Bool, ∀ n, Often (fun i => ∀ j, j < n → bits i j = x j) := by
-  let x := fun n => (split_often (pools bits n).often (fun i => bits i n)).choose
-  have matchBits (n i) (h : (pools bits n).pred i) : ∀ j, j < n → bits i j = x j := by
-    induction n with
-    | zero => intro j hj; omega
-    | succ n ih =>
-      change (pools bits n).pred i ∧ bits i n = x n at h
-      intro j hj
-      by_cases eq : j = n
-      · exact eq ▸ h.2
-      · exact ih h.1 j (by omega)
-  exact ⟨x, fun n bound => by
-    obtain ⟨i,hi,h⟩ := (pools bits n).often bound
-    exact ⟨i,hi,matchBits n i h⟩⟩
-
-
-
 private def pack (j : Int) := if j < 0 then 2*j.natAbs+1 else 2*j.natAbs
 private def unpack (n : Nat) : Int := if n%2=0 then ↑(n/2) else -↑(n/2)
 private theorem onto (y : Row) : ∃ x, stepCfg x = y := by
   let bits := fun (b i : Nat) => pre y b false (unpack i)
-  obtain ⟨x,h⟩ := limit_prefix bits
+  obtain ⟨x,h⟩ := Rule30BinaryLimits.limit_prefix bits
   refine ⟨fun i => x (pack i),?_⟩
   funext i
   obtain ⟨b,hb,hx⟩ := h (pack (i-1)+pack i+pack (i+1)+1) i.natAbs

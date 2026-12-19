@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30PeriodThreeEntry
+public import Ruliology.CellularAutomata.Rule30BinaryLimits
 
 /-!
 # The optimal entry slope beside a period-three column
@@ -753,49 +754,12 @@ theorem gate_slope_011 {p q r : Nat} (b : Bool)
 
 /-! ### An endless run -/
 
-private def Often (P : Nat → Prop) : Prop := ∀ n, ∃ i, n ≤ i ∧ P i
-
-private theorem often_split {P : Nat → Prop} (h : Often P) (b : Nat → Bool) :
-    ∃ v, Often fun i => P i ∧ b i = v := by
-  by_cases h1 : Often fun i => P i ∧ b i = true
-  · exact ⟨true, h1⟩
-  · refine ⟨false, fun n => ?_⟩
-    unfold Often at h1
-    simp only [Classical.not_forall, not_exists] at h1
-    obtain ⟨u, hu⟩ := h1
-    obtain ⟨i, hi, pi⟩ := h (max n u)
-    exact ⟨i, by omega, pi, Bool.eq_false_iff.mpr fun e => hu i ⟨by omega, pi, e⟩⟩
-
-private structure Pool where
-  pred : Nat → Prop
-  often : Often pred
-
-private noncomputable def pools (bits : Nat → Nat → Bool) : Nat → Pool
-  | 0 => ⟨fun _ => True, fun n => ⟨n, Nat.le_refl _, trivial⟩⟩
-  | n+1 => ⟨_, (often_split (pools bits n).often (fun i => bits i n)).choose_spec⟩
-
-private theorem limit (bits : Nat → Nat → Bool) :
-    ∃ x : Nat → Bool, ∀ n, Often fun i => ∀ p, p < n → bits i p = x p := by
-  let x := fun n => (often_split (pools bits n).often (fun i => bits i n)).choose
-  have fits (n i : Nat) (h : (pools bits n).pred i) : ∀ p, p < n → bits i p = x p := by
-    induction n with
-    | zero => intro p hp; omega
-    | succ n ih =>
-      change (pools bits n).pred i ∧ bits i n = x n at h
-      intro p hp
-      by_cases eq : p = n
-      · exact eq ▸ h.2
-      · exact ih h.1 p (by omega)
-  exact ⟨x, fun n bound => by
-    obtain ⟨i,hi,h⟩ := (pools bits n).often bound
-    exact ⟨i,hi,fits n i h⟩⟩
-
 /-- **An endless exceptional run.** Some right half keeps the exceptional front for ever, eight columns east at each tick. -/
 theorem endless (j : Nat) {d s : Nat} (hd : 2 ≤ d) (hc : cls j s d 0 = 10) :
     ∃ R, ∀ k, Front (driven j s R) j s k (d+8*k) ∧ IsB (driven j s R) j s k (d+8*k) := by
   let row := fun n => (family j n d s hd hc).choose
   have spec := fun n => (family j n d s hd hc).choose_spec
-  obtain ⟨R,lim⟩ := limit row
+  obtain ⟨R,lim⟩ := Rule30BinaryLimits.limit_prefix row
   refine ⟨R, fun k => ?_⟩
   obtain ⟨n,hn,same⟩ := lim (d+9*k+2) k
   obtain ⟨f,b⟩ := (spec n).2.1 k hn
