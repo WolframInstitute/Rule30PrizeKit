@@ -651,6 +651,7 @@ public import Ruliology.CellularAutomata.Rule30RenewableEasternObservation
 public import Ruliology.CellularAutomata.Rule30LockRotation
 public import Ruliology.CellularAutomata.Rule30DualSectionArithmetic
 public import Ruliology.CellularAutomata.Rule30StaggeredCascade
+public import Ruliology.CellularAutomata.Rule30VacuumHistoryImages
 
 /-!
 # Rule 30 Prize: Lean snapshot
