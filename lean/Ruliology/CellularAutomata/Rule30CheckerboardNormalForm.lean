@@ -2,48 +2,46 @@ module
 
 public import Ruliology.CellularAutomata.Rule30OddEdgePeriods
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30StripeMeeting
+public import Ruliology.CellularAutomata.Rule30RightWall
 
 /-!
-# Exact checkerboard normal form and padding conjugacy for Rule 30
+# Checkerboard extension normal form and padding conjugacy for Rule 30
 
-1. **Algebraic padding conjugacy (odd bit-streams / 2-adics and odd naturals):**
-   On odd right-edge bit-streams (`x 0 = true`), the alternating collar-pad
-   `pad x` (`w 0 = true`, `w 1 = !(x 1)`, `w (j + 2) = x (j + 1)`) commutes
-   identically with the moving right-edge Rule 30 map `phi` (`pad_phi_comm`),
-   with trim inverse `trim` on the sector `A = {w | w 1 ≠ w 2}` (`trim_pad`,
-   `pad_trim`, `trim_phi_comm`). The map `phi` is bijective on odd bit-streams
-   (`phi_bijective_odd`), and the entire odd 2-adic space splits disjointly into
-   the conjugate layers `padIter k C` over the primitive sector
-   `C = {z | z 0 = true ∧ z 1 = z 2}` together with the exceptional alternating
-   2-cycle `{altA, altB}` (`1/3` and `-1/3`), which both `phi` and `pad` swap
-   (`odd_bitstream_decomposition`).
-
-   On odd natural numbers, `padNat z = 2 * z + 1 - 2 * (z.testBit 1).toNat`
-   commutes with `phiNat z = z ^^^ ((z <<< 1) ||| (z <<< 2))`
-   (`padNat_phiNat_comm`), every odd `z : Nat` decomposes uniquely as
-   `padNatIter k c` with `c` primitive (`nat_normal_form_unique`), and the collar
-   depth `k = collarDepth z` is a conserved dynamical invariant
-   (`collarDepth_phiNat`). In particular, the singleton `z = 1` stays in `C`
-   forever while every nontrivial padding stays outside `C` (`singleton_vs_padded`).
-
-2. **Physical checkerboard completion quotient and exact fibers:**
-   Completing any nonzero finite row `(X, R)` with the stationary checkerboard
-   matching `X (R - 1)` commutes with physical Rule 30 (`complete_evol_comm`).
+1. **Checkerboard completion quotient and exact fibers:**
+   Extending any nonzero finite row `(X, R)` to the right by the stationary
+   checkerboard matching `X (R - 1)` commutes with Rule 30 (`complete_evol_comm`).
    Every left-vacuum / right-checkerboard interface `Y` with rightmost
    discrepancy `D` has fiber `{truncate Y R | R ≥ D + 2}` (`exact_fiber_iff`).
-   Any two finite rows in the same fiber agree on the entire half-line
-   `x < min R R' + t` at every tick `t` (`fiber_agree_halfline`), and every
-   singleton fiber member (`R ≥ 0`) shares the exact singleton center column
-   for all `t ≥ 0` (`fiber_singleton_center_eq`). In the parity gauge
+   Any two finite rows in the same fiber agree on `x < min R R' + t` at every
+   tick `t` (`fiber_agree_halfline`); in particular, for every `R ≥ 0`, the row
+   equal to the completed seed left of `R`, black at `R` and white beyond has
+   the seed's center column (`fiber_singleton_center_eq`). In the parity gauge
    `e = Y ⊕ B`, defects obey `e'(x) = e(x - 1) ⊕ (!Y(x) ∧ !Y(x + 1))`
    (`defect_parity_gauge`).
 
-3. **Modular conjugacy and Rule 90 control:**
+2. **Padding conjugacy on odd bit-streams and odd naturals:**
+   On odd right-edge bit-streams (`x 0 = true`), the alternating extension map
+   `pad x` (`w 0 = true`, `w 1 = !(x 1)`, `w (j + 2) = x (j + 1)`) commutes
+   with the moving right-edge Rule 30 map `phi` (`pad_phi_comm`), with inverse
+   `trim` on `{w | w 1 ≠ w 2}` (`trim_pad`, `pad_trim`, `trim_phi_comm`).
+   Using `Rule30RightWall.previous`, `phi` is bijective on odd bit-streams
+   (`phi_bijective_odd`), and the odd bit-streams split disjointly into the
+   conjugate layers `padIter k C` over `C = {z | z 0 = true ∧ z 1 = z 2}`
+   together with the alternating 2-cycle `{altA, altB}` (`odd_bitstream_decomposition`).
+
+   On odd natural numbers, `padNat` commutes with `Rule30StripeMeeting.Phi`
+   (`padNat_Phi_comm`), every odd `z : Nat` decomposes uniquely as
+   `padNatIter k c` with `c` primitive (`nat_normal_form_unique`), and the
+   extension depth `collarDepth z` is invariant under `Phi` (`collarDepth_Phi`).
+   In particular, the singleton `z = 1` stays in `C` forever while every
+   nontrivial padding stays outside `C` (`singleton_vs_padded`).
+
+3. **Modular conjugacy:**
    For every `n ≥ 2`, `padNat` induces a bijection from odd residues `mod 2^n`
    onto `{w < 2^(n+1) | odd w ∧ w_1 ≠ w_2}` intertwining `phiMod n` and
    `phiMod (n + 1)` (`padNat_phiMod_comm`, `padNat_mod_bijection`). By contrast,
-   Rule 90's moving-right map fails this collar conjugacy at `z = 1`
-   (`rule90_no_collar_conjugacy`).
+   Rule 90's moving-right map fails this padding conjugacy already at `z = 1`.
 
 Partial structural result; no prize problem is claimed.
 -/
@@ -57,19 +55,21 @@ open Rule30Jen (rule)
 open Rule30Realization (evol seed)
 open Rule30GateClocks (step)
 open Rule30OddEdgePeriods (gates packed_step I2)
+open Rule30StripeMeeting (Phi)
+open Rule30RightWall (previous)
 
 /-! ## Part 1: Algebraic normal form on odd bit-streams and odd naturals -/
 
 /-- Moving right-edge Rule 30 map on infinite bit-streams (`Nat → Bool`). -/
 def phi (x : Nat → Bool) : Nat → Bool := step gates x
 
-/-- Alternating right-collar padding `P` on bit-streams. -/
+/-- Alternating right-extension map `P` on bit-streams. -/
 def pad (x : Nat → Bool) : Nat → Bool
   | 0 => true
   | 1 => !(x 1)
   | j + 2 => x (j + 1)
 
-/-- One-bit collar trimming `T` on bit-streams. -/
+/-- One-bit trimming map `T` on bit-streams. -/
 def trim (w : Nat → Bool) : Nat → Bool
   | 0 => true
   | j + 1 => w (j + 2)
@@ -143,41 +143,31 @@ theorem trim_phi_comm (w : Nat → Bool) (hw0 : w 0 = true) (hw12 : w 1 ≠ w 2)
   rw [trim_pad (phi (trim w)) (by rw [phi_zero]; exact h0)] at h'
   exact h'.symm
 
-/-- Explicit triangular inverse of `phi` on bit-streams. -/
-def phiInv (y : Nat → Bool) : Nat → Bool
-  | 0 => y 0
-  | 1 => xor (y 1) (y 0)
-  | j + 2 => xor (y (j + 2)) (phiInv y (j + 1) || phiInv y j)
-
-theorem phi_phiInv (y : Nat → Bool) : phi (phiInv y) = y := by
+private theorem phi_eq_rightWall_step (x : Nat → Bool) :
+    phi x = Rule30RightWall.step x := by
   funext j
   rcases j with _ | _ | j
   · rw [phi_zero]; rfl
-  · rw [phi_one]; simp only [phiInv]
-    cases y 0 <;> cases y 1 <;> rfl
-  · rw [phi_add_two]; simp only [phiInv]
-    cases y (j + 2) <;> cases (phiInv y (j + 1) || phiInv y j) <;> rfl
+  · rw [phi_one]; rfl
+  · rfl
 
-theorem phiInv_phi (x : Nat → Bool) : phiInv (phi x) = x := by
-  funext j
-  induction j using Nat.strongRecOn with
-  | ind j ih =>
-    rcases j with _ | _ | j
-    · simp [phiInv, phi_zero]
-    · simp only [phiInv, phi_one, phi_zero]
-      cases x 0 <;> cases x 1 <;> rfl
-    · simp only [phiInv, phi_add_two, ih (j + 1) (by omega), ih j (by omega)]
-      cases x (j + 2) <;> cases (x (j + 1) || x j) <;> rfl
+theorem phi_previous (y : Nat → Bool) : phi (previous y) = y := by
+  rw [phi_eq_rightWall_step]
+  exact Rule30RightWall.step_previous y
 
-/-- `phi` is a bijection on odd bit-streams. -/
+theorem previous_phi (x : Nat → Bool) : previous (phi x) = x := by
+  rw [phi_eq_rightWall_step]
+  exact Rule30RightWall.previous_step x
+
+/-- `phi` is a bijection on odd bit-streams, with inverse `Rule30RightWall.previous`. -/
 theorem phi_bijective_odd :
     (∀ x, x 0 = true → phi x 0 = true) ∧
     (∀ x y, phi x = phi y → x = y) ∧
     (∀ y, y 0 = true → ∃ x, x 0 = true ∧ phi x = y) := by
   refine ⟨fun x h => by rw [phi_zero]; exact h, fun x y h => ?_,
-    fun y hy => ⟨phiInv y, hy, phi_phiInv y⟩⟩
-  have := congrArg phiInv h
-  rwa [phiInv_phi, phiInv_phi] at this
+    fun y hy => ⟨previous y, hy, phi_previous y⟩⟩
+  have := congrArg previous h
+  rwa [previous_phi, previous_phi] at this
 
 theorem alt_swap :
     phi altA = altB ∧ phi altB = altA ∧ pad altA = altB ∧ pad altB = altA := by
@@ -330,11 +320,9 @@ theorem odd_bitstream_decomposition (x : Nat → Bool) (hx : x 0 = true) :
 
 /-! ### Natural-number form on odd `Nat`s -/
 
-def phiNat (z : Nat) : Nat := z ^^^ ((z <<< 1) ||| (z <<< 2))
-
-def phiNatIter : Nat → Nat → Nat
+def PhiIter : Nat → Nat → Nat
   | 0, z => z
-  | t + 1, z => phiNat (phiNatIter t z)
+  | t + 1, z => Phi (PhiIter t z)
 
 def padNat (z : Nat) : Nat := if z.testBit 1 then 2 * z - 1 else 2 * z + 1
 
@@ -377,7 +365,7 @@ private theorem trimNat_lt {w : Nat} (h : 3 ≤ w) : trimNat w < w := by
   rw [trimNat_eq]
   split <;> omega
 
-theorem phiNat_testBit (z j : Nat) : (phiNat z).testBit j = phi z.testBit j :=
+theorem Phi_testBit_eq_phi (z j : Nat) : (Phi z).testBit j = phi z.testBit j :=
   packed_step z j
 
 theorem padNat_testBit (z : Nat) (hodd : z % 2 = 1) (j : Nat) :
@@ -416,20 +404,20 @@ theorem padNat_testBit (z : Nat) (hodd : z % 2 = 1) (j : Nat) :
 theorem padNat_odd (z : Nat) (hodd : z % 2 = 1) : padNat z % 2 = 1 := by
   unfold padNat; split <;> omega
 
-theorem phiNat_odd (z : Nat) (hodd : z % 2 = 1) : phiNat z % 2 = 1 := by
-  have h := phiNat_testBit z 0
+theorem Phi_odd (z : Nat) (hodd : z % 2 = 1) : Phi z % 2 = 1 := by
+  have h := Phi_testBit_eq_phi z 0
   rw [phi_zero, Nat.testBit_zero, Nat.testBit_zero] at h
   simp only [hodd, decide_true] at h
   exact of_decide_eq_true h
 
-/-- Exact padding conjugacy `padNat (phiNat z) = phiNat (padNat z)` for every odd `z : Nat`. -/
-theorem padNat_phiNat_comm (z : Nat) (hodd : z % 2 = 1) :
-    padNat (phiNat z) = phiNat (padNat z) := by
+/-- Exact padding conjugacy `padNat (Phi z) = Phi (padNat z)` for every odd `z : Nat`. -/
+theorem padNat_Phi_comm (z : Nat) (hodd : z % 2 = 1) :
+    padNat (Phi z) = Phi (padNat z) := by
   apply Nat.eq_of_testBit_eq
   intro j
-  rw [padNat_testBit (phiNat z) (phiNat_odd z hodd), phiNat_testBit]
+  rw [padNat_testBit (Phi z) (Phi_odd z hodd), Phi_testBit_eq_phi]
   have h0 : z.testBit 0 = true := by rw [Nat.testBit_zero]; simp [hodd]
-  have hfn : (phiNat z).testBit = phi z.testBit := funext (phiNat_testBit z)
+  have hfn : (Phi z).testBit = phi z.testBit := funext (Phi_testBit_eq_phi z)
   have hpn : (padNat z).testBit = pad z.testBit := funext (padNat_testBit z hodd)
   rw [hfn, hpn]
   exact congrFun (pad_phi_comm z.testBit h0) j
@@ -544,13 +532,13 @@ theorem nat_normal_form_unique (z : Nat) (hodd : z % 2 = 1) :
     have u2 := huniq k' c'.testBit ⟨hc0', hc12'⟩ hb2
     refine ⟨u2.1.trans u1.1.symm, Nat.eq_of_testBit_eq fun i => congrFun (u2.2.trans u1.2.symm) i⟩
 
-theorem padNatIter_phiNat_comm (k z : Nat) (hodd : z % 2 = 1) :
-    padNatIter k (phiNat z) = phiNat (padNatIter k z) := by
+theorem padNatIter_Phi_comm (k z : Nat) (hodd : z % 2 = 1) :
+    padNatIter k (Phi z) = Phi (padNatIter k z) := by
   induction k with
   | zero => rfl
   | succ k ih =>
     simp only [padNatIter, ih]
-    exact padNat_phiNat_comm (padNatIter k z) (padNatIter_odd k z hodd)
+    exact padNat_Phi_comm (padNatIter k z) (padNatIter_odd k z hodd)
 
 theorem collarDepth_padNatIter (k c : Nat) (hodd : c % 2 = 1) (hc12 : c.testBit 1 = c.testBit 2) :
     collarDepth (padNatIter k c) = k := by
@@ -580,41 +568,41 @@ theorem collarDepth_padNatIter (k c : Nat) (hodd : c % 2 = 1) (hc12 : c.testBit 
     rw [show trimNat w = padNatIter k c from trimNat_padNat _ hprev_odd, ih]
     omega
 
-/-- The collar depth `k` is a conserved dynamical invariant under `phiNat`. -/
-theorem collarDepth_phiNat (z : Nat) (hodd : z % 2 = 1) :
-    collarDepth (phiNat z) = collarDepth z := by
+/-- The extension depth `collarDepth` is invariant under `Phi`. -/
+theorem collarDepth_Phi (z : Nat) (hodd : z % 2 = 1) :
+    collarDepth (Phi z) = collarDepth z := by
   obtain ⟨k, c, hco, hc12, hzc, _⟩ := nat_normal_form_unique z hodd
-  have hpc12 : (phiNat c).testBit 1 = (phiNat c).testBit 2 := by
-    have hfn : (phiNat c).testBit = step gates c.testBit := funext (phiNat_testBit c)
+  have hpc12 : (Phi c).testBit 1 = (Phi c).testBit 2 := by
+    have hfn : (Phi c).testBit = step gates c.testBit := funext (Phi_testBit_eq_phi c)
     have hi := Rule30OddEdgePeriods.I2_step c.testBit (by rw [Nat.testBit_zero]; simp [hco])
     rw [← hfn] at hi
     unfold I2 at hi
-    cases h1 : (phiNat c).testBit 1 <;> cases h2 : (phiNat c).testBit 2 <;>
+    cases h1 : (Phi c).testBit 1 <;> cases h2 : (Phi c).testBit 2 <;>
       cases c1 : c.testBit 1 <;> cases c2 : c.testBit 2 <;> simp_all
-  rw [hzc, ← padNatIter_phiNat_comm k c hco,
-    collarDepth_padNatIter k (phiNat c) (phiNat_odd c hco) hpc12,
+  rw [hzc, ← padNatIter_Phi_comm k c hco,
+    collarDepth_padNatIter k (Phi c) (Phi_odd c hco) hpc12,
     collarDepth_padNatIter k c hco hc12]
 
-private theorem phiNatIter_odd (t z : Nat) (hodd : z % 2 = 1) : phiNatIter t z % 2 = 1 := by
+private theorem PhiIter_odd (t z : Nat) (hodd : z % 2 = 1) : PhiIter t z % 2 = 1 := by
   induction t with
   | zero => exact hodd
-  | succ t ih => exact phiNat_odd _ ih
+  | succ t ih => exact Phi_odd _ ih
 
 /-- Width-3 invariant separation: the singleton (`z = 1`) stays in the primitive
 sector (`I2 = false`) forever, whereas every nontrivial padding `padNatIter (k+1) 1`
 has `I2 = true` forever. -/
 theorem singleton_vs_padded (k t : Nat) :
-    I2 (phiNatIter t 1).testBit = false ∧
-    I2 (phiNatIter t (padNatIter (k + 1) 1)).testBit = true := by
-  have hstep : ∀ z, z % 2 = 1 → I2 (phiNatIter t z).testBit = I2 z.testBit := by
+    I2 (PhiIter t 1).testBit = false ∧
+    I2 (PhiIter t (padNatIter (k + 1) 1)).testBit = true := by
+  have hstep : ∀ z, z % 2 = 1 → I2 (PhiIter t z).testBit = I2 z.testBit := by
     intro z hz
     induction t with
     | zero => rfl
     | succ t ih =>
-      have hodd := phiNatIter_odd t z hz
-      have hfn : (phiNat (phiNatIter t z)).testBit = step gates (phiNatIter t z).testBit :=
-        funext (phiNat_testBit _)
-      rw [phiNatIter, hfn, Rule30OddEdgePeriods.I2_step _ (by rw [Nat.testBit_zero]; simp [hodd]), ih]
+      have hodd := PhiIter_odd t z hz
+      have hfn : (Phi (PhiIter t z)).testBit = step gates (PhiIter t z).testBit :=
+        funext (Phi_testBit_eq_phi _)
+      rw [PhiIter, hfn, Rule30OddEdgePeriods.I2_step _ (by rw [Nat.testBit_zero]; simp [hodd]), ih]
   refine ⟨?_, ?_⟩
   · rw [hstep 1 (by decide)]; decide
   · rw [hstep (padNatIter (k + 1) 1) (padNatIter_odd (k + 1) 1 (by decide))]
@@ -624,7 +612,7 @@ theorem singleton_vs_padded (k t : Nat) :
     cases h1 : padIter (k + 1) (1 : Nat).testBit 1 <;>
       cases h2 : padIter (k + 1) (1 : Nat).testBit 2 <;> simp_all
 
-/-! ## Part 2: Physical Rule 30 checkerboard completion quotient and exact fibers -/
+/-! ## Part 2: Rule 30 checkerboard completion quotient and exact fibers -/
 
 /-- Stationary full-line checkerboard of phase `b`. -/
 def cb (b : Bool) (x : Int) : Bool := xor b (decide (x % 2 = 0))
@@ -854,9 +842,9 @@ theorem defect_parity_gauge (Y : Int → Bool) (b : Bool) (t : Nat) (x : Int) :
   cases evol Y t (x - 1) <;> cases evol Y t x <;> cases evol Y t (x + 1) <;>
     cases b <;> cases decide (x % 2 = 0) <;> rfl
 
-/-! ## Part 3: Finite-width modular conjugacy and Rule 90 non-inheritance control -/
+/-! ## Part 3: Finite-width modular conjugacy -/
 
-def phiMod (n z : Nat) : Nat := phiNat z % 2 ^ n
+def phiMod (n z : Nat) : Nat := Phi z % 2 ^ n
 
 /-- Modular padding conjugacy: for `n ≥ 2`, `padNat` intertwines `phiMod n`
 and `phiMod (n + 1)` on odd residues. -/
@@ -867,23 +855,23 @@ theorem padNat_phiMod_comm {n z : Nat} (hn : 2 ≤ n) (hodd : z % 2 = 1) :
     have h2 : 2 ∣ 2 ^ n := by
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       exact ⟨2 ^ m, by rw [Nat.pow_succ, Nat.mul_comm]⟩
-    have := Nat.mod_mod_of_dvd (phiNat z) h2
-    rw [this]; exact phiNat_odd z hodd
+    have := Nat.mod_mod_of_dvd (Phi z) h2
+    rw [this]; exact Phi_odd z hodd
   apply Nat.eq_of_testBit_eq
   intro j
-  change (padNat (phiMod n z) % 2 ^ (n + 1)).testBit j = (phiNat (padNat z) % 2 ^ (n + 1)).testBit j
+  change (padNat (phiMod n z) % 2 ^ (n + 1)).testBit j = (Phi (padNat z) % 2 ^ (n + 1)).testBit j
   rw [Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow]
   by_cases hj : j < n + 1
   · simp only [hj, decide_true, Bool.true_and]
-    rw [padNat_testBit (phiMod n z) hmod_odd, phiNat_testBit]
+    rw [padNat_testBit (phiMod n z) hmod_odd, Phi_testBit_eq_phi]
     have hpn : (padNat z).testBit = pad z.testBit := funext (padNat_testBit z hodd)
     rw [hpn, ← pad_phi_comm z.testBit (by rw [Nat.testBit_zero]; simp [hodd])]
     rcases j with _ | _ | j
     · rfl
     · simp only [pad, phiMod, Nat.testBit_mod_two_pow, show 1 < n by omega, decide_true,
-        Bool.true_and, phiNat_testBit]
+        Bool.true_and, Phi_testBit_eq_phi]
     · simp only [pad, phiMod, Nat.testBit_mod_two_pow, show j + 1 < n by omega, decide_true,
-        Bool.true_and, phiNat_testBit]
+        Bool.true_and, Phi_testBit_eq_phi]
   · simp [hj]
 
 /-- For every `n ≥ 2`, `padNat` is a bijection from odd residues `< 2^n` onto
@@ -907,13 +895,5 @@ theorem padNat_mod_bijection {n : Nat} (hn : 2 ≤ n) :
       rw [Nat.pow_succ]; omega
     rw [trimNat_eq]
     split <;> omega
-
-/-- Negative control: Rule 90's moving-right map does not commute with `padNat`. -/
-def phi90Nat (z : Nat) : Nat := z ^^^ (z <<< 2)
-
-theorem rule90_no_collar_conjugacy :
-    phi90Nat (padNat 1) = 15 ∧ padNat (phi90Nat 1) = 11 ∧
-    phi90Nat (padNat 1) ≠ padNat (phi90Nat 1) := by
-  decide
 
 end Ruliology.CellularAutomata.Rule30CheckerboardNormalForm
