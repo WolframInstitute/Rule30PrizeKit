@@ -341,6 +341,7 @@ public import Ruliology.CellularAutomata.Rule30GapPackets
 public import Ruliology.CellularAutomata.Rule30FiniteRoots
 public import Ruliology.CellularAutomata.Rule30PulseRelay
 public import Ruliology.CellularAutomata.Rule30FivePairRelay
+public import Ruliology.CellularAutomata.Rule30WallPotential
 public import Ruliology.CellularAutomata.Rule30EtherFamilies
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryDeathTimes
 public import Ruliology.CellularAutomata.Rule30ClockNearSquares
