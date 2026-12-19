@@ -1,7 +1,6 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30FivePairRelay
-import all Ruliology.CellularAutomata.Rule30FivePairRelay
 public import Ruliology.CellularAutomata.Rule30WallPotential
 public import Ruliology.CellularAutomata.Rule30ExitPhase
 

@@ -160,15 +160,15 @@ def test (w : Nat) : Nat → Nat → Nat → Bool
  | n+1, k, A => test w n k (fimage w true A) &&
    (k == 0 || test w n (k-1) (fimage w false A))
 
-private def Covered (x : Int → Bool) (m : Int) (w t A : Nat) :=
+def Covered (x : Int → Bool) (m : Int) (w t A : Nat) :=
   ∃ r, Rule30FiniteStrips.Enc x w t m r ∧ A.testBit r = true
 
-private theorem allRows (x : Int → Bool) (m : Int) (w t : Nat) :
+theorem allRows (x : Int → Bool) (m : Int) (w t : Nat) :
     Covered x m w t (fullSet w) := by
   have h := Rule30FiniteStrips.enc_encRow (x:=x) w t m
   exact ⟨_, h, by rw [testBit_fullSet, decide_eq_true h.1]⟩
 
-private theorem push {x : Int → Bool} {m : Int} {w t A : Nat} {b : Bool}
+theorem push {x : Int → Bool} {m : Int} {w t A : Nat} {b : Bool}
     (row : Covered x m w t A) (driver : evol x t m = b) :
     Covered x m w (t+1) (fimage w b A) := by
   obtain ⟨r,e,h⟩ := row
@@ -176,7 +176,7 @@ private theorem push {x : Int → Bool} {m : Int} {w t A : Nat} {b : Bool}
   rw [driver] at a
   exact ⟨_,a,fimage_mem e.1 h _⟩
 
-private theorem read {x : Int → Bool} {m : Int} {w t A : Nat} (hw : 0 < w)
+theorem read {x : Int → Bool} {m : Int} {w t A : Nat} (hw : 0 < w)
     (row : Covered x m w t A) (h : agree w A = true) :
     evol x t (m+1) = !(A &&& bm 0 w == 0) := by
   obtain ⟨r,e,mem⟩ := row
@@ -193,7 +193,7 @@ private theorem read {x : Int → Bool} {m : Int} {w t A : Nat} (hw : 0 < w)
     simp only [Nat.testBit_and, testBit_bm, decide_eq_true e.1, mem, Bool.true_and] at b
     simp [z,b]
 
-private theorem testSound {x : Int → Bool} {m : Int} {w : Nat} (hw : 0<w)
+theorem testSound {x : Int → Bool} {m : Int} {w : Nat} (hw : 0<w)
     {n k A t P : Nat} (ok : test w n k A = true)
     (a : Covered x m w t A) (b : Covered x m w (t+P) A)
     (same : ∀ i, t≤i → evol x (i+P) m = evol x i m)
@@ -219,14 +219,14 @@ private theorem testSound {x : Int → Bool} {m : Int} {w : Nat} (hw : 0<w)
         simpa [extra] using ok.2
       exact ih accept (push a c) h (fun i hi => same i (by omega)) (by omega)
 
-private theorem splitCount (f : Nat → Bool) (s l r : Nat) :
+theorem splitCount (f : Nat → Bool) (s l r : Nat) :
     count f s (l+r) = count f s l + count f (s+l) r := by
   induction l generalizing s with
   | zero => simp [count]
   | succ l ih =>
     rw [Nat.succ_add, count, ih, count, show s+1+l=s+(l+1) by omega, Nat.add_assoc]
 
-private theorem blackOfZero {f : Nat → Bool} {s n : Nat}
+theorem blackOfZero {f : Nat → Bool} {s n : Nat}
     (h : count f s n = 0) : ∀ i, i<n → f (s+i) = true := by
   induction n generalizing s with
   | zero => intro i hi; omega
@@ -253,14 +253,14 @@ set_option maxRecDepth 10000 in
 set_option maxHeartbeats 60000000 in
 theorem three : test 11 23 2 (go 11 25) = true := by decide +kernel
 
-private theorem countEnd (f : Nat → Bool) (s n : Nat) :
+theorem countEnd (f : Nat → Bool) (s n : Nat) :
     count f s (n+1) = count f s n + (!f (s+n)).toNat := by
   induction n generalizing s with
   | zero => simp [count]
   | succ n ih =>
     rw [count, ih, count, show s+1+n=s+(n+1) by omega, Nat.add_assoc]
 
-private theorem countMove {f : Nat → Bool} {T P : Nat}
+theorem countMove {f : Nat → Bool} {T P : Nat}
     (per : ∀ a, T ≤ a → f (a+P) = f a) (s : Nat) (late : T ≤ s) :
     count f s P = count f T P := by
   induction late with
@@ -271,7 +271,7 @@ private theorem countMove {f : Nat → Bool} {T P : Nat}
     rw [per s late, count] at e
     exact (Nat.add_left_cancel (e.trans (Nat.add_comm _ _))).trans ih
 
-private theorem firstWhite (f : Nat → Bool) (s n : Nat)
+theorem firstWhite (f : Nat → Bool) (s n : Nat)
     (last : f (s+n) = false) :
     ∃ r d, n = r+d ∧ f (s+r) = false ∧ (∀ a, a < r → f (s+a) = true) ∧
       count f s (n+1) = count f (s+r+1) d + 1 := by
