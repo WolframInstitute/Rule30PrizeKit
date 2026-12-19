@@ -658,6 +658,7 @@ public import Ruliology.CellularAutomata.Rule30SparseCut
 public import Ruliology.CellularAutomata.Rule30EasternRecovery
 public import Ruliology.CellularAutomata.Rule30EtherTiles
 public import Ruliology.CellularAutomata.Rule30SparsePhase
+public import Ruliology.CellularAutomata.Rule30TwoMirrors
 
 /-!
 # Rule 30 Prize: Lean snapshot
