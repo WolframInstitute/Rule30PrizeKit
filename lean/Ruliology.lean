@@ -665,6 +665,7 @@ public import Ruliology.CellularAutomata.Rule30RowlandAllOnes
 public import Ruliology.CellularAutomata.Rule30InteriorGrid
 public import Ruliology.CellularAutomata.Rule30SixDates
 public import Ruliology.CellularAutomata.Rule30Rule210DyadicForcing
+public import Ruliology.CellularAutomata.Rule30OrbitWords
 
 /-!
 # Rule 30 Prize: Lean snapshot
