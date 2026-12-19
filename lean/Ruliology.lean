@@ -644,7 +644,6 @@ public import Ruliology.CellularAutomata.Rule30DefectRecurrence
 public import Ruliology.CellularAutomata.Rule30MultiEpochDefects
 public import Ruliology.CellularAutomata.Rule30DefectClusters
 public import Ruliology.CellularAutomata.Rule30VacuumHistoryImages
-public import Ruliology.CellularAutomata.Rule30AdaptiveBirthPacking
 
 /-!
 # Rule 30 Prize: Lean snapshot
