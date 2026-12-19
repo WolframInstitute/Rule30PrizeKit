@@ -654,6 +654,7 @@ public import Ruliology.CellularAutomata.Rule30StaggeredCascade
 public import Ruliology.CellularAutomata.Rule30VacuumHistoryImages
 public import Ruliology.CellularAutomata.Rule30CheckerboardNormalForm
 public import Ruliology.CellularAutomata.Rule30East11Recurrence
+public import Ruliology.CellularAutomata.Rule30SparseCut
 
 /-!
 # Rule 30 Prize: Lean snapshot
