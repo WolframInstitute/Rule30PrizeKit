@@ -171,7 +171,7 @@ private theorem walk_sound {x y : Int → Bool} {c d : Nat → Bool} {D K : Nat}
       · exact (Bool.and_eq_true_iff.mp ok).2
     have nz : ¬ (U z = 0 ∨ V z = 0) := fun h => h.elim hu.ne hv.ne
     unfold f at pick
-    rw [if_neg nz] at pick
+    rw [ite_eq_right nz] at pick
     exact ih (i+1) _ _ (by omega) (hu.next a) (hv.next b) pick
 
 private def oddBit (i : Nat) : Bool := decide (i%2 = 1)
@@ -203,8 +203,8 @@ private def lead (K L e : Nat) : Plan → Nat → Nat → Nat → Bool
 
 private theorem early {L k i : Nat} (hk : L ≤ k) (hi : i+2 ≤ L ∧ i%2 = 0) :
     pulse k i = false ∧ pulse k (i+1) = true := by
-  simp only [pulse, oddBit, if_pos (show i ≤ k by omega),
-    if_pos (show i+1 ≤ k by omega)]
+  simp only [pulse, oddBit, ite_eq_left (show i ≤ k by omega),
+    ite_eq_left (show i+1 ≤ k by omega)]
   simp [hi.2, show (i+1)%2 = 1 by omega]
 
 private theorem lead_sound {x y : Int → Bool} {K L e : Nat} (hk : 0 < K)
@@ -267,7 +267,7 @@ private theorem pass_check {K L e i S T : Nat} {p : Plan}
     (hi : i+2 ≤ L ∧ i%2 = 0)
     (h : lead K L e p (i+2) (push K S) (push K T) = true) :
     lead K L e (.pass p) i S T = true := by
-  rw [lead, if_pos hi]
+  rw [lead, ite_eq_left hi]
   exact h
 
 private theorem fork_check {K L e i S T : Nat} {p q : Plan}
@@ -275,7 +275,7 @@ private theorem fork_check {K L e i S T : Nat} {p q : Plan}
     (l : lead K L e p (i+2) (push K (selectMask K false false S)) (push K (selectMask K false false T)) = true)
     (r : lead K L e q (i+2) (push K (selectMask K false true S)) (push K (selectMask K false true T)) = true) :
     lead K L e (.fork p q) i S T = true := by
-  rw [lead, if_pos hi, Bool.and_eq_true_iff]
+  rw [lead, ite_eq_left hi, Bool.and_eq_true_iff]
   exact ⟨l,r⟩
 
 set_option maxHeartbeats 12000000 in
@@ -446,20 +446,32 @@ private theorem pulse_word {c : Nat → Bool} {D s k n : Nat}
     rw [← Nat.add_assoc]
     by_cases eq : j = k
     · subst j
+      have p : pulse k (k+1) = pulse k k := by
+        unfold pulse
+        rw [ite_eq_right (show ¬ k+1 ≤ k by omega), ite_eq_left (show k ≤ k by omega),
+          Nat.add_sub_cancel]
       rw [dk.2, ← dk.1, old]
-      simp [pulse]
+      exact p.symm
     · have nd : ¬ Double c (s+j) := by
         by_cases lt : j < k
         · exact left _ (by omega) (by omega)
         exact isolated a dk (by omega) (by omega) (by omega) (by omega) (by omega)
       rw [flip a (by omega) nd, old]
       by_cases lt : j < k
-      · simp only [pulse, if_pos (show j+1 ≤ k by omega), if_pos (show j ≤ k by omega),
+      · simp only [pulse, ite_eq_left (show j+1 ≤ k by omega), ite_eq_left (show j ≤ k by omega),
           odd_succ]
-      · simp only [pulse, if_neg (show ¬ j+1 ≤ k by omega), if_neg (show ¬ j ≤ k by omega)]
+      · simp only [pulse, ite_eq_right (show ¬ j+1 ≤ k by omega), ite_eq_right (show ¬ j ≤ k by omega)]
         have v := odd_succ (j-1)
         rw [show j-1+1 = j by omega] at v
         simpa only [Nat.add_sub_cancel] using v.symm
+
+/-- Six steps along 010101. The set is arbitrary, so that none is evaluated here. -/
+private theorem Live.push_three {x : Int → Bool} {K S : Nat} (h : Live x K 0 S)
+    (f0 : evol x 0 0 = false) (f1 : evol x 1 0 = true) (f2 : evol x 2 0 = false)
+    (f3 : evol x 3 0 = true) (f4 : evol x 4 0 = false) (f5 : evol x 5 0 = true) :
+    Live (evol x 6) K 0 (push K (push K (push K S))) := by
+  obtain ⟨r, hr, m⟩ := (((((h.next f0).next f1).next f2).next f3).next f4).next f5
+  exact ⟨r, ⟨hr.1, fun k hk => hr.2 k hk⟩, m⟩
 
 /-- The first strip advances six steps on its own. A black second center
 forces the common western reading to be black at the first step. -/
@@ -482,10 +494,11 @@ private theorem warm_live {F G : Film} {D s : Nat} (hf : IsR30 F) (hg : IsR30 G)
   have f4 : evol (F s) 4 0 = false := z 4 (by decide)
   have f5 : evol (F s) 5 0 = true := z 5 (by decide)
   have x := (start (F s) 19).keep (by decide) f0 f1 w
-  have y : Live (F s) 19 6 warm :=
-    (((((x.next f0).next f1).next f2).next f3).next f4).next f5
+  rw [Bool.xor_self] at x
+  have y := x.push_three f0 f1 f2 f3 f4 f5
   have eq : evol (F s) 6 = F (s+6) := funext (run_from hf s 6)
-  rw [← eq]
+  rw [eq] at y
+  unfold warm
   exact y
 
 private theorem oriented {F G : Film} {D t a b : Nat} (hf : IsR30 F) (hg : IsR30 G)
