@@ -15,8 +15,6 @@ which flipping its second bit flips the distant western bit at time zero.
 This is a theorem for arbitrary starting rows. It makes no independence
 assumption about the actual single-cell evolution. The full_line theorem
 puts the simultaneous construction in Rule30Realization.evol.
-
-Trevor Cappallo and OpenAI Codex.
 -/
 
 @[expose] public section
