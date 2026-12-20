@@ -670,6 +670,9 @@ public import Ruliology.CellularAutomata.Rule30EdgeFlips
 public import Ruliology.CellularAutomata.Rule30AntidiagonalGray
 public import Ruliology.CellularAutomata.Rule30Popcount
 public import Ruliology.CellularAutomata.Rule30EastEdgeInfluence
+public import Ruliology.CellularAutomata.Rule30EtherExpansion
+public import Ruliology.CellularAutomata.Rule30WallLocking
+public import Ruliology.CellularAutomata.Rule30AffineFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot
