@@ -669,6 +669,7 @@ public import Ruliology.CellularAutomata.Rule30OrbitWords
 public import Ruliology.CellularAutomata.Rule30EdgeFlips
 public import Ruliology.CellularAutomata.Rule30AntidiagonalGray
 public import Ruliology.CellularAutomata.Rule30Popcount
+public import Ruliology.CellularAutomata.Rule30EastEdgeInfluence
 
 /-!
 # Rule 30 Prize: Lean snapshot
