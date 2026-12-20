@@ -662,6 +662,7 @@ public import Ruliology.CellularAutomata.Rule30TwoMirrors
 public import Ruliology.CellularAutomata.Rule30BinaryLimits
 public import Ruliology.CellularAutomata.Rule30EtherReturns
 public import Ruliology.CellularAutomata.Rule30RowlandAllOnes
+public import Ruliology.CellularAutomata.Rule30InteriorGrid
 
 /-!
 # Rule 30 Prize: Lean snapshot
