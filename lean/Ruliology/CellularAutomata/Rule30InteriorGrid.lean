@@ -14,8 +14,6 @@ Use Rule30EdgeLocation in the part of the moving left edge that already
 cycles. At the first prefix without an early short cycle we can instead
 distinguish nearby dates by the whole prefix state. No assumed bounds
 on periods of the edge, on their onsets, or on the center.
-
-Trevor Cappallo and OpenAI Codex.
 -/
 
 @[expose] public section
