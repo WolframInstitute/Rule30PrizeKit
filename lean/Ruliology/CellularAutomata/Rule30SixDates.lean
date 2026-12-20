@@ -11,8 +11,6 @@ Two arbitrary evolutions observed at sites distance three agree on the
 two current interior cells after six equal endpoint dates. Five dates
 are insufficient, even for finitely supported initial configurations. A rank on paired windows decreases at every
 step preserving an interior difference with equal endpoints.
-
-Trevor Cappallo and OpenAI Codex.
 -/
 
 @[expose] public section
