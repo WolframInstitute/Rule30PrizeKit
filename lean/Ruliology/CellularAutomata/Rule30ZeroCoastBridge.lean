@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30Popcount
 public import Ruliology.CellularAutomata.Rule30SpacingRenormalization
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
 public import Ruliology.CellularAutomata.Rule30ResetSwapCore
@@ -186,46 +187,7 @@ theorem survivesTo_mono {y H1 H2 : Nat} (hle : H1 ≤ H2) (h : SurvivesTo y H2) 
   rw [← List.take_append_drop H1 (trace y H2), htake] at h
   exact accept_append_left (trace y H1) ((trace y H2).drop H1) h
 
-def popcountAux : Nat → Nat → Nat
-  | 0, _ => 0
-  | fuel + 1, n => if n = 0 then 0 else n % 2 + popcountAux fuel (n / 2)
-
-def popcount (n : Nat) : Nat :=
-  popcountAux n n
-
-private theorem popcountAux_extra (n fuel1 fuel2 : Nat) (h1 : n ≤ fuel1) (h2 : n ≤ fuel2) :
-    popcountAux fuel1 n = popcountAux fuel2 n := by
-  induction fuel1 generalizing n fuel2 with
-  | zero =>
-    have hn : n = 0 := by omega
-    subst hn
-    cases fuel2 <;> rfl
-  | succ f1 ih =>
-    cases fuel2 with
-    | zero =>
-      have hn : n = 0 := by omega
-      subst hn; rfl
-    | succ f2 =>
-      simp only [popcountAux]
-      by_cases hn : n = 0
-      · simp [hn]
-      · simp only [hn, ↓reduceIte]
-        have hd1 : n / 2 ≤ f1 := by omega
-        have hd2 : n / 2 ≤ f2 := by omega
-        rw [ih (n / 2) f2 hd1 hd2]
-
-theorem popcount_zero : popcount 0 = 0 := rfl
-
-theorem popcount_step {n : Nat} (hn : n ≠ 0) :
-    popcount n = n % 2 + popcount (n / 2) := by
-  unfold popcount
-  obtain ⟨f, hf⟩ : ∃ f, n = f + 1 := ⟨n - 1, by omega⟩
-  have hstep : popcountAux (f + 1) n = n % 2 + popcountAux f (n / 2) := by
-    simp [popcountAux, hn]
-  have heq1 : popcountAux n n = popcountAux (f + 1) n := by rw [hf]
-  have heq2 : popcountAux f (n / 2) = popcountAux (n / 2) (n / 2) :=
-    popcountAux_extra (n / 2) f (n / 2) (by omega) (Nat.le_refl _)
-  rw [heq1, hstep, heq2]
+export Rule30Popcount (popcountAux popcount popcount_zero popcount_step)
 
 theorem popcount_eq_zero_iff (n : Nat) : popcount n = 0 ↔ n = 0 := by
   constructor
