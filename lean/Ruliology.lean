@@ -657,7 +657,9 @@ public import Ruliology.CellularAutomata.Rule30East11Recurrence
 public import Ruliology.CellularAutomata.Rule30SparseCut
 public import Ruliology.CellularAutomata.Rule30EasternRecovery
 public import Ruliology.CellularAutomata.Rule30EtherTiles
-public import Ruliology.CellularAutomata.Rule30RightTipPairKernelAndZbl
+public import Ruliology.CellularAutomata.Rule30Popcount
+public import Ruliology.CellularAutomata.Rule30EdgeFlips
+public import Ruliology.CellularAutomata.Rule30AntidiagonalGray
 
 /-!
 # Rule 30 Prize: Lean snapshot
