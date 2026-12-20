@@ -1,21 +1,43 @@
 module
+
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30Prize
-/-! # Rule 30 factor maps on the full shift
+public import Ruliology.CellularAutomata.Rule30FiniteRoots
+public import Ruliology.CellularAutomata.Rule30EvasivenessCertificate
 
-Read a minimal window of width w at stride B after every k steps, with w, B, k positive.
-The observed update must see both sides. A mixed difference on a causal diagonal excludes
-affine updates over any abelian group. Unlike the nonconstant scalar binary affine case covered by
-`Rule30ElementaryFactors.no_xor_last`, a rightmost endomorphism can have a nontrivial kernel.
+/-!
+# Rule 30 factor maps on the full shift
+
+Read a block code `PiB B Φ`: a window `Φ` of minimal width `w` (`MinimalSpan`), read at stride `B`,
+after every `k` steps of Rule 30, with `w`, `B`, `k` positive. When can the observed sequence
+evolve by its own map `G`?
+
+* **The map must see both sides** (`factor_window_bounds`, `factor_window_bounds_pair`,
+  `factor_window_two_sided`). A window `[uB, vB]` of `G` has `uB * B ≤ -k` and `k ≤ vB * B`,
+  sharpened to `-k - 1` for pair codes that ignore their left cell for some right cell.
+* **The map is not eventually trivial** (`factor_not_eventually_shift_periodic`,
+  `factor_not_eventually_constant`), and reading one cell out of every `B ≥ 2` gives no factor at
+  all (`no_single_cell_decimation_factor`).
+* **No affine factor** (`no_affine_factor`, `no_short_sum_factor`). An alternating sum over a cube
+  of perturbations along a white causal diagonal (`mobius_diagonal_collapse`) excludes affine
+  updates over any abelian group, and more generally any `G` with an iterate that is a sum of parts
+  each reading few cells. Unlike the nonconstant scalar binary affine case covered by
+  `Rule30ElementaryFactors.no_xor_last`, a rightmost endomorphism here can have a nontrivial kernel.
+
 Encoded subspaces are outside the hypotheses.
 -/
+
 @[expose] public section
+
 namespace Ruliology.CellularAutomata.Rule30AffineFactors
+
 open Rule30Realization (evol)
 open Rule30Jen (rule)
-abbrev r30Iter (t : Nat) (x : Int → Bool) := evol x t
+open Rule30EvasivenessCertificate (evol_cone)
+
 theorem iter_succ (t : Nat) (u : Int → Bool) (x : Int) :
-    r30Iter (t+1) u x = rule (r30Iter t u (x-1)) (r30Iter t u x) (r30Iter t u (x+1)) := rfl
+    evol u (t+1) x = rule (evol u t (x-1)) (evol u t x) (evol u t (x+1)) := rfl
+
 def flipSite (p : Int) (u : Int → Bool) (x : Int) : Bool :=
   if x == p then !(u x) else u x
 
@@ -23,12 +45,7 @@ def setSite (p : Int) (b : Bool) (u : Int → Bool) (x : Int) : Bool :=
   if x == p then b else u x
 
 def zeroCfg (_x : Int) : Bool := false
-def oneCfg (_x : Int) : Bool := true
 def singlePulse (p : Int) (x : Int) : Bool := x == p
-def complPulse (p : Int) (x : Int) : Bool := !(x == p)
-
-def shiftCfg {α : Type} (d : Int) (y : Int → α) (I : Int) : α := y (I + d)
-
 def iterFn {α : Type} : Nat → (α → α) → α → α
   | 0, _, x => x
   | n + 1, f, x => f (iterFn n f x)
@@ -53,64 +70,45 @@ theorem bool_not_eq_of_neq {a b : Bool} (h : a ≠ b) : (!a) = b := by
 theorem bool_eq_of_neq_both {a b c : Bool} (hab : a ≠ b) (hcb : c ≠ b) : a = c := by
   cases a <;> cases b <;> cases c <;> first | rfl | exact absurd rfl hab | exact absurd rfl hcb
 
-theorem r30Iter_add (a b : Nat) (u : Int → Bool) (x : Int) :
-    r30Iter (a + b) u x = r30Iter a (r30Iter b u) x := by
-  induction a generalizing x with
-  | zero => simp [r30Iter, evol]
-  | succ a ih =>
-    rw [Nat.succ_add]; simp only [iter_succ]
-    rw [ih (x - 1), ih x, ih (x + 1)]
-
-theorem r30Iter_cone_agree (n : Nat) (u v : Int → Bool) (x : Int)
-    (h : ∀ y : Int, x - (n : Int) ≤ y → y ≤ x + (n : Int) → u y = v y) :
-    r30Iter n u x = r30Iter n v x := by
-  induction n generalizing x with
-  | zero => exact h x (by omega) (by omega)
-  | succ n ih =>
-    simp only [iter_succ]
-    rw [ih (x - 1) (fun y h1 h2 => h y (by omega) (by omega)),
-        ih x (fun y h1 h2 => h y (by omega) (by omega)),
-        ih (x + 1) (fun y h1 h2 => h y (by omega) (by omega))]
-
-/-! ## Section 1: Fundamental Causal Lemmas L1, L2, L3 -/
+/-! ## Light-cone lemmas -/
 
 def gp (p : Nat) (u : Int → Bool) (x : Int) : Bool :=
-  xor (r30Iter p u x) (u (x - (p : Int)))
+  xor (evol u p x) (u (x - (p : Int)))
 
-theorem r30Iter_eq_xor_gp (p : Nat) (u : Int → Bool) (x : Int) :
-    r30Iter p u x = xor (u (x - (p : Int))) (gp p u x) := by
-  unfold gp; cases r30Iter p u x <;> cases u (x - (p : Int)) <;> rfl
+theorem evol_eq_xor_gp (p : Nat) (u : Int → Bool) (x : Int) :
+    evol u p x = xor (u (x - (p : Int))) (gp p u x) := by
+  unfold gp; cases evol u p x <;> cases u (x - (p : Int)) <;> rfl
 
 theorem gp_depends_only_right (p : Nat) (u v : Int → Bool) (x : Int)
     (h : ∀ y : Int, x - (p : Int) + 1 ≤ y → y ≤ x + (p : Int) → u y = v y) :
     gp p u x = gp p v x := by
   induction p generalizing x with
   | zero =>
-    unfold gp r30Iter evol; rw [show x - ((0 : Nat) : Int) = x by omega]
+    unfold gp evol; rw [show x - ((0 : Nat) : Int) = x by omega]
     cases u x <;> cases v x <;> rfl
   | succ p ih =>
     unfold gp
-    have hsu : r30Iter (p + 1) u x = xor (r30Iter p u (x - 1)) (r30Iter p u x || r30Iter p u (x + 1)) := rfl
-    have hsv : r30Iter (p + 1) v x = xor (r30Iter p v (x - 1)) (r30Iter p v x || r30Iter p v (x + 1)) := rfl
+    have hsu : evol u (p + 1) x = xor (evol u p (x - 1)) (evol u p x || evol u p (x + 1)) := rfl
+    have hsv : evol v (p + 1) x = xor (evol v p (x - 1)) (evol v p x || evol v p (x + 1)) := rfl
     rw [hsu, hsv]
-    have hmid := r30Iter_cone_agree p u v x (fun y h1 h2 => h y (by omega) (by omega))
-    have hrgt := r30Iter_cone_agree p u v (x + 1) (fun y h1 h2 => h y (by omega) (by omega))
+    have hmid := evol_cone p u v x (fun y h1 h2 => h y (by omega) (by omega))
+    have hrgt := evol_cone p u v (x + 1) (fun y h1 h2 => h y (by omega) (by omega))
     have hlgp := ih (x - 1) (fun y h1 h2 => h y (by omega) (by omega))
-    rw [r30Iter_eq_xor_gp p u (x - 1), r30Iter_eq_xor_gp p v (x - 1),
+    rw [evol_eq_xor_gp p u (x - 1), evol_eq_xor_gp p v (x - 1),
         show x - 1 - (p : Int) = x - ((p + 1 : Nat) : Int) by omega, hmid, hrgt, hlgp]
     cases u (x - ((p + 1 : Nat) : Int)) <;> cases v (x - ((p + 1 : Nat) : Int)) <;>
-    cases gp p v (x - 1) <;> cases (r30Iter p v x || r30Iter p v (x + 1)) <;> rfl
+    cases gp p v (x - 1) <;> cases (evol v p x || evol v p (x + 1)) <;> rfl
 
-/-- **Lemma L1 (Exact Right-Edge Left-Permutivity of `F^t`):** -/
-theorem lemma_L1_flip_right_edge (t : Nat) (p : Int) (u : Int → Bool) :
-    (∀ m : Int, p + (t : Int) < m → r30Iter t (flipSite p u) m = r30Iter t u m) ∧
-    r30Iter t (flipSite p u) (p + (t : Int)) = !(r30Iter t u (p + (t : Int))) := by
+/-- Flipping the cell `p` changes nothing right of `p + t` after `t` steps and flips the cell `p + t`. -/
+theorem flip_right_edge (t : Nat) (p : Int) (u : Int → Bool) :
+    (∀ m : Int, p + (t : Int) < m → evol (flipSite p u) t m = evol u t m) ∧
+    evol (flipSite p u) t (p + (t : Int)) = !(evol u t (p + (t : Int))) := by
   constructor
   · intro m hm
-    apply r30Iter_cone_agree
+    apply evol_cone
     intro y hy1 _
     unfold flipSite; have hne : (y == p) = false := beq_false_of_ne (by omega); simp [hne]
-  · rw [r30Iter_eq_xor_gp t (flipSite p u) (p + (t : Int)), r30Iter_eq_xor_gp t u (p + (t : Int))]
+  · rw [evol_eq_xor_gp t (flipSite p u) (p + (t : Int)), evol_eq_xor_gp t u (p + (t : Int))]
     have hgp : gp t (flipSite p u) (p + (t : Int)) = gp t u (p + (t : Int)) := by
       apply gp_depends_only_right; intro y hy1 _
       unfold flipSite; have hne : (y == p) = false := beq_false_of_ne (by omega); simp [hne]
@@ -118,61 +116,62 @@ theorem lemma_L1_flip_right_edge (t : Nat) (p : Int) (u : Int → Bool) :
     unfold flipSite; simp only [beq_self_eq_true, ↓reduceIte]
     cases u p <;> cases gp t u (p + (t : Int)) <;> rfl
 
-/-- **Lemma L2 (Exact Right-Boundary Diagonal Criterion of `F^t`):** -/
-theorem lemma_L2_flip_left_diag (t : Nat) (q : Int) (u : Int → Bool) :
-    (∀ m : Int, m < q - (t : Int) → r30Iter t (flipSite q u) m = r30Iter t u m) ∧
-    (r30Iter t (flipSite q u) (q - (t : Int)) ≠ r30Iter t u (q - (t : Int)) ↔
-      ∀ r : Nat, r < t → r30Iter r u (q - 1 - (r : Int)) = false) := by
-  have hlt : ∀ s : Nat, ∀ m : Int, m < q - (s : Int) → r30Iter s (flipSite q u) m = r30Iter s u m := by
+/-- Flipping the cell `q` changes nothing left of `q - t` after `t` steps, and changes the cell
+`q - t` exactly when the diagonal `q - 1 - r` is white at every time `r < t`. -/
+theorem flip_left_diagonal (t : Nat) (q : Int) (u : Int → Bool) :
+    (∀ m : Int, m < q - (t : Int) → evol (flipSite q u) t m = evol u t m) ∧
+    (evol (flipSite q u) t (q - (t : Int)) ≠ evol u t (q - (t : Int)) ↔
+      ∀ r : Nat, r < t → evol u r (q - 1 - (r : Int)) = false) := by
+  have hlt : ∀ s : Nat, ∀ m : Int, m < q - (s : Int) → evol (flipSite q u) s m = evol u s m := by
     intro s m hm
-    apply r30Iter_cone_agree; intro y _ hy2
+    apply evol_cone; intro y _ hy2
     unfold flipSite; have hne : (y == q) = false := beq_false_of_ne (by omega); simp [hne]
   refine ⟨hlt t, ?_⟩
   induction t with
   | zero =>
-    unfold r30Iter evol flipSite; simp only [Int.ofNat_zero, Int.sub_zero, beq_self_eq_true, ↓reduceIte]
+    unfold evol flipSite; simp only [Int.ofNat_zero, Int.sub_zero, beq_self_eq_true, ↓reduceIte]
     constructor
     · intro _ r hr; omega
     · intro _; cases u q <;> decide
   | succ t ih =>
-    have hstep : r30Iter (t + 1) (flipSite q u) (q - ((t + 1 : Nat) : Int)) =
-        rule (r30Iter t u (q - ((t + 1 : Nat) : Int) - 1))
-                (r30Iter t u (q - ((t + 1 : Nat) : Int)))
-                (r30Iter t (flipSite q u) (q - (t : Int))) := by
-      change rule (r30Iter t (flipSite q u) (q - ((t + 1 : Nat) : Int) - 1))
-                     (r30Iter t (flipSite q u) (q - ((t + 1 : Nat) : Int)))
-                     (r30Iter t (flipSite q u) (q - ((t + 1 : Nat) : Int) + 1)) = _
+    have hstep : evol (flipSite q u) (t + 1) (q - ((t + 1 : Nat) : Int)) =
+        rule (evol u t (q - ((t + 1 : Nat) : Int) - 1))
+                (evol u t (q - ((t + 1 : Nat) : Int)))
+                (evol (flipSite q u) t (q - (t : Int))) := by
+      change rule (evol (flipSite q u) t (q - ((t + 1 : Nat) : Int) - 1))
+                     (evol (flipSite q u) t (q - ((t + 1 : Nat) : Int)))
+                     (evol (flipSite q u) t (q - ((t + 1 : Nat) : Int) + 1)) = _
       rw [hlt t _ (by omega), hlt t _ (by omega), show q - ((t + 1 : Nat) : Int) + 1 = q - (t : Int) by omega]
-    have hstep_u : r30Iter (t + 1) u (q - ((t + 1 : Nat) : Int)) =
-        rule (r30Iter t u (q - ((t + 1 : Nat) : Int) - 1))
-                (r30Iter t u (q - ((t + 1 : Nat) : Int)))
-                (r30Iter t u (q - (t : Int))) := by
-      change rule (r30Iter t u (q - ((t + 1 : Nat) : Int) - 1))
-                     (r30Iter t u (q - ((t + 1 : Nat) : Int)))
-                     (r30Iter t u (q - ((t + 1 : Nat) : Int) + 1)) = _
+    have hstep_u : evol u (t + 1) (q - ((t + 1 : Nat) : Int)) =
+        rule (evol u t (q - ((t + 1 : Nat) : Int) - 1))
+                (evol u t (q - ((t + 1 : Nat) : Int)))
+                (evol u t (q - (t : Int))) := by
+      change rule (evol u t (q - ((t + 1 : Nat) : Int) - 1))
+                     (evol u t (q - ((t + 1 : Nat) : Int)))
+                     (evol u t (q - ((t + 1 : Nat) : Int) + 1)) = _
       rw [show q - ((t + 1 : Nat) : Int) + 1 = q - (t : Int) by omega]
     rw [hstep, hstep_u, show q - ((t + 1 : Nat) : Int) = q - 1 - (t : Int) by omega]
     unfold rule
     constructor
     · intro hne r hr
-      have hmid_false : r30Iter t u (q - 1 - (t : Int)) = false := by
-        cases h : r30Iter t u (q - 1 - (t : Int))
+      have hmid_false : evol u t (q - 1 - (t : Int)) = false := by
+        cases h : evol u t (q - 1 - (t : Int))
         · rfl
         · exfalso; apply hne; rw [h]; simp
-      have hprev_ne : r30Iter t (flipSite q u) (q - (t : Int)) ≠ r30Iter t u (q - (t : Int)) := by
+      have hprev_ne : evol (flipSite q u) t (q - (t : Int)) ≠ evol u t (q - (t : Int)) := by
         intro heq; apply hne; rw [heq]
       by_cases hrt : r < t
       · exact (ih.mp hprev_ne) r hrt
       · have : r = t := by omega
         subst this; exact hmid_false
     · intro hall
-      have hprev_ne : r30Iter t (flipSite q u) (q - (t : Int)) ≠ r30Iter t u (q - (t : Int)) :=
+      have hprev_ne : evol (flipSite q u) t (q - (t : Int)) ≠ evol u t (q - (t : Int)) :=
         ih.mpr (fun r hr => hall r (by omega))
-      have hmid_false : r30Iter t u (q - 1 - (t : Int)) = false := hall t (by omega)
+      have hmid_false : evol u t (q - 1 - (t : Int)) = false := hall t (by omega)
       rw [hmid_false]
-      cases ha : r30Iter t u (q - 1 - (t : Int) - 1) <;>
-      cases hb : r30Iter t (flipSite q u) (q - (t : Int)) <;>
-      cases hc : r30Iter t u (q - (t : Int))
+      cases ha : evol u t (q - 1 - (t : Int) - 1) <;>
+      cases hb : evol (flipSite q u) t (q - (t : Int)) <;>
+      cases hc : evol u t (q - (t : Int))
       · exfalso; exact hprev_ne (hb.trans hc.symm)
       · decide
       · decide
@@ -195,7 +194,7 @@ def solveConstraints (u0 : Int → Bool) : List (Nat × Int × Bool) → Int →
 theorem solveConstraints_sound (u0 : Int → Bool) (cs : List (Nat × Int × Bool))
     (hstrict : ∀ i j, i < j → (hi : i < cs.length) → (hj : j < cs.length) →
       (cs[i].2.1 - (cs[i].1 : Int)) < (cs[j].2.1 - (cs[j].1 : Int))) :
-    (∀ (k : Nat) (hk : k < cs.length), r30Iter cs[k].1 (solveConstraints u0 cs) cs[k].2.1 = cs[k].2.2) ∧
+    (∀ (k : Nat) (hk : k < cs.length), evol (solveConstraints u0 cs) cs[k].1 cs[k].2.1 = cs[k].2.2) ∧
     (∀ y : Int, (∀ (k : Nat) (hk : k < cs.length), y ≠ cs[k].2.1 - (cs[k].1 : Int)) →
       solveConstraints u0 cs y = u0 y) := by
   induction cs with
@@ -217,8 +216,8 @@ theorem solveConstraints_sound (u0 : Int → Bool) (cs : List (Nat × Int × Boo
     · intro k hk
       cases k with
       | zero =>
-        change r30Iter t0 u_new x0 = b0
-        rw [r30Iter_eq_xor_gp t0 u_new x0]
+        change evol u_new t0 x0 = b0
+        rw [evol_eq_xor_gp t0 u_new x0]
         have hgp : gp t0 u_new x0 = gp t0 u_tl x0 := by
           apply gp_depends_only_right; intro y hy1 _
           dsimp only [u_new]; unfold setSite
@@ -229,9 +228,9 @@ theorem solveConstraints_sound (u0 : Int → Bool) (cs : List (Nat × Int × Boo
         cases b0 <;> cases gp t0 u_tl x0 <;> rfl
       | succ k' =>
         have hk' : k' < tl.length := by simp at hk; omega
-        change r30Iter tl[k'].1 u_new tl[k'].2.1 = tl[k'].2.2
-        have hcone : r30Iter tl[k'].1 u_new tl[k'].2.1 = r30Iter tl[k'].1 u_tl tl[k'].2.1 := by
-          apply r30Iter_cone_agree; intro y hy1 _
+        change evol u_new tl[k'].1 tl[k'].2.1 = tl[k'].2.2
+        have hcone : evol u_new tl[k'].1 tl[k'].2.1 = evol u_tl tl[k'].1 tl[k'].2.1 := by
+          apply evol_cone; intro y hy1 _
           have hlt := hlt_all k' hk'
           dsimp only [u_new]; unfold setSite
           have hne : (y == p0) = false := beq_false_of_ne (by omega)
@@ -244,16 +243,15 @@ theorem solveConstraints_sound (u0 : Int → Bool) (cs : List (Nat × Int × Boo
       rw [beq_false_of_ne hne0]
       exact ih_keep y (fun k hk => hy (k + 1) (by simp; omega))
 
-/-- **Lemma L3 (Constructive Right-Diagonal Steering):**
-For every `w ≥ 1, t ≥ 1` and every `a : Fin (w - 1) → Bool`, setting `q := (w - 1 : Int) + t`,
+/-- For every `w ≥ 1, t ≥ 1` and every `a : Fin (w - 1) → Bool`, setting `q := (w - 1 : Int) + t`,
 there exists `xhat : Int → Bool` with:
-1. `∀ r < t, r30Iter r xhat (q - 1 - r) = false`,
-2. `∀ j < w - 1, r30Iter t xhat j = a ⟨j, hj⟩`. -/
-theorem lemma_L3_right_diagonal_steering (w t : Nat) (hw : 1 ≤ w) (a : Fin (w - 1) → Bool) :
+1. `∀ r < t, evol xhat r (q - 1 - r) = false`,
+2. `∀ j < w - 1, evol xhat t j = a ⟨j, hj⟩`. -/
+theorem right_diagonal_steering (w t : Nat) (hw : 1 ≤ w) (a : Fin (w - 1) → Bool) :
     let q : Int := (w - 1 : Int) + (t : Int)
     ∃ xhat : Int → Bool,
-      (∀ r : Nat, r < t → r30Iter r xhat (q - 1 - (r : Int)) = false) ∧
-      (∀ (j : Nat) (hj : j < w - 1), r30Iter t xhat (j : Int) = a ⟨j, hj⟩) := by
+      (∀ r : Nat, r < t → evol xhat r (q - 1 - (r : Int)) = false) ∧
+      (∀ (j : Nat) (hj : j < w - 1), evol xhat t (j : Int) = a ⟨j, hj⟩) := by
   intro q
   -- Build constraints in strictly increasing order of leftmost input index `site - time`:
   -- First `j = 0, ..., w - 2` at `(t, j)` with leftmost index `j - t ∈ [-t, w - 2 - t]`,
@@ -313,12 +311,12 @@ theorem lemma_L3_right_diagonal_steering (w t : Nat) (hw : 1 ≤ w) (a : Fin (w 
     have h := hsat j (by omega)
     rw [hget_row j hj] at h; exact h
 
-/-! ## Section 2: Theorem F1 (Exact Causal Window Bounds & Dynamical Obstructions) -/
+/-! ## Windows of factor maps -/
 
-/-- Helper: finite-window preimage of any `y : Int → Bool` on `[A, B]` under `r30Iter t`
+/-- Helper: finite-window preimage of any `y : Int → Bool` on `[A, B]` under `(fun u => evol u t)`
 (explicitly constructed via `solveConstraints` with zero compactness/König needed!). -/
-theorem r30Iter_finite_surjective (t : Nat) (A : Int) (len : Nat) (y : Int → Bool) :
-    ∃ z : Int → Bool, ∀ i : Nat, i < len → r30Iter t z (A + (i : Int)) = y (A + (i : Int)) := by
+theorem evol_finite_surjective (t : Nat) (A : Int) (len : Nat) (y : Int → Bool) :
+    ∃ z : Int → Bool, ∀ i : Nat, i < len → evol z t (A + (i : Int)) = y (A + (i : Int)) := by
   let cs : List (Nat × Int × Bool) :=
     (List.range len).map (fun i : Nat => (t, A + (i : Int), y (A + (i : Int))))
   have hlen : cs.length = len := by simp [cs]
@@ -332,14 +330,13 @@ theorem r30Iter_finite_surjective (t : Nat) (A : Int) (len : Nat) (y : Int → B
   refine ⟨solveConstraints zeroCfg cs, fun i hi => ?_⟩
   have h := hsat i (by omega); rw [hget i hi] at h; exact h
 
-/-- Causal window bounds and their consequences for minimal-span observations on all rows. -/
-theorem causal_window_bounds_and_obstructions_F1 :
+private theorem factor_window_parts :
     -- Part 1: Exact sharp window bounds `uB * B ≤ -k` and `k ≤ vB * B`:
     (∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
       ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
       ∀ (G : (Int → A) → (Int → A)) (uB vB : Int),
       HasWindow G uB vB →
-      (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = G (PiB B Φ x)) →
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
       uB * (B : Int) ≤ -(k : Int) ∧ (k : Int) ≤ vB * (B : Int)) ∧
     -- Part 2: Refined `w = 2, B = 1` non-left-permutive bound `u ≤ -k - 1`:
     (∀ {A : Type} (k : Nat), 1 ≤ k →
@@ -348,13 +345,13 @@ theorem causal_window_bounds_and_obstructions_F1 :
                      Φ (fun j => if j.val == 0 then true else c1) →
       ∀ (G : (Int → A) → (Int → A)) (u v : Int),
       HasWindow G u v →
-      (∀ x : Int → Bool, PiB 1 Φ (r30Iter k x) = G (PiB 1 Φ x)) →
+      (∀ x : Int → Bool, PiB 1 Φ (evol x k) = G (PiB 1 Φ x)) →
       u ≤ -(k : Int) - 1) ∧
     -- Part 3: Zero shift / periodic / nilpotent / eventually shift-periodic / one-sided factors:
     (∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
       ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
       ∀ (G : (Int → A) → (Int → A)),
-      (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = G (PiB B Φ x)) →
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
       (∀ (m p : Nat) (d : Int), 1 ≤ p →
         ¬ (∀ x : Int → Bool, iterFn (m + p) G (PiB B Φ x) 0 = iterFn m G (PiB B Φ x) d)) ∧
       (∀ (m : Nat) (c : A), 1 ≤ m →
@@ -364,22 +361,22 @@ theorem causal_window_bounds_and_obstructions_F1 :
     (∀ {A : Type} (B k : Nat), 2 ≤ B → 1 ≤ k →
       ∀ (Φ : (Fin 1 → Bool) → A), MinimalSpan (by omega) Φ →
       ∀ (G : (Int → A) → (Int → A)),
-      ¬ (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = G (PiB B Φ x))) := by
+      ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x))) := by
   -- Helper: left-perturbation witness `x, x' = flipSite (-k) x` where `(PiB B Φ (F^k x)) 0 ≠ (PiB B Φ (F^k x')) 0`:
   have hleft_wit : ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat) (Φ : (Fin w → Bool) → A),
       MinimalSpan hw Φ →
-      ∃ x : Int → Bool, PiB B Φ (r30Iter k x) 0 ≠ PiB B Φ (r30Iter k (flipSite (-(k : Int)) x)) 0 := by
+      ∃ x : Int → Bool, PiB B Φ (evol x k) 0 ≠ PiB B Φ (evol (flipSite (-(k : Int)) x) k) 0 := by
     intro A w hw B k Φ hmin
     obtain ⟨u1, u2, hu_eq, hu_ne⟩ := hmin.1
-    -- Solve `r30Iter k x j = u1 j` for `j = 1, ..., w - 1` using `r30Iter_finite_surjective`:
-    obtain ⟨x, hx⟩ := r30Iter_finite_surjective k 1 (w - 1) (fun z =>
+    -- Solve `evol x k j = u1 j` for `j = 1, ..., w - 1` using `evol_finite_surjective`:
+    obtain ⟨x, hx⟩ := evol_finite_surjective k 1 (w - 1) (fun z =>
       if h : z.toNat < w then u1 ⟨z.toNat, h⟩ else false)
     refine ⟨x, ?_⟩
-    have hL1 := lemma_L1_flip_right_edge k (-(k : Int)) x
-    have h0_flip : r30Iter k (flipSite (-(k : Int)) x) 0 = !(r30Iter k x 0) := by
+    have hL1 := flip_right_edge k (-(k : Int)) x
+    have h0_flip : evol (flipSite (-(k : Int)) x) k 0 = !(evol x k 0) := by
       have h := hL1.2; rw [show -(k : Int) + (k : Int) = 0 by omega] at h; exact h
     have hpos_eq : ∀ (j : Fin w), j.val ≠ 0 →
-        r30Iter k x (j.val : Int) = u1 j ∧ r30Iter k (flipSite (-(k : Int)) x) (j.val : Int) = u1 j := by
+        evol x k (j.val : Int) = u1 j ∧ evol (flipSite (-(k : Int)) x) k (j.val : Int) = u1 j := by
       intro j hj
       have h1 := hx (j.val - 1) (by omega)
       have heq1 : (1 : Int) + ((j.val - 1 : Nat) : Int) = (j.val : Int) := by omega
@@ -391,17 +388,17 @@ theorem causal_window_bounds_and_obstructions_F1 :
       rw [hfin] at h1
       have h2 := hL1.1 (j.val : Int) (by omega)
       exact ⟨h1, h2.trans h1⟩
-    -- Notice `{r30Iter k x 0, r30Iter k (flipSite (-k) x) 0} = {u1 0, u2 0}`!
+    -- Notice `{evol x k 0, evol (flipSite (-k) x) k 0} = {u1 0, u2 0}`!
     have h0_ne : u1 ⟨0, by omega⟩ ≠ u2 ⟨0, by omega⟩ := by
       intro heq; apply hu_ne; congr 1; apply funext; intro j
       by_cases hj : j.val = 0
       · have : j = ⟨0, by omega⟩ := Fin.ext hj; rw [this]; exact heq
       · exact hu_eq j hj
-    have hmatch : (fun j : Fin w => r30Iter k x ((B : Int) * 0 + (j.val : Int))) = u1 ∧
-                  (fun j : Fin w => r30Iter k (flipSite (-(k : Int)) x) ((B : Int) * 0 + (j.val : Int))) = u2 ∨
-                  (fun j : Fin w => r30Iter k x ((B : Int) * 0 + (j.val : Int))) = u2 ∧
-                  (fun j : Fin w => r30Iter k (flipSite (-(k : Int)) x) ((B : Int) * 0 + (j.val : Int))) = u1 := by
-      by_cases hb : r30Iter k x 0 = u1 ⟨0, by omega⟩
+    have hmatch : (fun j : Fin w => evol x k ((B : Int) * 0 + (j.val : Int))) = u1 ∧
+                  (fun j : Fin w => evol (flipSite (-(k : Int)) x) k ((B : Int) * 0 + (j.val : Int))) = u2 ∨
+                  (fun j : Fin w => evol x k ((B : Int) * 0 + (j.val : Int))) = u2 ∧
+                  (fun j : Fin w => evol (flipSite (-(k : Int)) x) k ((B : Int) * 0 + (j.val : Int))) = u1 := by
+      by_cases hb : evol x k 0 = u1 ⟨0, by omega⟩
       · left; constructor <;> (apply funext; intro j; simp only [Int.mul_zero, Int.zero_add])
         · by_cases hj : j.val = 0
           · have : j = ⟨0, by omega⟩ := Fin.ext hj; rw [this]; exact hb
@@ -426,19 +423,19 @@ theorem causal_window_bounds_and_obstructions_F1 :
   -- Helper: right-perturbation witness `x, x' = flipSite (w - 1 + k) x` where `(PiB B Φ (F^k x)) 0 ≠ (PiB B Φ (F^k x')) 0`:
   have hright_wit : ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat) (Φ : (Fin w → Bool) → A),
       MinimalSpan hw Φ →
-      ∃ x : Int → Bool, PiB B Φ (r30Iter k x) 0 ≠ PiB B Φ (r30Iter k (flipSite ((w - 1 : Int) + (k : Int)) x)) 0 := by
+      ∃ x : Int → Bool, PiB B Φ (evol x k) 0 ≠ PiB B Φ (evol (flipSite ((w - 1 : Int) + (k : Int)) x) k) 0 := by
     intro A w hw B k Φ hmin
     obtain ⟨v1, v2, hv_eq, hv_ne⟩ := hmin.2
     let a : Fin (w - 1) → Bool := fun j => v1 ⟨j.val, by omega⟩
-    obtain ⟨xhat, hdiag, hrow⟩ := lemma_L3_right_diagonal_steering w k hw a
+    obtain ⟨xhat, hdiag, hrow⟩ := right_diagonal_steering w k hw a
     let q : Int := (w - 1 : Int) + (k : Int)
     refine ⟨xhat, ?_⟩
-    have hL2 := lemma_L2_flip_left_diag k q xhat
-    have hlast_ne : r30Iter k (flipSite q xhat) (w - 1 : Int) ≠ r30Iter k xhat (w - 1 : Int) := by
+    have hL2 := flip_left_diagonal k q xhat
+    have hlast_ne : evol (flipSite q xhat) k (w - 1 : Int) ≠ evol xhat k (w - 1 : Int) := by
       have h := hL2.2.mpr hdiag
       rw [show q - (k : Int) = (w - 1 : Int) by dsimp only [q]; omega] at h; exact h
     have hlt_eq : ∀ (j : Fin w), j.val ≠ w - 1 →
-        r30Iter k xhat (j.val : Int) = v1 j ∧ r30Iter k (flipSite q xhat) (j.val : Int) = v1 j := by
+        evol xhat k (j.val : Int) = v1 j ∧ evol (flipSite q xhat) k (j.val : Int) = v1 j := by
       intro j hj
       have h1 := hrow j.val (by omega)
       have h2 := hL2.1 (j.val : Int) (by dsimp only [q]; omega)
@@ -448,11 +445,11 @@ theorem causal_window_bounds_and_obstructions_F1 :
       by_cases hj : j.val = w - 1
       · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this]; exact heq
       · exact hv_eq j hj
-    have hmatch : (fun j : Fin w => r30Iter k xhat ((B : Int) * 0 + (j.val : Int))) = v1 ∧
-                  (fun j : Fin w => r30Iter k (flipSite q xhat) ((B : Int) * 0 + (j.val : Int))) = v2 ∨
-                  (fun j : Fin w => r30Iter k xhat ((B : Int) * 0 + (j.val : Int))) = v2 ∧
-                  (fun j : Fin w => r30Iter k (flipSite q xhat) ((B : Int) * 0 + (j.val : Int))) = v1 := by
-      by_cases hb : r30Iter k xhat (w - 1 : Int) = v1 ⟨w - 1, by omega⟩
+    have hmatch : (fun j : Fin w => evol xhat k ((B : Int) * 0 + (j.val : Int))) = v1 ∧
+                  (fun j : Fin w => evol (flipSite q xhat) k ((B : Int) * 0 + (j.val : Int))) = v2 ∨
+                  (fun j : Fin w => evol xhat k ((B : Int) * 0 + (j.val : Int))) = v2 ∧
+                  (fun j : Fin w => evol (flipSite q xhat) k ((B : Int) * 0 + (j.val : Int))) = v1 := by
+      by_cases hb : evol xhat k (w - 1 : Int) = v1 ⟨w - 1, by omega⟩
       · left; constructor <;> (apply funext; intro j; simp only [Int.mul_zero, Int.zero_add])
         · by_cases hj : j.val = w - 1
           · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this, show ((w - 1 : Nat) : Int) = (w - 1 : Int) by omega]; exact hb
@@ -479,7 +476,7 @@ theorem causal_window_bounds_and_obstructions_F1 :
       (Φ : (Fin w → Bool) → A) (hmin : MinimalSpan hw Φ)
       (G : (Int → A) → (Int → A)) (uB vB : Int),
       HasWindow G uB vB →
-      (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = G (PiB B Φ x)) →
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
       uB * (B : Int) ≤ -(k : Int) ∧ (k : Int) ≤ vB * (B : Int) := by
     intro A w hw B k hB hk Φ hmin G uB vB hwin hinter
     constructor
@@ -524,9 +521,9 @@ theorem causal_window_bounds_and_obstructions_F1 :
     · exfalso
       obtain ⟨u1, u2, hu_eq, hu_ne⟩ := hmin.1
       let b1 := u1 ⟨1, by omega⟩
-      -- Construct `x` with `x (1 - k) = c1` and `r30Iter k x 1 = b1`!
-      -- Notice `r30Iter k x 1` has leftmost input index `1 - k`; wait: `x (1 - k)` IS the leftmost input of `(k, 1)`!
-      -- Use Lemma L3's diagonal steering at `q1 = 1 + k`: `x (1 - k) = c1` is FIXED first, then steer the
+      -- Construct `x` with `x (1 - k) = c1` and `evol x k 1 = b1`!
+      -- Notice `evol x k 1` has leftmost input index `1 - k`; wait: `x (1 - k)` IS the leftmost input of `(k, 1)`!
+      -- Use `right_diagonal_steering`'s diagonal steering at `q1 = 1 + k`: `x (1 - k) = c1` is FIXED first, then steer the
       -- right diagonal `(r, k - r)` for `r = 0..k-1` (leftmost indices `k - 2r ≥ 2 - k > 1 - k`), and flip `x (1 + k)` if needed!
       let c_diag : List (Nat × Int × Bool) :=
         (List.range k).map (fun idx => let r := k - 1 - idx; (r, (k : Int) - (r : Int), false))
@@ -543,7 +540,7 @@ theorem causal_window_bounds_and_obstructions_F1 :
         have h1 : x0 (1 - (k : Int)) = u_base (1 - (k : Int)) := hkeep (1 - (k : Int)) (fun idx hidx => by
           simp only [c_diag, List.getElem_map, List.getElem_range]; simp only [c_diag, List.length_map, List.length_range] at hidx; omega)
         rw [h1]; dsimp only [u_base]; unfold setSite; simp
-      have hx0_diag : ∀ r : Nat, r < k → r30Iter r x0 ((1 + (k : Int)) - 1 - (r : Int)) = false := by
+      have hx0_diag : ∀ r : Nat, r < k → evol x0 r ((1 + (k : Int)) - 1 - (r : Int)) = false := by
         intro r hr
         let idx := k - 1 - r
         have h := hsat idx (by simp [c_diag]; dsimp only [idx]; omega)
@@ -552,21 +549,21 @@ theorem causal_window_bounds_and_obstructions_F1 :
         rw [hreq] at h
         rw [show 1 + (k : Int) - 1 - (r : Int) = (k : Int) - (r : Int) by omega]
         exact h
-      -- Choose `x ∈ {x0, flipSite (1 + k) x0}` so that `r30Iter k x 1 = b1`!
-      let x : Int → Bool := if r30Iter k x0 1 == b1 then x0 else flipSite (1 + (k : Int)) x0
+      -- Choose `x ∈ {x0, flipSite (1 + k) x0}` so that `evol x k 1 = b1`!
+      let x : Int → Bool := if evol x0 k 1 == b1 then x0 else flipSite (1 + (k : Int)) x0
       have hx_c1 : x (1 - (k : Int)) = c1 := by
         dsimp only [x]; split
         · exact hx0_c1
         · unfold flipSite; rw [beq_false_of_ne (by omega)]; exact hx0_c1
-      have hx_b1 : r30Iter k x 1 = b1 := by
+      have hx_b1 : evol x k 1 = b1 := by
         dsimp only [x]; split
         · rename_i hbeq; exact beq_iff_eq.mp hbeq
         · rename_i hneq
-          have hne : r30Iter k x0 1 ≠ b1 := fun heq => hneq (beq_iff_eq.mpr heq)
-          have hL2 := (lemma_L2_flip_left_diag k (1 + (k : Int)) x0).2.mpr hx0_diag
+          have hne : evol x0 k 1 ≠ b1 := fun heq => hneq (beq_iff_eq.mpr heq)
+          have hL2 := (flip_left_diagonal k (1 + (k : Int)) x0).2.mpr hx0_diag
           rw [show 1 + (k : Int) - (k : Int) = 1 by omega] at hL2
-          cases ha : r30Iter k (flipSite (1 + (k : Int)) x0) 1 <;>
-          cases hb : r30Iter k x0 1 <;> cases hc : b1
+          cases ha : evol (flipSite (1 + (k : Int)) x0) k 1 <;>
+          cases hb : evol x0 k 1 <;> cases hc : b1
           · exfalso; exact hne (hb.trans hc.symm)
           · exfalso; exact hL2 (ha.trans hb.symm)
           · rfl
@@ -608,21 +605,21 @@ theorem causal_window_bounds_and_obstructions_F1 :
           rw [hne]; rfl
       have hGeq := hwin (PiB 1 Φ x) (PiB 1 Φ x') heq_win
       rw [← congrFun (hinter x) 0, ← congrFun (hinter x') 0] at hGeq
-      -- Yet `(PiB 1 Φ (F^k x)) 0 ≠ (PiB 1 Φ (F^k x')) 0` by Lemma L1!
-      have hL1 := lemma_L1_flip_right_edge k (-(k : Int)) x
-      have h0_flip : r30Iter k x' 0 = !(r30Iter k x 0) := by
+      -- Yet `(PiB 1 Φ (F^k x)) 0 ≠ (PiB 1 Φ (F^k x')) 0` by `flip_right_edge`!
+      have hL1 := flip_right_edge k (-(k : Int)) x
+      have h0_flip : evol x' k 0 = !(evol x k 0) := by
         have h := hL1.2; rw [show -(k : Int) + (k : Int) = 0 by omega] at h; exact h
-      have h1_same : r30Iter k x' 1 = b1 := (hL1.1 1 (by omega)).trans hx_b1
+      have h1_same : evol x' k 1 = b1 := (hL1.1 1 (by omega)).trans hx_b1
       have h0_ne : u1 ⟨0, by omega⟩ ≠ u2 ⟨0, by omega⟩ := by
         intro heq; apply hu_ne; congr 1; apply funext; intro j; rcases j with ⟨jv, hjv⟩
         match jv, hjv with
         | 0, _ => exact heq
         | 1, _ => exact hu_eq ⟨1, by omega⟩ (by simp)
-      have hpair : (fun j : Fin 2 => r30Iter k x (((1 : Nat) : Int) * 0 + (j.val : Int))) = u1 ∧
-                   (fun j : Fin 2 => r30Iter k x' (((1 : Nat) : Int) * 0 + (j.val : Int))) = u2 ∨
-                   (fun j : Fin 2 => r30Iter k x (((1 : Nat) : Int) * 0 + (j.val : Int))) = u2 ∧
-                   (fun j : Fin 2 => r30Iter k x' (((1 : Nat) : Int) * 0 + (j.val : Int))) = u1 := by
-        by_cases hb : r30Iter k x 0 = u1 ⟨0, by omega⟩
+      have hpair : (fun j : Fin 2 => evol x k (((1 : Nat) : Int) * 0 + (j.val : Int))) = u1 ∧
+                   (fun j : Fin 2 => evol x' k (((1 : Nat) : Int) * 0 + (j.val : Int))) = u2 ∨
+                   (fun j : Fin 2 => evol x k (((1 : Nat) : Int) * 0 + (j.val : Int))) = u2 ∧
+                   (fun j : Fin 2 => evol x' k (((1 : Nat) : Int) * 0 + (j.val : Int))) = u1 := by
+        by_cases hb : evol x k 0 = u1 ⟨0, by omega⟩
         · left; constructor <;> (apply funext; intro j; rcases j with ⟨jv, hjv⟩; simp only [Int.mul_zero, Int.zero_add])
           · match jv, hjv with | 0, _ => exact hb | 1, _ => exact hx_b1
           · match jv, hjv with
@@ -641,19 +638,19 @@ theorem causal_window_bounds_and_obstructions_F1 :
       · rw [h1, h2] at hGeq; exact hu_ne hGeq.symm
   · -- Part 3: Zero eventually shift-periodic, nilpotent, or one-sided factors:
     intro A w hw B k hB hk Φ hmin G hinter
-    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (r30Iter (n * k) x) = iterFn n G (PiB B Φ x) := by
+    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (evol x (n * k)) = iterFn n G (PiB B Φ x) := by
       intro n; induction n with
-      | zero => intro x; simp [iterFn, r30Iter, evol]
+      | zero => intro x; simp [iterFn, evol]
       | succ n ih =>
         intro x; unfold iterFn; rw [← ih x, ← hinter]
         congr 1; apply funext; intro y
-        rw [← r30Iter_add, show k + n * k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]]
+        rw [Rule30FiniteRoots.evol_add, show n * k + k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul]]
     refine ⟨?_, ?_, ?_⟩
     · -- No eventually shift-periodic `iterFn (m + p) G (PiB B Φ x) 0 = iterFn m G (PiB B Φ x) d`:
       intro m p d hp hper
       -- Pick `r := k * p ≥ 1`. Either `d * B > -r` (contradict via `hleft_wit`) or `d * B < r` (contradict via `hright_wit`)!
       have hkp : 1 ≤ p * k := Nat.mul_le_mul hp hk
-      -- Use `r30Iter_finite_surjective` to lift `x` and `x'` across `m * k` steps on a large finite window covering
+      -- Use `evol_finite_surjective` to lift `x` and `x'` across `m * k` steps on a large finite window covering
       -- both `[0, w-1]` at time `(m+p)*k` and `[B*d, B*d + w - 1]` at time `m*k`!
       by_cases hd : -((p * k : Nat) : Int) < d * (B : Int)
       · obtain ⟨x, hxne⟩ := hleft_wit hw B (p * k) Φ hmin
@@ -661,34 +658,34 @@ theorem causal_window_bounds_and_obstructions_F1 :
         let A0 : Int := min (-((p * k : Nat) : Int)) ((B : Int) * d)
         let B0 : Int := max ((w : Int) + ((p * k : Nat) : Int)) ((B : Int) * d + (w : Int))
         let len : Nat := (B0 - A0 + 1).toNat
-        obtain ⟨z, hz⟩ := r30Iter_finite_surjective (m * k) A0 len x
-        obtain ⟨z', hz'⟩ := r30Iter_finite_surjective (m * k) A0 len x'
-        have hz_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → r30Iter (m * k) z y = x y := by
+        obtain ⟨z, hz⟩ := evol_finite_surjective (m * k) A0 len x
+        obtain ⟨z', hz'⟩ := evol_finite_surjective (m * k) A0 len x'
+        have hz_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → evol z (m * k) y = x y := by
           intro y hy1 hy2
           have h := hz (y - A0).toNat (by dsimp only [len]; omega)
           rw [show A0 + ((y - A0).toNat : Int) = y by omega] at h; exact h
-        have hz'_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → r30Iter (m * k) z' y = x' y := by
+        have hz'_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → evol z' (m * k) y = x' y := by
           intro y hy1 hy2
           have h := hz' (y - A0).toNat (by dsimp only [len]; omega)
           rw [show A0 + ((y - A0).toNat : Int) = y by omega] at h; exact h
-        -- At time `m * k`, `PiB B Φ (r30Iter (m*k) z) d = PiB B Φ (r30Iter (m*k) z') d`:
-        have hmid_eq : PiB B Φ (r30Iter (m * k) z) d = PiB B Φ (r30Iter (m * k) z') d := by
+        -- At time `m * k`, `PiB B Φ (evol z (m*k)) d = PiB B Φ (evol z' (m*k)) d`:
+        have hmid_eq : PiB B Φ (evol z (m * k)) d = PiB B Φ (evol z' (m * k)) d := by
           unfold PiB; congr 1; apply funext; intro j
           rw [hz_eq _ (by dsimp only [A0]; omega) (by dsimp only [B0]; omega),
               hz'_eq _ (by dsimp only [A0]; omega) (by dsimp only [B0]; omega)]
           dsimp only [x']; unfold flipSite
           have hmul : d * (B : Int) = (B : Int) * d := Int.mul_comm d (B : Int)
           rw [beq_false_of_ne (by omega)]; rfl
-        -- At time `(m + p) * k`, `PiB B Φ (r30Iter ((m+p)*k) z) 0 = PiB B Φ (r30Iter (p*k) x) 0` (and for `z', x'`):
-        have htop_z : PiB B Φ (r30Iter ((m + p) * k) z) 0 = PiB B Φ (r30Iter (p * k) x) 0 := by
+        -- At time `(m + p) * k`, `PiB B Φ (evol z ((m+p)*k)) 0 = PiB B Φ (evol x (p*k)) 0` (and for `z', x'`):
+        have htop_z : PiB B Φ (evol z ((m + p) * k)) 0 = PiB B Φ (evol x (p * k)) 0 := by
           unfold PiB; congr 1; apply funext; intro j
-          rw [show (m + p) * k = p * k + m * k by rw [Nat.add_mul, Nat.add_comm], r30Iter_add]
-          apply r30Iter_cone_agree; intro y hy1 hy2
+          rw [show (m + p) * k = m * k + p * k by rw [Nat.add_mul], ← Rule30FiniteRoots.evol_add]
+          apply evol_cone; intro y hy1 hy2
           exact hz_eq y (by dsimp only [A0]; omega) (by dsimp only [B0]; omega)
-        have htop_z' : PiB B Φ (r30Iter ((m + p) * k) z') 0 = PiB B Φ (r30Iter (p * k) x') 0 := by
+        have htop_z' : PiB B Φ (evol z' ((m + p) * k)) 0 = PiB B Φ (evol x' (p * k)) 0 := by
           unfold PiB; congr 1; apply funext; intro j
-          rw [show (m + p) * k = p * k + m * k by rw [Nat.add_mul, Nat.add_comm], r30Iter_add]
-          apply r30Iter_cone_agree; intro y hy1 hy2
+          rw [show (m + p) * k = m * k + p * k by rw [Nat.add_mul], ← Rule30FiniteRoots.evol_add]
+          apply evol_cone; intro y hy1 hy2
           exact hz'_eq y (by dsimp only [A0]; omega) (by dsimp only [B0]; omega)
         have h1 := hper z; have h2 := hper z'
         rw [← hiter (m + p) z, ← hiter m z] at h1
@@ -702,32 +699,32 @@ theorem causal_window_bounds_and_obstructions_F1 :
         let A0 : Int := min (-((p * k : Nat) : Int)) ((B : Int) * d)
         let B0 : Int := max (q + (w : Int)) ((B : Int) * d + (w : Int))
         let len : Nat := (B0 - A0 + 1).toNat
-        obtain ⟨z, hz⟩ := r30Iter_finite_surjective (m * k) A0 len x
-        obtain ⟨z', hz'⟩ := r30Iter_finite_surjective (m * k) A0 len x'
-        have hz_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → r30Iter (m * k) z y = x y := by
+        obtain ⟨z, hz⟩ := evol_finite_surjective (m * k) A0 len x
+        obtain ⟨z', hz'⟩ := evol_finite_surjective (m * k) A0 len x'
+        have hz_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → evol z (m * k) y = x y := by
           intro y hy1 hy2
           have h := hz (y - A0).toNat (by dsimp only [len]; omega)
           rw [show A0 + ((y - A0).toNat : Int) = y by omega] at h; exact h
-        have hz'_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → r30Iter (m * k) z' y = x' y := by
+        have hz'_eq : ∀ y : Int, A0 ≤ y → y ≤ B0 → evol z' (m * k) y = x' y := by
           intro y hy1 hy2
           have h := hz' (y - A0).toNat (by dsimp only [len]; omega)
           rw [show A0 + ((y - A0).toNat : Int) = y by omega] at h; exact h
-        have hmid_eq : PiB B Φ (r30Iter (m * k) z) d = PiB B Φ (r30Iter (m * k) z') d := by
+        have hmid_eq : PiB B Φ (evol z (m * k)) d = PiB B Φ (evol z' (m * k)) d := by
           unfold PiB; congr 1; apply funext; intro j
           rw [hz_eq _ (by dsimp only [A0]; omega) (by dsimp only [B0]; omega),
               hz'_eq _ (by dsimp only [A0]; omega) (by dsimp only [B0]; omega)]
           dsimp only [x', q]; unfold flipSite
           have hmul : d * (B : Int) = (B : Int) * d := Int.mul_comm d (B : Int)
           rw [beq_false_of_ne (by omega)]; rfl
-        have htop_z : PiB B Φ (r30Iter ((m + p) * k) z) 0 = PiB B Φ (r30Iter (p * k) x) 0 := by
+        have htop_z : PiB B Φ (evol z ((m + p) * k)) 0 = PiB B Φ (evol x (p * k)) 0 := by
           unfold PiB; congr 1; apply funext; intro j
-          rw [show (m + p) * k = p * k + m * k by rw [Nat.add_mul, Nat.add_comm], r30Iter_add]
-          apply r30Iter_cone_agree; intro y hy1 hy2
+          rw [show (m + p) * k = m * k + p * k by rw [Nat.add_mul], ← Rule30FiniteRoots.evol_add]
+          apply evol_cone; intro y hy1 hy2
           exact hz_eq y (by dsimp only [A0]; omega) (by dsimp only [B0, q]; omega)
-        have htop_z' : PiB B Φ (r30Iter ((m + p) * k) z') 0 = PiB B Φ (r30Iter (p * k) x') 0 := by
+        have htop_z' : PiB B Φ (evol z' ((m + p) * k)) 0 = PiB B Φ (evol x' (p * k)) 0 := by
           unfold PiB; congr 1; apply funext; intro j
-          rw [show (m + p) * k = p * k + m * k by rw [Nat.add_mul, Nat.add_comm], r30Iter_add]
-          apply r30Iter_cone_agree; intro y hy1 hy2
+          rw [show (m + p) * k = m * k + p * k by rw [Nat.add_mul], ← Rule30FiniteRoots.evol_add]
+          apply evol_cone; intro y hy1 hy2
           exact hz'_eq y (by dsimp only [A0]; omega) (by dsimp only [B0, q]; omega)
         have h1 := hper z; have h2 := hper z'
         rw [← hiter (m + p) z, ← hiter m z] at h1
@@ -762,19 +759,19 @@ theorem causal_window_bounds_and_obstructions_F1 :
       by_cases hq : q2 - q1 ≤ 0
       · have : (B : Int) * (q2 - q1) ≤ 0 := Int.mul_nonpos_of_nonneg_of_nonpos (by omega) hq; omega
       · have : 2 * 1 ≤ (B : Int) * (q2 - q1) := Int.mul_le_mul hge2 (by omega) (by omega) (by omega); omega
-    -- Record Fact 3: `(r30Iter t (singlePulse 0)) (-t) = true` and `(r30Iter t (singlePulse 0)) (-t + 1) = true` for `t ≥ 1`:
-    have hzero_iter : ∀ s z, r30Iter s zeroCfg z = false := by
+    -- Record Fact 3: `(evol (singlePulse 0) t) (-t) = true` and `(evol (singlePulse 0) t) (-t + 1) = true` for `t ≥ 1`:
+    have hzero_iter : ∀ s z, evol zeroCfg s z = false := by
       intro s; induction s with
       | zero => intro _; rfl
       | succ s ih => intro z; simp only [iter_succ, rule]; rw [ih, ih, ih]; rfl
     have hfact3 : ∀ t : Nat, ∀ p : Int,
-        (∀ i : Int, i < p - (t : Int) → r30Iter t (singlePulse p) i = false) ∧
-        r30Iter t (singlePulse p) (p - (t : Int)) = true ∧
-        (1 ≤ t → r30Iter t (singlePulse p) (p - (t : Int) + 1) = true) := by
+        (∀ i : Int, i < p - (t : Int) → evol (singlePulse p) t i = false) ∧
+        evol (singlePulse p) t (p - (t : Int)) = true ∧
+        (1 ≤ t → evol (singlePulse p) t (p - (t : Int) + 1) = true) := by
       intro t p; induction t with
       | zero =>
-        refine ⟨fun i hi => by unfold r30Iter evol singlePulse; exact beq_false_of_ne (by omega),
-                by unfold r30Iter evol singlePulse; simp, fun h => by omega⟩
+        refine ⟨fun i hi => by unfold evol singlePulse; exact beq_false_of_ne (by omega),
+                by unfold evol singlePulse; simp, fun h => by omega⟩
       | succ t ih =>
         obtain ⟨ih_lt, ih_l, ih_l1⟩ := ih
         refine ⟨?_, ?_, ?_⟩
@@ -786,7 +783,7 @@ theorem causal_window_bounds_and_obstructions_F1 :
         · intro _; simp only [iter_succ, rule]
           rw [ih_lt _ (by omega), show p - ((t + 1 : Nat) : Int) + 1 = p - (t : Int) by omega, ih_l]; rfl
     -- Pick `p ∈ {k - 1, k}` not divisible by `B`:
-    have hex_p : ∃ p : Int, ¬ ((B : Int) ∣ p) ∧ r30Iter k (singlePulse p) 0 = true := by
+    have hex_p : ∃ p : Int, ¬ ((B : Int) ∣ p) ∧ evol (singlePulse p) k 0 = true := by
       by_cases hd : (B : Int) ∣ (k : Int)
       · refine ⟨(k : Int) - 1, fun h => hnot_both ⟨h, hd⟩, ?_⟩
         have h := (hfact3 k ((k : Int) - 1)).2.2 hk
@@ -801,7 +798,7 @@ theorem causal_window_bounds_and_obstructions_F1 :
       subst hj0; simp only [Int.ofNat_zero, Int.add_zero]
       unfold singlePulse zeroCfg
       exact beq_false_of_ne (fun heq => hndvd ⟨I, heq.symm⟩)
-    have hGeq : PiB B Φ (r30Iter k (singlePulse p)) 0 = PiB B Φ (r30Iter k zeroCfg) 0 := by
+    have hGeq : PiB B Φ (evol (singlePulse p) k) 0 = PiB B Φ (evol zeroCfg k) 0 := by
       rw [hinter, hinter, hPi_eq]
     obtain ⟨u1, u2, _, hu_ne⟩ := hmin.1
     have hΦ_ne : Φ (fun _ => true) ≠ Φ (fun _ => false) := by
@@ -811,15 +808,85 @@ theorem causal_window_bounds_and_obstructions_F1 :
       rw [h1, h2]
       cases u1 ⟨0, by omega⟩ <;> cases u2 ⟨0, by omega⟩ <;> first | rfl | exact heq | exact heq.symm
     unfold PiB at hGeq
-    have hlhs : (fun j : Fin 1 => r30Iter k (singlePulse p) ((B : Int) * 0 + (j.val : Int))) = fun _ => true := by
+    have hlhs : (fun j : Fin 1 => evol (singlePulse p) k ((B : Int) * 0 + (j.val : Int))) = fun _ => true := by
       apply funext; intro j; have : j.val = 0 := by omega
       rw [this]; simpa using htrue
-    have hrhs : (fun j : Fin 1 => r30Iter k zeroCfg ((B : Int) * 0 + (j.val : Int))) = fun _ => false := by
+    have hrhs : (fun j : Fin 1 => evol zeroCfg k ((B : Int) * 0 + (j.val : Int))) = fun _ => false := by
       apply funext; intro j; exact hzero_iter k _
     rw [hlhs, hrhs] at hGeq
     exact hΦ_ne hGeq
 
-/-! ## Section 3: Theorem F2 & Corollary F2b (Möbius-Diagonal Collapse & No Linear/Affine CA Factors) -/
+
+/-- A factor map `G` of `evol · k` through the block code `PiB B Φ` (`Φ` of minimal span `w`) that reads the window `[uB, vB]` must reach at least `k` cells to each side: `uB * B ≤ -k` and `k ≤ vB * B`. -/
+theorem factor_window_bounds :
+    ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
+        ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
+        ∀ (G : (Int → A) → (Int → A)) (uB vB : Int),
+        HasWindow G uB vB →
+        (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
+        uB * (B : Int) ≤ -(k : Int) ∧ (k : Int) ≤ vB * (B : Int) :=
+  factor_window_parts.1
+
+/-- For a block code on pairs (`w = 2`, `B = 1`) that does not see its left cell for some value of the right one, the left end of the window of a factor map of `evol · k` is at most `-k - 1`. -/
+theorem factor_window_bounds_pair :
+    ∀ {A : Type} (k : Nat), 1 ≤ k →
+        ∀ (Φ : (Fin 2 → Bool) → A), MinimalSpan (by omega) Φ →
+        ∀ (c1 : Bool), Φ (fun j => if j.val == 0 then false else c1) =
+                       Φ (fun j => if j.val == 0 then true else c1) →
+        ∀ (G : (Int → A) → (Int → A)) (u v : Int),
+        HasWindow G u v →
+        (∀ x : Int → Bool, PiB 1 Φ (evol x k) = G (PiB 1 Φ x)) →
+        u ≤ -(k : Int) - 1 :=
+  factor_window_parts.2.1
+
+/-- A factor map of `evol · k` through `PiB B Φ` is not eventually a shift-periodic map: no
+iterates `G^(m+p)` and `G^m` (`p ≥ 1`) agree up to a shift at every row. In particular `G` is neither
+the identity nor a shift, nor periodic, nor nilpotent. -/
+theorem factor_not_eventually_shift_periodic :
+    ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
+      ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
+      ∀ (G : (Int → A) → (Int → A)),
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
+      ∀ (m p : Nat) (d : Int), 1 ≤ p →
+        ¬ (∀ x : Int → Bool, iterFn (m + p) G (PiB B Φ x) 0 = iterFn m G (PiB B Φ x) d) :=
+  by
+  intro A w hw B k hB hk Φ hmin G hG
+  exact (factor_window_parts.2.2.1 hw B k hB hk Φ hmin G hG).1
+
+/-- No iterate `G^m` (`m ≥ 1`) of a factor map of `evol · k` through `PiB B Φ` reads the same value
+at the origin for every row. -/
+theorem factor_not_eventually_constant :
+    ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
+      ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
+      ∀ (G : (Int → A) → (Int → A)),
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
+      ∀ (m : Nat) (c : A), 1 ≤ m →
+        ¬ (∀ x : Int → Bool, iterFn m G (PiB B Φ x) 0 = c) :=
+  by
+  intro A w hw B k hB hk Φ hmin G hG
+  exact (factor_window_parts.2.2.1 hw B k hB hk Φ hmin G hG).2.1
+
+/-- Every window `[uB, vB]` of a factor map of `evol · k` through `PiB B Φ` has `uB < 0 < vB`: the
+factor is two-sided. -/
+theorem factor_window_two_sided :
+    ∀ {A : Type} {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
+      ∀ (Φ : (Fin w → Bool) → A), MinimalSpan hw Φ →
+      ∀ (G : (Int → A) → (Int → A)),
+      (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) →
+      ∀ uB vB : Int, HasWindow G uB vB → uB < 0 ∧ 0 < vB :=
+  by
+  intro A w hw B k hB hk Φ hmin G hG
+  exact (factor_window_parts.2.2.1 hw B k hB hk Φ hmin G hG).2.2
+
+/-- Reading one cell out of every `B ≥ 2` cannot give a factor of `evol · k` for any `k ≥ 1`, whatever the map `G`, local or not. -/
+theorem no_single_cell_decimation_factor :
+    ∀ {A : Type} (B k : Nat), 2 ≤ B → 1 ≤ k →
+        ∀ (Φ : (Fin 1 → Bool) → A), MinimalSpan (by omega) Φ →
+        ∀ (G : (Int → A) → (Int → A)),
+        ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = G (PiB B Φ x)) :=
+  factor_window_parts.2.2.2
+
+/-! ## No affine factors -/
 
 /-- Minimal self-contained abelian group structure (zero Mathlib). -/
 structure AbGroup (M : Type) where
@@ -1070,22 +1137,23 @@ theorem mobiusSum_zero_except_allFalse {M : Type} (G : AbGroup M) (n : Nat) (g :
     congr 1; apply funext; intro i; rcases i with ⟨iv, hiv⟩
     cases iv <;> rfl
 
-/-- **Lemma M1 (Exact Möbius-Diagonal Collapse in ANY Abelian Group `M`):** -/
-theorem lemma_M1_mobius_diagonal_collapse {M : Type} (G : AbGroup M)
+/-- The alternating sum over a cube of perturbations along a white diagonal collapses to one term,
+in any abelian group `M`. -/
+theorem mobius_diagonal_collapse {M : Type} (G : AbGroup M)
     (w t : Nat) (hw : 1 ≤ w) (Φ : (Fin w → Bool) → M)
     (_a : Fin (w - 1) → Bool) (xhat : Int → Bool)
-    (hdiag : ∀ r : Nat, r < t → r30Iter r xhat (((w - 1 : Int) + (t : Int)) - 1 - (r : Int)) = false) :
+    (hdiag : ∀ r : Nat, r < t → evol xhat r (((w - 1 : Int) + (t : Int)) - 1 - (r : Int)) = false) :
     let q : Int := (w - 1 : Int) + (t : Int)
-    mobiusSum G (t + 1) (fun z => Φ (fun j => r30Iter t (pertCfg xhat q t z) (j.val : Int))) =
-      G.add (Φ (fun j => r30Iter t xhat (j.val : Int)))
-            (G.neg (Φ (fun j => r30Iter t (flipSite q xhat) (j.val : Int)))) := by
+    mobiusSum G (t + 1) (fun z => Φ (fun j => evol (pertCfg xhat q t z) t (j.val : Int))) =
+      G.add (Φ (fun j => evol xhat t (j.val : Int)))
+            (G.neg (Φ (fun j => evol (flipSite q xhat) t (j.val : Int)))) := by
   intro q
   rw [mobiusSum_succ_eq_sub]
   have hcollapse : mobiusSum G t (fun z' =>
-      G.add (Φ (fun j => r30Iter t (pertCfg xhat q t (Fin.cases false z')) (j.val : Int)))
-            (G.neg (Φ (fun j => r30Iter t (pertCfg xhat q t (Fin.cases true z')) (j.val : Int))))) =
-      G.add (Φ (fun j => r30Iter t (pertCfg xhat q t (Fin.cases false (fun _ => false))) (j.val : Int)))
-            (G.neg (Φ (fun j => r30Iter t (pertCfg xhat q t (Fin.cases true (fun _ => false))) (j.val : Int)))) := by
+      G.add (Φ (fun j => evol (pertCfg xhat q t (Fin.cases false z')) t (j.val : Int)))
+            (G.neg (Φ (fun j => evol (pertCfg xhat q t (Fin.cases true z')) t (j.val : Int))))) =
+      G.add (Φ (fun j => evol (pertCfg xhat q t (Fin.cases false (fun _ => false))) t (j.val : Int)))
+            (G.neg (Φ (fun j => evol (pertCfg xhat q t (Fin.cases true (fun _ => false))) t (j.val : Int)))) := by
     apply mobiusSum_zero_except_allFalse
     intro z' ⟨i_wit, hi_wit⟩
     -- Find smallest `r0 < t` with `z' ⟨r0, _⟩ = true`:
@@ -1128,10 +1196,10 @@ theorem lemma_M1_mobius_diagonal_collapse {M : Type} (G : AbGroup M)
           | succ r => rw [h0, h1]; rfl
         · have hno : ∀ ℓ : Fin (t + 1), y ≠ PtSite q ℓ.val := fun ℓ h => hmem ⟨ℓ, h⟩
           rw [(pertCfg_eval xhat q t _).2 y hno, (pertCfg_eval xhat q t _).2 y hno]
-    -- Show `r30Iter r0.val x0 (q - 1 - r0.val) = true` via Lemma L1:
-    have hcone_r0 : r30Iter r0.val x0 (q - 1 - (r0.val : Int)) =
-        r30Iter r0.val (flipSite (PtSite q (r0.val + 1)) xhat) (q - 1 - (r0.val : Int)) := by
-      apply r30Iter_cone_agree; intro y hy1 hy2
+    -- Show `evol x0 r0.val (q - 1 - r0.val) = true` via `flip_right_edge`:
+    have hcone_r0 : evol x0 r0.val (q - 1 - (r0.val : Int)) =
+        evol (flipSite (PtSite q (r0.val + 1)) xhat) r0.val (q - 1 - (r0.val : Int)) := by
+      apply evol_cone; intro y hy1 hy2
       by_cases hyr0 : y = PtSite q (r0.val + 1)
       · subst hyr0
         have h0 := (pertCfg_eval xhat q t (Fin.cases false z')).1 ⟨r0.val + 1, by omega⟩
@@ -1155,18 +1223,18 @@ theorem lemma_M1_mobius_diagonal_collapse {M : Type} (G : AbGroup M)
             rw [hf, Bool.xor_false]
         · have hno : ∀ ℓ : Fin (t + 1), y ≠ PtSite q ℓ.val := fun ℓ h => hmem ⟨ℓ, h⟩
           exact (pertCfg_eval xhat q t _).2 y hno
-    have hdiag_true : r30Iter r0.val x0 (q - 1 - (r0.val : Int)) = true := by
+    have hdiag_true : evol x0 r0.val (q - 1 - (r0.val : Int)) = true := by
       rw [hcone_r0]
-      have hL1 := (lemma_L1_flip_right_edge r0.val (PtSite q (r0.val + 1)) xhat).2
+      have hL1 := (flip_right_edge r0.val (PtSite q (r0.val + 1)) xhat).2
       have hsite : PtSite q (r0.val + 1) + (r0.val : Int) = q - 1 - (r0.val : Int) := by simp only [PtSite]; omega
       rw [hsite] at hL1
       rw [hL1, hdiag r0.val r0.isLt]; rfl
-    -- By Lemma L2, `r30Iter t x1` and `r30Iter t x0` agree on ALL `j < w`!
-    have hrow_eq : (fun j : Fin w => r30Iter t x1 (j.val : Int)) =
-                   (fun j : Fin w => r30Iter t x0 (j.val : Int)) := by
+    -- By `flip_left_diagonal`, `evol x1 t` and `evol x0 t` agree on ALL `j < w`!
+    have hrow_eq : (fun j : Fin w => evol x1 t (j.val : Int)) =
+                   (fun j : Fin w => evol x0 t (j.val : Int)) := by
       apply funext; intro j
       rw [hx1_eq]
-      have hL2 := lemma_L2_flip_left_diag t q x0
+      have hL2 := flip_left_diagonal t q x0
       by_cases hlt : j.val < w - 1
       · exact hL2.1 (j.val : Int) (by dsimp only [q]; omega)
       · have hjeq : (j.val : Int) = q - (t : Int) := by dsimp only [q]; omega
@@ -1206,10 +1274,9 @@ theorem lemma_M1_mobius_diagonal_collapse {M : Type} (G : AbGroup M)
       · exact (pertCfg_eval xhat q t _).2 x (fun ℓ h => hmem ⟨ℓ, h⟩)
   rw [h0_eq, h1_eq]
 
-/-- **Lemma M2 (Sharp Window-Intersection Bound):**
-For every `w ≥ 1`, `t ≥ w / 2 + 1`, `q : Int`, and every interval `[L, L + w - 1]`,
+/-- For every `w ≥ 1`, `t ≥ w / 2 + 1`, `q : Int`, and every interval `[L, L + w - 1]`,
 at least one site `PtSite q ℓ` (`ℓ ∈ Fin (t + 1)`) lies outside `[L, L + w - 1]`. -/
-theorem lemma_M2_window_misses_PtSite (w t : Nat) (ht : w / 2 + 1 ≤ t) (q L : Int) :
+theorem window_misses_point (w t : Nat) (ht : w / 2 + 1 ≤ t) (q L : Int) :
     ∃ ℓ : Fin (t + 1), PtSite q ℓ.val < L ∨ L + (w : Int) ≤ PtSite q ℓ.val := by
   by_cases hq : q < L ∨ L + (w : Int) ≤ q
   · exact ⟨⟨0, by omega⟩, hq⟩
@@ -1220,7 +1287,7 @@ theorem lemma_M2_window_misses_PtSite (w t : Nat) (ht : w / 2 + 1 ≤ t) (q L : 
 
 /-- Helper: general multi-window intersection bound (`D` intervals of length `w` cover at most `D * (w/2 + 1)`
 sites of `P_t`, so if `D * (w / 2 + 1) ≤ t`, some `ℓ : Fin (t + 1)` lies outside ALL `D` intervals!). -/
-theorem lemma_M2_multi_window_misses_PtSite (w t : Nat) (q : Int) (Ls : List Int)
+theorem multi_window_misses_point (w t : Nat) (q : Int) (Ls : List Int)
     (hD : Ls.length * (w / 2 + 1) ≤ t) :
     ∃ ℓ : Fin (t + 1), ∀ L ∈ Ls, PtSite q ℓ.val < L ∨ L + (w : Int) ≤ PtSite q ℓ.val := by
   -- Count how many `ℓ < t + 1` hit a single interval `[L, L + w - 1]`: at most `w / 2 + 1`!
@@ -1462,12 +1529,11 @@ theorem iter_applyAffineCA {M : Type} (G : AbGroup M) (c : M) (terms : List (Int
     dsimp only [c', t']
     rw [hsplit terms, ← G.add_assoc]
 
-/-- No affine update on all rows. More generally an m-step sum of terms of arity at most D requires D * (w / 2 + 1) > k * m. -/
-theorem mobius_collapse_and_no_affine_factor_F2 :
+private theorem affine_factor_parts :
     (∀ {M : Type} (G : AbGroup M) {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
       ∀ (Φ : (Fin w → Bool) → M), MinimalSpan hw Φ →
       ∀ (c : M) (terms : List (Int × AbEnd G)),
-      ¬ (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = applyAffineCA G c terms (PiB B Φ x))) ∧
+      ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = applyAffineCA G c terms (PiB B Φ x))) ∧
     (∀ {M : Type} (G : AbGroup M) {w : Nat} (hw : 1 ≤ w) (B k m D : Nat), 1 ≤ B → 1 ≤ k → 1 ≤ m →
       D * (w / 2 + 1) ≤ k * m →
       ∀ (Φ : (Fin w → Bool) → M), MinimalSpan hw Φ →
@@ -1476,27 +1542,27 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
       (∀ p ∈ parts, p.1.length ≤ D ∧
         ∀ y1 y2 : Int → M, (∀ I ∈ p.1, y1 I = y2 I) → p.2 y1 = p.2 y2) →
       (∀ y : Int → M, iterFn m G_ca y 0 = abListSum G (parts.map (fun p => p.2 y))) →
-      ¬ (∀ x : Int → Bool, PiB B Φ (r30Iter k x) = G_ca (PiB B Φ x))) := by
+      ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = G_ca (PiB B Φ x))) := by
   -- Helper: from `MinimalSpan hw Φ`, build `xhat` at `t` with `mobiusSum (t+1) (PiB B Φ (F^t (pertCfg ...)) 0) ≠ 0`:
   have hLHS_ne : ∀ {M : Type} (G : AbGroup M) {w : Nat} (hw : 1 ≤ w) (B t : Nat)
       (Φ : (Fin w → Bool) → M) (hmin : MinimalSpan hw Φ),
       ∃ xhat : Int → Bool,
-        mobiusSum G (t + 1) (fun z => PiB B Φ (r30Iter t (pertCfg xhat ((w - 1 : Int) + (t : Int)) t z)) 0) ≠ G.zero := by
+        mobiusSum G (t + 1) (fun z => PiB B Φ (evol (pertCfg xhat ((w - 1 : Int) + (t : Int)) t z) t) 0) ≠ G.zero := by
     intro M G w hw B t Φ hmin
     obtain ⟨v1, v2, hv_eq, hv_ne⟩ := hmin.2
     let a : Fin (w - 1) → Bool := fun j => v1 ⟨j.val, by omega⟩
-    obtain ⟨xhat, hdiag, hrow⟩ := lemma_L3_right_diagonal_steering w t hw a
+    obtain ⟨xhat, hdiag, hrow⟩ := right_diagonal_steering w t hw a
     let q : Int := (w - 1 : Int) + (t : Int)
     refine ⟨xhat, ?_⟩
-    have hM1 := lemma_M1_mobius_diagonal_collapse G w t hw Φ a xhat hdiag
-    have hPi_eq : (fun z => PiB B Φ (r30Iter t (pertCfg xhat q t z)) 0) =
-                  (fun z => Φ (fun j => r30Iter t (pertCfg xhat q t z) (j.val : Int))) := by
+    have hM1 := mobius_diagonal_collapse G w t hw Φ a xhat hdiag
+    have hPi_eq : (fun z => PiB B Φ (evol (pertCfg xhat q t z) t) 0) =
+                  (fun z => Φ (fun j => evol (pertCfg xhat q t z) t (j.val : Int))) := by
       apply funext; intro z; unfold PiB; congr 1; apply funext; intro j; simp
     rw [hPi_eq, hM1]
     apply AbGroup.sub_ne_zero G
     -- Show the two inputs to `Φ` are `{v1, v2}`, hence `Φ ... ≠ Φ ...`!
-    have hL2 := lemma_L2_flip_left_diag t q xhat
-    have hlast_ne : r30Iter t (flipSite q xhat) (w - 1 : Int) ≠ r30Iter t xhat (w - 1 : Int) := by
+    have hL2 := flip_left_diagonal t q xhat
+    have hlast_ne : evol (flipSite q xhat) t (w - 1 : Int) ≠ evol xhat t (w - 1 : Int) := by
       have h := hL2.2.mpr hdiag; rw [show q - (t : Int) = (w - 1 : Int) by dsimp only [q]; omega] at h; exact h
     have hvlast_ne : v1 ⟨w - 1, by omega⟩ ≠ v2 ⟨w - 1, by omega⟩ := by
       intro heq; apply hv_ne; congr 1; apply funext; intro j
@@ -1504,31 +1570,31 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
       · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this]; exact heq
       · exact hv_eq j hj
     have hlt_eq : ∀ (j : Fin w), j.val ≠ w - 1 →
-        r30Iter t xhat (j.val : Int) = v1 j ∧ r30Iter t (flipSite q xhat) (j.val : Int) = v1 j := by
+        evol xhat t (j.val : Int) = v1 j ∧ evol (flipSite q xhat) t (j.val : Int) = v1 j := by
       intro j hj
       have h1 := hrow j.val (by omega)
       have h2 := hL2.1 (j.val : Int) (by dsimp only [q]; omega)
       exact ⟨h1, h2.trans h1⟩
-    by_cases hb : r30Iter t xhat (w - 1 : Int) = v1 ⟨w - 1, by omega⟩
-    · have h1 : (fun j : Fin w => r30Iter t xhat (j.val : Int)) = v1 := by
+    by_cases hb : evol xhat t (w - 1 : Int) = v1 ⟨w - 1, by omega⟩
+    · have h1 : (fun j : Fin w => evol xhat t (j.val : Int)) = v1 := by
         apply funext; intro j
         by_cases hj : j.val = w - 1
         · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this, show ((w - 1 : Nat) : Int) = (w - 1 : Int) by omega]; exact hb
         · exact (hlt_eq j hj).1
-      have h2 : (fun j : Fin w => r30Iter t (flipSite q xhat) (j.val : Int)) = v2 := by
+      have h2 : (fun j : Fin w => evol (flipSite q xhat) t (j.val : Int)) = v2 := by
         apply funext; intro j
         by_cases hj : j.val = w - 1
         · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this, show ((w - 1 : Nat) : Int) = (w - 1 : Int) by omega]
           exact bool_eq_of_neq_both (hb ▸ hlast_ne) hvlast_ne.symm
         · exact (hlt_eq j hj).2.trans (hv_eq j hj)
       rw [h1, h2]; exact hv_ne
-    · have h1 : (fun j : Fin w => r30Iter t xhat (j.val : Int)) = v2 := by
+    · have h1 : (fun j : Fin w => evol xhat t (j.val : Int)) = v2 := by
         apply funext; intro j
         by_cases hj : j.val = w - 1
         · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this, show ((w - 1 : Nat) : Int) = (w - 1 : Int) by omega]
           exact bool_eq_of_neq_both hb hvlast_ne.symm
         · exact (hlt_eq j hj).1.trans (hv_eq j hj)
-      have h2 : (fun j : Fin w => r30Iter t (flipSite q xhat) (j.val : Int)) = v1 := by
+      have h2 : (fun j : Fin w => evol (flipSite q xhat) t (j.val : Int)) = v1 := by
         apply funext; intro j
         by_cases hj : j.val = w - 1
         · have : j = ⟨w - 1, by omega⟩ := Fin.ext hj; rw [this, show ((w - 1 : Nat) : Int) = (w - 1 : Int) by omega]
@@ -1536,7 +1602,7 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
         · exact (hlt_eq j hj).2
       rw [h1, h2]; exact hv_ne.symm
   constructor
-  · -- Part 1: Theorem F2 (No local affine-endomorphism CA factor):
+  · -- No local affine-endomorphism factor:
     intro M G w hw B k _hB hk Φ hmin c terms hinter
     let m : Nat := w / 2 + 1
     let t : Nat := m * k
@@ -1544,17 +1610,17 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
       have h1 : (w / 2 + 1) * 1 ≤ (w / 2 + 1) * k := Nat.mul_le_mul_left _ hk
       dsimp only [t, m]; omega
     obtain ⟨cm, tm, htm⟩ := iter_applyAffineCA G c terms m
-    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (r30Iter (n * k) x) = iterFn n (applyAffineCA G c terms) (PiB B Φ x) := by
+    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (evol x (n * k)) = iterFn n (applyAffineCA G c terms) (PiB B Φ x) := by
       intro n; induction n with
-      | zero => intro x; simp [iterFn, r30Iter, evol]
+      | zero => intro x; simp [iterFn, evol]
       | succ n ih =>
         intro x; unfold iterFn; rw [← ih x, ← hinter]
         congr 1; apply funext; intro y
-        rw [← r30Iter_add, show k + n * k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]]
+        rw [Rule30FiniteRoots.evol_add, show n * k + k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul]]
     obtain ⟨xhat, hne⟩ := hLHS_ne G hw B t Φ hmin
     let q : Int := (w - 1 : Int) + (t : Int)
-    have hRHS_eq : mobiusSum G (t + 1) (fun z => PiB B Φ (r30Iter t (pertCfg xhat q t z)) 0) = G.zero := by
-      have hrew : (fun z => PiB B Φ (r30Iter t (pertCfg xhat q t z)) 0) =
+    have hRHS_eq : mobiusSum G (t + 1) (fun z => PiB B Φ (evol (pertCfg xhat q t z) t) 0) = G.zero := by
+      have hrew : (fun z => PiB B Φ (evol (pertCfg xhat q t z) t) 0) =
                   (fun z => applyAffineCA G cm tm (PiB B Φ (pertCfg xhat q t z)) 0) := by
         apply funext; intro z; rw [hiter m, htm]
       rw [hrew]; unfold applyAffineCA
@@ -1565,7 +1631,7 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
       obtain ⟨⟨j, α⟩, _, rfl⟩ := hx
       rw [← mobiusSum_map_end]
       have hzero_term : mobiusSum G (t + 1) (fun z => PiB B Φ (pertCfg xhat q t z) (0 + j)) = G.zero := by
-        obtain ⟨ℓ, hmiss⟩ := lemma_M2_window_misses_PtSite w t ht q ((B : Int) * (0 + j))
+        obtain ⟨ℓ, hmiss⟩ := window_misses_point w t ht q ((B : Int) * (0 + j))
         apply mobiusSum_indep G (t + 1) _ ℓ
         intro z; unfold PiB; congr 1; apply funext; intro idx
         let y : Int := (B : Int) * (0 + j) + (idx.val : Int)
@@ -1582,20 +1648,20 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
           rw [(pertCfg_eval xhat q t _).2 y hno, (pertCfg_eval xhat q t _).2 y hno]
       rw [hzero_term, α.map_zero]
     exact hne hRHS_eq
-  · -- Part 2: Corollary F2b (Sublinear interaction-order obstruction):
+  · -- Part 2: sublinear interaction-order obstruction:
     intro M G w hw B k m D _hB _hk _hm hD Φ hmin G_ca parts hparts hdecomp hinter
     let t : Nat := m * k
-    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (r30Iter (n * k) x) = iterFn n G_ca (PiB B Φ x) := by
+    have hiter : ∀ (n : Nat) (x : Int → Bool), PiB B Φ (evol x (n * k)) = iterFn n G_ca (PiB B Φ x) := by
       intro n; induction n with
-      | zero => intro x; simp [iterFn, r30Iter, evol]
+      | zero => intro x; simp [iterFn, evol]
       | succ n ih =>
         intro x; unfold iterFn; rw [← ih x, ← hinter]
         congr 1; apply funext; intro y
-        rw [← r30Iter_add, show k + n * k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]]
+        rw [Rule30FiniteRoots.evol_add, show n * k + k = (n + 1) * k by rw [Nat.add_mul, Nat.one_mul]]
     obtain ⟨xhat, hne⟩ := hLHS_ne G hw B t Φ hmin
     let q : Int := (w - 1 : Int) + (t : Int)
-    have hRHS_eq : mobiusSum G (t + 1) (fun z => PiB B Φ (r30Iter t (pertCfg xhat q t z)) 0) = G.zero := by
-      have hrew : (fun z => PiB B Φ (r30Iter t (pertCfg xhat q t z)) 0) =
+    have hRHS_eq : mobiusSum G (t + 1) (fun z => PiB B Φ (evol (pertCfg xhat q t z) t) 0) = G.zero := by
+      have hrew : (fun z => PiB B Φ (evol (pertCfg xhat q t z) t) 0) =
                   (fun z => abListSum G (parts.map (fun p => p.2 (PiB B Φ (pertCfg xhat q t z))))) := by
         apply funext; intro z; rw [hiter m, hdecomp]
       rw [hrew, mobiusSum_abListSum]
@@ -1609,7 +1675,7 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
         have h1 : Is.length * (w / 2 + 1) ≤ D * (w / 2 + 1) := Nat.mul_le_mul_right _ hIs_len
         have h2 : k * m = t := Nat.mul_comm k m
         omega
-      obtain ⟨ℓ, hmiss⟩ := lemma_M2_multi_window_misses_PtSite w t q (Is.map (fun I => (B : Int) * I)) hLs_len
+      obtain ⟨ℓ, hmiss⟩ := multi_window_misses_point w t q (Is.map (fun I => (B : Int) * I)) hLs_len
       apply mobiusSum_indep G (t + 1) _ ℓ
       intro z; apply hfn_dep
       intro I hI
@@ -1630,4 +1696,25 @@ theorem mobius_collapse_and_no_affine_factor_F2 :
     exact hne hRHS_eq
 
 
+
+/-- No block code `PiB B Φ` with `Φ` of minimal span turns `evol · k` (`k ≥ 1`) into an affine cellular automaton over an abelian group: there is no constant `c` and list of shifted endomorphisms with `PiB B Φ (evol x k) = applyAffineCA G c terms (PiB B Φ x)`. -/
+theorem no_affine_factor :
+    ∀ {M : Type} (G : AbGroup M) {w : Nat} (hw : 1 ≤ w) (B k : Nat), 1 ≤ B → 1 ≤ k →
+        ∀ (Φ : (Fin w → Bool) → M), MinimalSpan hw Φ →
+        ∀ (c : M) (terms : List (Int × AbEnd G)),
+        ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = applyAffineCA G c terms (PiB B Φ x)) :=
+  affine_factor_parts.1
+
+/-- More generally, a factor map `G_ca` of `evol · k` through `PiB B Φ` cannot have an iterate `G_ca^m` that is a sum of parts each reading at most `D` cells, when `D * (w / 2 + 1) ≤ k * m`. -/
+theorem no_short_sum_factor :
+    ∀ {M : Type} (G : AbGroup M) {w : Nat} (hw : 1 ≤ w) (B k m D : Nat), 1 ≤ B → 1 ≤ k → 1 ≤ m →
+        D * (w / 2 + 1) ≤ k * m →
+        ∀ (Φ : (Fin w → Bool) → M), MinimalSpan hw Φ →
+        ∀ (G_ca : (Int → M) → (Int → M))
+          (parts : List (List Int × ((Int → M) → M))),
+        (∀ p ∈ parts, p.1.length ≤ D ∧
+          ∀ y1 y2 : Int → M, (∀ I ∈ p.1, y1 I = y2 I) → p.2 y1 = p.2 y2) →
+        (∀ y : Int → M, iterFn m G_ca y 0 = abListSum G (parts.map (fun p => p.2 y))) →
+        ¬ (∀ x : Int → Bool, PiB B Φ (evol x k) = G_ca (PiB B Φ x)) :=
+  affine_factor_parts.2
 end Ruliology.CellularAutomata.Rule30AffineFactors
