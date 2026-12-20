@@ -5,13 +5,13 @@ public import Ruliology.CellularAutomata.Rule30LayeredSemigroupLadders
 /-!
 # Multi-layer stratified semigroup certificate for `0^q 110001` (`q ≥ 14`)
 
-Per-family certificate data (steps 0–10) and exclusion theorem for `0^q 110001` (`∀ q ≥ 14`)
-across every column of every left-finite Rule 30 configuration.
+Certificate data and exclusion theorem for this padded word, across every column of every
+left-finite Rule 30 configuration, with its single-seed centre-column corollary.
 -/
 
 @[expose] public section
 
-namespace Ruliology.CellularAutomata.Rule30Certificates.Padded110001Ge14
+namespace Ruliology.CellularAutomata.Rule30Certificates.PaddedLayered110001
 
 open Rule30Jen Rule30Prize Rule30Realization Rule30FiniteConfigs Rule30LayeredSemigroupLadders
 
@@ -182,9 +182,9 @@ theorem not_eventually_0q_110001_ge14 {x : Int → Bool} {lo : Int}
     ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate q false ++ [true, true, false, false, false, true]) :=
   mlLadder_sound hlo hzero j 11 2 cert_110001_ge14_u 14 cert_110001_ge14_steps cert_110001_ge14_ok q hq
 
-/-- Single-seed center-column corollary: `0^q 110001` is excluded for all `q ≥ 14` (q >= 14 (kit: 74 -> 14)). -/
+/-- Single-seed center-column corollary: `0^q 110001` is excluded for all `q ≥ 14`. -/
 theorem not_eventually_0q_110001_ge14_center (q : Nat) (hq : 14 ≤ q) :
     ¬ Rule30StripCertificates.EventuallyWord (List.replicate q false ++ [true, true, false, false, false, true]) :=
   mlLadder_sound_center 11 2 cert_110001_ge14_u 14 cert_110001_ge14_steps cert_110001_ge14_ok q hq
 
-end Ruliology.CellularAutomata.Rule30Certificates.Padded110001Ge14
+end Ruliology.CellularAutomata.Rule30Certificates.PaddedLayered110001

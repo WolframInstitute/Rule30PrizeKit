@@ -3,15 +3,16 @@ module
 public import Ruliology.CellularAutomata.Rule30LayeredSemigroupLadders
 
 /-!
-# Multi-layer stratified semigroup certificate for `0^q 100111` (`q ≥ 17`)
+# Multi-layer stratified semigroup certificates for `0^q 100111` (`q ≥ 17`) and `0^q 111101`
+(`q ≥ 22`)
 
-Per-family certificate data and exclusion theorem for `0^q 100111` (`∀ q ≥ 17`) across every column
-of every left-finite Rule 30 configuration.
+Certificate data and exclusion theorems for these padded words, across every column of every
+left-finite Rule 30 configuration, with single-seed centre-column corollaries.
 -/
 
 @[expose] public section
 
-namespace Ruliology.CellularAutomata.Rule30Certificates.Padded100111Ge17
+namespace Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredA
 
 open Rule30Jen Rule30Prize Rule30Realization Rule30FiniteConfigs Rule30LayeredSemigroupLadders
 
@@ -49,16 +50,63 @@ private theorem cert_100111_ge17_ok :
 
 /-- **`0^q 100111` is unconditionally excluded for all `q ≥ 17`** at every column of every
 left-finite Rule 30 configuration (`widths = [11, 13]`, `5` multi-layer stratified
-semigroup steps; q >= 17 (kit: 18 -> 17)). -/
+semigroup steps). -/
 theorem not_eventually_0q_100111_ge17 {x : Int → Bool} {lo : Int}
     (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
     (q : Nat) (hq : 17 ≤ q) :
     ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate q false ++ [true, false, false, true, true, true]) :=
   mlLadder_sound hlo hzero j 11 1 cert_100111_ge17_u 17 cert_100111_ge17_steps cert_100111_ge17_ok q hq
 
-/-- Single-seed center-column corollary: `0^q 100111` is excluded for all `q ≥ 17` (q >= 17 (kit: 18 -> 17)). -/
+/-- Single-seed center-column corollary: `0^q 100111` is excluded for all `q ≥ 17`. -/
 theorem not_eventually_0q_100111_ge17_center (q : Nat) (hq : 17 ≤ q) :
     ¬ Rule30StripCertificates.EventuallyWord (List.replicate q false ++ [true, false, false, true, true, true]) :=
   mlLadder_sound_center 11 1 cert_100111_ge17_u 17 cert_100111_ge17_steps cert_100111_ge17_ok q hq
 
-end Ruliology.CellularAutomata.Rule30Certificates.Padded100111Ge17
+private def cert_111101_ge22_u : List Bool := [true, true, true, true, false, true]
+
+private def cert_111101_ge22_steps : List MLStep := [
+  { isSink := true, g := 4, mask := [true, true, true, true, true, true, false, false, false, false],
+    D := { base := 0x20200008002000000020000000002020202000080020000000200008000020202020000800200000002000000020202000200000002020000020000000202008202000080020000000200000000020202020000800200000002000080000202020200008002000000020000000202020002000000020200000200000002020082020000800200000002000000000202020200008002000000020000800002020202000080020000000200000002020200020000000202000002000000020200820200008002000000020000000202020202000080020000000200008000020202020000800200000002000000020202000200000002000000020000000202028, hi := [.empty] },
+    R := { base := 0x20200008002000000020000000002020202000080020000000200008000020202020000800200000002000000020202000200000002020000020000000202008202000080020000000200000000020202020000800200000002000080000202020200008002000000020000000202020002000000020200000200000002020082020000800200000002000000000202020200008002000000020000800002020202000080020000000200000002020200020000000202000002000000020200820200008002000000020000000202020202000080020000000200008000020202020000800200000002000000020202000200000002000000020000000202028, hi := [.empty] },
+    Z := { base := 0x200000002000000020000000000000000000000020000000200000000000000020000000200000000000000020000000000000002000000020000000200000002000000020000000200000000000000000000000200000000000000000000000000000002000000000000000200000000000000020000000200000002000000000000000200000002000000000000000000000002000000020000000000000002000000000000000000000002000000000000000200000000000000020000000200000002000000020000000000000000000000020000000000000000000000000000000200000000000000020000000000000002000000020000000200000, hi := [.empty] } },
+  { isSink := false, g := 0, mask := [],
+    D := { base := 0xd71afdf5e71fc77fff5efd7bff9f1fde5d5bf795e71fb7ffbfd7fdf7fdef5fdbdfdffff5f715e7ffff5efd7ffddbd7dcff5bf577bf1f977fef1fff75f7155de7df1bf547ff15e7ff5fdffd7bffff1f5f5ddff7f5ef5fb7ffffdffdc5f5df5ddfdf5bff95ef1f97ffff5ffd7ff5971fdcff5efd7fbfd7ddfff715fd7bff1fdff7d71af545e715c77f5f5efd7bff9f1f5e5d5bf795e71fb7ffbfd7fdc5f5cf5ddbdfdffff5f715e7ffff5efd7ffddbd7dcff5bf577bf1f977fef1fff75f7155de7dfdffff5f715e7ffff5efd7ffddbd7dc5d5bf795ef1f97ffbf1ff545f5cf5ddf5d5bf795e71fb7ffff5af577fd93d7dc5f5efd7be71f97ffe715f577f5171556, hi := [(.node 4480 .empty .empty)] },
+    R := { base := 0xf73afdfde73fc77fff7efd7bff9f3ffe7d7bf79de73fb7ffbff7fdfffdef7ffbfffffffdf735e7ffff7efd7ffdfbf7fcff7bf577bf3fb77fef3fff75f7357defff3bf54fff35e7ff5ffffd7bffff3f7f7dfff7fdef7fb7fffffffdcdf5df7dffff7bff9def3f97ffff7ffd7ff5b73ffcff7efd7fbff7fdfff735fd7bff3ffffff73af54de735c77f5f7efd7bff9f3f7e7d7bf79de73fb7ffbff7fdcdf5cf7dfbfffffffdf735e7ffff7efd7ffdfbf7fcff7bf577bf3fb77fef3fff75f7357deffffffffdf735e7ffff7efd7ffdfbf7fc7d7bf79def3f97ffbf3ff54df5cf7dff7d7bf79de73fb7ffff7af577fdb3f7fc5f7efd7be73f97ffe735f577f537357e, hi := [(.node 4480 .empty .empty)] },
+    Z := { base := 0x0, hi := [.empty] } },
+  { isSink := true, g := 5, mask := [true, true, true, true, true, true, false, false, false, false, false],
+    D := { base := 0x20000000000000200000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000800000000000000000000000020000000000000000000000000000000000000000020000000000000000020000000000000000000000000000000000000000000000000000000000000002000200000000020000000000000000000000000000000200000000000000000000000000000000000000000000800000000000000080000000000000000000000000000000000000000000000000000200000000000002000000000000000000000000000080000000020000000000020000000000800000000, hi := [.empty] },
+    R := { base := 0xf73afdfde73fe77fff7efd7bffbf3ffe7d7bf79de73fb7ffbff7fdfffdef7ffbfffffffdf735e7ffff7efd7ffdfbf7fcff7bf57fbf3fb77fef3fff7df7357defff3bf54fff35e7ff7ffffd7bffff3f7f7dfff7fdef7fb7fffffffdcdf5ff7dffff7bff9def3fb7ffff7ffd7ff5b73ffcff7efd7fbff7fdfff735fd7bff3ffffff73af54de735e77f7f7efd7bffbf3f7e7d7bf79de73fb7ffbff7fdcdf5ef7dfbfffffffdf735e7ffff7efd7ffdfbf7fcff7bf57fbf3fb77fef3fff7df7357deffffffffdf735e7ffff7efd7ffdfbf7fc7d7bf79def3fb7ffbf3ff54df5ef7dff7d7bf79de73fb7ffff7af57ffdb3f7fc7f7efd7be73fb7ffe735f57ff537357e, hi := [(.node 4480 .empty .empty)] },
+    Z := { base := 0x200000002000000020000000200000002000000020000000200000002000000020000000200000000000000020000000200000002000000020000000200000002000000020000000200000002000000020000000200000000000000020000000200000002000000000000000200000002000000020000000200000002000000000000000200000002000000020000000000000002000000020000000200000002000000000000000000000002000000020000000200000000000000020000000200000002000000020000000200000002000000020000000000000002000000020000000200000000000000020000000200000002000000020000000200000, hi := [.empty] } },
+  { isSink := false, g := 0, mask := [],
+    D := { base := 0x8c1020218c01880008102840040c0018284086218c0480040080200021080040000000208ca180000810280020408020084088040c0488010c0008208ca821000c408b000ca1800800002840000c0808200080210804800000002320a0082000084006210c04800008000800848c003008102804008020008ca028400c0000008c108b218ca1880808102840040c0818284086218c04800400802320a1082040000000208ca180000810280020408020084088040c0488010c0008208ca82100000000208ca180000810280020408028284086210c0480040c008b2081082008284086218c0480000850a80024c08028081028418c0480018ca088008c8c881, hi := [(.node 6528 (.node 2432 .empty .empty) .empty)] },
+    R := { base := 0xfffbfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffdfffffffffffffffffffffffffffffffdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdfffdfffffffffffffffffffffffffffffffffffffffffbfdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffffffffffffffffdfffdfffffffffffffffffffffffffffffffffffffefffffffffffffffffffffdfffdfffdff, hi := [(.node 4480 (.node 2432 .empty .empty) (.node 6528 .empty .empty))] },
+    Z := { base := 0x20203008a1202000202100208020202028200009002000022028002000282000006020080020200100000020002002202820200000200022002000400020202020201000a02020202020000080202021002000080020000200280020002802200060200a802020012000000001200220282020000020102200200060002020202000200821200000202100208020222028000008002000002020000000202000002000008000200020000000002000200020200100200022002000600028002020201000a02020202020000000200020002000080020000200290020002802200060200a80202000200000000120022028200000002010220020006000202020, hi := [(.node 4096 (.node 2432 (.node 1536 (.node 0 .empty .empty) .empty) (.node 3072 (.node 2816 .empty .empty) .empty)) (.node 6144 (.node 5632 (.node 4864 .empty .empty) .empty) (.node 6912 (.node 6528 .empty .empty) .empty)))] } },
+  { isSink := false, g := 0, mask := [],
+    D := { base := 0x0, hi := [(.node 384 .empty .empty)] },
+    R := { base := 0xfffbfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffdfffffffffffffffffffffffffffffffdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdfffdfffffffffffffffffffffffffffffffffffffffffbfdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffdfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdfffdfffffffffffffffffffffffffffffffffffffefffffffffffffffffffffdfffdfffdff, hi := [.empty] },
+    Z := { base := 0x20203008a1202000202100208020202028200009002000022028002000282000006020080020200100000020002002202820200100200022002000400020202120201000a02020202020000080202021002000080020000200280020002802200060200a802020012000000001200220282020000020102200200060002020212000200821200000202100208020222028000008002000002020000000202001002000008000200120000000002000200020200100200022002000600028002020201000a02020202020000000200021002000080020000200290020002802200060200a80202000200000000120022028200000002010220020006000202021, hi := [.empty] } },
+  { isSink := false, g := 0, mask := [],
+    D := { base := 0x40000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000200000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000020002000000000000000000000000000000000000000004020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000020000000000000000000000000000000000000000000000000000000000000000000000000000000200020000000000000000000000000000000000000100000000000000000000020002000200, hi := [.empty] },
+    R := { base := 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, hi := [.empty] },
+    Z := { base := 0x0, hi := [.empty] } }
+]
+
+private theorem cert_111101_ge22_ok :
+    mlLadderOk 11 1 cert_111101_ge22_u 22 cert_111101_ge22_steps = true := by
+  decide +kernel
+
+/-- **`0^q 111101` is unconditionally excluded for all `q ≥ 22`** at every column of every
+left-finite Rule 30 configuration (`widths = [11, 13]`, `6` multi-layer stratified
+semigroup steps). -/
+theorem not_eventually_0q_111101_ge22 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (q : Nat) (hq : 22 ≤ q) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate q false ++ [true, true, true, true, false, true]) :=
+  mlLadder_sound hlo hzero j 11 1 cert_111101_ge22_u 22 cert_111101_ge22_steps cert_111101_ge22_ok q hq
+
+/-- Single-seed center-column corollary: `0^q 111101` is excluded for all `q ≥ 22`. -/
+theorem not_eventually_0q_111101_ge22_center (q : Nat) (hq : 22 ≤ q) :
+    ¬ Rule30StripCertificates.EventuallyWord (List.replicate q false ++ [true, true, true, true, false, true]) :=
+  mlLadder_sound_center 11 1 cert_111101_ge22_u 22 cert_111101_ge22_steps cert_111101_ge22_ok q hq
+
+end Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredA
