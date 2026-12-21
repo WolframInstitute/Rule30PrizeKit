@@ -661,6 +661,7 @@ public import Ruliology.CellularAutomata.Rule30SparsePhase
 public import Ruliology.CellularAutomata.Rule30TwoMirrors
 public import Ruliology.CellularAutomata.Rule30BinaryLimits
 public import Ruliology.CellularAutomata.Rule30EtherReturns
+public import Ruliology.CellularAutomata.Rule30ForcingWords
 
 /-!
 # Rule 30 Prize: Lean snapshot
