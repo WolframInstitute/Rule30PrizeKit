@@ -673,6 +673,8 @@ public import Ruliology.CellularAutomata.Rule30EastEdgeInfluence
 public import Ruliology.CellularAutomata.Rule30EtherExpansion
 public import Ruliology.CellularAutomata.Rule30WallLocking
 public import Ruliology.CellularAutomata.Rule30AffineFactors
+public import Ruliology.CellularAutomata.Rule30DiagonalReversal
+public import Ruliology.CellularAutomata.Rule30ReversalLags
 
 /-!
 # Rule 30 Prize: Lean snapshot
