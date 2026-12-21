@@ -15,7 +15,7 @@ at least ⌊6n/5⌋ distinct length-n factors with starts through 2n. For a wall
 or a grouped observation, an error E in the repeat bound gives
 ⌊6n/5⌋ − E factors with starts through 2n + E.
 
-Trevor Cappallo's Rule30MirrorRecovery.mirror_bound gives the strict
+Rule30MirrorRecovery.mirror_bound gives the strict
 bound n < j + 70 for a mirror repeat with later start j. The resulting
 error 69 gives an explicit deadline for all four mirror readings together.
 -/
