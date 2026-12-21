@@ -8,8 +8,8 @@ public import Ruliology.CellularAutomata.Rule30Certificates.WallPotential
 
 Under continuous black input, erase a leading white-black pair as soon as it locks.
 Otherwise take a tick of Rule 30. A finite path of this process that returns the
-**whole** remaining half-line to its initial value costs at most two ticks per
-erasure (`cycle_bound`). It cannot witness a mean wait greater than eight.
+whole remaining half-line to its initial value costs at most two ticks per
+erasure (`cycle_bound`).
 
 The main step is local. If after `p > 2*q` ticks the row agrees with `q` locked
 pairs followed by the original word through index `i + p + 2^(2*p)`, then the
@@ -24,9 +24,8 @@ window determines its predecessor. We localize the argument at one finite cut.
 A repeated window to the right gives a period to its left. The black drive has
 an alternating extension to the left, fixing the phase of that period.
 
-The finite agreement statement applies to the return construction discussed
-on Rule30PrizeKit #747. Nonreturning histories and the optimal asymptotic
-settling rate remain open.
+Nonreturning histories and the optimal asymptotic settling rate are not
+treated here.
 -/
 
 @[expose] public section
@@ -192,7 +191,7 @@ private theorem striped_to_cut (x : Word) (N d : Int) (positive : 0 < d) (ok : 0
       rw [eq, ih (i-d) (by omega) (by omega), show (i-d)%2 = i%2 by omega]
   exact step j.toNat j bound (by omega)
 
-/-- **Finite-prefix return obstruction.** Suppose p black ticks produce q
+/-- Suppose p black ticks produce q
 locked pairs followed by the original word, through the indicated finite
 index. If p > 2q then the initial word already alternates through i. -/
 theorem prefix_rigidity {x : Word} {p q : Nat} (slow : 2*q < p) (i : Nat)
@@ -302,7 +301,7 @@ private theorem Path.no_wait (h : Path x p q y)
     change x (i+2) = _
     rw [initial _ (by omega), stripes, stripes, show (i+2)%2 = i%2 by omega]
 
-/-- **Finite obstruction to a slow return.** Matching the initial word
+/-- Matching the initial word
 through index p+1+4^p is already enough to bound the mean wait by two.
 No condition on the unobserved remainder of either half-line is needed. -/
 theorem overlap_bound (h : Path x p q y)
@@ -321,10 +320,8 @@ theorem overlap_bound (h : Path x p q y)
   have := h.no_wait initial
   omega
 
-/-- **Exact cycle obstruction.** A return to the identical infinite word
-can spend at most two black ticks per erased pair. This assertion concerns
-physical executions and does not treat paths of a finite relaxation as
-realizable histories. -/
+/-- A return to the identical infinite word can spend at most two black ticks
+per erased pair. -/
 theorem cycle_bound (h : Path x p q x) : p ≤ 2*q :=
   overlap_bound h (fun _ _ => rfl)
 
