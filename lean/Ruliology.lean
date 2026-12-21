@@ -675,6 +675,7 @@ public import Ruliology.CellularAutomata.Rule30WallLocking
 public import Ruliology.CellularAutomata.Rule30AffineFactors
 public import Ruliology.CellularAutomata.Rule30DiagonalReversal
 public import Ruliology.CellularAutomata.Rule30ReversalLags
+public import Ruliology.CellularAutomata.Rule30TwoDiagonals
 
 /-!
 # Rule 30 Prize: Lean snapshot
