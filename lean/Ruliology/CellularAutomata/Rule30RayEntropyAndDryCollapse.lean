@@ -383,7 +383,8 @@ def good (g h : Graph) (rank proj : Nat → Nat) (s : Nat) : Bool :=
 def Cert (g h : Graph) : Prop :=
   ∃ rank proj : Nat → Nat, ∀ s < g.n, good g h rank proj s = true
 
-private theorem stabilize (f : Nat → Nat) (N B : Nat)
+/-- A bounded nondecreasing sequence of natural ranks eventually stabilizes. -/
+theorem stabilize (f : Nat → Nat) (N B : Nat)
     (a : ∀ i ≥ N, f i < B ∧ f i ≤ f (i + 1)) : ∃ M ≥ N, ∀ i ≥ M, f i = f (i + 1) := by
   suffices aux : ∀ k n, n ≥ N → B ≤ f n + k → ∃ M ≥ N, ∀ i ≥ M, f i = f (i + 1) from
     aux B N (by omega) (by omega)
@@ -428,7 +429,7 @@ def Periodic (x : Row) : Prop :=
 
 /-- Pigeonhole on a finite sequence bounded by `B`: finds `i ≥ N` and `j > i` with `f j = f i`
     and `j - i ≤ B`. -/
-private theorem pigeonhole_bounded (f : Nat → Nat) (N B : Nat) (hb : ∀ i ≥ N, f i < B) :
+theorem pigeonhole_bounded (f : Nat → Nat) (N B : Nat) (hb : ∀ i ≥ N, f i < B) :
     ∃ i ≥ N, ∃ j > i, j - i ≤ B ∧ f j = f i := by
   apply Classical.byContradiction
   intro no
