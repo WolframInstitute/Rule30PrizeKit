@@ -6,8 +6,11 @@ public import Ruliology.CellularAutomata.Rule30WhiteDegree
 /-!
 # All-ones residue criterion for Rowland's conjecture
 
-Strengthens the single-residue approach of Mateo Molina using the WhiteDegree results. It suffices to have certificates
-at an unbounded set of dyadic scales, at the one specified residue.
+Let p = 2^k. A certificate at scale k is a finite window, beginning 2p - 2 sites in from the moving
+right tip, with a black cell at every age congruent to p - 1 modulo p (`AllOnesCertificate`). Using
+the results of `Rule30WhiteDegree`, Rowland's finite-point conjecture is equivalent to certificates
+at an unbounded set of scales, with no bound on the gaps between them
+(`rowland_iff_unbounded_all_ones`), and it gives a certificate at every scale (`rowland_all_ones`).
 -/
 
 @[expose] public section
