@@ -678,6 +678,7 @@ public import Ruliology.CellularAutomata.Rule30ReversalLags
 public import Ruliology.CellularAutomata.Rule30TwoDiagonals
 public import Ruliology.CellularAutomata.Rule30ResetDensity
 public import Ruliology.CellularAutomata.Rule30WallReturn
+public import Ruliology.CellularAutomata.Rule30OnsetReports
 
 /-!
 # Rule 30 Prize: Lean snapshot
