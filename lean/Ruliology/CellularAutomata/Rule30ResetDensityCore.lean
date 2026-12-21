@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30RightPeriods
+public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 
 /-!
 # Density of reset-free dates on a Rule 30 orbit
@@ -11,7 +12,10 @@ inverse scan. The main theorem applies to arbitrary streams in the moving
 frame with no eventually periodic row tail. On any interval of n dates the
 number e of dry dates satisfies 7 e ≤ 2 n + 16.
 
-The finite steps use labelled graphs. We propagate a constraint on a row
+The finite steps generalize the rank-trimming checker in
+`Rule30RayEntropyAndDryCollapse` (`Cert`, `trim`, `ray_trim_and_periodic`)
+to changing labelled graphs carrying parent and child run states.
+We propagate a constraint on a row
 to its child, intersecting with the six-state run test only on selected
 dates. A simulation assigns a rank and a new vertex to the product of
 an old vertex, the parent carry and the child run state. Rank cannot
@@ -31,6 +35,8 @@ result to the phases of the singleton right edge.
 @[expose] public section
 
 namespace Ruliology.CellularAutomata.Rule30ResetDensity
+
+open Rule30RayEntropyAndDryCollapse (Periodic stabilize pigeonhole_bounded)
 
 set_option maxRecDepth 4096
 set_option maxHeartbeats 2000000
@@ -96,14 +102,14 @@ end Ruliology.CellularAutomata.Rule30ResetDensity
 
 namespace Ruliology.CellularAutomata.Rule30ResetDensity
 
+open Rule30RayEntropyAndDryCollapse (Periodic stabilize pigeonhole_bounded)
+
 abbrev Row := Nat → Bool
 
 /-- Two rows at successive times, in coordinates measured in from the east. -/
 def Step (x y : Row) : Prop :=
   ∀ i, y (i+2) = (x (i+2) ^^ (x (i+1) || x i))
 
-def PeriodicTail (x : Row) : Prop :=
-  ∃ a b : Nat, a < b ∧ ∀ i, x (a+i) = x (b+i)
 
 /-- Avoid both 010 and 011110 from some depth onwards. -/
 def Dry (x : Row) : Prop :=
@@ -169,34 +175,6 @@ theorem carry_step {x y : Row} (h : Step x y) {i : Nat} (hi : 2 ≤ i) :
     simp [mem, carry, h0, h1, h2, Nat.add_sub_cancel, show k+2-1=k+1 by omega,
       show k+2+1-2=k+1 by omega]
 
-theorem high (f : Nat → Nat) (n b : Nat) (hb : ∀ i ≥ n, f i ≤ b) :
-    ∃ l, n ≤ l ∧ ∀ i ≥ n, f i ≤ f l := by
-  induction b with
-  | zero => exact ⟨n,Nat.le_refl _,fun i hi => Nat.le_trans (hb i hi) (Nat.zero_le _)⟩
-  | succ b ih =>
-    by_cases h : ∃ l, n ≤ l ∧ f l = b+1
-    · obtain ⟨l,hl,e⟩ := h
-      exact ⟨l,hl,fun i hi => e.symm ▸ hb i hi⟩
-    · apply ih
-      intro i hi
-      have hn : f i ≠ b+1 := fun e => h ⟨i,hi,e⟩
-      have := hb i hi
-      omega
-
-theorem plateau (f : Nat → Nat) (n b : Nat) (hf : ∀ i ≥ n, f i ≤ f (i+1))
-    (hb : ∀ i ≥ n, f i ≤ b) : ∃ l, n ≤ l ∧ ∀ i ≥ l, f i = f (i+1) := by
-  obtain ⟨l,hl,h⟩ := high f n b hb
-  have aux (d : Nat) : f l ≤ f (l+d) := by
-    induction d with
-    | zero => exact Nat.le_refl _
-    | succ d ih => exact Nat.le_trans ih (hf (l+d) (by omega))
-  refine ⟨l,hl,fun i hi => ?_⟩
-  have := aux (i-l)
-  rw [Nat.add_sub_of_le hi] at this
-  have := h (i+1) (by omega)
-  have := hf i (by omega)
-  omega
-
 theorem initial_walk {x : Row} (hd : Dry x) : Walk initial x := by
   obtain ⟨n,hn⟩ := dry_legal hd
   refine ⟨fun i => streak x i + 1, n, fun i hi => ⟨⟨Nat.succ_pos _, streak_lt x i⟩, ?_⟩⟩
@@ -257,44 +235,26 @@ end Ruliology.CellularAutomata.Rule30ResetDensity
 
 namespace Ruliology.CellularAutomata.Rule30ResetDensity
 
+open Rule30RayEntropyAndDryCollapse (Periodic stabilize pigeonhole_bounded)
+
 theorem project {h : Graph} {z : Nat → Nat} {n : Nat} {y : Row}
     (hf : ∀ i ≥ n, sim h (z i) (z (i+1)) (y i) = true)
     (hb : ∃ b, ∀ i, z i >>> 9 ≤ b) : Walk h y := by
   obtain ⟨b, hb⟩ := hb
   have hh := hf
   simp only [sim, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hh
-  obtain ⟨l, hl, he⟩ := plateau (fun i => z i >>> 9) n b
-    (fun i hi => (hh i hi).elim Nat.le_of_lt (fun e => Nat.le_of_eq e.1.1.1))
-    (fun i _ => hb i)
+  obtain ⟨l, hl, he⟩ := stabilize (fun i => z i >>> 9) n (b+1)
+    (fun i hi => ⟨Nat.lt_succ_of_le (hb i),
+      (hh i hi).elim Nat.le_of_lt (fun e => Nat.le_of_eq e.1.1.1)⟩)
   refine ⟨fun i => z i &&& 511,l, fun i hi => ?_⟩
   have eq : z i >>> 9 = z (i+1) >>> 9 := he i hi
   have ht := (hh i (by omega)).resolve_left (by omega)
   exact ⟨⟨ht.1.1.2, ht.1.2⟩, ht.2⟩
 
-theorem repetition (f : Nat → Nat) (n b : Nat) (hb : ∀ i ≥ n, f i ≤ b) :
-    ∃ i j, n ≤ i ∧ i < j ∧ f i = f j := by
-  induction b generalizing n with
-  | zero => exact ⟨n,n+1,by omega,by omega,by
-                                             have := hb n (by omega)
-                                             have := hb (n+1) (by omega)
-                                             omega⟩
-  | succ b ih =>
-    obtain ⟨i,hi,h⟩ := high f n (b+1) hb
-    by_cases eq : ∃ j, i < j ∧ f i = f j
-    · obtain ⟨j,hj,hij⟩ := eq
-      exact ⟨i,j,hi,hj,hij⟩
-    · have hh (j : Nat) (hj : i+1 ≤ j) : f j ≤ b := by
-        have hn : f i ≠ f j := fun e => eq ⟨j,hj,e⟩
-        have := h j (by omega)
-        have := hb i hi
-        omega
-      obtain ⟨s,t,hs,ht,e⟩ := ih (i+1) hh
-      exact ⟨s,t,by omega,ht,e⟩
-
 theorem collapse {g : Graph} {x : Row} (hw : Walk g x) (ht : thin g = true) :
-    PeriodicTail x := by
+    Periodic x := by
   obtain ⟨q,n,hn⟩ := hw
-  obtain ⟨a,b,ha,hab,hq⟩ := repetition q n g.n (fun i hi => (hn i hi).1.2)
+  obtain ⟨a,ha,b,hab,_,hq⟩ := pigeonhole_bounded q n (g.n+1) (fun i hi => Nat.lt_succ_of_le (hn i hi).1.2)
   have force (i j : Nat) (hi : n ≤ i) (hj : n ≤ j) (e : q i = q j) : x i = x j := by
     have h := every_eq ht (Nat.lt_succ_of_le (hn j hj).1.2)
     have u := (hn i hi).2
@@ -306,17 +266,22 @@ theorem collapse {g : Graph} {x : Row} (hw : Walk g x) (ht : thin g = true) :
     cases hi' : x i <;> cases hj' : x j <;> rw [hi'] at u <;> rw [hj'] at v <;> first | rfl | omega
   have eq (i : Nat) : q (a+i) = q (b+i) := by
     induction i with
-    | zero => exact hq
+    | zero => exact hq.symm
     | succ i ih =>
       have same := force (a+i) (b+i) (by omega) (by omega) ih
       rw [← Nat.add_assoc, ← Nat.add_assoc, ← (hn (a+i) (by omega)).2,
         ← (hn (b+i) (by omega)).2, ih, same]
-  exact ⟨a,b,hab,fun i => force _ _ (by omega) (by omega) (eq i)⟩
+  refine ⟨a,b-a,by omega,fun i hi => ?_⟩
+  have e := force (a+(i-a)) (b+(i-a)) (by omega) (by omega) (eq (i-a))
+  rw [show a+(i-a)=i by omega, show b+(i-a)=i+(b-a) by omega] at e
+  exact e.symm
 
 end Ruliology.CellularAutomata.Rule30ResetDensity
 
 
 namespace Ruliology.CellularAutomata.Rule30ResetDensity
+
+open Rule30RayEntropyAndDryCollapse (Periodic stabilize pigeonhole_bounded)
 
 def warm (y : Row) (n : Nat) : Nat → Nat
   | 0 => 5
@@ -353,7 +318,7 @@ theorem restart {y : Row} {n : Nat} (r : Nat)
   · rw [← step i hi]; exact Nat.mod_eq_of_lt (lt _ (by omega))
 
 theorem advance {g h : Graph} {w : Labels} {r : Nat} {x y : Row} (hw : Walk g x)
-    (hs : Step x y) (hx : ¬PeriodicTail x) (hc : check g h w r = true)
+    (hs : Step x y) (hx : ¬Periodic x) (hc : check g h w r = true)
     (hr : r = 1 ∨ (r = 6 ∧ Dry y)) : Walk h y := by
   obtain ⟨q,n,hn⟩ := hw
   have hL : ∃ l, r = 1 ∨ (r = 6 ∧ ∀ i ≥ l, legal (streak y i) (y i) = true) := by
@@ -367,7 +332,7 @@ theorem advance {g h : Graph} {w : Labels} {r : Nat} {x y : Row} (hw : Walk g x)
     intro h
     have he (i : Nat) (hi : n+l+2 ≤ i) : x i = false :=
       Bool.eq_false_iff.mpr (fun ht => h ⟨i,hi,ht⟩)
-    exact hx ⟨n+l+2,n+l+3,by omega,fun i => by rw [he _ (by omega),he _ (by omega)]⟩
+    exact hx ⟨n+l+2,1,by omega,fun i hi => by rw [he _ (by omega),he _ hi]⟩
   obtain ⟨m,hm,hmx⟩ := seed
   obtain ⟨j,jm,hj⟩ := restart (y := y) (n := m+1) r
     (hl.imp_right fun h => ⟨h.1, fun i hi => h.2 i (by omega)⟩)
@@ -408,11 +373,13 @@ end Ruliology.CellularAutomata.Rule30ResetDensity
 
 namespace Ruliology.CellularAutomata.Rule30ResetDensity
 
+open Rule30RayEntropyAndDryCollapse (Periodic stabilize pigeonhole_bounded)
+
 /-- Rows at successive dates in the right-moving frame. -/
 structure Stream where
   row : Nat → Row
   step : ∀ t, Step (row t) (row (t+1))
-  free : ∀ t, ¬PeriodicTail (row t)
+  free : ∀ t, ¬Periodic (row t)
 
 def Seen (s : Stream) (t m : Nat) : Prop :=
   ∀ i, m.testBit i = true → Dry (s.row (t+i))
