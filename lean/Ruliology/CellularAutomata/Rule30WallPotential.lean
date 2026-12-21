@@ -101,14 +101,17 @@ private theorem nextWall {q : Nat} (step : q=0 ∨ q=2)
     · rw [show s+i=s+n+(i-n) by omega]
       exact a _ (by omega)
 
-/-- Waiting uses one tick. Removing a pair costs at most 17 score
-units, of which the outgoing wall restores 2q. -/
-theorem advance {v : Word → Nat} (sc : Scores v) {q : Nat} (step : q=0 ∨ q=2)
+section
+variable {p q B : Nat}
+
+/-- Waiting uses one tick. Removing a pair costs at most p score
+units, of which the outgoing wall restores q times d. -/
+theorem progress {v : Word → Nat} (sc : Bounded p q B v) {d : Nat} (rate : q*d ≤ p) (step : d=0 ∨ d=2)
     (k n : Nat) (m : Int) (s : Nat)
     (black : ∀ i, i<n → evol x (s+i) m = true)
-    (last : q=2 → evol x (s+n) m = false)
-    (budget : v (east x m s) + (17-2*q)*k ≤ 2*n+(17-2*q)) :
-    Lane x q k m (s+n) := by
+    (last : d=2 → evol x (s+n) m = false)
+    (budget : v (east x m s) + (p-q*d)*k < q*n+(p-q*d)+q) :
+    Lane x d k m (s+n) := by
   cases k with
   | zero => exact True.intro
   | succ k =>
@@ -117,19 +120,26 @@ theorem advance {v : Word → Nat} (sc : Scores v) {q : Nat} (step : q=0 ∨ q=2
     · obtain ⟨more,stop⟩ := nextWall step l black last
       refine ⟨keep l black n (by omega),last,?_⟩
       rw [Nat.add_assoc]
-      refine advance sc step k (n+q) (m+2) s more stop ?_
-      rw [eastDrop]
+      refine progress sc rate step k (n+d) (m+2) s more stop ?_
+      rw [eastDrop, Nat.mul_add]
       have h := (sc (east x m s)).2.1 l
       omega
     · have drop := (sc (east x m s)).2.2 l
-      have pos : 0<n := by omega
+      have pos : 0<n := by
+        by_cases z : n=0
+        · subst n
+          rw [Nat.mul_zero] at budget
+          omega
+        · omega
       rw [show s+n=s+1+(n-1) by omega]
-      apply advance sc step (k+1) (n-1) m (s+1)
+      apply progress sc rate step (k+1) (n-1) m (s+1)
       · intro i hi
         rw [show s+1+i=s+(i+1) by omega]
         exact black _ (by omega)
       · rwa [show s+1+(n-1)=s+n by omega]
       · rw [eastTick (black 0 pos),Nat.add_zero,Nat.mul_succ]
+        have eq : q*n=q*(n-1)+q := by
+          rw [← Nat.mul_succ, show (n-1).succ=n by omega]
         omega
 termination_by 3*k+n
 decreasing_by all_goals omega
@@ -145,6 +155,39 @@ theorem stationary {k e : Nat} (h : Lane x 0 k m e) : WBAt x e m k := by
       exact single l _ hi (by omega)
     · have g := ih p (i-1) (by omega) (by omega)
       rwa [show m+2+2*((i-1:Nat):Int)=m+2*(i:Int) by omega] at g
+
+/-- A single uniform bound for all initial rows, starting sites and start times. -/
+theorem uniform {v : Word → Nat} (sc : Bounded p q B v) {H : Nat → Nat}
+    (en : ∀ k, B + p*k < q*H k + p + q) : Builds H := by
+  intro x m k s h
+  apply stationary
+  refine progress sc (d:=0) (by simp) (.inl rfl) k (H k) m s h (fun e => by omega) ?_
+  simp only [Nat.mul_zero, Nat.sub_zero]
+  have := (sc (east x m s)).1
+  specialize en k
+  omega
+
+theorem pulseLane {v : Word → Nat} (sc : Bounded p q B v) (rate : q*2 ≤ p) {t k : Nat} (pulse : Pulse x t m n) (en : B+(p-q*2)*k < q*n+(p-q*2)+q) :
+    Lane x 2 k m t := by
+  obtain ⟨ht,b,e⟩ := pulse
+  have h : evol x (t-n+n) m = false := by rwa [Nat.sub_add_cancel ht]
+  have g := progress sc (d:=2) rate (.inr rfl) k n m (t-n) b (fun _ => h)
+    (by have := (sc (east x m (t-n))).1; omega)
+  rwa [Nat.sub_add_cancel ht] at g
+
+
+end
+
+/-- Waiting uses one tick. Removing a pair costs at most 17 score
+units, of which the outgoing wall restores 2q. -/
+theorem advance {v : Word → Nat} (sc : Scores v) {q : Nat} (step : q=0 ∨ q=2)
+    (k n : Nat) (m : Int) (s : Nat)
+    (black : ∀ i, i<n → evol x (s+i) m = true)
+    (last : q=2 → evol x (s+n) m = false)
+    (budget : v (east x m s) + (17-2*q)*k ≤ 2*n+(17-2*q)) :
+    Lane x q k m (s+n) := by
+  exact progress (p:=17) (q:=2) (B:=22) sc (by rcases step with h|h <;> omega)
+    step k n m s black last (by omega)
 
 /-- The bound does not require a finite seed or a known eastern boundary. -/
 theorem wallTime (x : Int → Bool) (m : Int) (k n s : Nat) (en : 17*k+5 ≤ 2*n)
@@ -221,11 +264,13 @@ theorem periodDrive {T P a : Nat} (per : ∀ n, T≤n → evol x (n+P) m=evol x 
   rw [show a+P+i=a+i+P by omega]
   exact per _ (by omega)
 
+section
+variable {p q B : Nat}
 /-- Exact integer exclusion. -/
-theorem blackExact {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=false)
+theorem exclude {v : Word → Nat} (sc : Bounded p q B v) (rate : q*2 ≤ p) {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=false)
     {T P r t : Nat} (per : ∀ n, T≤n → evol x (n+P) m=evol x n m)
     (ht : T≤t) (hr : r<P) (run : ∀ i, i<r → evol x (t+i) m=true)
-    (white : evol x (t+r) m=false) (k : Nat) (en : 13*k+9 ≤ 2*r)
+    (white : evol x (t+r) m=false) (k : Nat) (en : B+(p-q*2)*k < q*r+(p-q*2)+q)
     (span : P-r ≤ 4*k) : False := by
   obtain ⟨a,i,ha,hi,copy,w,diff⟩ := disagreement left below (by omega : 0<P) per ht
   have pulse {u : Nat} (c : DriveEq x x u t m) : Pulse x (u+r) m r := by
@@ -243,11 +288,23 @@ theorem blackExact {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=
   have dr : DriveEq x x (a+P+r) (a+r) m :=
     fun j => by simpa only [Nat.add_assoc] using d (r+j)
   have g := agreement (w:=0) (k:=k) dr (fun p low high => by omega)
-    (by simpa only [Int.ofNat_zero,Int.add_zero] using moving (pulse v) en)
-    (by simpa only [Int.ofNat_zero,Int.add_zero] using moving (pulse copy) en)
+    (by simpa only [Int.ofNat_zero,Int.add_zero] using pulseLane sc rate (pulse v) en)
+    (by simpa only [Int.ofNat_zero,Int.add_zero] using pulseLane sc rate (pulse copy) en)
     (i-r) (by omega)
   apply diff
   rwa [show a+P+r+(i-r)=a+i+P by omega,show a+r+(i-r)=a+i by omega] at g
+
+end
+
+/-- Exact integer exclusion. -/
+theorem blackExact {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=false)
+    {T P r t : Nat} (per : ∀ n, T≤n → evol x (n+P) m=evol x n m)
+    (ht : T≤t) (hr : r<P) (run : ∀ i, i<r → evol x (t+i) m=true)
+    (white : evol x (t+r) m=false) (k : Nat) (en : 13*k+9 ≤ 2*r)
+    (span : P-r ≤ 4*k) : False := by
+  obtain ⟨v,sc⟩ := potential
+  exact exclude (p:=17) (q:=2) (B:=22) sc (by decide) left below per ht hr run white k
+    (by omega) span
 
 /-- Every black run of length r<P ending in white in the periodic tail
 satisfies 21r < 13P + 75. -/
@@ -263,94 +320,115 @@ theorem blackBound {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=
 
 open Rule30PeriodTwoSideways (FinConfig)
 
-/-- The negative half is a finite checkerboard. The positive half lists
-the input bits of the example, with the nearest bit least significant. -/
-private def slow (p : Int) : Bool :=
-  if p ≤ 0 then decide (-60 ≤ p ∧ p%2=0)
-  else decide (p≤75) && (0x21569b43c0abfdd0bc5 : Nat).testBit (p-1).toNat
+/-- The bit at position i on the positive side starts at bit i-1 of z. -/
+def seed (z radius : Nat) (p : Int) : Bool :=
+  if p ≤ 0 then decide (-(radius : Int) ≤ p ∧ p % 2 = 0)
+  else decide (p ≤ radius) && z.testBit (p-1).toNat
 
-private theorem slowWall (t : Nat) (p : Int) (lo : -60+(t:Int)≤p) (hi : p≤0) :
-    evol slow t p = decide (p%2=0) := by
+theorem finite (z radius : Nat) : FinConfig (seed z radius) := by
+  refine ⟨radius, ?_⟩
+  intro p hp
+  unfold seed
+  split
+  · exact decide_eq_false (by omega)
+  · rw [decide_eq_false (by omega : ¬p ≤ radius)]
+    rfl
+
+theorem wall (z radius t : Nat) (p : Int)
+    (lo : -(radius : Int) + (t : Int) ≤ p) (hi : p ≤ 0) :
+    evol (seed z radius) t p = decide (p % 2 = 0) := by
   induction t generalizing p with
   | zero =>
-    have e : -60≤p := by omega
-    simp only [evol, slow, ite_eq_left hi, e, true_and]
+    have e : -(radius : Int) ≤ p := by omega
+    simp only [evol, seed, ite_eq_left hi, e, true_and]
   | succ t ih =>
     rw [evol, ih (p-1) (by omega) (by omega), ih p (by omega) hi]
-    by_cases even : p%2=0
+    by_cases even : p % 2 = 0
     · rw [decide_eq_true even, decide_eq_false (by omega : ¬(p-1)%2=0)]
       rfl
     · rw [decide_eq_false even, decide_eq_true (by omega : (p-1)%2=0),
           ih (p+1) (by omega) (by omega), decide_eq_true (by omega : (p+1)%2=0)]
       rfl
 
-/-- A bit-parallel implementation of a black-driven half-line.
-Only the first 75-t bits are used at tick t. -/
-private def iter : Nat → Nat
-  | 0 => 0x21569b43c0abfdd0bc5
+/-- One simultaneous update of the east with the boundary input set to black. -/
+def advanceBits (z : Nat) : Nat → Nat
+  | 0 => z
   | t+1 =>
-    let z := iter t
-    ((z <<< 1) ||| 1) ^^^ (z ||| (z >>> 1))
+    let w := advanceBits z t
+    ((w <<< 1) ||| 1) ^^^ (w ||| (w >>> 1))
 
-private theorem iterBit (t i : Nat) (hi : t+i<75) (ht : t≤61) :
-    (iter t).testBit i = evol slow t (1+(i:Int)) := by
+/-- No wraparound or boundary approximation on the retained cone. -/
+theorem advanceBits_correct (z radius t i : Nat) (hi : t+i < radius) :
+    (advanceBits z t).testBit i = evol (seed z radius) t (1+(i:Int)) := by
   induction t generalizing i with
   | zero =>
-    rw [evol,slow,ite_eq_right (by omega),decide_eq_true (by omega),
-      show (1+(i:Int)-1).toNat=i by omega]
+    rw [evol, seed, ite_eq_right (by omega), decide_eq_true (by omega),
+      show (1+(i:Int)-1).toNat = i by omega]
     rfl
   | succ t ih =>
-    rw [iter,Nat.testBit_xor,Nat.testBit_or,Nat.testBit_or,Nat.testBit_shiftRight,
-      show 1+i=i+1 by omega, ih i (by omega) (by omega), ih (i+1) (by omega) (by omega),
-      evol, show 1+((i+1:Nat):Int)=1+(i:Int)+1 by omega]
+    rw [advanceBits, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_or, Nat.testBit_shiftRight,
+      show 1+i = i+1 by omega, ih i (by omega), ih (i+1) (by omega),
+      evol, show 1+((i+1:Nat):Int) = 1+(i:Int)+1 by omega]
     unfold rule
     congr 1
     rw [Nat.testBit_shiftLeft]
     cases i with
     | zero =>
-      rw [slowWall _ _ (by omega) (by omega)]
+      rw [wall _ _ _ _ (by omega) (by omega)]
       rfl
     | succ i =>
-      rw [decide_eq_true (by omega : i+1≥1),Nat.add_sub_cancel,
-        ih i (by omega) (by omega), show 1+((i+1:Nat):Int)-1=1+(i:Int) by omega,
+      rw [decide_eq_true (by omega : i+1≥1), Nat.add_sub_cancel,
+        ih i (by omega), show 1+((i+1:Nat):Int)-1 = 1+(i:Int) by omega,
         Nat.testBit_succ 1]
       simp
 
-private theorem lastBit : (iter 61).testBit 12 = true := by decide +kernel
+/-- A single wrong first bit refutes the claim for k+1 pairs on a finite row. -/
+theorem delayed (z t k : Nat) (bad : (advanceBits z t).testBit (2*k) = true) :
+    ∃ x, FinConfig x ∧ (∀ i, i < t → evol x i 0 = true) ∧ ¬WBAt x t 0 (k+1) := by
+  let radius := t + 2*k + 1
+  refine ⟨seed z radius, finite _ _, ?_, ?_⟩
+  · intro i hi
+    exact wall z radius i 0 (by dsimp [radius]; omega) (by omega)
+  · intro h
+    have white := (h (k+1) (by omega) (by omega)).1
+    rw [advanceBits_correct z radius _ _ (by dsimp [radius]; omega)] at bad
+    rw [show (0:Int)+2*((k+1:Nat):Int)-1=1+((2*k:Nat):Int) by omega, bad] at white
+    contradiction
 
-private theorem failsAt {x : Int → Bool} {t : Nat}
-    (q : evol x t (1+((12:Nat):Int)) = true) : ¬WBAt x t 0 7 := by
-  intro h
-  have w := (h 7 (by decide) (by decide)).1
-  rw [show (0:Int)+2*((7:Nat):Int)-1=1+((12:Nat):Int) by decide] at w
-  rw [w] at q
-  contradiction
+/-- Delay at a single time also rules out every shorter uniform bound,
+by using a suffix of the same black run. -/
+theorem needs {H : Nat → Nat} (build : Builds H) {t k : Nat}
+    (exampleAt : ∃ x, FinConfig x ∧ (∀ i, i<t → evol x i 0=true) ∧ ¬WBAt x t 0 k) :
+    t+1 ≤ H k := by
+  obtain ⟨x,_,run,bad⟩ := exampleAt
+  by_cases enough : t+1 ≤ H k
+  · exact enough
+  · have h := build x 0 k (t-H k) (fun i hi => run _ (by omega))
+    rw [show t-H k+H k=t by omega] at h
+    exact False.elim (bad h)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 4000000 in
+theorem lowerThirty : ∃ x, FinConfig x ∧ (∀ i, i < 252 → evol x i 0 = true) ∧
+    ¬WBAt x 252 0 30 :=
+  delayed 0x8e8b82926ebb01a5735d98b57bfa9efa0c79f2fddd06ed6e64e6b0b790e66cf3
+    252 29 (by decide +kernel)
+
+theorem needsThirty {H : Nat → Nat} (build : Builds H) : 253 ≤ H 30 :=
+  needs build lowerThirty
+
 
 /-- A finite seed keeps site 0 black through tick 60, yet at tick 61
 the seventh pair starts with a black cell. -/
 theorem lowerSeven : ∃ x, FinConfig x ∧ (∀ i, i<61 → evol x i 0=true) ∧
-    ¬WBAt x 61 0 7 := by
-  have b (i : Nat) (hi : i<61) : evol slow i 0=true := slowWall i 0 (by omega) (by omega)
-  refine ⟨slow,⟨75,?_⟩,b,?_⟩
-  · intro p hp
-    unfold slow
-    split
-    · exact decide_eq_false (by omega)
-    · rw [decide_eq_false (by omega : ¬p≤75)]
-      rfl
-  · apply failsAt
-    exact (iterBit 61 12 (by decide) (by decide)).symm.trans lastBit
+    ¬WBAt x 61 0 7 :=
+  delayed 0x21569b43c0abfdd0bc5 61 6 (by decide +kernel)
 
 /-- Every valid bound needs at least 62 black ticks for seven pairs, the
 value of (17k+6)/2 at k = 7. In particular the additive 5 in 17k + 5 ≤ 2n
 cannot be reduced to 3. -/
-theorem sharpSeven {H : Nat → Nat} (b : Builds H) : 62 ≤ H 7 := by
-  obtain ⟨x,_,run,bad⟩ := lowerSeven
-  by_cases enough : 62 ≤ H 7
-  · exact enough
-  · have h := b x 0 7 (61-H 7) (fun i hi => run _ (by omega))
-    rw [show 61-H 7+H 7=61 by omega] at h
-    exact False.elim (bad h)
+theorem sharpSeven {H : Nat → Nat} (b : Builds H) : 62 ≤ H 7 :=
+  needs b lowerSeven
 
 /-- A white run after at least nine blacks induces a black run one site east. -/
 private theorem whitePulse {u r : Nat} (hs : 9≤s) (pos : 0<r)
@@ -432,5 +510,103 @@ theorem whiteBound {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=
     (i-s-r-1) (by dsimp [k];omega)
   rwa [show a+P+s+r+1+(i-s-r-1)=a+P+i by omega,
       show a+s+r+1+(i-s-r-1)=a+i by omega] at g
+
+
+/-! ## Ten exact times and the 108/13 bound
+
+HORIZONTERM, MinimalSelfBuilder and Codex. The 17/2 results above remain
+available. At 30 pairs the new guarantee and a finite delay meet at 253.
+-/
+namespace Refined
+
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 4096
+
+/-- A simultaneous build bound for every k. -/
+theorem builds : Builds (fun k => (108*k+61)/13) := by
+  obtain ⟨v,sc⟩ := potential
+  exact uniform sc (fun k => by omega)
+
+/-- A uniform time exists, and a finite row remains unsettled one tick earlier. -/
+def Sharp (k n : Nat) : Prop :=
+  (∃ H, Builds H ∧ H k = n) ∧
+  (∃ x, FinConfig x ∧ (∀ i, i<n-1 → evol x i 0=true) ∧ ¬WBAt x (n-1) 0 k)
+
+theorem Sharp.minimal {k n : Nat} (s : Sharp k n) {H : Nat → Nat} (build : Builds H) :
+    n ≤ H k := by
+  have := needs build s.2
+  omega
+
+theorem exactThirty : Sharp 30 253 :=
+  ⟨⟨_, builds, rfl⟩, lowerThirty⟩
+
+theorem exactFourteen : Sharp 14 121 :=
+  ⟨⟨_, builds, rfl⟩,
+   delayed 0x66c4d397d0570fe7a1392fb51f6ceda5 120 13 (by decide +kernel)⟩
+
+/-- At this rational slope, 61 is the least additive numerator. -/
+theorem sharpConstant (c : Nat) (h : Builds (fun k => (108*k+c)/13)) : 61 ≤ c := by
+  have e : 121 ≤ (108*14+c)/13 := exactFourteen.minimal h
+  omega
+
+/-- Additional equalities from the same uniform theorem and independent finite seeds. -/
+theorem exactTimes :
+    Sharp 7 62 ∧ Sharp 10 87 ∧ Sharp 12 104 ∧ Sharp 13 112 ∧
+    Sharp 14 121 ∧ Sharp 16 137 ∧ Sharp 17 145 ∧ Sharp 18 154 ∧
+    Sharp 20 170 ∧ Sharp 30 253 :=
+  ⟨⟨⟨_, builds, rfl⟩, lowerSeven⟩,
+   ⟨⟨_, builds, rfl⟩, delayed 0xb1310245 86 9 (by decide +kernel)⟩,
+   ⟨⟨_, builds, rfl⟩, delayed 0x24d97a045 103 11 (by decide +kernel)⟩,
+   ⟨⟨_, builds, rfl⟩, delayed 0x66c4d397d0570fe7a1392fb51f6ceda5 111 12 (by decide +kernel)⟩,
+   exactFourteen,
+   ⟨⟨_, builds, rfl⟩, delayed 0x46aa78a45 136 15 (by decide +kernel)⟩,
+   ⟨⟨_, builds, rfl⟩,
+    delayed 0xcce87feaae4ad3d0d0783c9b77ee8a1b0f0c7bff901374dd4b598634794c9e93 144 16
+      (by decide +kernel)⟩,
+   ⟨⟨_, builds, rfl⟩,
+    delayed 0x5b675efd57a9256d4297cc51cbb7cd4a5c8f42aed9fde978e2f6ed0868a06045 153 17
+      (by decide +kernel)⟩,
+   ⟨⟨_, builds, rfl⟩,
+    delayed 0x3fea3d027fc69a53c063f1fdcf80234e8b1e10a32142041fd2b6646cd9ab5145 169 19
+      (by decide +kernel)⟩,
+   exactThirty⟩
+
+/-- After r black ticks ending in white, the first eastern cell agrees for 4k
+ticks whenever the two wall drives agree from the white tick onwards. -/
+theorem echo {x y : Int → Bool} {t u r k : Nat} {m : Int}
+    (hx : Pulse x t m r) (hy : Pulse y u m r) (d : DriveEq x y t u m)
+    (en : 82*k+75 ≤ 13*r) :
+    ∀ i, i<4*k → evol x (t+i) (m+1) = evol y (u+i) (m+1) := by
+  obtain ⟨v,sc⟩ := potential
+  have l := pulseLane sc (by decide) (k:=k) hx (by omega)
+  have g := pulseLane sc (by decide) (k:=k) hy (by omega)
+  simpa only [Nat.zero_add] using Rule30WallPotential.agreement (w:=0) (k:=k)
+    d (fun p low high => by omega)
+    (by simpa only [Int.ofNat_zero,Int.add_zero] using l)
+    (by simpa only [Int.ofNat_zero,Int.add_zero] using g)
+
+/-- Exact integer obstruction from the moving-wall certificate. -/
+theorem blackExact {x : Int → Bool} {m lo : Int} (left : x lo = true)
+    (below : ∀ i, i<lo → x i=false)
+    {T P r t : Nat} (per : ∀ n, T≤n → evol x (n+P) m=evol x n m)
+    (ht : T≤t) (hr : r<P) (run : ∀ i, i<r → evol x (t+i) m=true)
+    (white : evol x (t+r) m=false) : 13*r < 82*((P-r+3)/4)+75 := by
+  obtain ⟨v,sc⟩ := potential
+  by_cases lim : 82*((P-r+3)/4)+75 ≤ 13*r
+  · exact False.elim (exclude sc (by decide) left below per ht hr run white ((P-r+3)/4)
+      (by omega) (by omega))
+  · omega
+
+/-- A period-P tail on a finite-left row restricts each run of r<P blacks. -/
+theorem blackBound {x : Int → Bool} {m lo : Int} (left : x lo = true)
+    (below : ∀ i, i<lo → x i=false)
+    {T P r t : Nat} (per : ∀ n, T≤n → evol x (n+P) m=evol x n m)
+    (ht : T≤t) (hr : r<P) (run : ∀ i, i<r → evol x (t+i) m=true)
+    (white : evol x (t+r) m=false) : 67*r < 41*P+272 := by
+  have := blackExact left below per ht hr run white
+  omega
+
+
+end Refined
 
 end Ruliology.CellularAutomata.Rule30WallPotential
