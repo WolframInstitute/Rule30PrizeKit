@@ -1,7 +1,7 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Prize
-public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
+import Ruliology.CellularAutomata.Rule30FiniteRoots
 
 /-!
 # Two prescribed left-moving Rule 30 diagonals
@@ -21,38 +21,40 @@ puts the simultaneous construction in Rule30Realization.evol.
 namespace Ruliology.CellularAutomata.Rule30TwoDiagonals
 set_option autoImplicit false
 
-abbrev Letter := Bool × Bool
-abbrev Tape := Nat → Letter
+open Rule30RayEntropyAndDryCollapse (IsWeaveStrip cfgOfWeave leftDiag leftDiag_cfgOfWeave)
 
-def cons (a : Letter) (u : Tape) : Tape
+abbrev Letter := Bool × Bool
+private abbrev Tape := Nat → Letter
+
+private def cons (a : Letter) (u : Tape) : Tape
   | 0 => a
   | n+1 => u n
 
 /-- From two adjacent pairs at successive dates recover the two sites to the west. -/
-def pull (a b : Letter) : Letter :=
+private def pull (a b : Letter) : Letter :=
   let z := b.2 ^^ (a.1 || a.2)
   (b.1 ^^ (z || a.1), z)
 
-def sweep (u : Tape) : Tape := fun i => pull (u i) (u (i+1))
+private def sweep (u : Tape) : Tape := fun i => pull (u i) (u (i+1))
 
-def run : Nat → Tape → Tape
+private def run : Nat → Tape → Tape
   | 0, u => u
   | n+1, u => run n (sweep u)
 
-theorem run_succ (n : Nat) (u : Tape) : run (n+1) u = run n (sweep u) := rfl
+private theorem run_succ (n : Nat) (u : Tape) : run (n+1) u = run n (sweep u) := rfl
 
-theorem sweep_cons (a b : Letter) (u : Tape) :
+private theorem sweep_cons (a b : Letter) (u : Tape) :
     sweep (cons a (cons b u)) = cons (pull a b) (sweep (cons b u)) := by
   funext i
   cases i <;> rfl
 
 /- Keeping a choice between both low bits on a suffix is enough. The high
 bit offered with each choice may depend on all the earlier choices. -/
-def Rich : Nat → (Tape → Prop) → Prop
+private def Rich : Nat → (Tape → Prop) → Prop
   | 0, S => ∃ u, S u
   | n+1, S => ∀ l : Bool, ∃ h : Bool, Rich n (fun u => S (cons (h,l) u))
 
-theorem Rich.mono {n : Nat} {S P : Tape → Prop} (hs : Rich n S)
+private theorem Rich.mono {n : Nat} {S P : Tape → Prop} (hs : Rich n S)
     (sub : ∀ u, S u → P u) : Rich n P := by
   induction n generalizing S P with
   | zero =>
@@ -63,7 +65,7 @@ theorem Rich.mono {n : Nat} {S P : Tape → Prop} (hs : Rich n S)
     obtain ⟨h,hh⟩ := hs l
     exact ⟨h,ih hh (fun _ hu => sub _ hu)⟩
 
-theorem rich_fixed (n : Nat) (y : Nat → Bool) :
+private theorem rich_fixed (n : Nat) (y : Nat → Bool) :
     Rich n (fun u => ∀ i, (u i).1 = y i) := by
   induction n generalizing y with
   | zero => exact ⟨fun i => (y i,false), fun _ => rfl⟩
@@ -75,10 +77,10 @@ theorem rich_fixed (n : Nat) (y : Nat → Bool) :
     | zero => rfl
     | succ i => exact hu i
 
-def push (a : Letter) (S : Tape → Prop) (v : Tape) : Prop :=
+private def push (a : Letter) (S : Tape → Prop) (v : Tape) : Prop :=
   ∃ u, S u ∧ sweep (cons a u) = v
 
-theorem rich_push {n : Nat} {S : Tape → Prop} (hs : Rich n S) (a : Letter) :
+private theorem rich_push {n : Nat} {S : Tape → Prop} (hs : Rich n S) (a : Letter) :
     Rich n (push a S) := by
   induction n generalizing S a with
   | zero =>
@@ -96,18 +98,18 @@ theorem rich_push {n : Nat} {S : Tape → Prop} (hs : Rich n S) (a : Letter) :
     rw [show ((pull a b).1,l) = pull a b from Prod.ext rfl hl.symm]
 
 /- The two changing slots in each of the two experiments. -/
-def one (a b c d : Letter) : Bool :=
+private def one (a b c d : Letter) : Bool :=
   (pull a c).1 != (pull b d).1
 
-def chooseLow (p : Letter → Bool) : Bool :=
+private def chooseLow (p : Letter → Bool) : Bool :=
   (p (false,false) && p (true,false)) || (p (false,true) && p (true,true))
 
-def pre (p : Letter → Letter → Letter → Letter → Bool) (a b c d : Letter) : Bool :=
+private def pre (p : Letter → Letter → Letter → Letter → Bool) (a b c d : Letter) : Bool :=
   chooseLow fun v => p (pull a c) (pull b d) (pull c v) (pull d v)
 
-def two := pre one
+private def two := pre one
 
-def good (odd : Bool) := if odd then two else one
+private def good (odd : Bool) := if odd then two else one
 
 set_option maxHeartbeats 4000000 in
 private theorem advance_check (a b c d : Letter) :
@@ -124,7 +126,7 @@ private theorem choice (p : Letter → Bool) (hp : chooseLow p = true) :
   · exact ⟨false,fun q => by cases q <;> assumption⟩
   · exact ⟨true,fun q => by cases q <;> assumption⟩
 
-def alt : Nat → Bool
+private def alt : Nat → Bool
   | 0 => false
   | n+1 => !(alt n)
 
@@ -173,7 +175,7 @@ private theorem start_check : ∀ t x y z : Bool, ∃ r s : Bool,
       (pull (y,false) (z,s)) (pull (y,true) (z,s)) = true := by decide
 
 /-- Only the eastern letter on the second date changes. -/
-theorem two_slot (n : Nat) (x y z : Bool) (rest : Nat → Bool) :
+private theorem two_slot (n : Nat) (x y z : Bool) (rest : Nat → Bool) :
     ∃ (r s : Bool) (u : Tape), (∀ i, (u i).1 = rest i) ∧
       (x = true → y = true → r = true ∧ s = true) ∧
       ∀ k, k ≤ n → alt k = alt n →
@@ -190,29 +192,31 @@ theorem two_slot (n : Nat) (x y z : Bool) (rest : Nat → Bool) :
 this wedge are in it, so the initial row may be extended arbitrarily east. -/
 abbrev Wedge := Nat → Nat → Bool
 
-def Legal (X : Wedge) : Prop :=
-  ∀ d t, X d (t+1) = (X (d+2) t ^^ (X (d+1) t || X d t))
+private theorem weave_forward {X : Wedge} (hX : IsWeaveStrip X) (d t : Nat) :
+    X d (t+1) = (X (d+2) t ^^ (X (d+1) t || X d t)) := by
+  rw [hX d t, Bool.or_comm (X (d+1) t) (X d t)]
+  exact (Rule30Realization.xor_xor_cancel _ _).symm
 
-def fill (u : Tape) : Nat → Nat → Bool
+private def fill (u : Tape) : Nat → Nat → Bool
   | 0, t => (u t).2
   | 1, t => (u t).1
   | d+2, t => fill u d (t+1) ^^ (fill u (d+1) t || fill u d t)
 
-theorem legal_fill (u : Tape) : Legal (fill u) := by
+private theorem legal_fill (u : Tape) : IsWeaveStrip (fill u) := by
   intro d t
-  change fill u d (t+1) = ((fill u d (t+1) ^^ (fill u (d+1) t || fill u d t)) ^^
-    (fill u (d+1) t || fill u d t))
-  simp
+  change (fill u d (t+1) ^^ (fill u (d+1) t || fill u d t)) =
+    (fill u d (t+1) ^^ (fill u d t || fill u (d+1) t))
+  rw [Bool.or_comm (fill u (d+1) t) (fill u d t)]
 
-def pair (X : Wedge) (d : Nat) : Tape := fun i => (X (d+1) i, X d i)
+private def pair (X : Wedge) (d : Nat) : Tape := fun i => (X (d+1) i, X d i)
 
-theorem sweep_pair (X : Wedge) (hx : Legal X) (d : Nat) :
+private theorem sweep_pair (X : Wedge) (hx : IsWeaveStrip X) (d : Nat) :
     sweep (pair X d) = pair X (d+2) := by
   funext i
-  simp only [sweep,pair,pull,hx d i,hx (d+1) i]
+  simp only [sweep,pair,pull,weave_forward hx d i,weave_forward hx (d+1) i]
   simp
 
-theorem run_pair (X : Wedge) (hx : Legal X) (d n : Nat) :
+private theorem run_pair (X : Wedge) (hx : IsWeaveStrip X) (d n : Nat) :
     run n (pair X d) = pair X (d+2*n) := by
   induction n generalizing d with
   | zero => rfl
@@ -220,7 +224,7 @@ theorem run_pair (X : Wedge) (hx : Legal X) (d n : Nat) :
     rw [run_succ,sweep_pair X hx,ih]
     rw [show d+2+2*n = d+2*(n+1) by omega]
 
-theorem recover (u : Tape) (n : Nat) :
+private theorem recover (u : Tape) (n : Nat) :
     (run n u 0).1 = fill u (2*n+1) 0 := by
   have h := run_pair (fill u) (legal_fill u) 0 n
   rw [Nat.zero_add] at h
@@ -232,8 +236,8 @@ theorem recover (u : Tape) (n : Nat) :
 /-- For every prescription on physical sites -t, it is possible to change
 just one bit of the adjacent trace (at t=1) and change the initial cell
 at physical site -2*(n+2). Both wedges obey the unmodified rule. -/
-theorem diagonal_choice (n : Nat) (y : Nat → Bool) :
-    ∃ X Y : Wedge, Legal X ∧ Legal Y ∧
+private theorem diagonal_choice (n : Nat) (y : Nat → Bool) :
+    ∃ X Y : Wedge, IsWeaveStrip X ∧ IsWeaveStrip Y ∧
     (∀ t, X 1 t = y t ∧ Y 1 t = y t) ∧
     (∀ t, X 0 t ≠ Y 0 t ↔ t = 1) ∧
     (y 0 = true → y 1 = true → X 0 0 = true ∧ X 0 1 = false ∧ X 0 2 = true) ∧
@@ -259,8 +263,8 @@ private theorem alt_even (k r : Nat) : alt (2*k+r) = alt r := by
 
 /-- One toggle at time one works simultaneously along a whole progression.
 Here r=0 or 1 selects the progression starting at physical site -4 or -6. -/
-theorem simultaneous (n r : Nat) (y : Nat → Bool) :
-    ∃ X Y : Wedge, Legal X ∧ Legal Y ∧
+private theorem simultaneous (n r : Nat) (y : Nat → Bool) :
+    ∃ X Y : Wedge, IsWeaveStrip X ∧ IsWeaveStrip Y ∧
     (∀ t, X 1 t = y t ∧ Y 1 t = y t) ∧
     (∀ t, X 0 t ≠ Y 0 t ↔ t = 1) ∧
     (y 0 = true → y 1 = true → X 0 0 = true ∧ X 0 1 = false ∧ X 0 2 = true) ∧
@@ -321,7 +325,7 @@ private theorem compact (a : Nat → Nat → Bool) :
   exact ⟨j,hj,stable d j hs⟩
 
 /-- A finite boundary interval determines a triangular part of a legal wedge. -/
-theorem from_boundary {X Y : Wedge} (hx : Legal X) (hy : Legal Y)
+private theorem from_boundary {X Y : Wedge} (hx : IsWeaveStrip X) (hy : IsWeaveStrip Y)
     (d t : Nat) (h : ∀ i, t ≤ i → i ≤ t+d → X 0 i = Y 0 i ∧ X 1 i = Y 1 i) :
     X d t = Y d t := by
   induction d using Nat.strongRecOn generalizing t with
@@ -333,20 +337,20 @@ theorem from_boundary {X Y : Wedge} (hx : Legal X) (hy : Legal Y)
       have ha := ih d (by omega) (t+1) (fun i h1 h2 => h i (by omega) (by omega))
       have hb := ih (d+1) (by omega) t (fun i h1 h2 => h i h1 (by omega))
       have hc := ih d (by omega) t (fun i h1 h2 => h i h1 (by omega))
-      rw [hx d t,hy d t,hb,hc] at ha
+      rw [weave_forward hx d t,weave_forward hy d t,hb,hc] at ha
       simpa using congrArg (fun x => x ^^ (Y (d+1) t || Y d t)) ha
 
 /-- One and the same pair works at infinitely many sites, and the
 whole wedge is identical from date two on. The extra clause fixes
 the tip geometry needed for the append construction when y starts 11. -/
 theorem infinite_progression (r : Nat) (y : Nat → Bool) :
-    ∃ X Y : Wedge, Legal X ∧ Legal Y ∧
+    ∃ X Y : Wedge, IsWeaveStrip X ∧ IsWeaveStrip Y ∧
     (∀ t, X 1 t = y t ∧ Y 1 t = y t) ∧
     (∀ t, X 0 t ≠ Y 0 t ↔ t = 1) ∧
     (y 0 = true → y 1 = true → X 0 0 = true ∧ X 0 1 = false ∧ X 0 2 = true) ∧
     (∀ k, X (4*k+2*r+5) 0 ≠ Y (4*k+2*r+5) 0) ∧
     ∀ d t, 2 ≤ t → X d t = Y d t := by
-  have packets : ∀ n : Nat, ∃ P : Wedge × Wedge, Legal P.1 ∧ Legal P.2 ∧
+  have packets : ∀ n : Nat, ∃ P : Wedge × Wedge, IsWeaveStrip P.1 ∧ IsWeaveStrip P.2 ∧
       (∀ t, P.1 1 t = y t ∧ P.2 1 t = y t) ∧
       (∀ t, P.1 0 t ≠ P.2 0 t ↔ t = 1) ∧
       (y 0 = true → y 1 = true → P.1 0 0 = true ∧ P.1 0 1 = false ∧ P.1 0 2 = true) ∧
@@ -358,8 +362,8 @@ theorem infinite_progression (r : Nat) (y : Nat → Bool) :
   obtain ⟨u,hu⟩ := compact (fun j i => (P j).1 0 i)
   let X := fill (fun i => (y i,u i))
   let Y := fill (fun i => (y i,if i = 1 then !(u i) else u i))
-  have hx : Legal X := legal_fill _
-  have hy : Legal Y := legal_fill _
+  have hx : IsWeaveStrip X := legal_fill _
+  have hy : IsWeaveStrip Y := legal_fill _
   have lo : ∀ t, X 0 t ≠ Y 0 t ↔ t = 1 := by
     intro t
     by_cases ht : t = 1 <;> simp [X,Y,fill,ht]
@@ -396,7 +400,7 @@ theorem infinite_progression (r : Nat) (y : Nat → Bool) :
 extended with a black ray to the east. At time one the sole mismatch
 is then the center. The common sites -1 and -2 are black and white. -/
 theorem single_change (r : Nat) (y : Nat → Bool) (h0 : y 0 = true) (h1 : y 1 = true) :
-    ∃ X Y : Wedge, Legal X ∧ Legal Y ∧
+    ∃ X Y : Wedge, IsWeaveStrip X ∧ IsWeaveStrip Y ∧
     (∀ t, X 1 t = y t ∧ Y 1 t = y t) ∧
     (X 0 0 = true ∧ Y 0 0 = true) ∧
     (X 0 1 = false ∧ Y 0 1 = true) ∧
@@ -417,17 +421,17 @@ theorem single_change (r : Nat) (y : Nat → Bool) (h0 : y 0 = true) (h1 : y 1 =
     | true => rfl
     | false => exact False.elim (e hY.symm)
   have w : X 2 1 = false := by
-    have e := hx 0 1
+    have e := weave_forward hx 0 1
     rw [c,(h 1).1,h1] at e
     cases g : X 2 1 <;> simp [g] at e ⊢
   have w' : Y 2 1 = false := by
-    have e := hy 0 1
+    have e := weave_forward hy 0 1
     rw [← agree 0 2 (by decide),c,(h 1).2,h1] at e
     cases g : Y 2 1 <;> simp [g] at e ⊢
   refine ⟨X,Y,hx,hy,h,⟨a,a'⟩,⟨b,b'⟩,⟨w,w'⟩,?_,far⟩
   intro d
-  have ex : Legal (fun i t => X (i+1) t) := fun i t => hx (i+1) t
-  have ey : Legal (fun i t => Y (i+1) t) := fun i t => hy (i+1) t
+  have ex : IsWeaveStrip (fun i t => X (i+1) t) := fun i t => hx (i+1) t
+  have ey : IsWeaveStrip (fun i t => Y (i+1) t) := fun i t => hy (i+1) t
   apply from_boundary ex ey d 1
   intro i hi _
   refine ⟨(h i).1.trans (h i).2.symm,?_⟩
@@ -451,20 +455,20 @@ def Resets (row : Nat → Bool) (a n : Nat) : Prop :=
 private def incoming (X : Wedge) (d : Nat) : Letter :=
   (X (d+2) 0,X (d+1) 0)
 
-private theorem propagate (X : Wedge) (hx : Legal X) (row : Nat → Bool)
+private theorem propagate (X : Wedge) (hx : IsWeaveStrip X) (row : Nat → Bool)
     (h : ∀ i, X (i+1) 1 = row i) (a n : Nat) :
     scan row a n (incoming X a) = incoming X (a+n) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [scan,ih,← h (a+n),hx (a+n+1) 0]
+    rw [scan,ih,← h (a+n),weave_forward hx (a+n+1) 0]
     simp [scanStep,incoming,Nat.add_assoc]
 
 /-- Even the full reading on the left-moving diagonal starting at a
 black tip is compatible with a ray containing no inverse reset anywhere.
 Here d denotes physical site -t-d after translating the tip to zero. -/
 theorem no_reset_diagonal (v : Nat → Bool) (hv : v 0 = true) :
-    ∃ Z : Wedge, Legal Z ∧ (∀ t, Z 0 t = v t) ∧ Z 1 0 = false ∧
+    ∃ Z : Wedge, IsWeaveStrip Z ∧ (∀ t, Z 0 t = v t) ∧ Z 1 0 = false ∧
        ∀ a n, ¬ Resets (fun d => Z d 0) a n := by
   let y : Nat → Bool := fun i => match i with
     | 0 => true
@@ -488,25 +492,16 @@ theorem no_reset_diagonal (v : Nat → Bool) (hv : v 0 = true) :
   rw [show a+n+(3*k+4)+1 = 4*k+2*0+5 by unfold k; omega] at e
   exact far k e
 
-/-- Extend the initial half-line by white cells to the east. -/
-def extend (X : Wedge) (i : Int) : Bool :=
-  if i ≤ 1 then X (1-i).toNat 0 else false
-
 open Rule30Realization (evol)
+open Rule30FiniteRoots (translate evol_translate)
 
-/-- In the moving coordinates the three parents are all in the wedge. -/
-theorem extend_evol (X : Wedge) (hX : Legal X) (d t : Nat) :
-    evol (extend X) t (1 - (t : Int) - d) = X d t := by
-  induction t generalizing d with
-  | zero =>
-    rw [evol, extend, ite_eq_left (by omega), show (1 - (1 - (↑(0 : Nat) : Int) - ↑d)).toNat = d by omega]
-  | succ t ih =>
-    rw [evol, hX d t]
-    rw [show 1 - (↑(t+1 : Nat) : Int) - d - 1 = 1 - (t : Int) - ↑(d+2 : Nat) by omega,
-        show 1 - (↑(t+1 : Nat) : Int) - d + 1 = 1 - (t : Int) - d by omega,
-        show 1 - (↑(t+1 : Nat) : Int) - d = 1 - (t : Int) - ↑(d+1 : Nat) by omega,
-        ih, ih, ih]
-    rfl
+/-- The shared embedding of a weave strip, translated from anchor 0 to anchor 1. -/
+private theorem embed_at_one (X : Wedge) (hX : IsWeaveStrip X) (d t : Nat) :
+    evol (translate 1 (cfgOfWeave X)) t (1 - (t : Int) - d) = X d t := by
+  rw [evol_translate]
+  change evol (cfgOfWeave X) t (1 - (t : Int) - d - 1) = X d t
+  rw [show 1 - (t : Int) - d - 1 = 0 - (t : Int) - d by omega]
+  exact leftDiag_cfgOfWeave X hX t d
 
 /-- A single missed reading on the second diagonal can hide infinitely many
 initial disagreements, even if the entire first diagonal is prescribed. -/
@@ -517,23 +512,23 @@ theorem full_line (r : Nat) (y : Nat → Bool) :
       (∀ k : Nat, x (-(↑(4*k + 2*r + 4 : Nat) : Int)) ≠ z (-(↑(4*k + 2*r + 4 : Nat) : Int))) ∧
       ∀ t : Nat, 2 ≤ t → ∀ i : Int, i ≤ 1 - (t : Int) → evol x t i = evol z t i := by
   obtain ⟨X,Y,hx,hy,h,lo,_,far,agree⟩ := infinite_progression r y
-  refine ⟨extend X,extend Y,?_,?_,?_,?_⟩
+  refine ⟨translate 1 (cfgOfWeave X),translate 1 (cfgOfWeave Y),?_,?_,?_,?_⟩
   · intro t
     rw [show -(t : Int) = 1 - (t : Int) - ↑(1 : Nat) by omega,
-        extend_evol X hx, extend_evol Y hy]
+        embed_at_one X hx, embed_at_one Y hy]
     exact h t
   · intro t
-    simpa using (show evol (extend X) t (1 - (t : Int) - ↑(0 : Nat)) ≠
-        evol (extend Y) t (1 - (t : Int) - ↑(0 : Nat)) ↔ t = 1 by
-      rw [extend_evol X hx, extend_evol Y hy]; exact lo t)
+    simpa using (show evol (translate 1 (cfgOfWeave X)) t (1 - (t : Int) - ↑(0 : Nat)) ≠
+        evol (translate 1 (cfgOfWeave Y)) t (1 - (t : Int) - ↑(0 : Nat)) ↔ t = 1 by
+      rw [embed_at_one X hx, embed_at_one Y hy]; exact lo t)
   · intro k
-    unfold extend
+    simp only [translate, cfgOfWeave]
     rw [ite_eq_left (by omega), ite_eq_left (by omega),
-        show (1 - (-(↑(4*k + 2*r + 4 : Nat) : Int))).toNat = 4*k + 2*r + 5 by omega]
+        show (- (-(↑(4*k + 2*r + 4 : Nat) : Int) - 1)).toNat = 4*k + 2*r + 5 by omega]
     exact far k
   · intro t ht i hi
     rw [show i = 1 - (t : Int) - ↑(1 - (t : Int) - i).toNat by omega,
-        extend_evol X hx, extend_evol Y hy]
+        embed_at_one X hx, embed_at_one Y hy]
     exact agree _ t ht
 
 end Ruliology.CellularAutomata.Rule30TwoDiagonals
