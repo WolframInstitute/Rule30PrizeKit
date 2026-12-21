@@ -74,7 +74,7 @@ section Triangle
 
 variable {X Y : Row} {K m j : Nat}
 
-/-- **East of the center.** Take two histories with `K ≥ 7m+2` black ticks at site 0 and `j ≤ 2m`. On
+/-- Take two histories with `K ≥ 7m+2` black ticks at site 0 and `j ≤ 2m`. On
 the triangle `i ≤ t`, `i+t ≤ 2j`, if the readings agree before tick `K+t-i`, the cells at site `i` and
 tick `K+t` agree exactly when the readings at tick `K+t-i` agree. -/
 theorem east (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
@@ -116,7 +116,7 @@ theorem east (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
     rw [stepX, stepY, xor_congr_iff orAgree, show (i:Int)-1 = ((i-1 : Nat) : Int) by omega,
       ih (i-1) (by omega) (by omega) (fun s hs => agree s (by omega)), show t-(i-1) = t+1-i by omega]
 
-/-- **West of the center.** Under the hypotheses of `east`, for `t ≥ 1` and `t+d ≤ 2j`, if the readings
+/-- Under the hypotheses of `east`, for `t ≥ 1` and `t+d ≤ 2j`, if the readings
 agree before tick `K+t+d`, the cells at site `-d` and tick `K+t` agree exactly when the readings at tick
 `K+t+d` agree. -/
 theorem west (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
@@ -152,7 +152,7 @@ theorem west (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
         exact rule_left _ _ _
       rw [perm X, perm Y, xor_congr_iff (by rw [mid, right]), lead, show t+1+e = t+(e+1) by omega]
 
-/-- **The row `j` ticks into the readings.** For `-j ≤ p ≤ j`, if the readings agree before tick
+/-- For `-j ≤ p ≤ j`, if the readings agree before tick
 `K+j-p`, the cells at site `p` and tick `K+j` agree exactly when the readings at tick `K+j-p` agree. -/
 theorem cell_iff (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
     (hX : ∀ s, s < K → evol X s 0 = true) (hY : ∀ s, s < K → evol Y s 0 = true)
@@ -200,7 +200,7 @@ private theorem restart_black {x : Row} {a K : Nat} (h : Covers x a K (fun _ => 
     ∀ s, s < K → evol (fun q => evol x a q) s 0 = true :=
   fun s hs => (evol_restart x a s 0).trans (h s hs)
 
-/-- **The readings and the patch determine each other.** Let two histories read `pre j` black ticks at
+/-- Let two histories read `pre j` black ticks at
 site 0 from times `a` and `b`. Their next `2j+1` readings agree exactly when their rows `j` ticks into
 those readings agree on the sites from `-j` to `j`. -/
 theorem agree_iff (j : Nat) {x y : Row} {a b : Nat}
@@ -212,7 +212,7 @@ theorem agree_iff (j : Nat) {x y : Row} {a b : Nat}
   simp only [evol_restart, ← Nat.add_assoc] at e
   exact e
 
-/-- **A center word forces any patch.** For every radius `j` and target there are `2j+1` bits `v` such
+/-- For every radius `j` and target there are `2j+1` bits `v` such
 that, in every history, `pre j` black ticks at site 0 from time `a` followed by `v` fix the row at time
 `a+pre j+j` on the sites from `-j` to `j` to the target. With `agree_iff`, `v` is unique. -/
 theorem force (target : Row) (j : Nat) :
@@ -273,7 +273,7 @@ theorem force (target : Row) (j : Nat) :
   rw [e, Nat.zero_add, show p = (j:Int)-((j:Int)-p).toNat by omega]
   exact hv _ (by omega)
 
-/-- **Vertical and horizontal universality coincide.** The center of a history contains every finite
+/-- The center of a history contains every finite
 word exactly when its rows contain every centred block. -/
 theorem dense_iff (x : Row) : Universal x ↔ DenseRows x := by
   constructor
@@ -288,7 +288,7 @@ theorem dense_iff (x : Row) : Universal x ↔ DenseRows x := by
     rw [← evol_restart]
     exact (evol_window (fun q l u => ha q (by omega) (by omega))).trans ((realize r w).2 i)
 
-/-- **Any column.** A center word of length `pre J+2J+1` with `J = n+|p|` forces any prescribed
+/-- A center word of length `pre J+2J+1` with `J = n+|p|` forces any prescribed
 `n` readings at site `p`, uniformly over all histories. -/
 theorem force_column (p : Int) (n : Nat) (target : Nat → Bool) :
     ∃ w, ∀ (x : Row) (a : Nat), Covers x a (pre (n+p.natAbs)+2*(n+p.natAbs)+1) w →
@@ -307,7 +307,7 @@ theorem force_column (p : Int) (n : Nat) (target : Nat → Bool) :
   rw [eq, sh]
   exact (realize r target).2 i
 
-/-- **Late in every column.** If the center of a history contains every finite word, then every word
+/-- If the center of a history contains every finite word, then every word
 occurs at every site after every time. -/
 theorem late_word {x : Row} (h : Universal x) (p : Int) (n N : Nat) (target : Nat → Bool) :
     ∃ a, N ≤ a ∧ ∀ i, i < n → evol x (a+i) p = target i := by
@@ -315,7 +315,7 @@ theorem late_word {x : Row} (h : Universal x) (p : Int) (n N : Nat) (target : Na
   obtain ⟨a, ha⟩ := h _ w
   exact ⟨a+pre (n+N+p.natAbs)+(n+N+p.natAbs), by omega, fun i hi => hw x a ha i (by omega)⟩
 
-/-- **Late patches.** If the center of a history contains every finite word, every centred block occurs in
+/-- If the center of a history contains every finite word, every centred block occurs in
 its rows after every time. -/
 theorem late_patch {x : Row} (h : Universal x) (j N : Nat) (target : Row) :
     ∃ a, N ≤ a ∧ Patch x a j target := by
