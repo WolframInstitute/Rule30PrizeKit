@@ -19,6 +19,9 @@ The word to the right of a black input is read from west to east.
 If it begins 01, remove the pair. Otherwise advance one tick.
 The score in [0,22] loses at least 2 per tick and gains at most 17
 per pair removed. It depends only on a bounded prefix of the word.
+
+The same checker verifies the table in `Refined` with score in [0,169],
+a loss of at least 13 per tick and a gain of at most 108 per pair removed.
 -/
 
 @[expose] public section
@@ -1712,7 +1715,7 @@ private theorem tableOK : check 17 2 22 table = true := by decide +kernel
 /-- A bounded score witnessing a uniform speed for the wall. -/
 theorem potential : ∃ v, Scores v := checkSound table tableOK
 
-/-! A second table from the December 2026 MinimalSelfBuilder partition.
+/-! A second table from the MinimalSelfBuilder partition.
 Its 28,655 leaves are checked with the same recursion. No search procedure
 or score optimizer is trusted. -/
 namespace Refined

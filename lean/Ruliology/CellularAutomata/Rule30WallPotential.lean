@@ -19,6 +19,11 @@ masked Jen, every such run of length r < P in a periodic tail satisfies
 A white run of length r after s ≥ 9 blacks and ending in black
 with s+r < P satisfies 21r < 13(P-s)+49.
 
+In `Refined`, a second potential gives the uniform waiting time
+⌊(108k+61)/13⌋. A finite row at k = 14 forces the offset 61 at this
+slope. The same moving-wall argument gives 67r < 41P+272 for black
+runs under the hypotheses above.
+
 These necessary conditions leave Problem 1 open.
 -/
 
@@ -407,17 +412,6 @@ theorem needs {H : Nat → Nat} (build : Builds H) {t k : Nat}
     rw [show t-H k+H k=t by omega] at h
     exact False.elim (bad h)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-theorem lowerThirty : ∃ x, FinConfig x ∧ (∀ i, i < 252 → evol x i 0 = true) ∧
-    ¬WBAt x 252 0 30 :=
-  delayed 0x8e8b82926ebb01a5735d98b57bfa9efa0c79f2fddd06ed6e64e6b0b790e66cf3
-    252 29 (by decide +kernel)
-
-theorem needsThirty {H : Nat → Nat} (build : Builds H) : 253 ≤ H 30 :=
-  needs build lowerThirty
-
-
 /-- A finite seed keeps site 0 black through tick 60, yet at tick 61
 the seventh pair starts with a black cell. -/
 theorem lowerSeven : ∃ x, FinConfig x ∧ (∀ i, i<61 → evol x i 0=true) ∧
@@ -512,10 +506,9 @@ theorem whiteBound {lo : Int} (left : x lo = true) (below : ∀ i, i<lo → x i=
       show a+s+r+1+(i-s-r-1)=a+i by omega] at g
 
 
-/-! ## Ten exact times and the 108/13 bound
+/-! ## The refined uniform bound and its consequence for periodic tails
 
-HORIZONTERM, MinimalSelfBuilder and Codex. The 17/2 results above remain
-available. At 30 pairs the new guarantee and a finite delay meet at 253.
+A delay at fourteen pairs fixes the least additive numerator for the new slope.
 -/
 namespace Refined
 
@@ -527,49 +520,11 @@ theorem builds : Builds (fun k => (108*k+61)/13) := by
   obtain ⟨v,sc⟩ := potential
   exact uniform sc (fun k => by omega)
 
-/-- A uniform time exists, and a finite row remains unsettled one tick earlier. -/
-def Sharp (k n : Nat) : Prop :=
-  (∃ H, Builds H ∧ H k = n) ∧
-  (∃ x, FinConfig x ∧ (∀ i, i<n-1 → evol x i 0=true) ∧ ¬WBAt x (n-1) 0 k)
-
-theorem Sharp.minimal {k n : Nat} (s : Sharp k n) {H : Nat → Nat} (build : Builds H) :
-    n ≤ H k := by
-  have := needs build s.2
-  omega
-
-theorem exactThirty : Sharp 30 253 :=
-  ⟨⟨_, builds, rfl⟩, lowerThirty⟩
-
-theorem exactFourteen : Sharp 14 121 :=
-  ⟨⟨_, builds, rfl⟩,
-   delayed 0x66c4d397d0570fe7a1392fb51f6ceda5 120 13 (by decide +kernel)⟩
-
 /-- At this rational slope, 61 is the least additive numerator. -/
 theorem sharpConstant (c : Nat) (h : Builds (fun k => (108*k+c)/13)) : 61 ≤ c := by
-  have e : 121 ≤ (108*14+c)/13 := exactFourteen.minimal h
+  have e : 121 ≤ (108*14+c)/13 :=
+    needs h (delayed 0x66c4d397d0570fe7a1392fb51f6ceda5 120 13 (by decide +kernel))
   omega
-
-/-- Additional equalities from the same uniform theorem and independent finite seeds. -/
-theorem exactTimes :
-    Sharp 7 62 ∧ Sharp 10 87 ∧ Sharp 12 104 ∧ Sharp 13 112 ∧
-    Sharp 14 121 ∧ Sharp 16 137 ∧ Sharp 17 145 ∧ Sharp 18 154 ∧
-    Sharp 20 170 ∧ Sharp 30 253 :=
-  ⟨⟨⟨_, builds, rfl⟩, lowerSeven⟩,
-   ⟨⟨_, builds, rfl⟩, delayed 0xb1310245 86 9 (by decide +kernel)⟩,
-   ⟨⟨_, builds, rfl⟩, delayed 0x24d97a045 103 11 (by decide +kernel)⟩,
-   ⟨⟨_, builds, rfl⟩, delayed 0x66c4d397d0570fe7a1392fb51f6ceda5 111 12 (by decide +kernel)⟩,
-   exactFourteen,
-   ⟨⟨_, builds, rfl⟩, delayed 0x46aa78a45 136 15 (by decide +kernel)⟩,
-   ⟨⟨_, builds, rfl⟩,
-    delayed 0xcce87feaae4ad3d0d0783c9b77ee8a1b0f0c7bff901374dd4b598634794c9e93 144 16
-      (by decide +kernel)⟩,
-   ⟨⟨_, builds, rfl⟩,
-    delayed 0x5b675efd57a9256d4297cc51cbb7cd4a5c8f42aed9fde978e2f6ed0868a06045 153 17
-      (by decide +kernel)⟩,
-   ⟨⟨_, builds, rfl⟩,
-    delayed 0x3fea3d027fc69a53c063f1fdcf80234e8b1e10a32142041fd2b6646cd9ab5145 169 19
-      (by decide +kernel)⟩,
-   exactThirty⟩
 
 /-- After r black ticks ending in white, the first eastern cell agrees for 4k
 ticks whenever the two wall drives agree from the white tick onwards. -/
