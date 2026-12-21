@@ -638,7 +638,7 @@ private theorem compact (f : Nat → Int → Row) :
     unfold dec
     rw [dite_eq_left h]
     exact unique h.choose_spec
-  obtain ⟨x,hx⟩ := Schedule.limit fun n k => f n (dec k).1 (dec k).2
+  obtain ⟨x,hx⟩ := Rule30BinaryLimits.limit_prefix fun n k => f n (dec k).1 (dec k).2
   refine ⟨fun t i => x (key t i),fun r => ?_⟩
   obtain ⟨m,hm,h⟩ := hx ((4*r)*(4*r)+2*r+1) r
   refine ⟨m,hm,fun t i ht ht' hi hi' => ?_⟩
