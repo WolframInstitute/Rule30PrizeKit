@@ -8,16 +8,15 @@ public import Ruliology.CellularAutomata.Rule30Certificates.ResetDensity
 Every right diagonal has pure power-of-two period. The compatible residues of an
 age thus determine its view at every depth. The theorem `outside_countable_family`
 bounds the number of dates eventually avoiding both 010 and 011110 on every
-interval of every phase outside an explicitly countable family. Integrating the
-bound against uniform phase and letting the interval length tend to infinity
-gives an exceptional measure of at most 2/7.
+interval of every phase outside an explicitly countable family. Averaging the
+bound over a uniform phase would give an exceptional measure of at most 2/7;
+that step is not proved here.
 
 The formal bound is pointwise. It applies also to arbitrary streams with no
-eventually periodic tails via `count_bound`. Ordinary finite rows themselves have
-white tails, so the pointwise theorem does not apply directly at integer phases.
-The ordinary-age density statement uses finite periodic windows as explained
-in the accompanying essay. There is no conclusion about an eventual clock of
-the center.
+eventually periodic tails via `count_bound`. Ordinary finite rows have white
+tails, so the pointwise theorem does not apply at integer phases, and no density
+over ordinary ages is proved here. There is no conclusion about an eventual clock
+of the center.
 
 Each `v` lemma applies a checked edge simulation, and each `t` lemma
 rules out a set of dry dates. `spatial` combines the exclusions and
