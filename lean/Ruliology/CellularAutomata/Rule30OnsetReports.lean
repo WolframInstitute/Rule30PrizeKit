@@ -13,7 +13,7 @@ it gives `C t XOR C (t+2)` as `L XOR NOT W` (`read`). A window of `n` reports fr
 `p` if some `p`-periodic trial sequence passes all of them. Each window may choose its own trial,
 in either colour orientation.
 
-* For odd `p` and **every** initial row, every window of `p+1` reports from `s` on fits exactly
+* For odd `p` and every initial row, every window of `p+1` reports from `s` on fits exactly
   when the centre has period `p` from `s` (`odd_iff`). For `p = 1` one report suffices (`one_iff`).
 * For any `p`, if the centre is not eventually white, every window of `p+2` reports fits exactly
   when the centre has period `p` from `s` (`local_iff`).
