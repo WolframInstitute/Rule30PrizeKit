@@ -952,7 +952,7 @@ theorem odd_tail_fib2_h210 {L : Nat -> Bool} {W H : Nat}
 
 /-- **Unconditional Linear Wall Deadline for Quadratic Rule 210 (`deadline_h210`):** every start `L`
 supported within `[1, W]` turns depth `1` white under `zr h210` at some even tick at most
-`(2 * (W / 2) + 2) + (kstar (W + (2 * (W / 2) + 2)) - 1)` (`<= 2 * W + 6`). -/
+`(2 * (W / 2) + 2) + (kstar (W + (2 * (W / 2) + 2)) - 1)` (`<= 3 * W + 6`). -/
 theorem deadline_h210 {L : Nat -> Bool} {W : Nat} (hW : forall k, W < k -> L k = false) :
     exists s, 2 * s ≤ (2 * (W / 2) + 2) + (kstar (W + (2 * (W / 2) + 2)) - 1) ∧
       zr h210 L (2 * s) 1 = false := by
