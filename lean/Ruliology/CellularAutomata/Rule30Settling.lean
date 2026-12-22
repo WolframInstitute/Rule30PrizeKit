@@ -614,9 +614,10 @@ also depends on the edit. If the background has spatial period p, one
 tick moves the first difference at most 2p sites east, whatever lies
 beyond it. So at each date the position lies in an explicit window. -/
 
-/-- The kit's period_predecessor_finite (bair82, using Lowry's
-period_predecessor_window) and black_predecessor_period_three applied
-at the first disagreement. The checkerboard case has bound four. -/
+/-- If x has period p and y first differs from it at d, their images
+differ at some site at or west of d+2p. The proof applies
+period_predecessor_finite and black_predecessor_period_three
+at the first disagreement. -/
 theorem hidden_change (pos : 0<p) (per : Period x p)
     (a : Agrees x y (d-1)) (ne : y d ≠ x d) :
     ∃ i, i ≤ d+2*(p:Int) ∧ evol y 1 i ≠ evol x 1 i := by
