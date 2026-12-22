@@ -683,6 +683,7 @@ public import Ruliology.CellularAutomata.Rule30OnsetReports
 public import Ruliology.CellularAutomata.Rule30SharpPrefix
 public import Ruliology.CellularAutomata.Rule30EasternPhases
 public import Ruliology.CellularAutomata.Rule30RightPermutiveFactors
+public import Ruliology.CellularAutomata.Rule30BiasContraction
 
 /-!
 # Rule 30 Prize: Lean snapshot
