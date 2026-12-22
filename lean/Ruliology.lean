@@ -568,6 +568,7 @@ public import Ruliology.CellularAutomata.Rule30FlipReachEntropy
 public import Ruliology.CellularAutomata.Rule30DilationAndHigherMoments
 public import Ruliology.CellularAutomata.Rule30BondAndMaskAperiodicity
 public import Ruliology.CellularAutomata.Rule30UniversalRadixAutomaticity
+public import Ruliology.CellularAutomata.Rule30AutomaticColumns
 public import Ruliology.CellularAutomata.Rule30LayeredStripCertificates
 public import Ruliology.CellularAutomata.Rule30MovingCapAlgebra
 public import Ruliology.CellularAutomata.Rule30OpenEastCapture
