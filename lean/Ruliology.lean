@@ -690,6 +690,8 @@ public import Ruliology.CellularAutomata.Rule30ApexTransducer
 public import Ruliology.CellularAutomata.Rule30MahlerMinDegree
 public import Ruliology.CellularAutomata.Rule30Settling
 public import Ruliology.CellularAutomata.Rule30Quiet
+public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
+public import Ruliology.CellularAutomata.Rule30DiagonalCarryTransducer
 
 /-!
 # Rule 30 Prize: Lean snapshot
