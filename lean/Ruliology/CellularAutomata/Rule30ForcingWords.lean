@@ -17,8 +17,9 @@ in every column (`late_word`) and every block in late rows (`late_patch`).
 
 The center's black run yields a western stripe by `Rule30CenterRuns.black_triangle_evol`.
 The moving edge of `Rule30WesternReferences.Stripe.diagonal` then supplies both boundary values
-(`boundary`). In the finite triangle each cell is the reading on its own antidiagonal XOR a Boolean
-function of earlier readings (`east`), and left permutivity carries the same form west (`west`).
+(`boundary`, `edge_of_black`), and the triangle needs only those values (`Edge`), not the black run.
+In the finite triangle each cell is the reading on its own antidiagonal XOR a Boolean function of
+earlier readings (`east`), and left permutivity carries the same form west (`west`).
 -/
 
 @[expose] public section
@@ -67,18 +68,30 @@ theorem boundary (X : Row) {K m : Nat} (h : ∀ s, s < K → evol X s 0 = true) 
     exact Rule30CenterRuns.black_triangle_evol X 0 0 K (by simpa using h) d 0 (by omega) (by omega)
   simpa only [y, show (n:Int)+1+1 = n+2 by omega] using diagonal hy a wide n hn
 
+/-- The boundary values that the triangle of radius `j` after tick `K` needs. At its first tick only
+the OR matters. -/
+def Edge (X : Row) (K j : Nat) : Prop :=
+  ∀ t : Nat, t < j →
+    (1 ≤ t → evol X (K+t) (t+1) = decide (t%2 = 1)) ∧
+    (evol X (K+t) (t+1) || evol X (K+t) (t+2)) = true
+
+/-- `K ≥ 7m+2` black ticks at site 0 give the boundary values for every radius `j ≤ 2m`. -/
+theorem edge_of_black (X : Row) {K m j : Nat} (h : ∀ s, s < K → evol X s 0 = true) (wide : 7*m+2 ≤ K)
+    (hj : j ≤ 2*m) : Edge X K j := fun t ht =>
+  have b := boundary X h wide t (by omega)
+  ⟨fun _ => b.1, b.2⟩
+
 private theorem xor_congr_iff {a a' b b' : Bool} (e : b = b') : xor a b = xor a' b' ↔ a = a' := by
   subst e; cases a <;> cases a' <;> cases b <;> simp
 
 section Triangle
 
-variable {X Y : Row} {K m j : Nat}
+variable {X Y : Row} {K j : Nat}
 
-/-- Take two histories with `K ≥ 7m+2` black ticks at site 0 and `j ≤ 2m`. On
-the triangle `i ≤ t`, `i+t ≤ 2j`, if the readings agree before tick `K+t-i`, the cells at site `i` and
-tick `K+t` agree exactly when the readings at tick `K+t-i` agree. -/
-theorem east (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
-    (hX : ∀ s, s < K → evol X s 0 = true) (hY : ∀ s, s < K → evol Y s 0 = true) :
+/-- Take two histories with the boundary values `Edge` from tick `K`. On the triangle `i ≤ t`,
+`i+t ≤ 2j`, if the readings agree before tick `K+t-i`, the cells at site `i` and tick `K+t` agree
+exactly when the readings at tick `K+t-i` agree. -/
+theorem east (hX : Edge X K j) (hY : Edge Y K j) :
     ∀ t i : Nat, i ≤ t → i+t ≤ 2*j →
       (∀ s, s < t-i → evol X (K+s) 0 = evol Y (K+s) 0) →
       (evol X (K+t) i = evol Y (K+t) i ↔ evol X (K+(t-i)) 0 = evol Y (K+(t-i)) 0) := by
@@ -102,11 +115,11 @@ theorem east (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
         push_cast at e
         rw [cell i (by omega) (by omega) (by omega), e]
       · by_cases c2 : i = t
-        · rw [c2, cell t (Nat.le_refl _) (by omega) (by omega), (boundary X hX hK t (by omega)).1,
-            (boundary Y hY hK t (by omega)).1]
+        · rw [c2, cell t (Nat.le_refl _) (by omega) (by omega), (hX t (by omega)).1 (by omega),
+            (hY t (by omega)).1 (by omega)]
         · obtain rfl : i = t+1 := by omega
-          have bx := (boundary X hX hK t (by omega)).2
-          have by' := (boundary Y hY hK t (by omega)).2
+          have bx := (hX t (by omega)).2
+          have by' := (hY t (by omega)).2
           push_cast
           rw [show (t:Int)+1+1 = t+2 by omega, bx, by']
     have stepX : evol X (K+(t+1)) i =
@@ -119,8 +132,7 @@ theorem east (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
 /-- Under the hypotheses of `east`, for `t ≥ 1` and `t+d ≤ 2j`, if the readings
 agree before tick `K+t+d`, the cells at site `-d` and tick `K+t` agree exactly when the readings at tick
 `K+t+d` agree. -/
-theorem west (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
-    (hX : ∀ s, s < K → evol X s 0 = true) (hY : ∀ s, s < K → evol Y s 0 = true) :
+theorem west (hX : Edge X K j) (hY : Edge Y K j) :
     ∀ d t : Nat, 1 ≤ t → t+d ≤ 2*j →
       (∀ s, s < t+d → evol X (K+s) 0 = evol Y (K+s) 0) →
       (evol X (K+t) (-(d:Int)) = evol Y (K+t) (-(d:Int)) ↔
@@ -138,7 +150,7 @@ theorem west (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
       have right : evol X (K+t) (-(e:Int)+1) = evol Y (K+t) (-(e:Int)+1) := by
         match e, ih with
         | 0, _ =>
-          have r := (east hK hj hX hY t 1 (by omega) (by omega) (fun s hs => agree s (by omega))).2
+          have r := (east hX hY t 1 (by omega) (by omega) (fun s hs => agree s (by omega))).2
             (agree _ (by omega))
           simpa using r
         | f+1, ih =>
@@ -154,30 +166,28 @@ theorem west (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
 
 /-- For `-j ≤ p ≤ j`, if the readings agree before tick
 `K+j-p`, the cells at site `p` and tick `K+j` agree exactly when the readings at tick `K+j-p` agree. -/
-theorem cell_iff (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
-    (hX : ∀ s, s < K → evol X s 0 = true) (hY : ∀ s, s < K → evol Y s 0 = true)
+theorem cell_iff (hX : Edge X K j) (hY : Edge Y K j)
     (p : Int) (lo : -(j:Int) ≤ p) (hi : p ≤ j)
     (agree : ∀ s, s < ((j:Int)-p).toNat → evol X (K+s) 0 = evol Y (K+s) 0) :
     evol X (K+j) p = evol Y (K+j) p ↔
       evol X (K+((j:Int)-p).toNat) 0 = evol Y (K+((j:Int)-p).toNat) 0 := by
   by_cases sgn : 0 ≤ p
-  · have e := east hK hj hX hY j p.toNat (by omega) (by omega) (fun s hs => agree s (by omega))
+  · have e := east hX hY j p.toNat (by omega) (by omega) (fun s hs => agree s (by omega))
     rw [show ((p.toNat : Nat) : Int) = p by omega, show j-p.toNat = ((j:Int)-p).toNat by omega] at e
     exact e
-  · have e := west hK hj hX hY (-p).toNat j (by omega) (by omega) (fun s hs => agree s (by omega))
+  · have e := west hX hY (-p).toNat j (by omega) (by omega) (fun s hs => agree s (by omega))
     rw [show (-(((-p).toNat : Nat) : Int)) = p by omega, show j+(-p).toNat = ((j:Int)-p).toNat by omega]
       at e
     exact e
 
-/-- Two histories with the black prefix agree on the `2j+1` readings after it exactly when they agree on
-the sites `-j` to `j`, `j` ticks into the readings. -/
-theorem agree_iff_rows (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
-    (hX : ∀ s, s < K → evol X s 0 = true) (hY : ∀ s, s < K → evol Y s 0 = true) :
+/-- Two histories with the boundary values from tick `K` agree on the `2j+1` readings from that tick
+exactly when they agree on the sites `-j` to `j`, `j` ticks into the readings. -/
+theorem agree_iff_rows (hX : Edge X K j) (hY : Edge Y K j) :
     (∀ s, s < 2*j+1 → evol X (K+s) 0 = evol Y (K+s) 0) ↔
       (∀ p : Int, -(j:Int) ≤ p → p ≤ j → evol X (K+j) p = evol Y (K+j) p) := by
   constructor
   · intro h p lo hi
-    exact (cell_iff hK hj hX hY p lo hi (fun s hs => h s (by omega))).2 (h _ (by omega))
+    exact (cell_iff hX hY p lo hi (fun s hs => h s (by omega))).2 (h _ (by omega))
   · intro h
     suffices up : ∀ n, n ≤ 2*j+1 → ∀ s, s < n → evol X (K+s) 0 = evol Y (K+s) 0 from
       up _ (Nat.le_refl _)
@@ -190,7 +200,7 @@ theorem agree_iff_rows (hK : 7*m+2 ≤ K) (hj : j ≤ 2*m)
       by_cases e : s < n
       · exact prev s e
       obtain rfl : s = n := by omega
-      have c := (cell_iff hK hj hX hY ((j:Int)-s) (by omega) (by omega)
+      have c := (cell_iff hX hY ((j:Int)-s) (by omega) (by omega)
         (fun u hu => prev u (by omega))).1 (h _ (by omega) (by omega))
       rwa [show ((j:Int)-((j:Int)-s)).toNat = s by omega] at c
 
@@ -207,8 +217,9 @@ theorem agree_iff (j : Nat) {x y : Row} {a b : Nat}
     (hx : Covers x a (pre j) (fun _ => true)) (hy : Covers y b (pre j) (fun _ => true)) :
     (∀ i, i < 2*j+1 → evol x (a+pre j+i) 0 = evol y (b+pre j+i) 0) ↔
       (∀ p : Int, -(j:Int) ≤ p → p ≤ j → evol x (a+pre j+j) p = evol y (b+pre j+j) p) := by
-  have e := agree_iff_rows (K := pre j) (m := (j+1)/2) (j := j) (by unfold pre; omega) (by omega)
-    (restart_black hx) (restart_black hy)
+  have wide : 7*((j+1)/2)+2 ≤ pre j := Nat.le_refl _
+  have e := agree_iff_rows (edge_of_black _ (restart_black hx) wide (j := j) (by omega))
+    (edge_of_black _ (restart_black hy) wide (by omega))
   simp only [evol_restart, ← Nat.add_assoc] at e
   exact e
 
@@ -225,7 +236,8 @@ theorem force (target : Row) (j : Nat) :
     rw [hc]; simp [word, hs]
   have read (v : Nat → Bool) (s : Nat) : evol (h v) (pre j+s) 0 = v s := by
     rw [hc]; simp [word, show ¬ pre j+s < pre j by omega]
-  have wide : 7*((j+1)/2)+2 ≤ pre j := by unfold pre; omega
+  have edge (v : Nat → Bool) : Edge (h v) (pre j) j :=
+    edge_of_black (m := (j+1)/2) _ (black v) (Nat.le_refl _) (by omega)
   have build : ∀ n, n ≤ 2*j+1 → ∃ v : Nat → Bool, ∀ d, d < n →
       evol (h v) (pre j+j) ((j:Int)-d) = target ((j:Int)-d) := by
     intro n
@@ -242,9 +254,8 @@ theorem force (target : Row) (j : Nat) :
       let v' : Nat → Bool := fun s => if s = n then !v s else v s
       have below (d : Nat) (hd : d ≤ n) : ∀ s, s < d → evol (h v') (pre j+s) 0 = evol (h v) (pre j+s) 0 :=
         fun s hs => by rw [read, read]; simp [v', show s ≠ n by omega]
-      have cellAt (d : Nat) (hd : d ≤ n) := cell_iff (X := h v') (Y := h v) (K := pre j)
-        (m := (j+1)/2) (j := j) wide (by omega) (black v') (black v) ((j:Int)-d) (by omega) (by omega)
-        (fun s hs => below d hd s (by omega))
+      have cellAt (d : Nat) (hd : d ≤ n) := cell_iff (edge v') (edge v) ((j:Int)-d) (by omega)
+        (by omega) (fun s hs => below d hd s (by omega))
       refine ⟨v', fun d hd => ?_⟩
       by_cases e : d = n
       · subst e
