@@ -536,6 +536,7 @@ public import Ruliology.CellularAutomata.Rule30JointCapacity
 public import Ruliology.CellularAutomata.Rule30SubluminalBorders
 public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
 public import Ruliology.CellularAutomata.Rule30NullStokesAndTwins
+public import Ruliology.CellularAutomata.Rule30FixedWalsh
 public import Ruliology.CellularAutomata.Rule30SpacetimeCirculation
 public import Ruliology.CellularAutomata.Rule30Centralizer
 public import Ruliology.CellularAutomata.Rule30LocalOperations
