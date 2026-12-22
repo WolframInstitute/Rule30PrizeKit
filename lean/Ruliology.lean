@@ -681,6 +681,7 @@ public import Ruliology.CellularAutomata.Rule30WallReturn
 public import Ruliology.CellularAutomata.Rule30ForcingWords
 public import Ruliology.CellularAutomata.Rule30OnsetReports
 public import Ruliology.CellularAutomata.Rule30SharpPrefix
+public import Ruliology.CellularAutomata.Rule30EasternPhases
 
 /-!
 # Rule 30 Prize: Lean snapshot
