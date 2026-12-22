@@ -18,7 +18,7 @@ updates `G` of unbounded radius `r` (`Rule30CurtisHedlundShift.OriginLocal r G`)
    left-permutive local factor is `shift_1 ∘ evol · 1` up to Boolean complement.
 2. `leftPermutive_f1_descent_step`: for every `w ≥ 4` and every lag `k ≥ 1`, if `piLP w Q`
    factors through one Rule 30 step (`evol · 1`) and admits a local update `G`, constructive
-   finite-word lifting (`liftWord`, zero König's lemma) descends it to a minimal-span
+   finite-word lifting (`liftWord`, without König's lemma) descends it to a minimal-span
    width-`(w - 2)` left-permutive observation with a shift-equivariant local update `G1` of the
    same radius `r`.
 3. `leftPermutive_caseB_lag1_forces_r30_comm`: for every `w ≥ 4` and lag `k = 1`, Case B
@@ -52,7 +52,7 @@ is not treated here.
   commuting maps as shifted Rule 30 iterates `shiftCfg d ∘ evolOp t`.
 - Finite-word left-permutive lifting (`liftWord`) follows the same left-permutive retrodiction as
   `Rule30Emulation.rule_leftPermutive` and `Rule30EntropicBorders.uniform_four_pow_lightcone_preimages`.
-- Companion to `Rule30RightPermutiveFactors` (PR #776), which likewise uses `OriginLocal`
+- Companion to `Rule30RightPermutiveFactors`, which likewise uses `OriginLocal`
   and excludes all right-permutive and bipermutive Boolean observations at all `w ≥ 2, k ≥ 1`.
 - These statements concern arbitrary bi-infinite Rule 30 configurations and make no claim about
   Rule 30 Prize Problems 1, 2, or 3.
@@ -2816,7 +2816,7 @@ private theorem leftPermutive_const_fiber_halfline_law_aux
 
 
 
-/-! ## Section 5: Private Finite-Word `liftWord` Helpers (Zero-König `F^1`-Descent) -/
+/-! ## Section 5: Private Finite-Word `liftWord` Helpers (`F^1`-Descent) -/
 
 private def finiteR30Step {n : Nat} (w : Fin (n + 2) → Bool) : Fin n → Bool :=
   fun i => rule (w ⟨i.val, by omega⟩) (w ⟨i.val + 1, by omega⟩) (w ⟨i.val + 2, by omega⟩)
@@ -3976,7 +3976,7 @@ theorem leftPermutive_width3_classification
   refine ⟨q0, fun x i => ?_⟩
   rw [← stepCfg_eq_evol1]; exact hq x i
 
-/-- Constructive zero-König `F^1`-descent `(w, r) → (w - 2, r)` for all `w ≥ 4` and `k ≥ 1`:
+/-- Constructive `F^1`-descent `(w, r) → (w - 2, r)` for all `w ≥ 4` and `k ≥ 1`:
 if `piLP w Q` has `MinimalSpanLP w Q`, factors through `evol · 1`, and admits a local CA `G`
 (`OriginLocal r G`) at lag `k`, then finite-word lifting (`liftWord`) yields
 `Q1 : (Fin (w - 3) → Bool) → Bool` and a shift-equivariant `G1` of the same radius `r`
