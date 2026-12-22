@@ -47,9 +47,9 @@ reusing `Rule30LinearComplexity.setCell`, `Rule30MahlerLucasEastAlgebra.xorSum`,
 - `Rule30ConeNoiseStability` (`coneApex_east_or`, `eastern_or_collapse_and_penultimate_influence_law`)
   and `Rule30EvasivenessCertificate` (`evol_east_or_collapse`) already establish the eastern
   OR-collapse and the `2 ^ (t + 2)` rightmost/penultimate influence count; `right_corner_second_diff_iff`
-  and `nonconst_prefix_count_of_east_influence` connect those kit results to the 4-state
-  anti-diagonal transducer rather than claiming the `2^{-t}` density as new.
-- New here: the 4-state anti-diagonal transducer dichotomy and its match to `evol`, and the
+  and `nonconst_prefix_count_of_east_influence` connect those results to the 4-state
+  anti-diagonal transducer.
+- This module adds the 4-state anti-diagonal transducer dichotomy and its match to `evol`, and the
   `IsG0Solution` uniqueness, closed-form solitons (`r = 1, 3, 4`), and odd-prefix non-injectivity.
 
 ## What is not claimed

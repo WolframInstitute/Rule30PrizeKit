@@ -929,7 +929,7 @@ private def negaWindow (topExp : Nat) (L : Int) (W : Nat) (u : Int → Bool) : I
 private def defectWindow (topExp : Nat) (L : Int) (W : Nat) (u : Int → Bool) : Int :=
   sumNat W (fun j => d101 u (L + (j : Int)) * (-2 : Int) ^ (topExp + 1 - j))
 
-/-- **Leftmost-`101` bracket (`5/6 .. 4/3`).** If `j0` is the leftmost `101` index in `[L, L + W - 1]`,
+/-- If `j0` is the leftmost `101` index in `[L, L + W - 1]`,
     then `5 * 2^(topExp + 1 - j0) ≤ 6 * signM2 (topExp + 1 - j0) * defectWindow ≤ 8 * 2^(topExp + 1 - j0)`. -/
 private theorem defectWindow_leftmost_bounds (topExp : Nat) (L : Int) (W j0 : Nat)
     (hj0 : j0 < W) (hW : W ≤ topExp + 2) (u : Int → Bool)
