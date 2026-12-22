@@ -2640,6 +2640,13 @@ with the central limit theorem for positive probability). So random fluctuations
 for every K, and √(n log n). That is the yardstick for the data: the first 10⁹ bits contain
 500,025,038 ones, about 1.6 standard deviations from half [W19].
 
+Away from the single seed, the black density at a site can be prescribed. With the run ends at the
+site (a black cell whose right neighbour is white), the joint limiting frequencies (c, a) at one site
+are exactly the closed pentagon 0 ≤ a ≤ c, 3c ≤ 1 + 5a, 2c ≤ 1 + 2a, 6c ≤ 5 + a, from any prescribed
+right half, with square-root count errors at every tick ([RealDensityRegion](Rule30Equivalents/RealDensityRegion.lean),
+`real_density_region`; the inequalities and the rational points are the core `Rule30SourceDensityRegion`
+and `Rule30DensityMixtures`). So density 1/2 alone is reached by many rows; Problem 2 asks it of the seed.
+
 ### 6.2 Problem 3: computational effort
 
 Prize Problem 3 asks whether computing c(n) requires at least O(n) effort [W19]. Wolfram's formal
@@ -2801,7 +2808,45 @@ with Turing machines reading n. Notes:
   Φ_t is balanced and its Walsh coefficient vanishes at every linear function that does not
   involve x_{−t} (`walsh_center_eq_zero`, `card_center_true`), since Φ_t flips with x_{−t}.
 - **Rowland's Conjecture 1** (rigidity of the right edge) has no known relation to Problem 1. The
-  stripe seeds [21] show that the center column does not determine the right edge.
+  stripe seeds [21] show that the center column does not determine the right edge. In the odometer of
+  §7.9 it is a statement about integer points
+  ([RowlandConjecture](Rule30Equivalents/RowlandConjecture.lean)). The black run at the right edge
+  of a finite row x is periodic in time iff it is eventually periodic iff x is not in the orbit
+  closure K of the seed. So the conjecture holds iff the natural numbers in K are the rows, iff −1 is
+  the only negative integer in K (Φ⁻¹ takes a natural number to a natural number or a negative
+  integer, and Φ increases natural numbers), iff for every w the black runs of the rows that start
+  just left of a white cell at w are bounded (a negative integer in K is a limit of rows with ever
+  longer such runs). The last form gives a criterion on the seed alone. For Q ≤ J, if every point
+  of the cycle of 1 modulo 2^J is 2^J − 1 or below 2^J − 2^Q, the conjecture holds for central
+  parts of at most Q cells (`runBound_of_cycle` and `conjecture1_below`). The full conjecture
+  is equivalent to the open question in `Rule30FrozenRuler` of whether every finite row of
+  infinite depth is a row of the single cell (`conjecture1_iff_frozenRuler`).
+  [RowlandCompletion](Rule30Equivalents/RowlandCompletion.lean) gives quantitative tests.
+  Count the distinct states S below 2^(2B) on the seed cycle modulo 2^L, where 2B ≤ L.
+  The deficit d = 2B − S, if positive, certifies the conjecture below 2^(2d) (`certify_below`).
+  An extra finite point with highest bit 2q or 2q+1 would force a second state in every
+  subsequent pair of depths, including its own. Thus d ≤ q. Conversely under the conjecture
+  S eventually equals B at fixed B, so unbounded deficits are equivalent to the conjecture
+  (`conjecture_iff_count`). Two other tests use the phase with n trailing ones
+  (`conjecture_iff_all_blocks`) or a lower bound b(a) for each phase a modulo the period P
+  at depth n. It suffices that for every C, at all sufficiently large n some finite cycle at
+  precision L ≥ n certifies 9∑ b(a) > 5P² + CP (`conjecture_iff_average`).
+  [RowlandMismatch](Rule30Equivalents/RowlandMismatch.lean) excludes families of candidates.
+  Let r(t) be the singleton row and P(m) its period on m bits. For x + 2^n r(t) to occur on
+  n+m bits, at most P(m)/2^M ages in any P(m) consecutive ages can pass. Here M counts j < m
+  where P doubles at bit j but stays fixed at bit n+j (`mismatch_bound`, `window_bound`).
+  If n ≥ 4 and x occurs on n+1 bits, at most four ages in any eight can pass on n+5 bits
+  by the five-column closing law. Hence at least four give periodic trailing black runs
+  (`four_of_eight`, `four_periodic`). The fraction tends to zero if n is positive and is
+  not an eventual period of the doubling word (`dyadic_decay`).
+  [RowlandBlackTail](Rule30Equivalents/RowlandBlackTail.lean) gives a uniform count.
+  For every natural x and n ≥ 1, at most 16 of any 32 consecutive ages t give
+  x + 2^n r(t) on the singleton cycle modulo 2^(n+8), where r(t) is the singleton row.
+  Two shorter prefixes each have at most eight extensions (`two_classes`, `sixteen_of_thirtytwo`).
+  Advancing separated pieces to one common time gives the same bound for membership in
+  the orbit closure with an all-black tail above an evolving lower row (`blackTail_bound`).
+  With one isolated black cell instead, at least half of a full window before contact
+  have periodic trailing black runs (`spike_periodic`).
 
 ---
 
@@ -2993,10 +3038,24 @@ is 2 log₂ n (1 + o(1)) ([MaxOrderComplexity](Rule30Equivalents/MaxOrderComplex
     a black cell in column N + 1 is followed by the complement of its left neighbor, so each word
     extends backward in time by at most three of the four letters (`card_pairWords_le`). The
     column pairs are themselves a factor, so the entropy is exactly the growth rate of their
-    words. Numerically it is log 2: over n steps (n ≤ 15) a column-0 word has at most about n²/4
-    column-1 partners (6², 7², 8² for the alternating word at n = 14, 16, 18), so the column-pair
-    words number about 2^n n², not 3^n. Wolfram's notes give evidence that the spacetime
-    entropy is 1 bit ([NKS] note to p. 960). Proving h = log 2 is open (own computation); and for
+    words. [PairTraceEntropy](Rule30Equivalents/PairTraceEntropy.lean) formalizes this equality
+    (`entropy_eq_pair_growth`) and bounds the entropy by log(N(k))/k for each k > 0, where N(k)
+    counts the realized pair words of length k (`entropy_le_block_root`). A weighted reverse cover
+    of a five-site strip gives h ≤ log(1679211/714866), or less than 1.232039 bits per tick
+    (`FiveSite.entropy_width_5`). Since the pair word at columns -1 and 0 is fixed by column 0, one
+    tick longer, and the OR of columns 0 and 1, the core bounds on that OR word beside any fixed
+    column-0 word, 2^(n+1) for 2n ticks (`Rule30MaskedForkRate.masked_word_count`) and 9(39/32)^n
+    (`Rule30HorizontalDiversity.five_cell_mask_bound`), give h ≤ log(2√2), 1.5 bits, and
+    h ≤ log(39/16), about 1.2854 bits, with this identity. [PairHearing](Rule30Equivalents/PairHearing.lean) proves this bridge and the exact form,
+    entropy = log 2 + the growth of the mean number of OR words per wall (`entropy_eq_mask_growth`), and
+    [LookaheadHearing](Rule30Equivalents/LookaheadHearing.lean) shows that every rate above the worst wall has a finite
+    integer certificate (`strict_rate_has_certificate`). Over n ≤ 16 steps a column-0 word has at
+    most about n²/4 column-1 partners (6², 7², 8² for the alternating word at n = 14, 16, 18), so
+    the column-pair words number about 2^n n², not 3^n, which suggests h = log 2. Exact counts for
+    n = 17 to 23 exceed n²/4 (at most 73, 88, 104, 119, 136, 155 and 177 partners; own computation),
+    so whether the number of partners is polynomial in n is open. Wolfram's notes give evidence that
+    the spacetime entropy is 1 bit ([NKS] note to p. 960). Proving h = log 2 is open (own
+    computation); and for
     μ-almost every configuration every column of the space-time diagram is normal, and so is the
     right half of every row (`ae_isNormal_columns`, `ae_isNormal_rows`). More generally, cells
     whose feet i − t are pairwise distinct are independent fair coins (`measure_cells`,
@@ -3057,8 +3116,15 @@ is 2 log₂ n (1 + o(1)) ([MaxOrderComplexity](Rule30Equivalents/MaxOrderComplex
     the center column of a random configuration, run forward with rule 30 and backward with G, is a
     two-sided sequence of independent fair coins (`measurePreserving_twoSidedTrace`): the two-sided
     Bernoulli shift is a factor of rule 30. Likewise, ergodicity of the doubling map
-    (`AddCircle.ergodic_nsmul`) says nothing about one specific number. *Correction:* an earlier
-    version said that the trace is normal for a comeager set of configurations; that is false.
+    (`AddCircle.ergodic_nsmul`) says nothing about one specific number. On one half: after T ticks
+    of a prescribed center word, the right half of a fair-coin configuration has the fair-coin law
+    conditioned on a closed set of mass 2^−T, and so does the right half when a continuous rule
+    chooses the word from the initial right half, as the center beside any fixed left half does
+    ([DrivenRightHalf](Rule30Equivalents/DrivenRightHalf.lean): `after_exact`, `mass_attainable`,
+    `Feedback.driven_exact`, `Feedback.later_exact`); so almost-sure aperiodicity of the center
+    beside every finite left half with a black cell reduces to the nullity of purely periodic center
+    words (`Feedback.reduction`), which is open. *Correction:* an earlier version said that the trace
+    is normal for a comeager set of configurations; that is false.
 12. **Proof theory.** Problem 1 is Π⁰₂ and its negation is Σ⁰₂, so finite computation settles
     neither. This is formal ([Computability](Rule30Equivalents/Computability.lean)): the center
     column is primitive recursive (`primrec_center`), Problem 1 says that for every T and P some t ≥
