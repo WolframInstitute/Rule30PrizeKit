@@ -1,6 +1,6 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30WalshFourier
 
 /-!
 # Certificate for the twelve-site Rule 30 score
@@ -15,7 +15,7 @@ to arbitrary intervals of the single-seed evolution.
 
 namespace Ruliology.CellularAutomata.Rule30FixedWalsh
 
-open Rule30Prize Rule30Jen
+open Rule30Prize Rule30Jen Rule30WalshFourier
 
 /-- An ordered binary word. The last bit is its furthest-right input. -/
 inductive Word : Nat → Type
@@ -27,11 +27,6 @@ def sum : {n : Nat} → (Word n → Int) → Int
   | 0, f => f .empty
   | _+1, f => sum (fun w => f (.snoc w false)) + sum (fun w => f (.snoc w true))
 
-theorem sum_zero (n : Nat) : sum (fun _ : Word n => (0:Int)) = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [sum,ih]
-
 def character : {n : Nat} → Word n → Word n → Int
   | 0, .empty, .empty => 1
   | _+1, .snoc m a, .snoc w b => (if a && b then -1 else 1)*character m w
@@ -39,77 +34,57 @@ def character : {n : Nat} → Word n → Word n → Int
 def coefficient {n : Nat} (f : Word n → Int) (m : Word n) : Int :=
   sum (fun w => character m w * f w)
 
-private theorem add (n : Nat) (f g : Word n → Int) :
-    sum (fun w=>f w+g w)=sum f+sum g := by
+/-- The rightmost bit of the spatial word becomes the low bit of the index. -/
+def Word.toFin : {n : Nat} → Word n → Fin (2 ^ n)
+  | 0, .empty => ⟨0, by decide⟩
+  | _+1, .snoc w b => appendBit w.toFin b
+
+def Word.ofFin : {n : Nat} → Fin (2 ^ n) → Word n
+  | 0, _ => .empty
+  | _+1, i => .snoc (ofFin (edgeSrc i)) (lastBit i)
+
+theorem Word.ofFin_appendBit {n : Nat} (i : Fin (2 ^ n)) (b : Bool) :
+    ofFin (appendBit i b) = (ofFin i).snoc b := by
+  rw [ofFin, edgeSrc_append, lastBit_append]
+
+theorem Word.ofFin_toFin {n : Nat} (w : Word n) : ofFin w.toFin = w := by
+  induction w with
+  | empty => rfl
+  | snoc w b ih => rw [toFin, ofFin_appendBit, ih]
+
+/-- Reindex a sum on words by the kit's binary indices. -/
+theorem sum_eq_sumPow2 {n : Nat} (f : Word n → Int) :
+    sum f = sumPow2 (fun i => f (Word.ofFin i)) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change sum (fun w=>f (.snoc w false)+g (.snoc w false)) +
-      sum (fun w=>f (.snoc w true)+g (.snoc w true)) = _
-    rw [ih,ih]
-    change _ = (_+_)+(_+_)
-    omega
+    rw [sum, sumPow2, ih, ih]
+    simp only [Word.ofFin_appendBit]
 
-private theorem mul (n : Nat) (a : Int) (f : Word n → Int) :
-    sum (fun w=>a*f w)=a*sum f := by
+theorem character_ofFin {n : Nat} (s u : Fin (2 ^ n)) :
+    character (Word.ofFin s) (Word.ofFin u) = pm1 (bitDot s u) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change sum (fun w=>a*f (.snoc w false))+sum (fun w=>a*f (.snoc w true))=a*(_+_)
-    rw [ih,ih,Int.mul_add]
+    rw [Word.ofFin, Word.ofFin, character, bitDot, ih]
+    cases lastBit s && lastBit u <;> cases bitDot (edgeSrc s) (edgeSrc u) <;> rfl
 
-private theorem coefficient_step (n : Nat) (f : Word (n+1) → Int) (m : Word n) (b : Bool) :
-    coefficient f (.snoc m b) =
-      coefficient (fun w=>f (.snoc w false)+(if b then -1 else 1)*f (.snoc w true)) m := by
-  unfold coefficient
-  rw [show (sum fun w : Word (n+1) => character (.snoc m b) w*f w) =
-    sum (fun w=>character (.snoc m b) (.snoc w false)*f (.snoc w false))+
-    sum (fun w=>character (.snoc m b) (.snoc w true)*f (.snoc w true)) by rfl]
-  rw [←add]
-  congr 1
-  funext w
-  cases b <;> simp [character] <;> grind
+theorem coefficient_ofFin {n : Nat} (f : Word n → Int) (s : Fin (2 ^ n)) :
+    coefficient f (Word.ofFin s) = walshInt (fun u => f (Word.ofFin u)) s := by
+  rw [coefficient, sum_eq_sumPow2]
+  simp only [character_ofFin, walshInt]
 
-/-- Polarized integer Walsh Parseval. -/
-theorem inner (n : Nat) (f g : Word n → Int) :
-    sum (fun m=>coefficient f m * coefficient g m) =
-      (2:Int)^n * sum (fun w=>f w*g w) := by
-  induction n with
-  | zero => simp [sum,coefficient,character]
-  | succ n ih =>
-    change sum (fun m=>coefficient f (.snoc m false)*coefficient g (.snoc m false)) +
-      sum (fun m=>coefficient f (.snoc m true)*coefficient g (.snoc m true)) = _
-    simp only [coefficient_step,Bool.false_eq_true,ite_false,ite_true,Int.one_mul,Int.neg_mul]
-    rw [ih,ih,←Int.mul_add,←add]
-    have combine (w : Word n) :
-        (f (.snoc w false)+f (.snoc w true))*(g (.snoc w false)+g (.snoc w true)) +
-        (f (.snoc w false) + -(f (.snoc w true)))*(g (.snoc w false) + -(g (.snoc w true))) =
-        2*(f (.snoc w false)*g (.snoc w false)+f (.snoc w true)*g (.snoc w true)) := by grind
-    simp only [combine]
-    rw [mul,add,Int.pow_succ]
-    change _ = _*(_+_)
-    grind
+theorem coefficient_eq_walshInt {n : Nat} (f : Word n → Int) (m : Word n) :
+    coefficient f m = walshInt (fun u => f (Word.ofFin u)) m.toFin := by
+  simpa only [Word.ofFin_toFin] using coefficient_ofFin f m.toFin
 
-private theorem pointSum {n : Nat} (v : Word n) (a : Int) :
-    sum (fun w => if w=v then a else 0) = a := by
-  induction v with
-  | empty => simp [sum]
-  | snoc v b ih =>
-    cases b <;> simp [sum,ih,sum_zero]
-
-private theorem against_point (n : Nat) (w : Word n) (f : Word n → Int) :
-    sum (fun z => f z*(if z=w then 1 else 0))=f w := by
-  have term (z : Word n) : f z*(if z=w then 1 else 0)=(if z=w then f w else 0) := by
-    by_cases h : z=w <;> simp [h]
-  simp only [term,pointSum]
-
-/-- The unnormalized inverse transform reconstructs each observable at each word. -/
+/-- Apply integer Walsh inversion to the observable indexed by the binary word. -/
 theorem inversion (n : Nat) (f : Word n → Int) (w : Word n) :
-    sum (fun m=>coefficient f m*character m w)=(2:Int)^n*f w := by
-  have h := inner n f (fun z=>if z=w then 1 else 0)
-  have single (m : Word n) : coefficient (fun z=>if z=w then 1 else 0) m=character m w :=
-    against_point n w (character m)
-  simpa only [single,against_point] using h
+    sum (fun m => coefficient f m * character m w) = (2:Int)^n * f w := by
+  rw [sum_eq_sumPow2]
+  simpa only [coefficient_ofFin, ← character_ofFin, Word.ofFin_toFin,
+    Int.natCast_pow, show ((2 : Nat) : Int) = 2 by rfl, Int.mul_comm] using
+    walshInt_inversion (fun u => f (Word.ofFin u)) w.toFin
 
 def updateRay (x : Nat → Bool) (i : Nat) : Bool := x i ^^ (x (i+1) || x (i+2))
 
@@ -175,18 +150,16 @@ private theorem lookup_zipper {n : Nat} (op : Int → Int → Int)
   | empty => cases a; cases b; rfl
   | snoc w bit ih => cases a; cases b; cases bit <;> exact ih _ _
 
-private theorem sum_neg {n : Nat} (f : Word n → Int) :
-    sum (fun w => -(f w)) = - sum f := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [sum,ih]; omega
-
 private theorem split_coeff {n : Nat} (f : Word (n+1) → Int) (m : Word n) (b : Bool) :
     coefficient f (.snoc m b) = if b then
       coefficient (fun w => f (.snoc w false)) m - coefficient (fun w => f (.snoc w true)) m
     else coefficient (fun w => f (.snoc w false)) m + coefficient (fun w => f (.snoc w true)) m := by
-  cases b <;> simp only [coefficient,sum,character,Bool.and_false,
-    Bool.and_true,Bool.false_eq_true,ite_false,ite_true,Int.one_mul,Int.neg_mul,sum_neg] <;> omega
+  have step := walshInt_butterfly (fun u => f (Word.ofFin u)) m.toFin
+  simp only [Word.ofFin_appendBit] at step
+  simp only [coefficient_eq_walshInt, Word.toFin]
+  cases b
+  · exact step.1
+  · exact step.2
 
 private theorem lookup_transform {n : Nat} (a : Table n) (m : Word n) :
     lookup (transform a) m = coefficient (lookup a) m := by
