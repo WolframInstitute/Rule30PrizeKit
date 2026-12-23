@@ -692,6 +692,7 @@ public import Ruliology.CellularAutomata.Rule30Settling
 public import Ruliology.CellularAutomata.Rule30Quiet
 public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
 public import Ruliology.CellularAutomata.Rule30DiagonalCarryTransducer
+public import Ruliology.CellularAutomata.Rule30AllOrderMarkovUniqueness
 
 /-!
 # Rule 30 Prize: Lean snapshot
