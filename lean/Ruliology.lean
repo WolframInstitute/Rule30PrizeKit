@@ -693,6 +693,11 @@ public import Ruliology.CellularAutomata.Rule30Quiet
 public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
 public import Ruliology.CellularAutomata.Rule30DiagonalCarryTransducer
 public import Ruliology.CellularAutomata.Rule30PermutiveFactors
+public import Ruliology.CellularAutomata.Rule30XorBoundaryDefectSlabs
+public import Ruliology.CellularAutomata.Rule30XorBoundaryBasinCollapse
+public import Ruliology.CellularAutomata.Rule30PeriodFourEtherCoreAndRelays
+public import Ruliology.CellularAutomata.Rule30PeriodThreeBiPeelDescent
+public import Ruliology.CellularAutomata.Rule30SingletonTowerAvoidance
 
 /-!
 # Rule 30 Prize: Lean snapshot
