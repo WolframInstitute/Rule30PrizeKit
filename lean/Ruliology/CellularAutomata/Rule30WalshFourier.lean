@@ -202,10 +202,10 @@ private theorem appendBit_inj {k : Nat} {w1 w2 : Fin (2 ^ k)} {b1 b2 : Bool} :
     · exact ⟨Fin.ext (by omega), rfl⟩
   · rintro ⟨rfl, rfl⟩; rfl
 
-private theorem edgeSrc_append {k : Nat} (w : Fin (2 ^ k)) (b : Bool) : edgeSrc (appendBit w b) = w := by
+theorem edgeSrc_append {k : Nat} (w : Fin (2 ^ k)) (b : Bool) : edgeSrc (appendBit w b) = w := by
   apply Fin.ext; dsimp only [edgeSrc, appendBit]; cases b <;> simp <;> omega
 
-private theorem lastBit_append {k : Nat} (w : Fin (2 ^ k)) (b : Bool) : lastBit (appendBit w b) = b := by
+theorem lastBit_append {k : Nat} (w : Fin (2 ^ k)) (b : Bool) : lastBit (appendBit w b) = b := by
   dsimp only [lastBit, appendBit]; cases b <;> simp <;> omega
 
 private theorem append_src_last_nat (v : Nat) :
@@ -353,7 +353,7 @@ private theorem bitDot_append {m : Nat} (s' u' : Fin (2 ^ m)) (bs bu : Bool) :
     bitDot (appendBit s' bs) (appendBit u' bu) = ((bs && bu) ^^ bitDot s' u') := by
   dsimp only [bitDot]; rw [lastBit_append, lastBit_append, edgeSrc_append, edgeSrc_append]
 
-private theorem walshInt_butterfly {m : Nat} (g : Fin (2 ^ (m + 1)) -> Int) (s' : Fin (2 ^ m)) :
+theorem walshInt_butterfly {m : Nat} (g : Fin (2 ^ (m + 1)) -> Int) (s' : Fin (2 ^ m)) :
     walshInt g (appendBit s' false) =
       walshInt (fun w => g (appendBit w false)) s' + walshInt (fun w => g (appendBit w true)) s' ∧
     walshInt g (appendBit s' true) =
@@ -402,7 +402,7 @@ private theorem walshInt_parseval : forall {n : Nat} (g : Fin (2 ^ n) -> Int),
     rw [Nat.pow_succ, show ((2 ^ m * 2 : Nat) : Int) = 2 * ((2 ^ m : Nat) : Int) by omega]
     rw [Int.mul_add, ← Int.mul_assoc, ← Int.mul_assoc]
 
-private theorem walshInt_inversion : forall {n : Nat} (g : Fin (2 ^ n) -> Int) (u : Fin (2 ^ n)),
+theorem walshInt_inversion : forall {n : Nat} (g : Fin (2 ^ n) -> Int) (u : Fin (2 ^ n)),
     sumPow2 (fun s => pm1 (bitDot s u) * walshInt g s) = ((2 ^ n : Nat) : Int) * g u
   | 0, g, u => by
     have hu0 : u = ⟨0, by decide⟩ := Fin.ext (by have := u.isLt; omega)

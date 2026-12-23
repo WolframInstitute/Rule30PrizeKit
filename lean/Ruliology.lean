@@ -712,6 +712,7 @@ public import Ruliology.CellularAutomata.Rule30EtherWalkEquivalence
 public import Ruliology.CellularAutomata.Rule30EtherDelaySlope
 public import Ruliology.CellularAutomata.Rule30FactorBalanceAndSurjectivity
 public import Ruliology.CellularAutomata.Rule30QuadraticTails
+public import Ruliology.CellularAutomata.Rule30FixedWalsh
 
 /-!
 # Rule 30 Prize: Lean snapshot
