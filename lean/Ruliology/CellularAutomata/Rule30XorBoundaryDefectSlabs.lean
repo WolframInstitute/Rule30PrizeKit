@@ -676,7 +676,8 @@ private theorem no_const_col_0011_le (L : Nat → Bool)
             have hdesc := srow_pinned_true_descends_ge_7 J0011 L (m + 2) T h7 hT
             exact ih m (by omega) (by omega) ⟨T + 9, true, hdesc⟩
 
-/-- On coupled `0011^∞`, no column `k ≥ 1` of a non-empty `FinSupp` start is eventually constant. -/
+/-- If column `1` eventually fits `colPattern w0011`, then no column `k ≥ 1` of `srow J0011 L` is
+eventually constant. -/
 theorem skeleton_0011_no_eventually_const_col (L : Nat → Bool)
     (hskel : ∃ T₀ : Nat, ∀ t : Nat, T₀ ≤ t →
       fits (colPattern w0011) (t % 4) (srow J0011 L t 1) = true) :
@@ -1780,7 +1781,7 @@ theorem slab_periodic_free_window_extinction (P φ₀ : Nat) (J L₁ L₂ : Nat 
     rwa [show m₀ + (q - m₀) = q by omega, ← hdiv] at hf
   · exact hfixed (t₀ + i) hph
 
-/-- For any external current `J` (including multi-free-bit drivers), if two histories emit the same
+/-- For any XOR boundary input `J` (including multi-free-bit drivers), if two histories emit the same
 adjacent column pair `(c_d, c_{d+1})` from tick `t₀` onward and agree on `c_1` across the
 `(d - 1)`-tick burn-in window `[t₀, t₀ + d - 1)`, then every column `k ≥ 1` agrees for all `t ≥ t₀`. -/
 theorem slab_two_sided_uniqueness (J L₁ L₂ : Nat → Bool) (d t₀ : Nat) (hd : 1 ≤ d)
