@@ -690,6 +690,7 @@ public import Ruliology.CellularAutomata.Rule30ApexTransducer
 public import Ruliology.CellularAutomata.Rule30MahlerMinDegree
 public import Ruliology.CellularAutomata.Rule30Settling
 public import Ruliology.CellularAutomata.Rule30Quiet
+public import Ruliology.CellularAutomata.Rule30PermutiveFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot
