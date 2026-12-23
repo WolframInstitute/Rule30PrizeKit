@@ -703,6 +703,11 @@ public import Ruliology.CellularAutomata.Rule30XorBoundaryBasinCollapse
 public import Ruliology.CellularAutomata.Rule30PeriodFourEtherCoreAndRelays
 public import Ruliology.CellularAutomata.Rule30PeriodThreeBiPeelDescent
 public import Ruliology.CellularAutomata.Rule30SingletonTowerAvoidance
+public import Ruliology.CellularAutomata.Rule30DefectClusterComparison
+public import Ruliology.CellularAutomata.Rule30HigherReturnFamilies
+public import Ruliology.CellularAutomata.Rule30ReturnCoalescenceAndGrowth
+public import Ruliology.CellularAutomata.Rule30EtherFirstDeviationLaws
+public import Ruliology.CellularAutomata.Rule30CoalescenceDivergence
 
 /-!
 # Rule 30 Prize: Lean snapshot
