@@ -7,9 +7,8 @@ public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
 
 Compute each forced initial digit in a block of head observations by
 scanning the old pair of diagonals by depth. The scan needs only the
-preceding two depth columns. It computes a whole block, including
-marked return words beside an 011 column, using finitely many spatial
-registers for any fixed block length.
+preceding two depth columns. For any fixed block length it computes
+the whole block with finitely many spatial registers.
 -/
 
 @[expose] public section
