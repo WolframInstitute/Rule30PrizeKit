@@ -423,6 +423,16 @@ theorem lin3_seg : ∀ (m : Nat) (f : Nat → Bool),
     rw [lin3_seg m (fun i => f (i + 1))]
     rfl
 
+theorem lin3_take : ∀ (l : List Bool) (m : Nat), (lin3 l).take m = lin3 (l.take (m + 2))
+  | [], m => by cases m <;> rfl
+  | [_], m => by cases m <;> rfl
+  | [_, _], m => by cases m <;> rfl
+  | _ :: _ :: _ :: _, 0 => rfl
+  | a :: b :: c :: rest, m + 1 => by
+    show xor a (b || c) :: (lin3 (b :: c :: rest)).take m = lin3 (a :: b :: c :: rest.take m)
+    rw [lin3_take (b :: c :: rest) m]
+    rfl
+
 theorem seg_succ : ∀ (n : Nat) (f : Nat → Bool), seg f (n + 1) = seg f n ++ [f n]
   | 0, f => rfl
   | n + 1, f => by

@@ -708,6 +708,8 @@ public import Ruliology.CellularAutomata.Rule30HigherReturnFamilies
 public import Ruliology.CellularAutomata.Rule30ReturnCoalescenceAndGrowth
 public import Ruliology.CellularAutomata.Rule30EtherFirstDeviationLaws
 public import Ruliology.CellularAutomata.Rule30CoalescenceDivergence
+public import Ruliology.CellularAutomata.Rule30EtherWalkEquivalence
+public import Ruliology.CellularAutomata.Rule30EtherDelaySlope
 
 /-!
 # Rule 30 Prize: Lean snapshot

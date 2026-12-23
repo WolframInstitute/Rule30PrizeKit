@@ -61,16 +61,6 @@ theorem lin3_length : ∀ l : List Bool, (lin3 l).length = l.length - 2
     rw [List.length_cons, lin3_length (b :: c :: rest)]
     simp
 
-theorem lin3_take : ∀ (l : List Bool) (m : Nat), (lin3 l).take m = lin3 (l.take (m + 2))
-  | [], m => by cases m <;> rfl
-  | [_], m => by cases m <;> rfl
-  | [_, _], m => by cases m <;> rfl
-  | _ :: _ :: _ :: _, 0 => rfl
-  | a :: b :: c :: rest, m + 1 => by
-    show xor a (b || c) :: (lin3 (b :: c :: rest)).take m = lin3 (a :: b :: c :: rest.take m)
-    rw [lin3_take (b :: c :: rest) m]
-    rfl
-
 theorem step2_length (w : List Bool) (x1 x2 : Bool) : (step2 w x1 x2).length = w.length := by
   unfold step2
   rw [lin3_length, List.length_cons, List.length_append, lin3_length]
