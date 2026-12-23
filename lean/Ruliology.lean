@@ -711,6 +711,7 @@ public import Ruliology.CellularAutomata.Rule30CoalescenceDivergence
 public import Ruliology.CellularAutomata.Rule30EtherWalkEquivalence
 public import Ruliology.CellularAutomata.Rule30EtherDelaySlope
 public import Ruliology.CellularAutomata.Rule30FactorBalanceAndSurjectivity
+public import Ruliology.CellularAutomata.Rule30BiclosingFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot
