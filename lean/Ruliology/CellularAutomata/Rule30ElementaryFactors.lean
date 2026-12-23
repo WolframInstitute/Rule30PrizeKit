@@ -106,8 +106,8 @@ private theorem fork {y : Row} (h : White y) :
   rw [pre_const _ _ _ _ (by omega),pre_const _ _ _ _ (by omega)] at q
   contradiction
 
-private def pack (j : Int) := if j < 0 then 2*j.natAbs+1 else 2*j.natAbs
-private def unpack (n : Nat) : Int := if n%2=0 then ↑(n/2) else -↑(n/2)
+def pack (j : Int) := if j < 0 then 2*j.natAbs+1 else 2*j.natAbs
+def unpack (n : Nat) : Int := if n%2=0 then ↑(n/2) else -↑(n/2)
 private theorem onto (y : Row) : ∃ x, stepCfg x = y := by
   let bits := fun (b i : Nat) => pre y b false (unpack i)
   obtain ⟨x,h⟩ := Rule30BinaryLimits.limit_prefix bits

@@ -67,7 +67,7 @@ theorem length_strip (x : Row) (a : Int) (n : Nat) : (strip x a n).length = n :=
   | zero => rfl
   | succ n ih => simp [strip, ih]
 
-private theorem get_strip (x : Row) (a : Int) (n i : Nat) (h : i < (strip x a n).length) :
+theorem get_strip (x : Row) (a : Int) (n i : Nat) (h : i < (strip x a n).length) :
     (strip x a n)[i] = x (a + i) := by
   induction n generalizing a i with
   | zero => simp [strip] at h
@@ -80,7 +80,7 @@ private theorem get_strip (x : Row) (a : Int) (n i : Nat) (h : i < (strip x a n)
       congr 1
       omega
 
-private theorem strip_eq (a : Int) (n : Nat) (h : ∀ i : Int, a ≤ i → i < a + n → x i = y i) :
+theorem strip_eq (a : Int) (n : Nat) (h : ∀ i : Int, a ≤ i → i < a + n → x i = y i) :
     strip x a n = strip y a n := by
   apply List.ext_getElem
   · rw [length_strip, length_strip]
@@ -130,7 +130,7 @@ private theorem jump_add (x : Row) (m n : Nat) (a b : Int) :
   unfold jump
   rw [evo_shift, evo_add, show i + b + a = i + (a + b) by omega]
 
-private theorem strip_shift (x : Row) (a b : Int) (n : Nat) :
+theorem strip_shift (x : Row) (a b : Int) (n : Nat) :
     strip (fun j => x (j + b)) a n = strip x (a + b) n := by
   induction n generalizing a with
   | zero => rfl
@@ -525,7 +525,7 @@ private theorem binary_words (n : Nat) :
         obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hz <;> simp [ih.2 _ hu]
 
 /-- A fixed multiplicative loss cannot compensate for a smaller exponential base. -/
-private theorem bases (a b C : Nat) (ha : 0 < a) (h : ∀ n : Nat, b^n ≤ C * a^n) : b ≤ a := by
+theorem bases (a b C : Nat) (ha : 0 < a) (h : ∀ n : Nat, b^n ≤ C * a^n) : b ≤ a := by
   apply Classical.byContradiction
   intro bad
   have grow (n : Nat) : (a+n) * a^n ≤ a * b^n := by
