@@ -693,6 +693,10 @@ public import Ruliology.CellularAutomata.Rule30Quiet
 public import Ruliology.CellularAutomata.Rule30DrivenStateSeparation
 public import Ruliology.CellularAutomata.Rule30DiagonalCarryTransducer
 public import Ruliology.CellularAutomata.Rule30PermutiveFactors
+public import Ruliology.CellularAutomata.Rule30TwoColumnSpectrum
+public import Ruliology.CellularAutomata.Rule30TwoColumnSeparation
+public import Ruliology.CellularAutomata.Rule30MaskedClasses
+public import Ruliology.CellularAutomata.Rule30MaskedCrossSwapHierarchy
 
 /-!
 # Rule 30 Prize: Lean snapshot
