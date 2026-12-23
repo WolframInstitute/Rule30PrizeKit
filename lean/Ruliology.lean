@@ -714,6 +714,7 @@ public import Ruliology.CellularAutomata.Rule30FactorBalanceAndSurjectivity
 public import Ruliology.CellularAutomata.Rule30QuadraticTails
 public import Ruliology.CellularAutomata.Rule30FixedWalsh
 public import Ruliology.CellularAutomata.Rule30AutomaticColumns
+public import Ruliology.CellularAutomata.Rule30CanonicalFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot
