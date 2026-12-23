@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Problem3
+public import Ruliology.CellularAutomata.Rule30TwoKernelCartier
 public import Ruliology.CellularAutomata.Rule30UniversalRadixAutomaticity
 
 /-!
@@ -10,14 +11,13 @@ If traces at i < j are automatic in the same base b ≥ 2, the trace at
 each fixed site x ≤ j is automatic in base b. The gap is arbitrary, and
 the two observed sites may both lie east of zero. The strip lemma applies
 to every Rule 30 evolution. For the single seed and b = 2, when j ≥ 0
-the kit machine computes the center in at most the binary width plus one
-step. Neither the existence of such a pair nor Problem 3 is decided.
+a three-symbol one-tape machine computes the center in at most the binary
+width plus one step. The existence of such a pair and Problem 3 remain open.
 
-The new step is to compose an arbitrarily wide intervening strip in
+The proof composes updates of an arbitrarily wide intervening strip in
 chronological order. The finite state keeps prefix transformations for
-all assignments of a transition to each boundary state. Western extension
-uses Jen's local inversion. The binary compiler is included to make the
-application independent of modules added after the verifier's core pin.
+all assignments of a transition to each boundary state. Solving the local
+rule for the western input extends automaticity one site at a time.
 -/
 
 @[expose] public section
@@ -164,19 +164,12 @@ theorem gate {f g : Nat→Bool} (hf : Automatic b f) (hg : Automatic b g) (op : 
     change op (f n) (g n)=op (x (u.atTime n)) (y (v.atTime n))
     rw [ex n,ey n]⟩
 
-
-/-- Finite closure under every base-b digit section. This is definitionally
-the HasFiniteRadixKernel predicate of Rule30UniversalRadixAutomaticity
-(R30-20261209-3a3dbe) in the newer catalog. -/
-def Kernel (b : Nat) (f : Nat → Bool) : Prop :=
-  ∃ (m : Nat) (start : Fin (m + 1)) (G : Fin (m + 1) → Nat → Bool)
-    (step : Fin (m + 1) → Fin b → Fin (m + 1)),
-    (∀ n, G start n = f n) ∧
-    ∀ s (d : Fin b) n, G s (b * n + d.val) = G (step s d) n
+open Rule30UniversalRadixAutomaticity
 
 /-- A section state records a stream. Read in the opposite direction by
 tracking the vector of all state outputs on the high digits seen so far. -/
-theorem kernel_iff {f : Nat → Bool} : Kernel b f ↔ Automatic b f := by
+theorem kernel_iff (hb : 2 ≤ b) {f : Nat → Bool} :
+    HasFiniteRadixKernel b hb f ↔ Automatic b f := by
   constructor
   · rintro ⟨m,start,G,tr,base,step⟩
     let states : Roster (Fin (m+1)) := ⟨0,List.finRange _,List.mem_finRange⟩
@@ -314,140 +307,58 @@ end Strip
 /-- Uniform in the initial row and in the separation of the endpoints. -/
 theorem columns {X : Nat → Int → Bool} (evol : Evolves X) (hb : 2 ≤ b)
     {i j x : Int} (ij : i < j) (hx : x ≤ j)
-    (hi : Kernel b (fun t => X t i)) (hj : Kernel b (fun t => X t j)) :
-    Kernel b (fun t => X t x) :=
-  kernel_iff.mpr (Strip.western_half evol hb ij hx (kernel_iff.mp hi) (kernel_iff.mp hj))
+    (hi : HasFiniteRadixKernel b hb (fun t => X t i))
+    (hj : HasFiniteRadixKernel b hb (fun t => X t j)) :
+    HasFiniteRadixKernel b hb (fun t => X t x) :=
+  (kernel_iff hb).mpr
+    (Strip.western_half evol hb ij hx ((kernel_iff hb).mp hi) ((kernel_iff hb).mp hj))
 
 /-- Every individual site up through j is automatic in the same radix.
 The finite state space may depend on the site. -/
 theorem singleton_columns (hb : 2 ≤ b) {i j x : Int} (ij : i < j) (hx : x ≤ j)
-    (hi : Kernel b (fun t => cell t i)) (hj : Kernel b (fun t => cell t j)) :
-    Kernel b (fun t => cell t x) :=
+    (hi : HasFiniteRadixKernel b hb (fun t => cell t i))
+    (hj : HasFiniteRadixKernel b hb (fun t => cell t j)) :
+    HasFiniteRadixKernel b hb (fun t => cell t x) :=
   columns (X:=cell) (fun _ _ => rfl) hb ij hx hi hj
 
-namespace Binary
-/-- The official input tape is entirely blank for zero. -/
-def width (n : Nat) := if n = 0 then 0 else n.log2 + 1
+open Rule30TwoKernelCartier
 
-theorem digit (n k : Nat) : k < width n ↔ 2^k ≤ n := by
-  by_cases z : n = 0
-  · subst n
-    have := Nat.two_pow_pos k
-    simp only [width,ite_true]
-    omega
-  rw [width,ite_eq_right z,Nat.lt_succ_iff,Nat.le_log2 z]
+/-- Use Boolean digit labels for the two sections of a binary kernel. -/
+theorem cartier_of_binary_kernel {f : Nat → Bool}
+    (h : HasFiniteRadixKernel 2 (by decide) f) : HasFiniteCartierClosure f := by
+  obtain ⟨m, start, G, tr, base, step⟩ := h
+  let digit (d : Bool) : Fin 2 := if d then 1 else 0
+  refine ⟨m, start, G, fun s d => tr s (digit d), base, ?_⟩
+  intro s d n
+  cases d
+  · exact step s 0 n
+  · exact step s 1 n
 
-theorem width_le (n : Nat) : width n ≤ n := by
-  have h := (not_congr (digit n n)).mpr (Nat.not_le.mpr Nat.lt_two_pow_self)
-  omega
-
-variable {m : Nat} (start : Fin (m+1)) (G : Fin (m+1) → Nat → Bool)
-  (tr : Fin (m+1) → Fin 2 → Fin (m+1))
-
-def readState (s : Fin (m+1+1)) : Fin (m+1) := Fin.cases start id s
-
-/-- State zero starts the scan. Other states remember a residual stream.
-Every tape digit is copied and the head moves right until a blank. -/
-def scanner : Machine where
-  q := m+1
-  s := 0
-  δ s a :=
-    let u := readState start s
-    if a.val = 0 then .inl (G u 0) else
-      .inr ((tr u (if a.val = 2 then 1 else 0)).succ, a, .right)
-
-/-- After k digits the stored residual on the unread high bits still
-equals the response to the original input. -/
-theorem correct (step : ∀ s (d : Fin 2) n, G s (2*n + d.val) = G (tr s d) n)
-    (n : Nat) : (scanner start G tr).run n (width n+1) = .inl (G start n) := by
-  let M := scanner start G tr
-  let cfg (s : Fin (m+1+1)) (k : Nat) : Cfg M := ⟨s,k,(M.init n).tape⟩
-  have loop (k : Nat) (bound : k ≤ width n) :
-      ∃ s, M.run n k = .inr (cfg s k) ∧ G (readState start s) (n / 2^k) = G start n := by
-    induction k with
-    | zero => exact ⟨0,rfl,by simp [readState]⟩
-    | succ k ih =>
-      obtain ⟨s,run,ok⟩ := ih (by omega)
-      let d : Fin 2 := ⟨n / 2^k % 2, Nat.mod_lt _ (by decide)⟩
-      refine ⟨(tr (readState start s) d).succ,?_,?_⟩
-      · rw [Machine.run,run]
-        have live := (digit n k).mp bound
-        have copy : (fun i => if i=(k:Int) then (M.init n).tape k else (M.init n).tape i) =
-            (M.init n).tape := by funext i;split <;> simp_all only
-        change (cfg s k).step = _
-        have bit : (if n.testBit k then (1:Fin 2) else 0) = d := by
-          rw [Nat.testBit_eq_decide_div_mod_eq]
-          apply Fin.ext
-          dsimp [d]
-          split <;> simp_all only [decide_eq_true_eq,Fin.val_one,Fin.val_zero] <;> omega
-        have δ : M.δ s ((M.init n).tape k) =
-            .inr ((tr (readState start s) d).succ,(M.init n).tape k,.right) := by
-          rw [←bit]
-          cases h : n.testBit k <;> simp [M,scanner,Machine.init,live,h]
-        dsimp only [cfg,Cfg.step]
-        rw [δ]
-        simp only [Move.apply,copy,show ((k+1:Nat):Int)=(k:Int)+1 by omega]
-      · simp only [readState,Fin.cases_succ,id_eq,Nat.pow_succ,←Nat.div_div_eq_div_mul]
-        rw [←step]
-        simpa only [d,Nat.div_add_mod,readState] using ok
-  obtain ⟨s,run,ok⟩ := loop (width n) (Nat.le_refl _)
-  have blank := Nat.lt_of_not_ge ((not_congr (digit n (width n))).mp (Nat.lt_irrefl _))
-  rw [Nat.div_eq_of_lt blank] at ok
-  change M.run n (width n+1) = _
-  rw [Machine.run,run]
-  change (cfg s (width n)).step = _
-  simp [cfg,M,scanner,Cfg.step,Machine.init,Nat.not_le.mpr blank,ok]
-
-theorem compile {f : Nat → Bool} (h : Kernel 2 f) :
-    ∃ M : Machine, M.s = 0 ∧ Computes M f (fun n => width n + 1) := by
-  obtain ⟨q,o,g,t,initial,step⟩ := h
-  exact ⟨scanner o g t,rfl,fun n => by rw [correct o g t step, initial]⟩
-
-end Binary
-
-/-- The single seed's binary time query, including the case 0 < i < j. -/
+/-- The singleton center can be read in one binary scan, even for 0 < i < j.
+The final step reads the blank, which is the first symbol at time zero. -/
 theorem center_scan {i j : Int} (ij : i < j) (reach : 0 ≤ j)
-    (hi : Kernel 2 (fun t => cell t i)) (hj : Kernel 2 (fun t => cell t j)) :
-    ∃ M : Machine, M.s = 0 ∧ Computes M center (fun n => Binary.width n + 1) :=
-  Binary.compile (singleton_columns (by decide) ij reach hi hj)
+    (hi : HasFiniteRadixKernel 2 (by decide) (fun t => cell t i))
+    (hj : HasFiniteRadixKernel 2 (by decide) (fun t => cell t j)) :
+    ∃ M : Machine, M.s = 0 ∧ Computes M center (fun n => bitLen n + 1) := by
+  have hc : HasFiniteCartierClosure center :=
+    cartier_of_binary_kernel (singleton_columns (by decide) ij reach hi hj)
+  obtain ⟨A, hA⟩ := (cobham_lsb_automatic_iff_finite_two_kernel center).1.mpr hc
+  refine ⟨lsbAutoMachine A, rfl, ?_⟩
+  have h := lsb_automaton_turing_compiler_and_strict_separation.1 A
+  rw [show A.eval = center from funext hA] at h
+  exact h
 
-/-- Under the reference lower bound, a binary automatic site on or east
-of the seed would be the only binary automatic site on the whole line. -/
-theorem isolated (hard : Problem3) {i j : Int} (reach : 0 ≤ j)
-    (hi : Kernel 2 (fun t => cell t i)) (hj : Kernel 2 (fun t => cell t j)) : i = j := by
-  have impossible (a b : Int) (ab : a < b) (r : 0 ≤ b)
-      (ha : Kernel 2 (fun t => cell t a)) (hb : Kernel 2 (fun t => cell t b)) : False := by
-    obtain ⟨M,_,ok⟩:=center_scan ab r ha hb
-    exact hard ⟨M,1,ok.mono (fun n => by have := Binary.width_le n; omega)⟩
-  rcases Int.lt_trichotomy i j with lt|eq|gt
-  · exact False.elim (impossible i j lt reach hi hj)
-  · exact eq
-  · exact False.elim (impossible j i gt (by omega) hj hi)
-
-/-! The current catalog supplies both the finite-kernel characterization
-and the one-tape compiler in every radix. -/
-
-open Rule30UniversalRadixAutomaticity
-
-/-- The two definitions agree by reduction. -/
-theorem kernel_bridge (hb : 2 ≤ b) (f : Nat → Bool) :
-    Kernel b f ↔ HasFiniteRadixKernel b hb f := Iff.rfl
-
-theorem reader_bridge (hb : 2 ≤ b) (f : Nat → Bool) :
-    IsRadixAutomatic b hb f ↔ Kernel b f :=
-  (finite_radix_kernel_characterization_for_all_bases b hb f).1
-
-/-- Arbitrary separation with the catalog's automata and arbitrary initial row. -/
+/-- For every initial row, two separated base-b readers suffice for any fixed site x ≤ j. -/
 theorem automatic_columns {X : Nat → Int → Bool} (evol : Evolves X) (hb : 2 ≤ b)
     {i j x : Int} (ij : i < j) (hx : x ≤ j)
     (hi : IsRadixAutomatic b hb (fun t => X t i))
     (hj : IsRadixAutomatic b hb (fun t => X t j)) :
-    IsRadixAutomatic b hb (fun t => X t x) :=
-  (reader_bridge hb _).mpr
-    (columns evol hb ij hx ((reader_bridge hb _).mp hi) ((reader_bridge hb _).mp hj))
+    IsRadixAutomatic b hb (fun t => X t x) := by
+  have reader (f : Nat → Bool) := (finite_radix_kernel_characterization_for_all_bases b hb f).1
+  exact (reader _).mpr (columns evol hb ij hx ((reader _).mp hi) ((reader _).mp hj))
 
 /-- Even when both readers are strictly east, the induced center reader
-can use Quint's binary short-division compiler on the original tape. -/
+can use the binary short-division compiler on the original tape. -/
 theorem center_machine (hb : 2 ≤ b) {i j : Int} (ij : i < j) (reach : 0 ≤ j)
     (hi : IsRadixAutomatic b hb (fun t => cell t i))
     (hj : IsRadixAutomatic b hb (fun t => cell t j)) :
