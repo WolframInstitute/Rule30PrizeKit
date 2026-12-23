@@ -698,6 +698,11 @@ public import Ruliology.CellularAutomata.Rule30TwoColumnSpectrum
 public import Ruliology.CellularAutomata.Rule30TwoColumnSeparation
 public import Ruliology.CellularAutomata.Rule30MaskedClasses
 public import Ruliology.CellularAutomata.Rule30MaskedCrossSwapHierarchy
+public import Ruliology.CellularAutomata.Rule30XorBoundaryDefectSlabs
+public import Ruliology.CellularAutomata.Rule30XorBoundaryBasinCollapse
+public import Ruliology.CellularAutomata.Rule30PeriodFourEtherCoreAndRelays
+public import Ruliology.CellularAutomata.Rule30PeriodThreeBiPeelDescent
+public import Ruliology.CellularAutomata.Rule30SingletonTowerAvoidance
 
 /-!
 # Rule 30 Prize: Lean snapshot
