@@ -290,6 +290,23 @@ theorem center_blackTime : ∀ j, center (blackTime j) = true
   | 0 => rfl
   | j + 1 => (blackTime_spec j).2.2.1
 
+/-- Every black tick of the center occurs in the enumeration of black times. -/
+theorem exists_blackTime {t : Nat} (h : center t = true) : ∃ j, blackTime j = t := by
+  have bracket (n : Nat) : ∃ j, blackTime j ≤ n ∧ n < blackTime (j+1) := by
+    induction n with
+    | zero => exact ⟨0,Nat.le_refl _,(blackTime_spec 0).1⟩
+    | succ n ih =>
+      obtain ⟨j,lo,hi⟩ := ih
+      by_cases lt : n+1 < blackTime (j+1)
+      · exact ⟨j,by omega,lt⟩
+      · have := (blackTime_spec (j+1)).1
+        exact ⟨j+1,by omega,by omega⟩
+  obtain ⟨j,lo,hi⟩ := bracket t
+  refine ⟨j, ?_⟩
+  rcases Nat.eq_or_lt_of_le lo with eq|lt
+  · exact eq
+  · exact False.elim (Bool.noConfusion (h.symm.trans ((blackTime_spec j).2.2.2 t lt hi)))
+
 /-- The number of white cells at positions `1, 2, …` before the first black one, at time `t`. -/
 def gap (t : Nat) : Nat := firstFrom (fun p => cell t ((p : Int) + 1)) 0 t
 

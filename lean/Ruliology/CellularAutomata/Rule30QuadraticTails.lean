@@ -1,9 +1,11 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Prize
-public import Ruliology.CellularAutomata.Rule30BlackRunErosion
+public import Ruliology.CellularAutomata.Rule30BlackTimeGrowth
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30LeftUnbounded
+public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
+public import Ruliology.CellularAutomata.Rule30SettledBarrier
 
 /-!
 # Total-degree-two relations for shifted Rule 30 columns
@@ -15,16 +17,15 @@ Use all six monomials in 1, z, z², y, zy, y² and the ordinary Cauchy product.
   degree at most two is possible exactly in characteristic two
   with the doubled valuation pattern from relative age two. At each site at
   most one starting age can work across all fields.
-* At the center, even agreement modulo z^N for N ≥ 6S+193 forces, from
+* At the center, even agreement modulo z^N for N ≥ 6S+73 forces, from
   relative age two, the repeated pairs 11 or 00 according to even or odd
-  valuation of the pair number. Two such starts S < U require U ≥ 4S+97.
+  valuation of the pair number. For two such windows beginning at S < U,
+  the first length N satisfies N ≤ 2(U−S).
 * At the center a global fit would imply Problem1 and the negation of Problem2.
   Its existence remains open.
 
 The algebra uses nine initial coefficients and a first-difference argument.
-The physical step combines a local isolation certificate with the kit's
-white-run erosion theorem, in the spirit of the black-time gap argument of
-@AIOvernight, Claude and OpenAI Codex (R30-20261103-452bbf).
+The physical step uses the black-time growth estimates.
 -/
 
 @[expose] public section
@@ -740,232 +741,32 @@ end QPhysical
 
 namespace Renewal
 
-def window (u : Int → Bool) (a : Int) : Nat → List Bool
-  | 0 => []
-  | n+1 => u a :: window u (a+1) n
-
-theorem window_snoc (u : Int → Bool) (a : Int) (n : Nat) :
-    window u a (n+1) = window u a n ++ [u (a+n)] := by
-  induction n generalizing a with
-  | zero => simp [window]
-  | succ n ih =>
-    change u a :: window u (a+1) (n+1) = u a :: (window u (a+1) n ++ [u (a+(n+1 : Nat))])
-    rw [ih (a+1)]
-    have h : a+1+n = a + ((n+1 : Nat) : Int) := by omega
-    rw [h]
-
-/-- Invert one Rule 30 row from right to left, given its two outer right bits. -/
-def recover (u v : Bool) : List Bool → List Bool
-  | [] => [u,v]
-  | y::ys =>
-    match recover u v ys with
-    | b::c::rest => xor y (b || c) :: b :: c :: rest
-    | other => other
-
-def Evolution (X : Nat → Int → Bool) : Prop :=
-  ∀ t i, X (t+1) i = xor (X t (i-1)) (X t i || X t (i+1))
-
-theorem recover_window (X : Nat → Int → Bool) (H : Evolution X)
-    (a : Int) (t n : Nat) :
-    recover (X t (a+n)) (X t (a+n+1)) (window (X (t+1)) (a+1) n) =
-      window (X t) a (n+2) := by
-  induction n generalizing a with
-  | zero => simp [recover, window]
-  | succ n ih =>
-    have hx : a + ((n+1 : Nat) : Int) = a+1+n := by omega
-    rw [window, recover, hx, ih (a+1)]
-    simp only [window]
-    rw [H, show a+1-1 = a by omega]
-    cases X t a <;> cases (X t (a + 1) || X t (a + 1 + 1)) <;> rfl
-
-def backOne (y : List Bool) : List (List Bool) :=
-  [false,true].flatMap fun u => [false,true].filterMap fun v =>
-    match recover u v y with
-    | false::z => some z.dropLast
-    | _ => none
-
-theorem backOne_mem (X : Nat → Int → Bool) (H : Evolution X)
-    (n t : Nat) (h0 : X t 0 = false) :
-    window (X t) 1 n ∈ backOne (window (X (t+1)) 1 n) := by
-  unfold backOne
-  apply List.mem_flatMap.mpr
-  refine ⟨X t (0+(n : Int)), ?_, ?_⟩
-  · cases X t (0+(n : Int)) <;> simp
-  apply List.mem_filterMap.mpr
-  refine ⟨X t (0+(n : Int)+1), ?_, ?_⟩
-  · cases X t (0+(n : Int)+1) <;> simp
-  have hrec : recover (X t (0+(n : Int))) (X t (0+(n : Int)+1))
-      (window (X (t+1)) 1 n) = window (X t) 0 (n+2) := by
-    simpa using recover_window X H 0 t n
-  rw [hrec, show window (X t) 0 (n+2) = X t 0 :: window (X t) 1 (n+1) by rfl, h0]
-  change some (window (X t) 1 (n+1)).dropLast = some (window (X t) 1 n)
-  rw [window_snoc (X t) 1 n, List.dropLast_concat]
-
-def back (s : List (List Bool)) : Nat → List (List Bool)
-  | 0 => s
-  | n+1 => (back s n).flatMap backOne
-
-theorem back_mem (X : Nat → Int → Bool) (H : Evolution X) (s : List (List Bool))
-    (w n t : Nat) (hz : ∀ j, t ≤ j → j < t+n → X j 0=false)
-    (hf : window (X (t+n)) 1 w ∈ s) :
-    window (X t) 1 w ∈ back s n := by
-  induction n generalizing t with
-  | zero => simpa [back] using hf
-  | succ n ih =>
-    apply List.mem_flatMap.mpr
-    refine ⟨window (X (t+1)) 1 w, ?_, backOne_mem X H w t (hz t (by omega) (by omega))⟩
-    apply ih (t+1) (fun j lo hi => hz j (by omega) (by omega))
-    simpa [show t+1+n=t+(n+1) by omega] using hf
-
-def terminal : List (List Bool) :=
-  [List.replicate 8 true ++ [true,true],
-   List.replicate 8 true ++ [true,false],
-   List.replicate 8 true ++ [false,true]]
-
--- The search generates 3, 8, 12, 48, 80, 108, 63, 84, and then zero paths.
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 6000 in
-theorem enumeration : back terminal 8 = [] := by rfl
-
-/-- Two zero columns for n+1 ticks determine the n+2 right inputs. -/
-theorem vacuumTriangle (X : Nat → Int → Bool) (H : Evolution X) (t n : Nat)
-    (hv : ∀ j, j ≤ n → X (t+j) 0=false ∧ X (t+j) 1=false) :
-    ∀ i : Nat, i ≤ n+1 → X t i = false := by
-  induction n generalizing t with
-  | zero =>
-    intro i hi
-    have h := hv 0 (by decide)
-    rcases (show i=0 ∨ i=1 by omega) with rfl | rfl <;> simp_all
-  | succ n ih =>
-    have hnow := ih t fun j h => hv j (by omega)
-    have hnext := ih (t+1) fun j h => by
-      have he : t+1+j = t+(j+1) := by omega
-      rw [he]
-      exact hv (j+1) (by omega)
-    intro i hi
-    by_cases hp : i ≤ n+1
-    · exact hnow i hp
-    have he : i=n+2 := by omega
-    subst i
-    have rule := H t ((n+1 : Nat) : Int)
-    rw [hnext (n+1) (by omega), hnow (n+1) (by omega),
-      show ((n+1 : Nat):Int)-1 = (n : Int) by omega, hnow n (by omega),
-      show ((n+1 : Nat):Int)+1 = ((n+2:Nat):Int) by omega] at rule
-    simpa using rule.symm
-
-/-- A white output interval at a black anchor forces the black input prefix,
-with its last pair containing a black. -/
-theorem black_prefix (X : Nat → Int → Bool) (H : Evolution X) (T R : Nat)
-    (ha : X T 0 = true) (hwhite : ∀ i : Nat, i ≤ R → X (T+1) i = false) :
-    (∀ i : Nat, i < R → X T i = true) ∧ (X T R || X T (R+1 : Nat)) = true := by
-  have backwardEq (i : Nat) (hi : 0 < i) (hj : i ≤ R) :
-      X T ((i-1 : Nat) : Int) = (X T i || X T (i+1 : Nat)) := by
-    have eqn := H T (i : Int)
-    rw [hwhite i hj] at eqn
-    rw [show (i:Int)-1 = ((i-1 : Nat) : Int) by omega,
-      show (i : Int)+1 = ((i+1 : Nat) : Int) by omega] at eqn
-    have aux (p q : Bool) (h : false = xor p q) : p=q := by
-      cases p <;> cases q <;> first | rfl | contradiction
-    exact aux _ _ eqn
-  have blackAt (i : Nat) (hi : i < R) : X T i = true := by
-    induction i with
-    | zero => exact ha
-    | succ i ih =>
-      have hprev := ih (by omega)
-      have h1 := backwardEq (i+1) (by omega) (by omega)
-      have h2 := backwardEq (i+2) (by omega) (by omega)
-      simp only [Nat.add_sub_cancel] at h1
-      rw [show i+2-1 =i+1 by omega] at h2
-      change X T i = (X T (i+1 : Nat) || X T (i+2 : Nat)) at h1
-      change X T (i+1 : Nat) = (X T (i+2 : Nat) || X T (i+3 : Nat)) at h2
-      cases h : X T (i+1 : Nat) with
-      | true => rfl
-      | false =>
-        have hnext : X T (i+2 : Nat) = true := by
-          rw [hprev,h] at h1
-          exact h1.symm
-        rw [h,hnext] at h2
-        exact h2
-  refine ⟨blackAt, ?_⟩
-  cases R with
-  | zero => simp [ha]
-  | succ R =>
-    have hh := backwardEq (R+1) (by omega) (by omega)
-    simp only [Nat.add_sub_cancel] at hh
-    rw [←hh]
-    exact blackAt _ (by omega)
-
-theorem window_constant (u : Int → Bool) (a : Int) (n : Nat) (v : Bool)
-    (h : ∀ i : Nat, i<n → u (a+i)=v) : window u a n = List.replicate n v := by
-  induction n generalizing a with
-  | zero => rfl
-  | succ n ih =>
-    rw [window, List.replicate_succ]
-    have first := h 0 (by omega)
-    simp only [Int.natCast_zero, Int.add_zero] at first
-    rw [first, ih (a+1)]
-    intro i hi
-    rw [show a+1+i=a+(i+1 : Nat) by omega]
-    exact h (i+1) (by omega)
-
-theorem physical_one_exclusion (X : Nat → Int → Bool) (H : Evolution X) (start : Nat)
-    (past : ∀ t, start ≤ t → t < start+8 → X t 0=false)
-    (anchor : X (start+8) 0=true)
-    (future : ∀ j, j<9 → X (start+9+j) 0=false ∧ X (start+9+j) 1=false) : False := by
-  have hw := vacuumTriangle X H (start+9) 8 (fun j hj => future j (by omega))
-  have ⟨hp, hpair⟩ := black_prefix X H (start+8) 9 anchor (by
-    intro i hi; exact hw i hi)
-  have h8 : window (X (start+8)) 1 8 = List.replicate 8 true := by
-    apply window_constant
-    intro i hi
-    rw [show (1 : Int)+i = ((i+1 : Nat):Int) by omega]
-    exact hp (i+1) (by omega)
-  have hw10 : window (X (start+8)) 1 10 = List.replicate 8 true ++
-      [X (start+8) 9, X (start+8) 10] := by
-    rw [window_snoc (X (start+8)) 1 9, window_snoc (X (start+8)) 1 8, h8]
-    rfl
-  have ht : window (X (start+8)) 1 10 ∈ terminal := by
-    rw [hw10]
-    change (X (start+8) 9 || X (start+8) 10)=true at hpair
-    cases h1 : X (start+8) 9 <;> cases h2 : X (start+8) 10 <;>
-      simp_all [terminal]
-  have h := back_mem X H terminal 10 8 start past ht
-  rw [enumeration] at h
-  exact List.not_mem_nil h
-
-open Rule30Jen Rule30Prize Rule30BlackRunErosion
+open Rule30Jen Rule30Prize Rule30BlackTimeGrowth
 
 def Consecutive (a b : Nat) : Prop :=
   a < b ∧ center a=true ∧ center b=true ∧ ∀t,a<t→t<b→center t=false
 
-/-- A long preceding wait forces an early black eastern neighbor just
-after the isolated hit. Erosion then shortens the next white interval. -/
+private theorem next_black {a b j : Nat} (h : Consecutive a b) (ha : blackTime j = a) :
+    blackTime (j+1) = b := by
+  obtain ⟨ab,_,hb,w⟩ := h
+  obtain ⟨inc,_,black,white⟩ := blackTime_spec j
+  rcases Nat.lt_trichotomy (blackTime (j+1)) b with lt|eq|gt
+  · exact False.elim (Bool.noConfusion (black.symm.trans (w _ (by omega) lt)))
+  · exact eq
+  · exact False.elim (Bool.noConfusion (hb.symm.trans (white _ (by omega) gt)))
+
+/-- Either the next black time satisfies the good-step bound or the
+preceding two black times are separated by at most fourteen ticks. -/
 theorem regular_or_cluster {a b c : Nat} (prev : Consecutive a b) (next : Consecutive b c) :
-    5*(c+32)≤8*(b+32) ∨ b≤a+8 := by
-  obtain ⟨ab,_,hb,past⟩ := prev
-  obtain ⟨bc,_,_,future⟩ := next
-  by_cases short : b≤a+8
-  · exact Or.inr short
-  left
-  by_cases soon : c≤b+9
-  · omega
-  by_cases on : ∃ s,b+1≤s ∧ s≤b+9 ∧ cell s 1=true
-  · obtain ⟨s,lo,hi,hr⟩ := on
-    have cap := (white_run_le_erosion_div s (c-s) 0
-      (fun i h=>future (s+i) (by omega) (by omega))
-      (fun p l u=>by omega) hr).1 (by omega)
-    omega
-  exfalso
-  apply physical_one_exclusion cell (fun _ _=>rfl) (b-8)
-  · intro t lo hi
-    exact past t (by omega) (by omega)
-  · change center (b-8+8)=true
-    simpa only [show b-8+8=b by omega] using hb
-  · intro j hj
-    refine ⟨future _ (by omega) (by omega),?_⟩
-    cases bit : cell (b-8+9+j) 1 with
-    | false => rfl
-    | true => exact False.elim (on ⟨_,by omega,by omega,bit⟩)
+    5*c ≤ 8*b+36 ∨ b ≤ a+14 := by
+  obtain ⟨j,ha⟩ := exists_blackTime prev.2.1
+  have hb := next_black prev ha
+  have hc := next_black next hb
+  by_cases good : g (j+1) ≤ 6
+  · left
+    simpa only [hc,hb] using good_step (j+1) good
+  · right
+    simpa only [hb,ha] using (bad_gap j (by omega)).2
 
 end Renewal
 
@@ -974,11 +775,11 @@ open Ruliology.CellularAutomata Rule30Prize Rule30CenterRuns
 open QSeries QPrefix QRoots QWords QContact QPhysical
 
 /-- A finite window already contains three forbidden successive alleged dyadic
-visits. The scale q is the first power of two above (3S+96)/4. -/
-theorem no_sparse_window (S N : Nat) (long:6*S+193≤N) :
+visits. The scale q is the first power of two above (3S+36)/4. -/
+theorem no_sparse_window (S N : Nat) (long:6*S+73≤N) :
     ¬∀n,2≤n→n<N→center (S+n)=power n := by
   intro law
-  let H:=(3*S+96)/4
+  let H:=(3*S+36)/4
   let j:=H.log2+1
   let q:=2^j
   have pos:0<H:=by dsimp [H];omega
@@ -987,7 +788,10 @@ theorem no_sparse_window (S N : Nat) (long:6*S+193≤N) :
     have small:=Nat.log2_self_le (by omega:H≠0)
     dsimp [q,j];rw [Nat.pow_succ];omega
   have inside:4*q<N:=by dsimp [H] at up;omega
-  have q8:8<q:=by dsimp [H] at low;omega
+  have q14:14<q:=by
+    have large : 3 ≤ H.log2 := (Nat.le_log2 (by omega : H ≠ 0)).mpr (by dsimp [H];omega)
+    have atLeast : 2^4 ≤ q := Nat.pow_le_pow_right (by decide : 0<2) (by dsimp [j];omega)
+    omega
   have twice:2^(j+1)=2*q:=by dsimp [q];rw [Nat.pow_succ];omega
   have four:2^(j+1+1)=4*q:=by rw [Nat.pow_succ,twice];omega
   have gap (i : Nat) (hi:2≤2^i) (end_:2^(i+1)<N) : Renewal.Consecutive (S+2^i) (S+2^(i+1)) := by
@@ -1001,14 +805,14 @@ theorem no_sparse_window (S N : Nat) (long:6*S+193≤N) :
   have b:=gap (j+1) (by rw [twice];omega) (by rw [four];omega)
   have ban:=Renewal.regular_or_cluster a b
   rw [four,twice] at ban
-  change 5*(S+4*q+32)≤8*(S+2*q+32) ∨ S+2*q≤S+q+8 at ban
+  change 5*(S+4*q)≤8*(S+2*q)+36 ∨ S+2*q≤S+q+14 at ban
   dsimp [H] at low;omega
 
 variable {K : Type} [Lean.Grind.Field K]
 
-/-- All finite windows of length at least 6S+193. The field may be chosen
+/-- All finite windows of length at least 6S+73. The field may be chosen
 independently for each onset and horizon. -/
-theorem window_shape (S N : Nat) (long:6*S+193≤N) (e : Eqn K) (nz:Nonzero e)
+theorem window_shape (S N : Nat) (long:6*S+73≤N) (e : Eqn K) (nz:Nonzero e)
     (fit:∀n,n<N→eval e (lift (fun t=>center (S+t))) n=0) :
     (2:K)=0 ∧ ∀n,2≤n→n<N→center (S+n)=doubled n := by
   let f:=fun t=>center (S+t)
@@ -1033,11 +837,11 @@ theorem window_shape (S N : Nat) (long:6*S+193≤N) (e : Eqn K) (nz:Nonzero e)
 theorem center_quadratic (S : Nat) (e : Eqn K) (nz:Nonzero e)
     (fit:∀n,eval e (lift (fun t=>center (S+t))) n=0) :
     (2:K)=0 ∧ ∀n,2≤n→center (S+n)=doubled n := by
-  refine ⟨(window_shape S (6*S+193) (by omega) e nz (fun n _=>fit n)).1,?_⟩
-  exact fun n hn=>(window_shape S (6*S+193+n) (by omega) e nz (fun i _=>fit i)).2 n hn (by omega)
+  refine ⟨(window_shape S (6*S+73) (by omega) e nz (fun n _=>fit n)).1,?_⟩
+  exact fun n hn=>(window_shape S (6*S+73+n) (by omega) e nz (fun i _=>fit i)).2 n hn (by omega)
 
-/-- The putative template disagrees with its shift within p+1 relative ages.
-For p>1 the witness is p or p−1. -/
+/-- The template disagrees with its shift at relative age 3 for p = 1,
+and at p or p−1 for p > 1. -/
 theorem first_mismatch (p : Nat) (pos:0<p) :
     ∃n,2≤n ∧ n≤max p 3 ∧ doubled n≠doubled (n+p) := by
   by_cases one:p=1
@@ -1056,12 +860,12 @@ theorem first_mismatch (p : Nat) (pos:0<p) :
     rw [doubled,doubled,one,two,even _ big];cases ruler m <;> decide
 
 /-- Two independently fitted windows, even over different fields and with
-different horizons, force a fourfold spacing of their starting ages. -/
+different horizons, force the starts to differ by at least half the first length. -/
 theorem spaced {K' : Type} [Lean.Grind.Field K'] (S U N M : Nat) (order:S<U)
-    (first:6*S+193≤N) (second:6*U+193≤M)
+    (first:6*S+73≤N) (second:6*U+73≤M)
     (e : Eqn K) (nz:Nonzero e) (f : Eqn K') (nz':Nonzero f)
     (c:∀n,n<N→eval e (lift (fun t=>center (S+t))) n=0)
-    (r:∀n,n<M→eval f (lift (fun t=>center (U+t))) n=0) : 4*S+97≤U := by
+    (r:∀n,n<M→eval f (lift (fun t=>center (U+t))) n=0) : N≤2*(U-S) := by
   apply Classical.byContradiction;intro early
   let p:=U-S
   have pos:0<p:=by dsimp [p];omega
@@ -1194,96 +998,13 @@ theorem prize_consequences (S : Nat) (e : Eqn K) (nz:Nonzero e)
 
 end QPrizes
 
-namespace ReturnDeficit
-open Ruliology.CellularAutomata Rule30Diagonals Rule30CenterRuns Rule30LeftUnbounded Rule30Prize
-
-/-- A white-run starting row has at most one same-parity drop from black to white. -/
-theorem unique_drop (k m : Nat) (b : preRow k m=true) (w : preRow (k+2) m=false) : k=m+1 := by
-  have b' := preRow_eq_true b
-  have w' := preRow_eq_false w
-  omega
-end ReturnDeficit
-
-
 namespace AnyColumnSparse
 open Ruliology.CellularAutomata Rule30Jen Rule30Diagonals Rule30CenterRuns Rule30LeftUnbounded
 
-/-- Throughout a white run the right neighbor can change only from white to black. -/
-private theorem right_phase (i : Int) (T L : Nat) (run : ∀u,u<L→cell (T+u) i=false) :
-    ∃ m, ∀ u,u<L→cell (T+u) (i+1)=decide (m≤u) := by
-  let good := fun u : Nat => u<L ∧ cell (T+u) (i+1)=true
-  by_cases some : ∃u, good u
-  · have pick : ∀v, good v → ∃m, good m ∧ ∀u,u<m→¬good u := by
-      intro v
-      induction v using Nat.strongRecOn with
-      | ind v ih =>
-        intro hv
-        by_cases lower : ∃u,u<v ∧ good u
-        · obtain ⟨u,lt,hu⟩ := lower
-          exact ih u lt hu
-        · exact ⟨v,hv,fun u h hu => lower ⟨u,h,hu⟩⟩
-    obtain ⟨v,hv⟩ := some
-    obtain ⟨m,hm,minimal⟩ := pick v hv
-    have keep : ∀ u, m≤u → u<L → cell (T+u) (i+1)=true := by
-      intro u
-      induction u with
-      | zero =>
-        intro bound _
-        have : m=0 := by omega
-        simpa [this] using hm.2
-      | succ u ih =>
-        intro lower bound
-        by_cases le : m≤u
-        · have old := ih le (by omega)
-          change rule (cell (T+u) ((i+1)-1)) (cell (T+u) (i+1)) _=true
-          rw [show i+1-1=i by omega, run u (by omega), old]
-          rfl
-        · have eq : m=u+1 := by omega
-          simpa [eq] using hm.2
-    refine ⟨m,?_⟩
-    intro u h
-    by_cases le : m≤u
-    · rw [decide_eq_true le]
-      exact keep u le h
-    · rw [decide_eq_false le]
-      cases eq : cell (T+u) (i+1) with
-      | false => rfl
-      | true => exact False.elim (minimal u (by omega) ⟨h,eq⟩)
-  · refine ⟨L,?_⟩
-    intro u h
-    rw [decide_eq_false (by omega)]
-    cases eq : cell (T+u) (i+1) with
-    | false => rfl
-    | true => exact False.elim (some ⟨u,h,eq⟩)
-
-/-- The forced left row has the same single transition at every observation site. -/
 theorem row_at_start (i : Int) (T L : Nat) (run : ∀u,u<L→cell (T+u) i=false) :
     ∃m, ∀k,k<L→cell T (i-(k:Int))=preRow k m := by
-  obtain ⟨m,right⟩ := right_phase i T L run
-  have triangle : ∀ k u,u+k<L → cell (T+u) (i-(k:Int))=preRow k (m-u) := by
-    intro k
-    induction k using Nat.strongRecOn with
-    | ind k ih =>
-      intro u small
-      cases k with
-      | zero => simpa [preRow] using run u (by omega)
-      | succ k =>
-        have left := cell_left (T+u) (i-k)
-        rw [show i-(k:Int)-1=i-((k+1:Nat):Int) by omega] at left
-        rw [left,show T+u+1=T+(u+1) by omega,ih k (by omega) (u+1) (by omega),
-          ih k (by omega) u (by omega)]
-        cases k with
-        | zero =>
-          rw [show i-((0:Nat):Int)+1=i+1 by omega]
-          rw [right u (by omega)]
-          by_cases h : m≤u
-          · simp [preRow,h,show m-u=0 by omega]
-          · simp [preRow,h,show ¬m-u<1 by omega]
-        | succ a =>
-          rw [show i-((a+1:Nat):Int)+1=i-(a:Int) by omega,ih a (by omega) u (by omega),
-            show m-(u+1)=m-u-1 by omega]
-          exact (preRow_step a (m-u)).symm
-  exact ⟨m,fun k hk => by simpa using triangle k 0 (by omega)⟩
+  obtain ⟨m, profile⟩ := Rule30RunReadoutFactors.west_of_white T L i run
+  exact ⟨m,fun k hk => by simpa using profile k 0 (by omega)⟩
 
 private theorem pin (i : Int) (T L m r : Nat) (lo : (r:Int)+2≤(T:Int)+i)
     (hi : (T:Int)+i-r < (L:Int)) (phase : ∀k,k<L→cell T (i-(k:Int))=preRow k m)
@@ -1296,7 +1017,7 @@ private theorem pin (i : Int) (T L m r : Nat) (lo : (r:Int)+2≤(T:Int)+i)
   change cell T (((r+2:Nat):Int)-T)=true at b
   rw [show i-(k:Int)=((r+2:Nat):Int)-T by omega,b] at a
   rw [show i-((k+2:Nat):Int)=(r:Int)-T by omega,w] at h
-  have := ReturnDeficit.unique_drop k m a.symm h.symm
+  have := Rule30SettledBarrier.preRow_pair_pin (k+2) m (by omega) h.symm (by simpa using a.symm)
   omega
 
 /-- Every fixed column eventually saves every fixed additive amount on its white-run bound. -/
