@@ -79,7 +79,7 @@ private theorem continuation (hx : Rule30DrivenWest.West x) (t m : Nat) (i : Int
 
 /-- A permanently black moving wire in the clipped physical west suffices
 for Galindo's backwards iteration. -/
-private theorem driven_wire (hx : Rule30DrivenWest.West x) (hy : Law y) {q P : Nat}
+theorem driven_wire (hx : Rule30DrivenWest.West x) (hy : Law y) {q P : Nat}
     (hq : 0<q) (hP : 0<P) (sp : ∀ t i, y t (i+q)=y t i) (tm : ∀ t i, y (t+P) i=y t i)
     (t n : Nat) (j : Nat) {K H : Int} (black : ∀ u≥t, x u ((j:Int)+2)=true)
     (near : K+2*(P:Int) ≤ j) (far : j+3+4*(q:Int)*n ≤ H)

@@ -459,11 +459,10 @@ theorem centre_011_coupled {T N : Nat}
     unfold M3_11
     omega)
 
-/-- **Forbidden gate words of the single cell beside an eventual `011` from `2 T + 461`.**
-Improves `Rule30PeriodThreeEntry.centre_free_011` from `4 T + 822` to `2 T + 461`. -/
-theorem centre_free_011_coupled {T : Nat}
+/-- Beside an eventual `011`, the single-cell gate avoids `words011` from any gate tick in the trap. -/
+theorem centre_free_011_of_trap {T : Nat}
     (h : ∀ t, T ≤ t → cell t 0 = wordAt3 w011 (t - T))
-    {t : Nat} (late : 2 * T + 461 ≤ t) (ht : (t - T) % 3 = 0)
+    {t : Nat} (le : T ≤ t) (ht : (t - T) % 3 = 0) (inTrap : InTrap trap011 trueRight t)
     {v : List Bool} (hv : v ∈ words011) :
     ¬ ∀ i, i < v.length → cell (t + 3 * i) 1 = v.getD i false := by
   intro sp
@@ -471,8 +470,8 @@ theorem centre_free_011_coupled {T : Nat}
     rw [h (T + j) (by omega)]
     congr 1
     omega
-  have inTrue : InTrap trap011 trueRight (T + (t - T)) :=
-    centre_011_coupled (clock (t - T)) ht (by omega)
+  have inTrue : InTrap trap011 trueRight (T + (t - T)) := by
+    rw [Nat.add_sub_of_le le]; exact inTrap
   have inHalf : InTrap trap011 (half w011 (fun p => trueRight T p) 0) (t - T) := by
     refine trap_congr (fun p => ?_) inTrue
     exact (agree trueRight_isR30 (c := fun s => wordAt3 w011 (s + 0)) (clock (t - T))
@@ -487,6 +486,19 @@ theorem centre_free_011_coupled {T : Nat}
   show cell (T + (t - T + 3 * i)) ((0 + 1 : Nat) : Int) = cell (t + 3 * i) 1
   rw [show T + (t - T + 3 * i) = t + 3 * i by omega]
   rfl
+
+/-- **Forbidden gate words of the single cell beside an eventual `011` from `2 T + 461`.**
+Improves `Rule30PeriodThreeEntry.centre_free_011` from `4 T + 822` to `2 T + 461`. -/
+theorem centre_free_011_coupled {T : Nat}
+    (h : ∀ t, T ≤ t → cell t 0 = wordAt3 w011 (t - T))
+    {t : Nat} (late : 2 * T + 461 ≤ t) (ht : (t - T) % 3 = 0)
+    {v : List Bool} (hv : v ∈ words011) :
+    ¬ ∀ i, i < v.length → cell (t + 3 * i) 1 = v.getD i false := by
+  refine centre_free_011_of_trap h (by omega) ht ?_ hv
+  have inTrue := centre_011_coupled (T := T) (N := t - T) (fun j _ => by
+    rw [h (T + j) (by omega), Nat.add_sub_cancel_left]) ht (by omega)
+  rw [Nat.add_sub_of_le (by omega)] at inTrue
+  exact inTrue
 
 /-- **Trap gap law of the single cell beside an eventual `011` from `2 T + 461`.**
 After a white gate reading at `t + 3 i` with `6 ≤ i`, the next white gate reading occurs `3` or

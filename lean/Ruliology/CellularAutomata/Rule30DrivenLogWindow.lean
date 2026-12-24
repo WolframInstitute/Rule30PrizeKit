@@ -43,7 +43,7 @@ private theorem shift_pair {h : History} (west : West h) {a b p : Nat}
       exact ih.1 t ht (by omega)
 
 /-- Turn the masked pair into two periodic columns at the initial left edge. -/
-private theorem shift_to_edge {h : History} (west : West h) {d : Nat}
+theorem shift_to_edge {h : History} (west : West h) {d : Nat}
     (edge : LeftmostAt h 0 (-(d:Int))) {p a b : Nat} (centre : Window h 0 a b p)
     (mask : ∀ t, a ≤ t → t+p < b →
       (h (t+p) 0 || h (t+p) 1) = (h t 0 || h t 1)) :

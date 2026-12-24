@@ -719,6 +719,9 @@ public import Ruliology.CellularAutomata.Rule30BiclosingFactors
 public import Ruliology.CellularAutomata.Rule30ChristolTranscendence
 public import Ruliology.CellularAutomata.Rule30QuadraticFactors
 public import Ruliology.CellularAutomata.Rule30ClockReach
+public import Ruliology.CellularAutomata.Rule30BlackClockReach
+public import Ruliology.CellularAutomata.Rule30CoupledClockEntry
+public import Ruliology.CellularAutomata.Rule30DrivenClockWindow
 
 /-!
 # Rule 30 Prize: Lean snapshot
