@@ -17,6 +17,8 @@ Assume the singleton's centre alternates from tick `T` on, black first
   white ticks of the next `n` ticks have the same `n` western cells. This is
   `Rule30WesternReferences.Visibility.prefix_iff`, with the gate `centre || site 1` equal to `1` at
   every black tick.
+* `late_count_le_codes`: hence any list that holds the parity and gate codes of the ages from a cutoff
+  on is at least as long as the late western vocabulary. The three budgets for the gate words use it.
 * `late_count_le_gate`: hence at most `2^(1 + (n+1)/2)` distinct western words of length `n` occur at
   ages `≥ T`: one parity bit and `(n+1)/2` gate bits. The growth rate is at most `√2` per cell. This
   supersedes `Rule30WesternGrowthBudget.late_count_le` (rate `2^(2/3)`), with no deadline.
@@ -138,10 +140,9 @@ theorem west_of_code {T n s t : Nat} (alt : AltCenter T) (hs : T ≤ s) (ht : T 
   simp only [List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.some.injEq] at q
   rw [hk', ← Nat.add_assoc, ← Nat.add_assoc, q, off]
 
-/-- Under eventual alternation, at most `2^(1 + (n+1)/2)` western words of length `n` occur at ages
-`≥ T`. -/
-theorem late_count_le_gate {T A : Nat} (alt : AltCenter T) (hA : T ≤ A) (n : Nat) :
-    lateCount A n ≤ 2^(1 + (n+1)/2) := by
+/-- Any list covering the parity and gate codes from age A bounds the late western vocabulary. -/
+theorem late_count_le_codes {T A : Nat} (alt : AltCenter T) (hA : T ≤ A) (n : Nat)
+    (K : List (List Bool)) (cover : ∀ t ≥ A, code T n t ∈ K) : lateCount A n ≤ K.length := by
   classical
   obtain ⟨L, nd, len, mem⟩ := lateCount_spec A n
   rw [← len]
@@ -152,12 +153,7 @@ theorem late_count_le_gate {T A : Nat} (alt : AltCenter T) (hA : T ≤ A) (n : N
     have := Classical.choose_spec (late_iff.mp h)
     simp only [age, h, ↓reduceDIte]
     exact this
-  let K := (traces (build (fun _ => true) (1 + (n+1)/2))).map Prod.fst
-  have hK : K.length ≤ 2^(1 + (n+1)/2) := by
-    have := mass_build_le_pow (fun _ => true) (1 + (n+1)/2)
-    simp only [K, List.length_map, ← mass_traces]
-    exact this
-  refine Nat.le_trans (length_le_of_inj (fun w => code T n (age w)) L K nd ?_ ?_) hK
+  apply length_le_of_inj (fun w => code T n (age w)) L K nd
   · intro x hx y hy e
     obtain ⟨lx, nx⟩ := mem x |>.mp hx
     obtain ⟨ly, ny⟩ := mem y |>.mp hy
@@ -169,8 +165,21 @@ theorem late_count_le_gate {T A : Nat} (alt : AltCenter T) (hA : T ≤ A) (n : N
     by_cases hj : j < n
     · rw [sx j (by omega), sy j (by omega), w j hj]
     · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
-  · intro x _
-    exact (words_exact _ _ _).mpr ⟨rfl, code_length T n _⟩
+  · intro x hx
+    exact cover _ (age_spec x ((mem x).mp hx).1).1
+
+/-- Under eventual alternation, at most `2^(1 + (n+1)/2)` western words of length `n` occur at ages
+`≥ T`. -/
+theorem late_count_le_gate {T A : Nat} (alt : AltCenter T) (hA : T ≤ A) (n : Nat) :
+    lateCount A n ≤ 2^(1 + (n+1)/2) := by
+  let K := (traces (build (fun _ => true) (1 + (n+1)/2))).map Prod.fst
+  have hK : K.length ≤ 2^(1 + (n+1)/2) := by
+    have := mass_build_le_pow (fun _ => true) (1 + (n+1)/2)
+    simp only [K, List.length_map, ← mass_traces]
+    exact this
+  refine Nat.le_trans (late_count_le_codes alt hA n K ?_) hK
+  intro t _
+  exact (words_exact _ _ _).mpr ⟨rfl, code_length T n _⟩
 
 /-- Enough distinct late western words, after every cutoff, exclude an eventually alternating
 centre. -/

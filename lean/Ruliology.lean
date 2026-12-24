@@ -632,6 +632,8 @@ public import Ruliology.CellularAutomata.Rule30WesternForkBudget
 public import Ruliology.CellularAutomata.Rule30WesternGrowthBudget
 public import Ruliology.CellularAutomata.Rule30WesternGateBudget
 public import Ruliology.CellularAutomata.Rule30WesternLegalBudget
+public import Ruliology.CellularAutomata.Rule30GateCover
+public import Ruliology.CellularAutomata.Rule30WesternGateCount
 public import Ruliology.CellularAutomata.Rule30RayEntropyAndDryCollapse
 public import Ruliology.CellularAutomata.Rule30NegabinarySignDomination
 public import Ruliology.CellularAutomata.Rule30EastChannelCapacity

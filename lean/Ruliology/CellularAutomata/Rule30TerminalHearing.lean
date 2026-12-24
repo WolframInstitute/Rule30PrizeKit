@@ -22,7 +22,8 @@ open Ruliology.CellularAutomata Rule30Realization Rule30HorizontalDiversity Rule
 def PairDensity (a b : Nat) : Prop := ∀ L : Nat, ∃ s ≥ L, ∃ N > 0, ∃ c : Census s N,
   a * (s*N) ≤ b * pairSum c.pairs s
 
-private theorem vocabulary_at_density {s N a b : Nat} (c : Census s N) (hN : 0 < N)
+/-- A census of mean `a/b` gives at least `4^(a s / b)` words at width `s`. -/
+theorem vocabulary_at_density {s N a b : Nat} (c : Census s N) (hN : 0 < N)
     (hm : a * (s*N) ≤ b * pairSum c.pairs s) : (4^a)^s ≤ (H s)^b := by
   have h : ((4^a)^s)^N ≤ ((H s)^b)^N := calc
     _ = 4^(a*(s*N)) := by rw [← Nat.pow_mul,← Nat.pow_mul]
@@ -32,7 +33,8 @@ private theorem vocabulary_at_density {s N a b : Nat} (c : Census s N) (hN : 0 <
     _ = _ := Nat.pow_right_comm ..
   exact Nat.le_of_not_lt (fun hh => (Nat.not_lt_of_ge h) (Nat.pow_lt_pow_left hh (by omega)))
 
-private theorem growth_gap (u v A : Nat) (hu : 0 < u) (hv : u < v) :
+/-- Powers of the larger base outgrow every multiple of the smaller one's. -/
+theorem growth_gap (u v A : Nat) (hu : 0 < u) (hv : u < v) :
     ∃ L : Nat, ∀ s ≥ L, A * u^s < v^s := by
   -- Galindo's elementary rate-gap argument, here with arbitrary bases u < v.
   have linear (s : Nat) : (s+u)*u^s ≤ u*v^s := by

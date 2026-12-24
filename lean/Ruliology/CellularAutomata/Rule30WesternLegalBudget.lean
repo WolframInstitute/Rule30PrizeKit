@@ -181,43 +181,20 @@ theorem code_legal {T t n : Nat} (alt : AltCenter T) (ht : T+70 ≤ t) :
 western words of length `n` occur: rate `√1.303 ≈ 1.1415` per cell. -/
 theorem late_count_le_legal {T A : Nat} (alt : AltCenter T) (hA : T+70 ≤ A) (n : Nat) :
     27918 * 1000^((n+1)/2) * lateCount A n ≤ 2 * 277332 * 1303^((n+1)/2) := by
-  classical
-  obtain ⟨L, nd, len, mem⟩ := lateCount_spec A n
-  rw [← len]
-  let age : List Bool → Nat := fun w =>
-    if h : late A w = true then Classical.choose (late_iff.mp h) else 0
-  have age_spec (w : List Bool) (h : late A w = true) :
-      age w ≥ A ∧ ∀ j < w.length, w[j]? = some (west (age w) j) := by
-    have := Classical.choose_spec (late_iff.mp h)
-    simp only [age, h, ↓reduceDIte]
-    exact this
   let m := (n+1)/2
   let K := (traces (build legalCode (m+1))).map Prod.fst
   have hK : K.length = count (0, 0) m + count (0, 0) m := by
     simp only [K, List.length_map, ← mass_traces, build, mass]
     rfl
-  have inj : L.length ≤ K.length := by
-    refine length_le_of_inj (fun w => code T n (age w)) L K nd ?_ ?_
-    · intro x hx y hy e
-      obtain ⟨lx, nx⟩ := mem x |>.mp hx
-      obtain ⟨ly, ny⟩ := mem y |>.mp hy
-      obtain ⟨ax, sx⟩ := age_spec x lx
-      obtain ⟨ay, sy⟩ := age_spec y ly
-      have w := west_of_code alt (by omega) (by omega) e
-      apply List.ext_getElem?
-      intro j
-      by_cases hj : j < n
-      · rw [sx j (by omega), sy j (by omega), w j hj]
-      · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
-    · intro x hx
-      obtain ⟨lx, _⟩ := mem x |>.mp hx
-      obtain ⟨ax, _⟩ := age_spec x lx
-      refine (words_exact _ _ _).mpr ⟨code_legal alt (by omega), ?_⟩
-      rw [code_length, Nat.add_comm]
+  have inj : lateCount A n ≤ K.length := by
+    apply late_count_le_codes alt (by omega) n K
+    intro t ht
+    refine (words_exact _ _ _).mpr ⟨code_legal alt (by omega), ?_⟩
+    rw [code_length, Nat.add_comm]
   have c := legal_count_le m (0, 0)
   have w0 : weight (0, 0) = 277332 := by decide
   rw [w0] at c
-  calc 27918 * 1000^m * L.length ≤ 27918 * 1000^m * K.length := Nat.mul_le_mul_left _ inj
+  calc 27918 * 1000^m * lateCount A n ≤ 27918 * 1000^m * K.length := Nat.mul_le_mul_left _ inj
     _ = 2 * (27918 * 1000^m * count (0, 0) m) := by rw [hK, Nat.mul_add, Nat.two_mul]
     _ ≤ 2 * (277332 * 1303^m) := Nat.mul_le_mul_left _ c
     _ = 2 * 277332 * 1303^m := by rw [Nat.mul_assoc]
