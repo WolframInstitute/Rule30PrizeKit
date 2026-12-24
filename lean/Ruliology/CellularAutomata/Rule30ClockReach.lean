@@ -4,6 +4,7 @@ public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30EdgeLocation
 public import Ruliology.CellularAutomata.Rule30ErrorEdge
 public import Ruliology.CellularAutomata.Rule30FirstLossBounds
+public import Ruliology.CellularAutomata.Rule30ForcingSets
 public import Ruliology.CellularAutomata.Rule30FourFronts
 public import Ruliology.CellularAutomata.Rule30FrontLaw
 
@@ -58,13 +59,9 @@ theorem cross (law : Recurrence b) {k T p U : Nat} (hk : 1 ≤ k) (hp : 0 < p) (
 private def view (b : Nat → Nat → Bool) (T : Nat) : Diagram :=
   fun t i => if i < 0 then false else b i.toNat (T+t)
 
-private theorem edgeAt (law : Recurrence b) (root : b 0 0 = true) (t : Nat) : b 0 t=true := by
-  induction t with
-  | zero => exact root
-  | succ t ih => exact (law.1 t).trans ih
-
 private theorem view_edge (law : Recurrence b) (root : b 0 0 = true) (T : Nat) : Edge (view b T) :=
-  ⟨by simpa [view] using edgeAt law root T,fun i hi => by simp [view,hi]⟩
+  ⟨by simpa [view] using Rule30ForcingSets.wheel_zero_const law root T,
+   fun i hi => by simp [view,hi]⟩
 
 private theorem view_law (law : Recurrence b) (T : Nat) : Law (view b T) := by
   intro t i
@@ -141,7 +138,7 @@ private theorem solid_stop (law : Recurrence b) {k T p s z : Nat} (hk : 1 ≤ k)
 
 /-- A white interval has either a solid black predecessor or a wider
 white predecessor. Coordinates here are distances from the moving edge. -/
-private theorem back (law : Recurrence b) {l m t : Nat} (lo : 2 ≤ l) (fit : l ≤ m)
+theorem white_interval_predecessor (law : Recurrence b) {l m t : Nat} (lo : 2 ≤ l) (fit : l ≤ m)
     (gap : ∀ i, l ≤ i → i ≤ m → b i (t+1)=false) :
     (∀ i, l-2 ≤ i → i ≤ m-2 → b i t=true) ∨
     (∀ i, l-2 ≤ i → i ≤ m → b i t=false) := by
@@ -173,32 +170,6 @@ private theorem back (law : Recurrence b) {l m t : Nat} (lo : 2 ≤ l) (fit : l 
       · rw [h1]; exact endBits.2
   · exact Or.inl fun i hl hr => (same (m-2-i) i hl (by omega)).trans color
 
-private theorem no_blank (law : Recurrence b) (root : b 0 0=true)
-    (j t : Nat) (zero : ∀ u, t ≤ u → b j u=false ∧ b (j+1) u=false) : False := by
-  induction j with
-  | zero =>
-    have h := (zero t (by omega)).1
-    rw [edgeAt law root] at h
-    contradiction
-  | succ j ih =>
-    apply ih
-    intro u hu
-    have h := law.2.2 j u
-    rw [(zero _ (by omega : t ≤ u+1)).2, (zero u hu).2, (zero u hu).1] at h
-    exact ⟨by simpa using h.symm, (zero u hu).1⟩
-
-private theorem whiteForever {f : Nat → Bool} {T p s : Nat} (hp : 0 < p)
-    (cycle : PeriodFrom f T p) (age : T ≤ s)
-    (zeros : ∀ t, s ≤ t → t < s+p → f t=false) : ∀ t, s ≤ t → f t=false := by
-  intro t ht
-  induction t using Nat.strongRecOn with
-  | ind t ih =>
-    by_cases h : t < s+p
-    · exact zeros t ht h
-    · have e := cycle (t-p) (by omega)
-      rw [Nat.sub_add_cancel (by omega : p ≤ t)] at e
-      exact e.trans (ih (t-p) (by omega) (by omega))
-
 /-- An earlier black row must appear quickly. Otherwise both input
 diagonals run white throughout one period. -/
 theorem quick_slab (law : Recurrence b) (root : b 0 0=true) {k T p a z m : Nat}
@@ -217,23 +188,21 @@ theorem quick_slab (law : Recurrence b) (root : b 0 0=true) {k T p a z m : Nat}
       have out (i : Nat) (hl : l ≤ i) (hr : i ≤ m) : b i (a-(n+1)+1)=false := by
         rw [show a-(n+1)+1=a-n by omega]
         exact ih (by omega) i (by dsimp [l] at hl; omega) (by dsimp [l] at hl; omega) hr
-      rcases back law (by dsimp [l]; omega) (by dsimp [l]; omega) out with blk | white
+      rcases white_interval_predecessor law (by dsimp [l]; omega) (by dsimp [l]; omega) out
+        with blk | white
       · exact False.elim (bad ⟨a-(n+1),by omega,by omega,fun i a1 a2 =>
           blk i (by dsimp [l]; omega) a2⟩)
       · intro i left right top
         exact white i (by dsimp [l]; omega) top
-  let s := a-(2*p+1)
-  have both (i : Nat) (l : k-1 ≤ i) (r : i ≤ k) (h : PeriodFrom (b i) T p) :
-      ∀ t, s ≤ t → b i t=false := by
-    apply whiteForever hp h (by dsimp [s]; omega)
-    intro t ht hu
-    dsimp [s] at ht hu
-    have w := rewind (a-t) (by omega) i l (by omega) (by omega)
-    rwa [show a-(a-t)=t by omega] at w
-  apply no_blank law root (k-1) s
-  rw [show k-1+1=k by omega]
-  exact fun t ht =>
-    ⟨both _ (by omega) (by omega) start.1 t ht,both _ (by omega) (by omega) start.2 t ht⟩
+  obtain ⟨r,hr,black⟩ := Rule30ForcingSets.periodic_pair_black law root (j:=k-1) (T:=a-(2*p+1)) hp
+    (fun t ht => ⟨start.1 t (by omega),by
+      rw [show k-1+1=k by omega]; exact start.2 t (by omega)⟩)
+  have white (i : Nat) (l : k-1 ≤ i) (h : i ≤ k) : b i (a-(2*p+1)+r)=false := by
+    have w := rewind (2*p+1-r) (by omega) i l (by omega) (by omega)
+    rwa [show a-(2*p+1-r)=a-(2*p+1)+r by omega] at w
+  rcases black with h | h
+  · rw [white _ (by omega) (by omega)] at h; contradiction
+  · rw [white _ (by omega) (by omega)] at h; contradiction
 
 /-- At the moving boundary an alternating interval cannot end in a
 long enough white interval. The two join cells are unrestricted.
@@ -268,7 +237,7 @@ theorem forbidden_row (law : Recurrence b) (root : b 0 0=true) {k T p a z m : Na
 
 /-- In the moving frame the observed column advances one index each tick.
 Its first eastern neighbour stays black once it becomes black. -/
-private theorem east_cut (law : Recurrence b) {a m L : Nat}
+theorem east_neighbor_cut (law : Recurrence b) {a m L : Nat}
     (run : ∀ t, t < L → b (m+t) (a+t)=false) :
     ∃ v, ∀ t, t < L → b (m+t+1) (a+t) = decide (v ≤ t) := by
   let f := fun t => b (m+t+1) (a+t)
@@ -295,7 +264,7 @@ private theorem east_cut (law : Recurrence b) {a m L : Nat}
 
 /-- Recover the part of the starting row inside the edge directly from
 the time cut, using the kit's preRow recurrence. No right endpoint needed. -/
-private theorem row (law : Recurrence b) {a m L v : Nat}
+theorem row_of_white_run (law : Recurrence b) {a m L v : Nat}
     (run : ∀ t, t < L → b (m+t) (a+t)=false)
     (cut : ∀ t, t < L → b (m+t+1) (a+t) = decide (v ≤ t)) :
     ∀ j t, t+j < L → j ≤ m+t → b (m+t-j) (a+t) = preRow j (v-t) := by
@@ -335,9 +304,9 @@ theorem white_run_of_pair (law : Recurrence b) (root : b 0 0=true) {k T p a m L 
     (run : ∀ t, t < L → b (m+t) (a+t)=false) : L+k ≤ m+2 := by
   apply Nat.le_of_not_gt
   intro near
-  obtain ⟨v,cut⟩ := east_cut law run
+  obtain ⟨v,cut⟩ := east_neighbor_cut law run
   have read (i : Nat) (l : k-2 ≤ i) (r : i ≤ m) : b i a=preRow (m-i) v := by
-    have h := row law run cut (m-i) 0 (by omega) (by omega)
+    have h := row_of_white_run law run cut (m-i) 0 (by omega) (by omega)
     simpa [show m-(m-i)=i by omega] using h
   apply forbidden_row law root hk hp start age width (Nat.le_max_left k (m-v-2))
   · intro i l r
@@ -414,7 +383,9 @@ private theorem pullClock {f : Nat → Bool} {p q T : Nat} (hq : 0 < q)
   rw [←period_mul base T (t+p) (by omega),show t+p+T*q=t+T*q+p by omega,
       late _ (by omega),period_mul base _ _ (by omega)]
 
-private theorem recurrent {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = true) :
+/-- The recurrent copy. Delaying diagonal i by 2^i gives a solution of the same recurrence that is
+periodic from tick 0 and agrees with diagonal i from tick 2^i on. -/
+theorem recurrent_copy {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = true) :
     ∃ d, Recurrence d ∧ d 0 0 = true ∧ PrefixClocks d ∧
       ∀ i, PeriodFrom (d i) 0 (2^i) ∧ ∀ t, 2^i ≤ t → d i t = b i t := by
   let d := fun i t => b i (t+2^i)
@@ -445,6 +416,9 @@ private theorem recurrent {b : Nat → Nat → Bool} (law : Recurrence b) (root 
 def Gap (e g : Nat) : Prop :=
   ∀ {d : Nat → Nat → Bool} {a b : Nat}, Recurrence d → PrefixClocks d →
     FirstLoss d a e → NextWhite d a b → a+g ≤ b
+
+theorem gap28 {e : Nat} (he : 12 ≤ e) : Gap e 28 :=
+  fun law clocks loss next => firstLoss_gap_ge_28_of_twelve_le law clocks he loss next
 
 private theorem nextClock {d : Nat → Nat → Bool} {k e g : Nat}
     (law : Recurrence d) (root : d 0 0 = true) (clocks : PrefixClocks d)
@@ -508,7 +482,7 @@ private theorem periodStep {b : Nat → Nat → Bool} (law : Recurrence b)
 theorem advance {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = true)
     {k T e g : Nat} (hk : 1 ≤ k) (start : Prefix b k T (2^e)) (gap : Gap e g) :
     Prefix b (k+g) (T+g*2^(e+1)) (2^(e+1)) := by
-  obtain ⟨d,hd,h0,clocks,matchD⟩ := recurrent law root
+  obtain ⟨d,hd,h0,clocks,matchD⟩ := recurrent_copy law root
   have init : Clock d k (2^e) := by
     intro i hi
     apply pullClock (T:=T+2^i) (Nat.two_pow_pos i) (matchD i).1
@@ -531,130 +505,6 @@ theorem advance {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = 
     intro hn
     rw [Nat.succ_mul,←Nat.add_assoc T]
     exact periodStep (k:=k+n) law (by omega) (Nat.two_pow_pos _) (ih (by omega)) (final _ (by omega))
-end
-
-section
-/-! Gap certificates at widths 24 and 26 for `pairedGapExclude`, checked by the kernel. The first
-plane is packed by halving and every stage is evaluated before the final loops, which keeps the
-kernel's recursion shallow enough for an in-process check. -/
-
-open Rule30FirstLossBounds
-
-/-- `bpack` assembled by repeated halving. -/
-private noncomputable def halvingPack (d : Nat) : (Nat → Bool) → Nat → Nat :=
-  Nat.rec (motive := fun _ => (Nat → Bool) → Nat → Nat) bpack
-    (fun _ ih f n => ih f (n / 2) ||| (ih (fun i => f (n / 2 + i)) (n - n / 2) <<< (n / 2))) d
-
-private theorem halvingPack_eq (d : Nat) :
-    ∀ (f : Nat → Bool) (n : Nat), halvingPack d f n = bpack f n := by
-  induction d with
-  | zero => intro f n; rfl
-  | succ d ih =>
-    intro f n
-    change halvingPack d f (n / 2) ||| (halvingPack d (fun i => f (n / 2 + i)) (n - n / 2) <<< (n / 2))
-      = bpack f n
-    rw [ih, ih]
-    apply Nat.eq_of_testBit_eq
-    intro j
-    rw [Nat.testBit_or, testBit_bpack, Nat.testBit_shiftLeft, testBit_bpack, testBit_bpack]
-    by_cases hj : j < n / 2
-    · simp [hj, show j < n by omega, show ¬ (n / 2 ≤ j) by omega]
-    · have h1 : n / 2 ≤ j := by omega
-      have h2 : n / 2 + (j - n / 2) = j := by omega
-      by_cases hjn : j < n
-      · have h3 : j - n / 2 < n - n / 2 := by omega
-        simp [hj, h1, h2, h3, hjn]
-      · have h3 : ¬ (j - n / 2 < n - n / 2) := by omega
-        simp [hj, h1, h2, h3, hjn]
-
-/-- `runPlanesNat` with its first plane packed by halving. -/
-private noncomputable def halvingPlanes (R k : Nat) : Nat :=
-  let nw := 2 ^ (R + 1)
-  let B := (R + 1) * nw
-  let allB := onesMask B
-  let init1 := halvingPack 16 (fun idx => (idx % nw).testBit (idx / nw)) B
-  Nat.rec (motive := fun _ => Nat) (init1 <<< B) (fun _ st => stepPlanesNat nw B allB st) k
-
-private theorem halvingPlanes_eq : @halvingPlanes = @runPlanesNat := by
-  funext R k
-  simp only [halvingPlanes, runPlanesNat, halvingPack_eq]
-
-/-- `pairedGapExclude` with `halvingPlanes`. -/
-private noncomputable def shallowExclude (K r1 r2 p0 e0 : Nat) : Bool :=
-  decide (3 ≤ K) && decide (K ≤ 26) && decide (e0 ≤ p0) &&
-  let R := (K - 1) / 2
-  let nw := 2 ^ (R + 1)
-  let B := (R + 1) * nw
-  let st := halvingPlanes R (K - 1)
-  let allW := onesMask nw
-  let okMask := allW ^^^ ((st >>> B) % (1 <<< nw))
-  let emitMask := st % (1 <<< nw)
-  let live1 := prune1 R okMask r1
-  let S1 := filterMask live1.testBit (2 ^ R)
-  let s := listLen S1
-  let posMap := buildPosMap live1 S1 (2 ^ R)
-  let live2 := prune2 R okMask emitMask live1 s posMap S1 r2
-  let P2 := filterMask live2.testBit (s * s)
-  let m := listLen P2
-  let M := mkMatNat m (hasMatEdge R okMask emitMask s S1 P2)
-  Nat.beq (matPow2Nat m M p0) (matPow2Nat m M (p0 + 1)) &&
-    natAll (p0 + 1) (fun e =>
-      decide (e < e0) ||
-        natAll m (fun i =>
-          let idx := listGetD P2 i
-          let swapped := (idx % s) * s + (idx / s)
-          natAll m (fun j =>
-            !(Nat.beq (listGetD P2 j) swapped) ||
-              !((matPow2Nat m M e).testBit (i * m + j)))))
-
-private theorem shallowExclude_eq : @shallowExclude = @pairedGapExclude := by
-  funext K r1 r2 p0 e0
-  unfold shallowExclude pairedGapExclude
-  rw [halvingPlanes_eq]
-
-/-- The stages of `shallowExclude`, each evaluated at the top level. -/
-private noncomputable def gapStages (K r1 r2 : Nat) : Bool :=
-  let R := (K - 1) / 2
-  let nw := 2 ^ (R + 1)
-  let B := (R + 1) * nw
-  let st := halvingPlanes R (K - 1)
-  let allW := onesMask nw
-  let okMask := allW ^^^ ((st >>> B) % (1 <<< nw))
-  let emitMask := st % (1 <<< nw)
-  let live1 := prune1 R okMask r1
-  let S1 := filterMask live1.testBit (2 ^ R)
-  let s := listLen S1
-  let posMap := buildPosMap live1 S1 (2 ^ R)
-  let live2 := prune2 R okMask emitMask live1 s posMap S1 r2
-  let P2 := filterMask live2.testBit (s * s)
-  let m := listLen P2
-  let M := mkMatNat m (hasMatEdge R okMask emitMask s S1 P2)
-  Nat.beq (st % 3) (st % 3) && Nat.beq (live1 % 3) (live1 % 3) && Nat.beq s s &&
-    Nat.beq (posMap % 3) (posMap % 3) && Nat.beq (live2 % 3) (live2 % 3) && Nat.beq m m &&
-    Nat.beq (M % 3) (M % 3)
-
-private theorem exclude_of_staged {K r1 r2 p0 e0 : Nat}
-    (h : (gapStages K r1 r2 && shallowExclude K r1 r2 p0 e0) = true) :
-    pairedGapExclude K r1 r2 p0 e0 = true := by
-  rw [← shallowExclude_eq]
-  exact (Bool.and_eq_true _ _ ▸ h).2
-
-set_option maxRecDepth 250000
-set_option maxHeartbeats 3200000
-set_option Elab.async false
-
-private theorem gap24 : pairedGapExclude 24 12 5 0 0 = true := exclude_of_staged (by decide +kernel)
-private theorem gap26 : pairedGapExclude 26 10 2 2 0 = true := exclude_of_staged (by decide +kernel)
-
-theorem gap28 {e : Nat} (he : 12 ≤ e) : Gap e 28 := by
-  intro d a b law clocks loss next
-  have h := firstLoss_gap_ge_23_of_two_le law clocks (by omega) loss next
-  have h24 := pairedGapExclude_sound law clocks gap24 (Nat.zero_le _) loss next
-  have h26 := pairedGapExclude_sound law clocks gap26 (Nat.zero_le _) loss next
-  by_cases odd : (b-a)%2=1
-  · have := odd_gap_ge_two_mul_add_five law clocks loss next odd
-    omega
-  · omega
 end
 
 section

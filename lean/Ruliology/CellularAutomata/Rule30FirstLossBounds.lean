@@ -9,13 +9,14 @@ This module establishes two certificate-free structural restrictions valid acros
 `e : Nat` on recurrent strips with `FirstLoss d a e` and `NextWhite d a b`:
 
 1. **Backward white-gap spectrum (`backCol_eq_strip`, `odd_gap_ge_two_mul_add_five`,
-   `firstLoss_gap_ge_21_of_pos`, `firstLoss_gap_ge_23_of_two_le`):**
+   `firstLoss_gap_ge_21_of_pos`, `firstLoss_gap_ge_23_of_two_le`, `firstLoss_gap_ge_28_of_twelve_le`):**
    Reading sideways backward from `White d b` expresses `d (b - k)` as a carry-free local function
    of `x = d (b - 1)` of radius `⌊(k - 1)/2⌋`. Odd layers `2m + 1` are linear in `x (t + m)`, turning
    `d a ≡ false` into an `m`-bit feedback shift register with fixed point `0^m` and forcing
    `2 * e + 5 ≤ b - a` whenever `b - a` is odd. Paired de Bruijn pruning with Boolean matrix squaring
    (`pairedGapExclude_sound`) rules out every width `b - a ≤ 22` except `5` (`e = 0` only) and `21`
-   (`e = 1` only), giving `a + 21 ≤ b` for `1 ≤ e` (sharp!) and `a + 23 ≤ b` for `2 ≤ e`.
+   (`e = 1` only), giving `a + 21 ≤ b` for `1 ≤ e` (sharp!) and `a + 23 ≤ b` for `2 ≤ e`. The widths
+   `24` and `26` are excluded as well, so `a + 28 ≤ b` for `12 ≤ e`.
 2. **Universal causal factor and run-length capture (`causalCatch_sound`, `catch_of_nine_whites`,
    `catch_of_eight_blacks`):**
    Backed by `a + 21 ≤ b` (`1 ≤ e`) and `catch_of_firstLoss_le_four` (`e = 0`), a carry-branching
@@ -1230,6 +1231,23 @@ theorem firstLoss_gap_ge_21_of_pos {d : Nat → Column} (hd : Recurrence d) (clo
 theorem firstLoss_gap_ge_23_of_two_le {d : Nat → Column} (hd : Recurrence d) (clocks : PrefixClocks d)
     {a e b : Nat} (he : 2 ≤ e) (loss : FirstLoss d a e) (hab : NextWhite d a b) :
     a + 23 ≤ b := (firstLoss_gap_bounds hd clocks loss hab).2.2 he
+
+set_option maxRecDepth 250000 in
+private theorem gap_excl_24 : pairedGapExclude 24 12 5 0 0 = true := by decide +kernel
+set_option maxRecDepth 250000 in
+private theorem gap_excl_26 : pairedGapExclude 26 10 2 2 0 = true := by decide +kernel
+
+/-- Odd gaps are at least `2 * e + 5`, and the widths `24` and `26` are excluded at every exponent. -/
+theorem firstLoss_gap_ge_28_of_twelve_le {d : Nat → Column} (hd : Recurrence d) (clocks : PrefixClocks d)
+    {a e b : Nat} (he : 12 ≤ e) (loss : FirstLoss d a e) (hab : NextWhite d a b) :
+    a + 28 ≤ b := by
+  have h := firstLoss_gap_ge_23_of_two_le hd clocks (by omega) loss hab
+  have h24 := pairedGapExclude_sound hd clocks gap_excl_24 (Nat.zero_le _) loss hab
+  have h26 := pairedGapExclude_sound hd clocks gap_excl_26 (Nat.zero_le _) loss hab
+  by_cases odd : (b - a) % 2 = 1
+  · have := odd_gap_ge_two_mul_add_five hd clocks loss hab odd
+    omega
+  · omega
 
 /-! ## 4. Universal carry-world causal factor verifier and sharp `0^9` / `1^8` capture -/
 
