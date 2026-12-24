@@ -337,30 +337,49 @@ theorem D_back (j t : Nat) :
   rw [D_step j t]
   cases D j t <;> cases (D (j + 1) t || D (j + 2) t) <;> rfl
 
-/-- If `D (j + 1)` and `D (j + 2)` have period `Q` from `s` onward, then `D j` has period `Q` from
-`s` onward. -/
-theorem D_per_down {j s Q : Nat}
-    (h1 : ∀ t, s ≤ t → D (j + 1) (t + Q) = D (j + 1) t)
-    (h2 : ∀ t, s ≤ t → D (j + 2) (t + Q) = D (j + 2) t) :
-    ∀ t, s ≤ t → D j (t + Q) = D j t := by
+/-- Periods pass down the left recurrence: if the driver `b` and the driven `x` have period `Q` from
+`s` onward, so does `a`. -/
+theorem per_down {a b x : Nat → Bool} {s Q : Nat}
+    (step : ∀ t, x (t + 1) = xor (a t) (b t || x t))
+    (h1 : ∀ t, s ≤ t → b (t + Q) = b t) (h2 : ∀ t, s ≤ t → x (t + Q) = x t) :
+    ∀ t, s ≤ t → a (t + Q) = a t := by
   intro t ht
-  rw [D_back j (t + Q), D_back j t, show t + Q + 1 = (t + 1) + Q by omega,
-    h2 (t + 1) (by omega), h1 t ht, h2 t ht]
+  have h := step (t + Q)
+  rw [show t + Q + 1 = t + 1 + Q by omega, h2 (t + 1) (by omega), h1 t ht, h2 t ht, step t] at h
+  revert h
+  cases a t <;> cases a (t + Q) <;> cases (b t || x t) <;> decide
 
-/-- If `D m` and `D (m + 1)` have period `Q` from `s` onward, then every `D i` (`i ≤ m + 1`) has
-period `Q` from `s` onward. -/
-theorem D_per_down_all {s Q : Nat} :
-    ∀ {m : Nat}, (∀ t, s ≤ t → D m (t + Q) = D m t) →
-      (∀ t, s ≤ t → D (m + 1) (t + Q) = D (m + 1) t) →
-      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → D i (t + Q) = D i t
+/-- If two neighbouring columns of a solution of the left recurrence have period `Q` from `s` onward,
+so does every earlier column. -/
+theorem per_down_all {b : Nat → Nat → Bool} {s Q : Nat}
+    (step : ∀ i t, b (i + 2) (t + 1) = xor (b i t) (b (i + 1) t || b (i + 2) t)) :
+    ∀ {m : Nat}, (∀ t, s ≤ t → b m (t + Q) = b m t) →
+      (∀ t, s ≤ t → b (m + 1) (t + Q) = b (m + 1) t) →
+      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → b i (t + Q) = b i t
   | 0, h0, h1, i, hi => by
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
     · exact h0
     · exact h1
   | m + 1, hm1, hm2, i, hi => by
     rcases (show i ≤ m + 1 ∨ i = m + 2 by omega) with hle | rfl
-    · exact D_per_down_all (D_per_down hm1 hm2) hm1 i hle
+    · exact per_down_all step (per_down (step m) hm1 hm2) hm1 i hle
     · exact hm2
+
+/-- If `D (j + 1)` and `D (j + 2)` have period `Q` from `s` onward, then `D j` has period `Q` from
+`s` onward. -/
+theorem D_per_down {j s Q : Nat}
+    (h1 : ∀ t, s ≤ t → D (j + 1) (t + Q) = D (j + 1) t)
+    (h2 : ∀ t, s ≤ t → D (j + 2) (t + Q) = D (j + 2) t) :
+    ∀ t, s ≤ t → D j (t + Q) = D j t :=
+  per_down (D_step j) h1 h2
+
+/-- If `D m` and `D (m + 1)` have period `Q` from `s` onward, then every `D i` (`i ≤ m + 1`) has
+period `Q` from `s` onward. -/
+theorem D_per_down_all {s Q : Nat} :
+    ∀ {m : Nat}, (∀ t, s ≤ t → D m (t + Q) = D m t) →
+      (∀ t, s ≤ t → D (m + 1) (t + Q) = D (m + 1) t) →
+      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → D i (t + Q) = D i t :=
+  per_down_all D_step
 
 /-- **Two-diagonal eventual periodicity descent (`D_evPer_pair_iff_all`).** `D m` and `D (m + 1)`
 both have eventual period `Q` iff every `D i` (`i ≤ m + 1`) has eventual period `Q`. -/
@@ -7857,6 +7876,31 @@ theorem D_antiperiodic_and_halfDensity_of_white_and_odd_orbitXor {α : Type} (st
   revert h1
   cases g (σ t0) <;> decide
 
+/-- A sequence `c` driven by a white `a` and a `b` that is complemented every `p` ticks turns black
+within `p + 1` ticks and stays black. The next sequence `d` is then `b` complemented, one tick later. -/
+theorem post_white_complement {a b c d : Nat → Bool} {s p : Nat}
+    (hc : ∀ t, c (t + 1) = xor (a t) (b t || c t)) (hd : ∀ t, d (t + 1) = xor (b t) (c t || d t))
+    (white : ∀ t, s ≤ t → a t = false) (anti : ∀ t, s ≤ t → b (t + p) = !b t) :
+    ∀ t, s + p + 1 ≤ t → c t = true ∧ d (t + 1) = !b t := by
+  have hit : ∃ r, s ≤ r ∧ r ≤ s + p ∧ b r = true := by
+    cases h : b s with
+    | true => exact ⟨s, by omega, by omega, h⟩
+    | false => exact ⟨s + p, by omega, by omega, by rw [anti s (by omega), h]; rfl⟩
+  obtain ⟨r, lo, hi, black⟩ := hit
+  have stay : ∀ n, c (r + 1 + n) = true := by
+    intro n
+    induction n with
+    | zero => rw [Nat.add_zero, hc, white r lo, black]; rfl
+    | succ n ih =>
+      rw [show r + 1 + (n + 1) = r + 1 + n + 1 by omega, hc, white _ (by omega), ih]
+      cases b (r + 1 + n) <;> rfl
+  intro t ht
+  have solid := stay (t - (r + 1))
+  rw [show r + 1 + (t - (r + 1)) = t by omega] at solid
+  refine ⟨solid, ?_⟩
+  rw [hd, solid]
+  cases b t <;> rfl
+
 /-- **Universal Post-White Black Shield & Shifted-Complement Law (`D_black_shield_and_complement_of_antiperiodic_after_white`):**
 whenever `D (j + 1) t = false` (`t ≥ T`) and `D (j + 2) (t + L) = !D (j + 2) t` (`L > 0`, `t ≥ T`),
 `D (j + 3) t = true` for all `t ≥ T + 2 * L` (`EvBlack (D (j + 3))`) and
@@ -7869,43 +7913,10 @@ theorem D_black_shield_and_complement_of_antiperiodic_after_white
     EvBlack (D (j + 3)) ∧
     (∀ t : Nat, T + 2 * L ≤ t → D (j + 4) (t + 1) = !D (j + 2) t) ∧
     HalfDensity (D (j + 4)) := by
-  have hstay_true : ∀ (k t : Nat), T ≤ t → D (j + 3) t = true → D (j + 3) (t + k) = true := by
-    intro k
-    induction k with
-    | zero => intro t _ h; exact h
-    | succ k ih =>
-      intro t ht h
-      have hstep := D_step (j + 1) t
-      rw [show j + 1 + 1 = j + 2 by omega, show j + 1 + 2 = j + 3 by omega,
-          hwhite t ht, h, Bool.or_true, Bool.false_xor] at hstep
-      rw [show t + (k + 1) = (t + 1) + k by omega]
-      exact ih (t + 1) (by omega) hstep
-  have hblack : ∀ t : Nat, T + 2 * L ≤ t → D (j + 3) t = true := by
-    intro t ht
-    let t0 := t - 2 * L
-    cases hb : D (j + 2) t0
-    · have hbL : D (j + 2) (t0 + L) = true := by
-        have h := hanti t0 (by omega)
-        rw [hb] at h; exact h
-      have hstep := D_step (j + 1) (t0 + L)
-      rw [show j + 1 + 1 = j + 2 by omega, show j + 1 + 2 = j + 3 by omega,
-          hwhite (t0 + L) (by omega), hbL, Bool.true_or, Bool.false_xor] at hstep
-      have hstay := hstay_true (t - (t0 + L + 1)) (t0 + L + 1) (by omega) hstep
-      rw [show t0 + L + 1 + (t - (t0 + L + 1)) = t by omega] at hstay
-      exact hstay
-    · have hstep := D_step (j + 1) t0
-      rw [show j + 1 + 1 = j + 2 by omega, show j + 1 + 2 = j + 3 by omega,
-          hwhite t0 (by omega), hb, Bool.true_or, Bool.false_xor] at hstep
-      have hstay := hstay_true (t - (t0 + 1)) (t0 + 1) (by omega) hstep
-      rw [show t0 + 1 + (t - (t0 + 1)) = t by omega] at hstay
-      exact hstay
-  have hcomp : ∀ t : Nat, T + 2 * L ≤ t → D (j + 4) (t + 1) = !D (j + 2) t := by
-    intro t ht
-    have hstep := D_step (j + 2) t
-    rw [show j + 2 + 1 = j + 3 by omega, show j + 2 + 2 = j + 4 by omega,
-        hblack t ht, Bool.true_or] at hstep
-    rw [hstep]
-    cases D (j + 2) t <;> rfl
+  have law := post_white_complement (D_step (j + 1)) (D_step (j + 2)) hwhite hanti
+  have hblack : ∀ t : Nat, T + 2 * L ≤ t → D (j + 3) t = true := fun t ht => (law t (by omega)).1
+  have hcomp : ∀ t : Nat, T + 2 * L ≤ t → D (j + 4) (t + 1) = !D (j + 2) t :=
+    fun t ht => (law t (by omega)).2
   have hanti4 : ∀ t : Nat, T + 2 * L + 1 ≤ t → D (j + 4) (t + L) = !D (j + 4) t := by
     intro t ht
     have h1 := hcomp (t + L - 1) (by omega)

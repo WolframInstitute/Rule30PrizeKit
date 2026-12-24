@@ -570,7 +570,7 @@ private theorem nextClock {d : Nat → Nat → Bool} {k e g : Nat}
       (by omega) (by omega)
 
 /-- A nonwhite driver resets within p. A white driver consumes no time. -/
-private theorem periodStep {b : Nat → Nat → Bool} (law : Recurrence b)
+theorem periodStep {b : Nat → Nat → Bool} (law : Recurrence b)
     {k T p : Nat} (hk : 1 ≤ k) (hp : 0 < p) (start : Prefix b k T p)
     (later : ∃ s, PeriodFrom (b (k+1)) s p) : Prefix b (k+1) (T+p) p := by
   intro i hi

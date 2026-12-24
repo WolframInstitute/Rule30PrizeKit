@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30Realization
 
 /-!
 # Additive null Green's functions, Western-Cone defect equivalences, and Tauberian moment-ray laws for Rule 30 Problem 2
@@ -30,6 +31,7 @@ set_option autoImplicit false
 open Ruliology.CellularAutomata
 open Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30Prize
+open Ruliology.CellularAutomata.Rule30Realization (evol seed evol_seed)
 
 /-! ### 1. Core Discrepancy Helpers, Lightcone Vacuum Bound, & Additive Null Green's Function -/
 
@@ -116,26 +118,86 @@ def westEdgeRemP2 : Nat -> Int
   | 1 => 1
   | t + 2 => westEdgeRemP2 (t + 1) - altSignP2 ((t + 1) / 2 + 1)
 
+/-- `+1` where row `t` of the evolution of `x` reads `100` around `p`, `-1` where it reads `000`, and
+`0` otherwise. -/
+def nullDefect (x : Int → Bool) (t : Nat) (p : Int) : Int :=
+  (if evol x t (p - 1) && !evol x t p && !evol x t (p + 1) then (1 : Int) else 0) -
+  (if !evol x t (p - 1) && !evol x t p && !evol x t (p + 1) then (1 : Int) else 0)
+
+/-- The alternating sum of `nullDefect` over the `m` cells
+`(t - 1, p), (t - 2, p - 1), ..., (t - m, p - m + 1)`, starting with a plus. -/
+def rayDefect (x : Int → Bool) : Nat → Int → Nat → Int
+  | _, _, 0 => 0
+  | t, p, m + 1 => nullDefect x (t - 1) p - rayDefect x (t - 1) (p - 1) m
+
+/-- The additive null Green identity on any row. -/
+theorem spin_step (x : Int → Bool) (t : Nat) (p : Int) :
+    spinValP2 (evol x (t + 1) p) + spinValP2 (evol x t (p - 1)) = 2 * nullDefect x t p := by
+  rw [show evol x (t + 1) p = rule (evol x t (p - 1)) (evol x t p) (evol x t (p + 1)) from rfl]
+  unfold nullDefect
+  cases evol x t (p - 1) <;> cases evol x t p <;> cases evol x t (p + 1) <;> decide
+
+/-- The identity iterated `m` steps along a backward ray, on any row. -/
+theorem spin_ray (x : Int → Bool) (m t : Nat) (p : Int) (h : m ≤ t) :
+    spinValP2 (evol x t p) =
+      altSignP2 m * spinValP2 (evol x (t - m) (p - m)) + 2 * rayDefect x t p m := by
+  induction m generalizing t p with
+  | zero => simp [altSignP2, rayDefect]
+  | succ m ih =>
+    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+    have one := spin_step x s p
+    have rest := ih s (p - 1) (by omega)
+    simp only [altSignP2, rayDefect, Nat.add_sub_cancel]
+    rw [show s + 1 - (m + 1) = s - m by omega,
+      show p - ((m + 1 : Nat) : Int) = p - 1 - (m : Int) by omega, Int.neg_mul]
+    omega
+
+theorem nullDefect_natAbs_le_one (x : Int → Bool) (t : Nat) (p : Int) :
+    (nullDefect x t p).natAbs ≤ 1 := by
+  unfold nullDefect
+  cases evol x t (p - 1) <;> cases evol x t p <;> cases evol x t (p + 1) <;> decide
+
+theorem rayDefect_natAbs_le (x : Int → Bool) (m t : Nat) (p : Int) :
+    (rayDefect x t p m).natAbs ≤ m := by
+  induction m generalizing t p with
+  | zero => simp [rayDefect]
+  | succ m ih =>
+    have one := nullDefect_natAbs_le_one x (t - 1) p
+    have rest := ih (t - 1) (p - 1)
+    simp only [rayDefect]; omega
+
+/-- On the single seed `nullDefect` is `nullDefectP2`. -/
+theorem nullDefect_seed (t : Nat) (p : Int) : nullDefect seed t p = nullDefectP2 t p := by
+  simp only [nullDefect, nullDefectP2, evol_seed]
+
+/-- On the single seed `rayDefect` is `rayDefectSumP2`. -/
+theorem rayDefect_seed (m t : Nat) (p : Int) : rayDefect seed t p m = rayDefectSumP2 t p m := by
+  induction m generalizing t p with
+  | zero => rfl
+  | succ m ih => simp only [rayDefect, rayDefectSumP2, ih, nullDefect_seed]
+
+theorem altSignP2_natAbs : forall L : Nat, (altSignP2 L).natAbs = 1
+  | 0 => rfl
+  | L + 1 => by dsimp only [altSignP2]; rw [Int.natAbs_neg]; exact altSignP2_natAbs L
+
+theorem altSignP2_add (m n : Nat) : altSignP2 (m + n) = altSignP2 m * altSignP2 n := by
+  induction n with
+  | zero => simp [altSignP2]
+  | succ n ih => rw [← Nat.add_assoc]; simp only [altSignP2]; rw [ih, Int.mul_neg]
+
+theorem altSignP2_even {m : Nat} (even : m % 2 = 0) : altSignP2 m = 1 := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + k := ⟨m / 2, by omega⟩
+  have one := altSignP2_natAbs k
+  rw [altSignP2_add]
+  rcases (by omega : altSignP2 k = 1 ∨ altSignP2 k = -1) with h | h <;> rw [h] <;> rfl
+
 private theorem spinCell_green_step_p2 (t : Nat) (x : Int) :
     spinCellP2 (t + 1) x + spinCellP2 t (x - 1) = 2 * nullDefectP2 t x := by
-  have hc : cell (t + 1) x = rule (cell t (x - 1)) (cell t x) (cell t (x + 1)) := rfl
-  dsimp only [spinCellP2, spinValP2, nullDefectP2]
-  rw [hc]
-  cases cell t (x - 1) <;> cases cell t x <;> cases cell t (x + 1) <;> decide
+  simpa only [spinCellP2, evol_seed, nullDefect_seed] using spin_step seed t x
 
-private theorem spinCell_ray_green_p2 : forall (m t : Nat) (x : Int), m ≤ t ->
-    spinCellP2 t x = altSignP2 m * spinCellP2 (t - m) (x - (m : Int)) + 2 * rayDefectSumP2 t x m
-  | 0, t, x, _ => by dsimp only [altSignP2, rayDefectSumP2]; rw [Nat.sub_zero, Int.natCast_zero, Int.sub_zero, Int.one_mul]; omega
-  | m + 1, 0, _, h => by omega
-  | m + 1, t + 1, x, hle => by
-    have h1 := spinCell_green_step_p2 t x
-    have ih := spinCell_ray_green_p2 m t (x - 1) (by omega)
-    dsimp only [altSignP2, rayDefectSumP2]
-    rw [show t + 1 - 1 = t by omega, show t + 1 - (m + 1) = t - m by omega,
-        show x - ((m + 1 : Nat) : Int) = (x - 1) - (m : Int) by omega]
-    have hneg : (- altSignP2 m) * spinCellP2 (t - m) (x - 1 - (m : Int)) =
-        - (altSignP2 m * spinCellP2 (t - m) (x - 1 - (m : Int))) := Int.neg_mul _ _
-    rw [hneg]; omega
+private theorem spinCell_ray_green_p2 (m t : Nat) (x : Int) (h : m ≤ t) :
+    spinCellP2 t x = altSignP2 m * spinCellP2 (t - m) (x - (m : Int)) + 2 * rayDefectSumP2 t x m := by
+  simpa only [spinCellP2, evol_seed, rayDefect_seed] using spin_ray seed m t x h
 
 private theorem altSignP2_add_two : forall k : Nat, altSignP2 (k + 2) = altSignP2 k
   | k => by dsimp only [altSignP2]; omega
@@ -221,9 +283,8 @@ private theorem colDisc_neighbor_sum_exact (x : Int) : forall n : Nat,
     have hgr := spinCell_green_step_p2 n x
     dsimp only [spinCellP2] at hgr; dsimp only [colDefectSumP2]; omega
 
-private theorem nullDefectP2_natAbs_le_one (t : Nat) (x : Int) : (nullDefectP2 t x).natAbs ≤ 1 := by
-  dsimp only [nullDefectP2]
-  cases cell t (x - 1) <;> cases cell t x <;> cases cell t (x + 1) <;> decide
+private theorem nullDefectP2_natAbs_le_one (t : Nat) (x : Int) : (nullDefectP2 t x).natAbs ≤ 1 :=
+  nullDefect_seed t x ▸ nullDefect_natAbs_le_one seed t x
 
 private theorem colDisc_neighbor_bound_p2 (x : Int) (N : Nat) :
     ((colDiscP2 x N + colDiscP2 (x - 1) N) - 2 * colDefectSumP2 x N).natAbs ≤ 4 := by
@@ -248,10 +309,6 @@ private theorem lateral_staircase_bound_p2 : forall (L : Nat) (x : Int) (N : Nat
     have hneg : (- altSignP2 L) * colDiscP2 (x - 1 - (L : Int)) N =
         - (altSignP2 L * colDiscP2 (x - 1 - (L : Int)) N) := Int.neg_mul _ _
     rw [hneg]; omega
-
-private theorem altSignP2_natAbs : forall L : Nat, (altSignP2 L).natAbs = 1
-  | 0 => rfl
-  | L + 1 => by dsimp only [altSignP2]; rw [Int.natAbs_neg]; exact altSignP2_natAbs L
 
 /-- Unconditional equivalence `Problem2 <-> westConeChargeP2 N = o(N)`, uniform `4 * L` lateral
 staircase cancellation across arbitrary depth `L`, and `Problem2`-conditional equivalence between
