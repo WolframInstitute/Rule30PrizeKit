@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30AntitheticGreenAndTauberian
+public import Ruliology.CellularAutomata.Rule30ClockReach
 public import Ruliology.CellularAutomata.Rule30LeftAntiPeriod
 public import Ruliology.CellularAutomata.Rule30RootedWhiteReturns
 public import Ruliology.CellularAutomata.Rule30P2Bridge
@@ -24,9 +25,10 @@ count on wheels after `J`, and `rest` is what it leaves of the column's balance.
   every later window of every column. `doubling_total` bounds what they leave from the start. By
   `strip_window` the charge on the wheels between two doublings is bounded over every later window.
 * `exists_doubling`: every row with a leftmost black cell has such wheels beyond any depth, and
-  `doubling_early` dates them: wheel `J` doubles by tick `2 ^ (J + 1)`, with `p ≤ 2 ^ J`.
-* `balance_along`, `balance_slow`: along any choice of doublings `J n` with `2 ^ J n = o(n)`, fixed
-  or growing, a column has density one half exactly when its charge after the cut is `o(n)`.
+  `doubling_early` dates them: a doubling of wheel `J` at clock `p` has settled by tick `J * p`.
+* `balance_along`, `balance_slow`: along any choice of doublings `J n` with clocks `p n` and
+  `J n * p n = o(n)`, fixed or growing, a column has density one half exactly when its charge after
+  the cut is `o(n)`.
 * `period_beyond`, `periodic_iff_beyond`: after any wheel `J`, doubling or not, a column is
   eventually periodic exactly when `eastDefect`, its tick-by-tick count on the wheels after `J`, is.
 * `problem1_iff_beyond`, `problem2_iff_beyond`: the centre column of the single seed.
@@ -46,7 +48,7 @@ open Rule30AntitheticGreenAndTauberian (spinValP2 altSignP2 altSignP2_natAbs alt
 open Rule30P2Bridge (sumTo sumTo_add sumTo_congr sumTo_mul_left natAbs_sumTo_le z sign ones
   signedSum_eq blackCountFor_eq_ones)
 open Rule30LeftReset (reset_periodic)
-open Rule30LeftAntiPeriod (white_period_or_antiperiodic post_white_complement blackCountFor
+open Rule30LeftAntiPeriod (white_period_or_antiperiodic post_white_complement per_down_all blackCountFor
   HalfDensity halfDensity_center_iff)
 
 /-! ### Sums and signs -/
@@ -519,32 +521,62 @@ theorem exists_doubling {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x 
   · exact absurd ⟨_, h⟩ h2
   · exact h
 
-/-- A doubling at a clock `2 ^ (r + 1)` has settled by tick `2 ^ (J + 1)`, and its clock is at most
-`2 ^ J`. -/
-theorem doubling_early {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false) {J S r : Nat}
-    (h : Doubles x e J S (2 ^ (r + 1))) : r < J ∧ Doubles x e J (2 ^ (J + 1)) (2 ^ (r + 1)) := by
+/-- A doubling of wheel `J` at clock `p` has settled by tick `J * p`. Run backwards, the recurrence
+gives every wheel up to `J` the period `p`; run forwards, each of them takes it up within `p` ticks
+of the one before. -/
+theorem doubling_early {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false) {J S p : Nat}
+    (hp : 0 < p) (h : Doubles x e J S p) : 0 < J ∧ Doubles x e J (J * p) p := by
   obtain ⟨white, anti⟩ := h
   have law := Ld_recurrence west
-  have w0 := uniform_period law J
-  have w1 := uniform_period law (J + 1)
-  have far (k : Nat) : S ≤ S * 2 ^ k := Nat.le_mul_of_pos_right S (Nat.two_pow_pos k)
-  have half : 2 ^ (J + 1) = 2 ^ J * 2 := Nat.pow_succ 2 J
-  have pos := Nat.two_pow_pos r
-  constructor
-  · apply Nat.lt_of_not_le
-    intro le
-    obtain ⟨k, hk⟩ : ∃ k, 2 ^ (r + 1) = k * 2 ^ (J + 1) :=
-      ⟨2 ^ (r - J), by rw [← Nat.pow_add]; congr 1; omega⟩
-    have a := anti (S + 2 ^ (J + 1)) (by omega)
-    rw [hk, period_mul w1 k _ (by omega)] at a
-    cases b : Ld x e (J + 1) (S + 2 ^ (J + 1)) <;> simp [b] at a
-  · refine ⟨fun t ht => ?_, fun t ht => ?_⟩
-    · have := far J
-      rw [← period_mul w0 S t (by omega)]; exact white _ (by omega)
-    · have := far (J + 1)
-      rw [← period_mul w1 S (t + 2 ^ (r + 1)) (by omega), ← period_mul w1 S t (by omega),
-        show t + 2 ^ (r + 1) + S * 2 ^ (J + 1) = t + S * 2 ^ (J + 1) + 2 ^ (r + 1) by omega]
-      exact anti _ (by omega)
+  have fixed (n t : Nat) : Ld x e 0 (t + n) = Ld x e 0 t := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [← Nat.add_assoc, law.1, ih]
+  have first (n t : Nat) (ht : 1 ≤ t) : Ld x e 1 (t + n) = Ld x e 1 t := by
+    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [← Nat.add_assoc, law.2.1, ih, law.2.1, show s + 1 + n = s + (1 + n) by omega, fixed]
+      cases Ld x e 0 s <;> simp
+  match J with
+  | 0 =>
+    have a := anti (S + 1) (by omega)
+    rw [first p _ (by omega)] at a
+    cases b : Ld x e 1 (S + 1) <;> simp [b] at a
+  | k + 1 =>
+    have per : PeriodFrom (Ld x e (k + 1)) S p := fun t ht => by
+      rw [white _ (by omega), white t ht]
+    have before : PeriodFrom (Ld x e k) S p := by
+      have back (t : Nat) (ht : S ≤ t) :
+          Ld x e k t = xor (Ld x e (k + 2) (t + 1)) (Ld x e (k + 2) t) := by
+        rw [law.2.2, white t ht]; cases Ld x e k t <;> cases Ld x e (k + 2) t <;> rfl
+      intro t ht
+      rw [back _ (by omega), back t ht, show t + p + 1 = t + 1 + p by omega, anti _ (by omega),
+        anti t ht]
+      cases Ld x e (k + 2) (t + 1) <;> cases Ld x e (k + 2) t <;> rfl
+    have all := per_down_all law.2.2 before per
+    have settled (m : Nat) (hm : m ≤ k) :
+        Rule30ClockReach.Prefix (Ld x e) (m + 1) ((m + 1) * p) p := by
+      induction m with
+      | zero =>
+        intro i hi t ht
+        rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+        · exact fixed p t
+        · exact first p t (by omega)
+      | succ m ih =>
+        rw [Nat.succ_mul (m + 1)]
+        exact Rule30ClockReach.periodStep law (by omega) hp (ih (by omega)) ⟨S, all _ (by omega)⟩
+    have early := settled k (Nat.le_refl k)
+    have still (t : Nat) (ht : (k + 1) * p ≤ t) : Ld x e (k + 1) t = false := by
+      have := Nat.le_mul_of_pos_right S hp
+      rw [← period_mul (early _ (Nat.le_refl _)) S t ht]; exact white _ (by omega)
+    refine ⟨by omega, still, ?_⟩
+    rcases white_period_or_antiperiodic (law.2.2 k) (early k (by omega)) still with h | h
+    · have a := anti (S + (k + 1) * p) (by omega)
+      rw [h _ (by omega)] at a
+      cases b : Ld x e (k + 2) (S + (k + 1) * p) <;> simp [b] at a
+    · exact h
 
 /-! ### Column densities -/
 
@@ -626,25 +658,20 @@ theorem balance_along {x : Int → Bool} {e : Int} {J S p : Nat → Nat}
   exact (by omega : ∀ {a b c d m : Nat}, a ≤ b → b ≤ c → c = d + m → 2 * d ≤ n → 2 * m ≤ n → a ≤ n)
     t u v s w
 
-/-- The dates of `doubling_early` make `2 ^ J n = o(n)` enough, on every row that is white to the
+/-- The dates of `doubling_early` make `J n * p n = o(n)` enough, on every row that is white to the
 left of the site the wheels are counted from. -/
-theorem balance_slow {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false) {J : Nat → Nat}
-    (h : ∀ n, ∃ S r, Doubles x e (J n) S (2 ^ (r + 1)))
-    (slow : Sublinear fun n => ((2 ^ J n : Nat) : Int)) {i : Nat} (hi : i ≤ 2) (c : Int) :
+theorem balance_slow {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false) {J p : Nat → Nat}
+    (clock : ∀ n, 0 < p n ∧ p n % 2 = 0) (h : ∀ n, ∃ S, Doubles x e (J n) S (p n))
+    (slow : Sublinear fun n => ((J n * p n : Nat) : Int)) {i : Nat} (hi : i ≤ 2) (c : Int) :
     HalfDensity (fun t => evol x t c) ↔ Sublinear fun n => eastCharge x e (J n + i) c n := by
-  obtain ⟨S, hS⟩ := Classical.axiomOfChoice h
-  obtain ⟨r, hr⟩ := Classical.axiomOfChoice hS
-  have early (n : Nat) := doubling_early west (hr n)
-  refine balance_along (S := fun n => 2 ^ (J n + 1)) (p := fun n => 2 ^ (r n + 1))
-    (fun n => ⟨Nat.two_pow_pos _, by rw [Nat.pow_succ]; omega⟩) (fun n => (early n).2)
-    (fun k hk => ?_) hi c
-  obtain ⟨N, hN⟩ := slow (4 * k) (by omega)
+  have early (n : Nat) := (h n).elim fun _ d => doubling_early west (clock n).1 d
+  refine balance_along clock (fun n => (early n).2) (fun k hk => ?_) hi c
+  obtain ⟨N, hN⟩ := slow (3 * k) (by omega)
   refine ⟨N, fun n hn => ?_⟩
   have s := hN n hn
-  have clk : 2 ^ (r n + 1) ≤ 2 ^ J n := Nat.pow_le_pow_right (by omega) (early n).1
-  have wheel := Nat.lt_two_pow_self (n := J n)
-  have t : k * (2 ^ (J n + 1) + 2 ^ (r n + 1) + J n) ≤ k * (4 * 2 ^ J n) :=
-    Nat.mul_le_mul_left k (by rw [Nat.pow_succ]; omega)
+  have wheel := Nat.le_mul_of_pos_right (J n) (clock n).1
+  have tick := Nat.le_mul_of_pos_left (p n) (early n).1
+  have t : k * (J n * p n + p n + J n) ≤ k * (3 * (J n * p n)) := Nat.mul_le_mul_left k (by omega)
   rw [Int.natAbs_natCast, Nat.mul_assoc, ← Nat.mul_left_comm] at s
   rw [Int.natAbs_natCast]
   exact Nat.le_trans t s
@@ -716,12 +743,14 @@ theorem problem1_iff_beyond (J : Nat) :
   rw [← periodic_iff_beyond seed_west J 0, center_eq]; rfl
 
 /-- Problem 2 beyond the settled edge. For the wheels of the single seed and any choice of doublings
-`J n` with `2 ^ J n = o(n)`, Problem 2 is the statement that the centre's charge after the cut is
-`o(n)`. A constant `J` is allowed, and `exists_doubling` gives doublings beyond any wheel. -/
-theorem problem2_iff_beyond {J : Nat → Nat} (h : ∀ n, ∃ S r, Doubles seed 0 (J n) S (2 ^ (r + 1)))
-    (slow : Sublinear fun n => ((2 ^ J n : Nat) : Int)) {i : Nat} (hi : i ≤ 2) :
+`J n` at clocks `p n` with `J n * p n = o(n)`, Problem 2 is the statement that the centre's charge
+after the cut is `o(n)`. A constant `J` is allowed, and `exists_doubling` gives doublings beyond any
+wheel. -/
+theorem problem2_iff_beyond {J p : Nat → Nat} (clock : ∀ n, 0 < p n ∧ p n % 2 = 0)
+    (h : ∀ n, ∃ S, Doubles seed 0 (J n) S (p n))
+    (slow : Sublinear fun n => ((J n * p n : Nat) : Int)) {i : Nat} (hi : i ≤ 2) :
     Problem2 ↔ Sublinear fun n => eastCharge seed 0 (J n + i) 0 n := by
   rw [← halfDensity_center_iff, ← center_eq]
-  exact balance_slow seed_west h slow hi 0
+  exact balance_slow seed_west clock h slow hi 0
 
 end Ruliology.CellularAutomata.Rule30WesternCut

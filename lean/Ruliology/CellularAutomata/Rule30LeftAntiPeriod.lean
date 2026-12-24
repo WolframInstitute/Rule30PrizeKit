@@ -337,30 +337,49 @@ theorem D_back (j t : Nat) :
   rw [D_step j t]
   cases D j t <;> cases (D (j + 1) t || D (j + 2) t) <;> rfl
 
-/-- If `D (j + 1)` and `D (j + 2)` have period `Q` from `s` onward, then `D j` has period `Q` from
-`s` onward. -/
-theorem D_per_down {j s Q : Nat}
-    (h1 : ∀ t, s ≤ t → D (j + 1) (t + Q) = D (j + 1) t)
-    (h2 : ∀ t, s ≤ t → D (j + 2) (t + Q) = D (j + 2) t) :
-    ∀ t, s ≤ t → D j (t + Q) = D j t := by
+/-- Periods pass down the left recurrence: if the driver `b` and the driven `x` have period `Q` from
+`s` onward, so does `a`. -/
+theorem per_down {a b x : Nat → Bool} {s Q : Nat}
+    (step : ∀ t, x (t + 1) = xor (a t) (b t || x t))
+    (h1 : ∀ t, s ≤ t → b (t + Q) = b t) (h2 : ∀ t, s ≤ t → x (t + Q) = x t) :
+    ∀ t, s ≤ t → a (t + Q) = a t := by
   intro t ht
-  rw [D_back j (t + Q), D_back j t, show t + Q + 1 = (t + 1) + Q by omega,
-    h2 (t + 1) (by omega), h1 t ht, h2 t ht]
+  have h := step (t + Q)
+  rw [show t + Q + 1 = t + 1 + Q by omega, h2 (t + 1) (by omega), h1 t ht, h2 t ht, step t] at h
+  revert h
+  cases a t <;> cases a (t + Q) <;> cases (b t || x t) <;> decide
 
-/-- If `D m` and `D (m + 1)` have period `Q` from `s` onward, then every `D i` (`i ≤ m + 1`) has
-period `Q` from `s` onward. -/
-theorem D_per_down_all {s Q : Nat} :
-    ∀ {m : Nat}, (∀ t, s ≤ t → D m (t + Q) = D m t) →
-      (∀ t, s ≤ t → D (m + 1) (t + Q) = D (m + 1) t) →
-      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → D i (t + Q) = D i t
+/-- If two neighbouring columns of a solution of the left recurrence have period `Q` from `s` onward,
+so does every earlier column. -/
+theorem per_down_all {b : Nat → Nat → Bool} {s Q : Nat}
+    (step : ∀ i t, b (i + 2) (t + 1) = xor (b i t) (b (i + 1) t || b (i + 2) t)) :
+    ∀ {m : Nat}, (∀ t, s ≤ t → b m (t + Q) = b m t) →
+      (∀ t, s ≤ t → b (m + 1) (t + Q) = b (m + 1) t) →
+      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → b i (t + Q) = b i t
   | 0, h0, h1, i, hi => by
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
     · exact h0
     · exact h1
   | m + 1, hm1, hm2, i, hi => by
     rcases (show i ≤ m + 1 ∨ i = m + 2 by omega) with hle | rfl
-    · exact D_per_down_all (D_per_down hm1 hm2) hm1 i hle
+    · exact per_down_all step (per_down (step m) hm1 hm2) hm1 i hle
     · exact hm2
+
+/-- If `D (j + 1)` and `D (j + 2)` have period `Q` from `s` onward, then `D j` has period `Q` from
+`s` onward. -/
+theorem D_per_down {j s Q : Nat}
+    (h1 : ∀ t, s ≤ t → D (j + 1) (t + Q) = D (j + 1) t)
+    (h2 : ∀ t, s ≤ t → D (j + 2) (t + Q) = D (j + 2) t) :
+    ∀ t, s ≤ t → D j (t + Q) = D j t :=
+  per_down (D_step j) h1 h2
+
+/-- If `D m` and `D (m + 1)` have period `Q` from `s` onward, then every `D i` (`i ≤ m + 1`) has
+period `Q` from `s` onward. -/
+theorem D_per_down_all {s Q : Nat} :
+    ∀ {m : Nat}, (∀ t, s ≤ t → D m (t + Q) = D m t) →
+      (∀ t, s ≤ t → D (m + 1) (t + Q) = D (m + 1) t) →
+      ∀ i, i ≤ m + 1 → ∀ t, s ≤ t → D i (t + Q) = D i t :=
+  per_down_all D_step
 
 /-- **Two-diagonal eventual periodicity descent (`D_evPer_pair_iff_all`).** `D m` and `D (m + 1)`
 both have eventual period `Q` iff every `D i` (`i ≤ m + 1`) has eventual period `Q`. -/
