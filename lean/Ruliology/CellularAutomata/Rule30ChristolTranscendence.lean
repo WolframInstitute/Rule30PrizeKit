@@ -5,10 +5,10 @@ public import Ruliology.CellularAutomata.Rule30Problem3
 public import Ruliology.CellularAutomata.Rule30TwoKernelCartier
 
 /-!
-# Christol's theorem in Core Lean and conditional transcendence of the Rule 30 center
+# Algebraic power series over `F_2(y)` are 2-automatic, and conditional transcendence of the center
 
-Core Lean 4.35.0 (without Mathlib) proof of the algebraic-to-automatic direction of Christol's
-characteristic-2 theorem (Christol 1979) over `F_2[[y]]` directly on `Rule30TwoKernelCartier`
+The algebraic-to-automatic direction of Christol's theorem in characteristic 2 (Christol 1979)
+over `F_2[[y]]`, proved without Mathlib on the definitions of `Rule30TwoKernelCartier`
 (`cartierBit`, `fpsMul`, `fpsScaleSq`, `HasFiniteCartierClosure`, `IsLSBAutomatic`,
 `cobham_lsb_automatic_iff_finite_two_kernel`, and
 `problem3_hierarchy_forces_infinite_two_kernel_and_problem1`), together with conditional
@@ -24,13 +24,10 @@ transcendence implications for `Rule30Prize.center`:
    implies `¬ IsAlgebraicOverF2 center`, and `¬ IsAlgebraicOverF2 center` implies
    `Rule30Prize.Problem1`.
 
-Relation to existing catalog and Mathlib modules: the separate Mathlib project
-`equivalents/Rule30Equivalents/Christol.lean` proves Christol's equivalence in both directions
+The Mathlib library `equivalents/Rule30Equivalents/Christol.lean` proves Christol's equivalence in both directions
 for every prime `p` (with center consequences alongside `equivalents/Rule30Equivalents/ProblemThree.lean`
-and `equivalents/Rule30Equivalents/Transcendence.lean`). This Core Lean module provides the
-characteristic-2 algebraic-to-automatic proof directly on the kit's binary Cartier interface
-without Mathlib, extending `Rule30TwoKernelCartier` from 2-automaticity to all-degree
-algebraicity (compare the degree-2 relation results of `Rule30QuadraticTails`).
+and `equivalents/Rule30Equivalents/Transcendence.lean`). For relations of total degree at most two,
+see `Rule30QuadraticTails`.
 
 Unconditional transcendence of `center` and Rule 30 Prize Problems 1 and 3 remain open.
 -/
@@ -383,7 +380,7 @@ private theorem fpsPow_ne_zero {f : Nat → Bool} (hf : ∃ n, f n = true) :
   | 0 => ⟨0, rfl⟩
   | k + 1 => fpsMul_ne_zero hf (fpsPow_ne_zero hf k)
 
--- Explicit recursive unit inverse in `𝔽_2[[y]]` (zero Newton iteration needed!)
+-- Explicit recursive unit inverse in `𝔽_2[[y]]`
 
 private def fpsInvUnit (U : Nat → Bool) : Nat → Bool
   | 0 => true
@@ -869,7 +866,7 @@ private theorem encodePoly_go_testBit (Q : Nat → Bool) :
       · simp
       · simp only [↓reduceIte]
         have h1 : (encodePoly.go Q k).val + 2 ^ k = (encodePoly.go Q k).val + 1 * 2 ^ k := by omega
-        -- Use `Nat.testBit` extensionality via `Nat.bitwise`? Even simpler: `Nat.add_two_pow_eq_or` by `Nat.eq_of_testBit_eq`!
+        -- `a + 2 ^ k = a ||| 2 ^ k` for `a < 2 ^ k`, by `Nat.eq_of_testBit_eq`
         have hsum : ∀ (a k : Nat), a < 2 ^ k → a + 2 ^ k = a ||| 2 ^ k := by
           intro a k; induction k generalizing a with
           | zero =>
