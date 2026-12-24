@@ -724,6 +724,7 @@ public import Ruliology.CellularAutomata.Rule30BlackClockReach
 public import Ruliology.CellularAutomata.Rule30CoupledClockEntry
 public import Ruliology.CellularAutomata.Rule30DrivenClockWindow
 public import Ruliology.CellularAutomata.Rule30WesternCut
+public import Ruliology.CellularAutomata.Rule30ApexModels
 
 /-!
 # Rule 30 Prize: Lean snapshot
