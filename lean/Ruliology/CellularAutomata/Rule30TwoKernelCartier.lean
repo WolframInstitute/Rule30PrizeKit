@@ -118,7 +118,7 @@ def twoKernelSlice : (f : Nat -> Bool) -> (k : Nat) -> Fin (2 ^ k) -> (Nat -> Bo
   | f, 0, _, n => f n
   | f, k + 1, r, n => twoKernelSlice (cartierBit (lastBit r) f) k (edgeSrc r) n
 
-private theorem cartierBit_eval (b : Bool) (f : Nat -> Bool) (x : Nat) :
+theorem cartierBit_eval (b : Bool) (f : Nat -> Bool) (x : Nat) :
     cartierBit b f x = f (2 * x + (if b then 1 else 0)) := by
   cases b <;> rfl
 
@@ -153,7 +153,7 @@ def xorSumBool : Nat -> (Nat -> Bool) -> Bool
 def fpsMul (f g : Nat -> Bool) (n : Nat) : Bool :=
   xorSumBool (n + 1) (fun j => f j && g (n - j))
 
-private theorem xorSumBool_congr : forall (len : Nat) {h1 h2 : Nat -> Bool},
+theorem xorSumBool_congr : forall (len : Nat) {h1 h2 : Nat -> Bool},
     (forall j : Nat, j < len -> h1 j = h2 j) -> xorSumBool len h1 = xorSumBool len h2
   | 0, _, _, _ => rfl
   | m + 1, _, _, h => by
@@ -215,7 +215,7 @@ private theorem fpsMul_self_eq_scaleSq (g : Nat -> Bool) (n : Nat) :
     refine xorSumBool_sym_odd m (fun j => g j && g (2 * m + 1 - j)) (fun j hj => ?_)
     rw [show 2 * m + 1 - (2 * m + 1 - j) = j by omega, Bool.and_comm]
 
-private theorem xorSumBool_even_only : forall (m : Nat) (A : Nat -> Bool),
+theorem xorSumBool_even_only : forall (m : Nat) (A : Nat -> Bool),
     xorSumBool (2 * m + 1) (fun j => if j % 2 = 0 then A (j / 2) else false) = xorSumBool (m + 1) A
   | 0, A => by dsimp only [xorSumBool]; simp
   | u + 1, A => by
