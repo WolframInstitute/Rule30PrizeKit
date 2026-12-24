@@ -11,7 +11,8 @@ that agree on every wheel below `m` at tick `t` and differ at `m` have their *er
 law:
 
 * `agree_step`, `agree_after`: agreement below `m` is kept for ever (a wheel reads only itself and the two below it).
-  So the edge never retreats (`edge_le`).
+  So the edge never retreats (`edge_le`). Hence every array with the recurrence is, from any row on, the
+  left-diagonal array of a configuration that is white left of `0` (`exists_configuration`).
 * `heal_iff`: at an edge of index at least 1, the arrays agree there one tick later exactly when its parent is black. With a white
   wheel below, the edge stays (`edge_stall`); with a black one agreement extends through the old edge (`edge_heal`), possibly eliminating all differences. The black half is the
   recruiting step of `Rule30HealingBound`; the white-parent memory mechanism also appears inside `Rule30UniversalLeftSide.child_white`. The exact interior Boolean criterion is `Rule30LightCone.rule_flip_right_iff` (kit PR 98).
@@ -57,6 +58,20 @@ theorem agree_after {a b : Nat → Nat → Bool} {m t : Nat} (ha : Recurrence a)
   induction n with
   | zero => exact h
   | succ n ih => exact agree_step ha hb ih
+
+/-- Every array with the recurrence, read from row T on, is the left-diagonal array of a configuration
+that is white left of 0. -/
+theorem exists_configuration {b : Nat → Nat → Bool} (law : Recurrence b) (T : Nat) :
+    ∃ x : Int → Bool, (∀ p, p < 0 → x p=false) ∧
+      ∀ j t, Rule30FiniteDiagonals.Ld x 0 j t=b j (T+t) := by
+  let x := fun p : Int => if p < 0 then false else b p.toNat T
+  have left : ∀ p, p < 0 → x p=false := fun p hp => by simp [x,hp]
+  have shifted : Recurrence (fun i t => b i (T+t)) :=
+    ⟨fun t => law.1 _,fun t => law.2.1 _,fun i t => law.2.2 i _⟩
+  refine ⟨x,left,fun j t => ?_⟩
+  have h := agree_after (Rule30AgedLeftDiagonals.Ld_recurrence left) shifted (m:=j+1) (t:=0)
+    (fun i _ => by simp [Rule30FiniteDiagonals.Ld,Rule30Realization.evol,x,show ¬(i:Int)<0 by omega]) t
+  simpa using h j (Nat.lt_succ_self j)
 
 /-- The edge never retreats. -/
 theorem edge_le {a b : Nat → Nat → Bool} {m m' t n : Nat} (ha : Recurrence a) (hb : Recurrence b)

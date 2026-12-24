@@ -19,6 +19,13 @@ m ≥ k + 4p + 3 (`white_run_of_pair`). Equal prefixes through k at T and T + p 
 `depth n` repeats with period 2^(4+n) from `onset (2^(4+n))` (`boundary`). Hence
 L + 14⌊log₂ a⌋ + 87656 ≤ m in every column when a ≥ 262144 and a ≤ 2m (`every_column`), and
 at the centre of the single seed (`seed_log`).
+
+The clock lemmas apply to any observed row. Two pairs of diagonals, q apart, that both keep the
+p-clock cannot end at equal words of 2p cells (`settled_tile`). One period of the clock crosses every
+diagonal that is black at consecutive increasing dates (`lap`), and when the number it can cross
+grows with the distance already crossed, that distance doubles every few periods (`climb`). For any
+period, a clock either crosses the next n diagonals or leaves one of them white, and the one two
+above it black, for good (`prefix_or_anchor`). `log_rung` picks the clock scale for a given age.
 -/
 
 @[expose] public section
@@ -91,6 +98,24 @@ private theorem atFrame {k T p : Nat} (pair : Pair b k T p) (hk : 1 ≤ k) :
     ite_false,Int.toNat_natCast]
   exact ⟨g,h⟩
 
+/-- Two pairs q wheels apart that both keep the p-clock from a cannot end at equal words of 2p cells. -/
+theorem settled_tile (law : Recurrence b) (root : b 0 0 = true) {j a p q : Nat}
+    (wide : 2*p ≤ j) (hp : 0 < p) (hq : 0 < q) (lower : Pair b j a p) (upper : Pair b (j+q) a p)
+    (tile : ∀ i, i ≤ j → j < i+2*p → b i a = b (i+q) a) : False := by
+  have edge : Edge (view b a) := view_edge law root a
+  have words : SameWord (view b a) (view b a) (j+q:Nat) (j:Nat) (2*p) := by
+    intro i hi
+    have e := tile (j-i) (by omega) (by omega)
+    unfold view
+    rw [Nat.add_zero, show ((j+q:Nat):Int)-i=((j-i+q:Nat):Int) by omega,
+        show ((j:Nat):Int)-i=((j-i:Nat):Int) by omega]
+    simp only [show ¬(((j-i:Nat):Int)<0) by omega, show ¬(((j-i+q:Nat):Int)<0) by omega,
+      ite_false, Int.toNat_natCast]
+    exact e.symm
+  have := locate (view_law law a) (view_law law a) edge edge (by omega) hp
+    (atFrame upper (by omega)) (atFrame lower (by omega)) words
+  omega
+
 /-- A stripe cannot continue for two overlapping 2p-word readings
 after it has itself transported the p-clock to their endpoints. -/
 theorem stripe_stop (law : Recurrence b) (root : b 0 0 = true) {k T p a : Nat}
@@ -98,25 +123,111 @@ theorem stripe_stop (law : Recurrence b) (root : b 0 0 = true) {k T p a : Nat}
     (start : Pair b k T p) (old : T+(2*p+1)*p ≤ a)
     (hits : ∀ i, k ≤ i → i < k+2*p+1 → ∃ t, a ≤ t ∧ b i t = true)
     (stripe : ∀ i, k ≤ i → i+2 ≤ k+2*p+1 → b i a = b (i+2) a) : False := by
-  have get (n : Nat) (fit : n ≤ 2*p+1) : Cycles (view b a) (k+n:Nat) p :=
-    atFrame (cross law hk hp start n
-      (by have := Nat.mul_le_mul_right p fit; omega)
-      (fun i l r => hits i l (by omega))) (by omega)
-  have edge : Edge (view b a) := view_edge law root a
-  have eq := locate (view_law law a) (view_law law a) edge edge
-    (by omega) hp (get (2*p+1) (by omega)) (get (2*p-1) (by omega))
-  have words : SameWord (view b a) (view b a) (k+(2*p+1):Nat) (k+(2*p-1):Nat) (2*p) := by
-    intro i hi
-    let j := k+(2*p-1)-i
-    have e := stripe j (by dsimp [j]; omega) (by dsimp [j]; omega)
-    unfold view
-    rw [Nat.add_zero, show ((k+(2*p+1):Nat):Int)-i=((j+2:Nat):Int) by dsimp [j]; omega,
-        show ((k+(2*p-1):Nat):Int)-i=(j:Int) by dsimp [j]; omega]
-    simp only [show ¬(j:Int)<0 by omega,show ¬(((j+2:Nat):Int)<0) by omega,
-      ite_false,Int.toNat_natCast]
-    exact e.symm
-  have := eq words
-  omega
+  have get (n : Nat) (fit : n ≤ 2*p+1) : Pair b (k+n) a p :=
+    cross law hk hp start n (by have := Nat.mul_le_mul_right p fit; omega)
+      (fun i l r => hits i l (by omega))
+  refine settled_tile law root (j:=k+(2*p-1)) (q:=2) (by omega) hp (by decide)
+    (get _ (by omega)) ?_ (fun i _ _ => stripe i (by omega) (by omega))
+  rw [show k+(2*p-1)+2=k+(2*p+1) by omega]
+  exact get _ (Nat.le_refl _)
+
+/-- One lap of the clock may cross many wheels. If wheels i, i+1, …, i+q−1 are black at strictly
+increasing dates from A on, the p-clock settled at wheel i by U ≤ A reaches wheel i+q by U+p+y, where
+A+y is the date after the last of them. `P v y` records what is known of the date A+y on arrival at
+wheel i+v. -/
+theorem lap (law : Recurrence b) {i U A p q : Nat} (hi : 1 ≤ i) (hp : 0 < p)
+    (start : Pair b i U p) (old : U ≤ A) {P : Nat → Nat → Prop} (P0 : P 0 0)
+    (step : ∀ v y, v < q → P v y → ∃ t, y ≤ t ∧ b (i+v) (A+t) = true ∧ P (v+1) (t+1)) :
+    ∃ y, P q y ∧ Pair b (i+q) (U+p+y) p := by
+  obtain ⟨D,lo,hi',m,back⟩ : ∃ D, U ≤ D ∧ D < U+p ∧ ∃ m, D+m*p = A := by
+    have small := Nat.mod_lt (A-U) hp
+    have split := Nat.mod_add_div (A-U) p
+    rw [Nat.mul_comm p] at split
+    exact ⟨U+(A-U)%p,by omega,by omega,(A-U)/p,by omega⟩
+  suffices h : ∀ v, v ≤ q → ∃ y, P v y ∧ Pair b (i+v) (D+y) p by
+    obtain ⟨y,py,pair⟩ := h q (Nat.le_refl q)
+    exact ⟨y,py,period_mono pair.1 (by omega),period_mono pair.2 (by omega)⟩
+  intro v
+  induction v with
+  | zero => exact fun _ => ⟨0,P0,period_mono start.1 lo,period_mono start.2 lo⟩
+  | succ v ih =>
+    intro hv
+    obtain ⟨y,py,l,r⟩ := ih (by omega)
+    obtain ⟨t,ht,black,pt⟩ := step v y (by omega) py
+    have now : b (i+v) (D+t)=true := by
+      have h := period_mul r m (D+t) (Nat.add_le_add_left ht D)
+      rw [←h, ←black]
+      congr 1; omega
+    have h := law.2.2 (i+v-1)
+    rw [show i+v-1+1=i+v by omega, show i+v-1+2=i+(v+1) by omega] at h
+    refine ⟨t+1,pt,?_,
+      Rule30FrontLaw.reset_periodic h l r (Nat.add_le_add_left ht D) now⟩
+    rw [show i+(v+1)-1=i+v by omega]
+    exact period_mono r (by omega)
+
+/-- If one lap from wheel k+j can cross any q ≤ 1+j/g wheels at c ticks each, the crossed distance
+doubles every g laps, and wheel k+J is reached within g*E+1 laps when J ≤ 2^E. -/
+theorem climb {k T p c g E A J : Nat} (hg : 0 < g) (start : Pair b k T p) (size : J ≤ 2^E)
+    (age : T+(g*E+1)*p+c*J ≤ A)
+    (hop : ∀ j q U, q ≤ 1+j/g → j+q ≤ J → U ≤ A → Pair b (k+j) U p →
+      Pair b (k+j+q) (U+p+c*q) p) : Pair b (k+J) A p := by
+  have date {n j : Nat} (hn : n ≤ g*E+1) (hj : j ≤ J) : T+n*p+c*j ≤ A := by
+    have := Nat.mul_le_mul_right p hn
+    have := Nat.mul_le_mul_left c hj
+    omega
+  have more {n j q : Nat} (hn : n ≤ g*E) (hq : q ≤ 1+j/g) (fit : j+q ≤ J)
+      (h : Pair b (k+j) (T+n*p+c*j) p) : Pair b (k+(j+q)) (T+(n+1)*p+c*(j+q)) p := by
+    have z := hop j q _ hq fit (date (by omega) (by omega)) h
+    rwa [Nat.add_assoc k j q, show T+n*p+c*j+p+c*q=T+(n+1)*p+c*(j+q) by
+      rw [Nat.succ_mul,Nat.mul_add]; omega] at z
+  suffices h : ∀ E', E' ≤ E → ∃ j, j ≤ J ∧ (j=J ∨ 2^E' ≤ j) ∧
+      Pair b (k+j) (T+(g*E'+1)*p+c*j) p by
+    obtain ⟨j,hj,far,pair⟩ := h E (Nat.le_refl E)
+    obtain rfl : j=J := by omega
+    exact ⟨period_mono pair.1 age,period_mono pair.2 age⟩
+  intro E'
+  induction E' with
+  | zero =>
+    intro _
+    refine ⟨0+min 1 J,by omega,by simp only [Nat.pow_zero]; omega,?_⟩
+    simpa using more (n:=0) (j:=0) (q:=min 1 J) (Nat.zero_le _)
+      (Nat.le_trans (Nat.min_le_left 1 J) (Nat.le_add_right 1 _)) (by omega) (by simpa using start)
+  | succ E' ih =>
+    intro hE
+    obtain ⟨j0,h0,far,pair⟩ := ih (by omega)
+    have laps : g*E'+g ≤ g*E := by rw [←Nat.mul_succ]; exact Nat.mul_le_mul_left g hE
+    have run : ∀ r, r ≤ g → ∃ j, j0 ≤ j ∧ j ≤ J ∧ (j=J ∨ (g+r)*j0 ≤ g*j) ∧
+        Pair b (k+j) (T+(g*E'+1+r)*p+c*j) p := by
+      intro r
+      induction r with
+      | zero => exact fun _ => ⟨j0,Nat.le_refl _,h0,Or.inr (Nat.le_refl _),pair⟩
+      | succ r ih' =>
+        intro hr
+        obtain ⟨j,l,hj,grow,pj⟩ := ih' (by omega)
+        have fall := Nat.lt_mul_div_succ j hg
+        have hop' (q : Nat) := more (n:=g*E'+1+r) (j:=j) (q:=q)
+        generalize j/g=w at fall hop'
+        by_cases last : J ≤ j+(1+w)
+        · refine ⟨j+(J-j),by omega,by omega,Or.inl (by omega),?_⟩
+          exact hop' (J-j) (by omega) (by omega) (by omega) pj
+        · refine ⟨j+(1+w),by omega,by omega,Or.inr ?_,
+            hop' (1+w) (by omega) (Nat.le_refl _) (by omega) pj⟩
+          have old := grow.resolve_left (by omega)
+          rw [Nat.mul_succ] at fall
+          rw [show g+(r+1)=(g+r)+1 by omega,Nat.succ_mul,Nat.mul_add,Nat.mul_add]
+          omega
+    obtain ⟨j,l,hj,grow,pj⟩ := run g (Nat.le_refl g)
+    refine ⟨j,hj,?_,?_⟩
+    · rcases grow with h | h
+      · exact Or.inl h
+      · rcases far with e | e
+        · omega
+        · right
+          have twice : 2*j0 ≤ j := by
+            rw [←Nat.two_mul,Nat.mul_assoc,Nat.mul_left_comm] at h
+            exact Nat.le_of_mul_le_mul_left h hg
+          rw [Nat.pow_succ]; omega
+    · rwa [show g*E'+1+g=g*(E'+1)+1 by rw [Nat.mul_succ]; omega] at pj
 
 private theorem solid_stop (law : Recurrence b) {k T p s z : Nat} (hk : 1 ≤ k) (hp : 0 < p)
     (start : Pair b k T p) (lo : k ≤ z) (hi : z ≤ k+2*p+1)
@@ -327,12 +438,9 @@ theorem white_run_of_pair (law : Recurrence b) (root : b 0 0=true) {k T p a m L 
     exact decide_eq_false (by omega : ¬(v<m-i ∧ ((m-i)%2=1 ∨ m-i=v+1)))
 
 
-/-- An equality of two finite western prefixes certifies the onset.
-The prefix includes k. Nothing to its east is compared. -/
-theorem white_run_of_return (law : Recurrence b) (root : b 0 0=true) {k T p a m L : Nat}
-    (hk : 3 ≤ k) (hp : 0 < p) (eq : ∀ j, j ≤ k → b j (T+p)=b j T)
-    (age : T+(4*p+1)*p+2*p+1 ≤ a) (width : k+4*p+3 ≤ m)
-    (run : ∀ t, t < L → b (m+t) (a+t)=false) : L+k ≤ m+2 := by
+/-- An equality of two finite western prefixes certifies the onset. -/
+theorem pair_of_return (law : Recurrence b) {k T p : Nat}
+    (eq : ∀ j, j ≤ k → b j (T+p)=b j T) : Pair b k T p := by
   let c := fun i t => b i (t+p)
   have hc : Recurrence c := by
     unfold Recurrence c
@@ -343,7 +451,14 @@ theorem white_run_of_return (law : Recurrence b) (root : b 0 0=true) {k T p a m 
     intro t ht
     have good := Rule30ErrorEdge.agree_after hc law prior (t-T) j (by omega)
     rwa [Nat.add_sub_of_le ht] at good
-  exact white_run_of_pair law root hk hp ⟨clock _ (by omega),clock _ (by omega)⟩ age width run
+  exact ⟨clock _ (by omega),clock _ (by omega)⟩
+
+/-- The prefix compared includes k. Nothing to its east is compared. -/
+theorem white_run_of_return (law : Recurrence b) (root : b 0 0=true) {k T p a m L : Nat}
+    (hk : 3 ≤ k) (hp : 0 < p) (eq : ∀ j, j ≤ k → b j (T+p)=b j T)
+    (age : T+(4*p+1)*p+2*p+1 ≤ a) (width : k+4*p+3 ≤ m)
+    (run : ∀ t, t < L → b (m+t) (a+t)=false) : L+k ≤ m+2 :=
+  white_run_of_pair law root hk hp (pair_of_return law eq) age width run
 
 /-- A long white run leaves an unavoidable disagreement with *each*
 short proposed clock on *every* sufficiently early row. -/
@@ -479,32 +594,89 @@ private theorem periodStep {b : Nat → Nat → Bool} (law : Recurrence b)
     rw [←period_mul dbl s (t+p) (by omega),show t+p+s*(2*p)=t+s*(2*p)+p by omega,
         late _ (by omega),period_mul dbl _ _ (by omega)]
 
+/-- If every wheel to k+n eventually keeps the p-clock, the prefix reaches it at p ticks a wheel. -/
+private theorem carryClock {b : Nat → Nat → Bool} (law : Recurrence b) {k T p n : Nat} (hk : 1 ≤ k)
+    (hp : 0 < p) (start : Prefix b k T p) (final : ∀ i, i ≤ k+n → ∃ s, PeriodFrom (b i) s p) :
+    Prefix b (k+n) (T+n*p) p := by
+  suffices h : ∀ m, m ≤ n → Prefix b (k+m) (T+m*p) p from h n (Nat.le_refl n)
+  intro m
+  induction m with
+  | zero => intro _; simpa using start
+  | succ m ih =>
+    intro hm
+    rw [Nat.succ_mul,←Nat.add_assoc T]
+    exact periodStep (k:=k+m) law (by omega) hp (ih (by omega)) (final _ (by omega))
+
+/-- Every wheel of a recurrent copy inherits the clock of a settled prefix. -/
+private theorem copyClock {b d : Nat → Nat → Bool} {k T p : Nat}
+    (matchD : ∀ i, PeriodFrom (d i) 0 (2^i) ∧ ∀ t, 2^i ≤ t → d i t=b i t)
+    (start : Prefix b k T p) (i : Nat) (hi : i ≤ k) : PeriodFrom (d i) 0 p := by
+  apply pullClock (T:=T+2^i) (Nat.two_pow_pos i) (matchD i).1
+  intro t ht
+  have := Nat.two_pow_pos i
+  rw [(matchD i).2 _ (by omega),(matchD i).2 t (by omega),start i hi t (by omega)]
+
+private theorem backClock {b d : Nat → Nat → Bool} {i p : Nat}
+    (matchD : ∀ t, 2^i ≤ t → d i t=b i t) (per : PeriodFrom (d i) 0 p) :
+    ∃ s, PeriodFrom (b i) s p :=
+  ⟨2^i,fun t ht => by rw [←matchD _ (by omega),←matchD t ht,per t (by omega)]⟩
+
+/-- Either the p-clock crosses the next n wheels at p ticks each, or one of those wheels turns white
+for good and the wheel two above it turns black for good. No dyadic assumption on p is needed. -/
+theorem prefix_or_anchor {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = true)
+    {k T p : Nat} (hk : 1 ≤ k) (hp : 0 < p) (start : Prefix b k T p) (n : Nat) :
+    Prefix b (k+n) (T+n*p) p ∨ ∃ w, k ≤ w ∧ w < k+n ∧
+      (∀ t, T+(w-k)*p ≤ t → b w t=false) ∧ (∀ t, T+(w-k+4)*p ≤ t → b (w+2) t=true) := by
+  obtain ⟨d,hd,h0,clocks,matchD⟩ := recurrent_copy law root
+  have each (i : Nat) : ∃ q, 0 < q ∧ PeriodFrom (d i) 0 q := by
+    obtain ⟨q,hq,c⟩ := clocks i
+    exact ⟨q,hq,c i (by omega)⟩
+  have settle {i U q : Nat} {c : Bool} (hq : 0 < q) (per : PeriodFrom (b i) U q)
+      (dc : ∀ t, d i t=c) (t : Nat) (ht : U ≤ t) : b i t=c := by
+    have le : 2^i ≤ 2^i*q := Nat.le_mul_of_pos_right _ hq
+    rw [←period_mul per (2^i) t ht,←(matchD i).2 (t+2^i*q) (by omega),dc]
+  obtain ⟨w,lo,_,prior,white,anti⟩ :=
+    first_clock_loss hd h0 each hp hk (copyClock matchD start)
+  by_cases far : k+n ≤ w
+  · exact Or.inl (carryClock law hk hp start
+      (fun i hi => backClock (matchD i).2 (prior i (by omega))))
+  obtain ⟨v,rfl⟩ : ∃ v, w=k+v := ⟨w-k,by omega⟩
+  have pw := carryClock (n:=v) law hk hp start (fun i hi => backClock (matchD i).2 (prior i hi))
+  obtain ⟨u,hu⟩ : ∃ u, d (k+v+1) u=true := by
+    cases h : d (k+v+1) 0 with
+    | true => exact ⟨0,h⟩
+    | false => exact ⟨0+p,by rw [anti 0,h]; rfl⟩
+  have latch (r : Nat) : d (k+v+2) (u+1+r)=true := by
+    induction r with
+    | zero => rw [Nat.add_zero,hd.2.2,white,hu]; rfl
+    | succ r ih => rw [←Nat.add_assoc,hd.2.2,white,ih]; simp
+  obtain ⟨q,hq,cycle⟩ := each (k+v+2)
+  have black (t : Nat) : d (k+v+2) t=true := by
+    have le : u+1 ≤ (u+1)*q := Nat.le_mul_of_pos_right _ hq
+    rw [←period_mul cycle (u+1) t (Nat.zero_le _),←latch (t+(u+1)*q-(u+1))]
+    congr 1; omega
+  have twice := carryClock (n:=2) law (by omega : 1 ≤ k+v) (by omega : 0 < 2*p)
+    (fun i hi => period_double (pw i hi)) (fun i hi => backClock (matchD i).2 (by
+      by_cases small : i ≤ k+v
+      · exact period_double (prior i small)
+      by_cases one : i=k+v+1
+      · intro t _
+        rw [one,show t+2*p=t+p+p by omega,anti,anti,Bool.not_not]
+      · intro t _
+        rw [show i=k+v+2 by omega,black,black]))
+  refine Or.inr ⟨k+v,lo,by omega,?_⟩
+  rw [Nat.add_sub_cancel_left]
+  refine ⟨settle hp (pw _ (Nat.le_refl _)) white,?_⟩
+  rw [show T+(v+4)*p=T+v*p+2*(2*p) by rw [Nat.add_mul]; omega]
+  exact settle (by omega) (twice _ (Nat.le_refl _)) black
+
 theorem advance {b : Nat → Nat → Bool} (law : Recurrence b) (root : b 0 0 = true)
     {k T e g : Nat} (hk : 1 ≤ k) (start : Prefix b k T (2^e)) (gap : Gap e g) :
     Prefix b (k+g) (T+g*2^(e+1)) (2^(e+1)) := by
   obtain ⟨d,hd,h0,clocks,matchD⟩ := recurrent_copy law root
-  have init : Clock d k (2^e) := by
-    intro i hi
-    apply pullClock (T:=T+2^i) (Nat.two_pow_pos i) (matchD i).1
-    intro t ht
-    have := Nat.two_pow_pos i
-    have pe := Nat.two_pow_pos e
-    rw [(matchD i).2 _ (by omega),(matchD i).2 t (by omega),start i hi t (by omega)]
-  have c := nextClock hd h0 clocks hk init gap
-  have final (i : Nat) (hi : i ≤ k+g) : ∃ s, PeriodFrom (b i) s (2^(e+1)) := by
-    refine ⟨2^i,fun t ht => ?_⟩
-    have := Nat.two_pow_pos (e+1)
-    rw [←(matchD i).2 _ (by omega),←(matchD i).2 t ht,c i hi t (by omega)]
-  suffices h : ∀ n, n ≤ g → Prefix b (k+n) (T+n*2^(e+1)) (2^(e+1)) from h g (by omega)
-  intro n
-  induction n with
-  | zero =>
-    intro _
-    simpa using (show Prefix b k T (2^(e+1)) from fun i hi => liftClock (start i hi) (by omega))
-  | succ n ih =>
-    intro hn
-    rw [Nat.succ_mul,←Nat.add_assoc T]
-    exact periodStep (k:=k+n) law (by omega) (Nat.two_pow_pos _) (ih (by omega)) (final _ (by omega))
+  have c := nextClock hd h0 clocks hk (copyClock matchD start) gap
+  exact carryClock law hk (Nat.two_pow_pos _) (fun i hi => liftClock (start i hi) (by omega))
+    (fun i hi => backClock (matchD i).2 (c i hi))
 end
 
 section
@@ -557,14 +729,43 @@ theorem boundary (law : Recurrence b) (root : b 0 0=true) (n : Nat) :
       intro d a b hd clocks loss next
       exact Rule30FirstLossBounds.firstLoss_gap_ge_23_of_two_le hd clocks (by omega) loss next
 
+/-- Every rung of the ladder as a pair. -/
+theorem boundary_pair (law : Recurrence b) (root : b 0 0=true) (n : Nat) :
+    Pair b (depth n) (onset (2^(4+n))) (2^(4+n)) :=
+  ⟨boundary law root n _ (Nat.sub_le _ _),boundary law root n _ (Nat.le_refl _)⟩
+
+/-- With l = ⌊log₂ ⌊log₂ a⌋⌋, the rung n = ⌊log₂ a⌋−l−5−c leaves room in a for 2^c log₂ a periods. -/
+theorem log_rung {a c : Nat} (large : 131072 ≤ a) (hc : c ≤ 8) :
+    ∃ n, n+a.log2.log2+5+c=a.log2 ∧ 4 ≤ a.log2.log2 ∧ a.log2.log2+13 ≤ a.log2 ∧
+      2^c*((a.log2+1)*2^(4+n)) ≤ a ∧ 2^c*(32*2^(4+n)) ≤ a := by
+  have hM : 17 ≤ a.log2 := (Nat.le_log2 (by omega)).2 large
+  have below : 2^a.log2 ≤ a := Nat.log2_self_le (by omega)
+  generalize a.log2=M at *
+  have hl : 4 ≤ M.log2 := (Nat.le_log2 (by omega)).2 (by omega)
+  have lower : 2^M.log2 ≤ M := Nat.log2_self_le (by omega)
+  have upper : M < 2^(M.log2+1) := Nat.lt_log2_self
+  generalize M.log2=l at *
+  have room : l+13 ≤ M := by
+    by_cases four : l=4
+    · omega
+    · have := Nat.lt_two_pow_self (n:=l-5)
+      have e : 2^l=2^(l-5)*32 := by rw [show l=l-5+5 by omega,Nat.pow_add]; simp
+      omega
+  refine ⟨M-l-5-c,by omega,hl,room,?_,?_⟩
+  · refine Nat.le_trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ upper)) (Nat.le_trans ?_ below)
+    rw [←Nat.pow_add,←Nat.pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  · refine Nat.le_trans ?_ below
+    rw [show 32=2^5 by rfl,←Nat.pow_add,←Nat.pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+
 /-- Apply the prefix at any available exponent. -/
 theorem run_at (law : Recurrence b) (root : b 0 0=true) {a m L n p : Nat} (hp : p=2^(4+n))
     (width : depth n+4*p+3 ≤ m)
     (age : onset p+(4*p+1)*p+2*p+1 ≤ a)
     (run : ∀ t, t < L → b (m+t) (a+t)=false) : L+depth n ≤ m+2 := by
-  have h := boundary law root n
-  rw [←hp] at h
-  have pair : Pair b (depth n) (onset p) p := ⟨h _ (by omega), h _ (by omega)⟩
+  have pair := boundary_pair law root n
+  rw [←hp] at pair
   exact white_run_of_pair law root (by unfold depth; omega)
     (by rw [hp]; exact Nat.two_pow_pos _) pair age width run
 
