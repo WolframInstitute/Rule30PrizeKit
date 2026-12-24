@@ -679,7 +679,7 @@ theorem ordered_columns_iff (m : Bool) :
     simpa [EventuallyClockAt, Rule30StripCertificates.EventuallyWord, evol_seed] using h
 
 /-- A ternary observer (the sum of the two cells) characterises the clock on the singleton.
-For 001 the witness stream uses the already published no-isolated-letter constraint;
+For 001 the witness stream has no isolated letter (`Rule30PeriodThreeLanguage.free_bits_001`);
 for 011 no extra constraint is imposed. -/
 theorem sum_columns_iff (m : Bool) :
   Rule30StripCertificates.EventuallyWord (clockWord m) ↔

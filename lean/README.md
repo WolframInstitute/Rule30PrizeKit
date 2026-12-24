@@ -14,7 +14,7 @@ This Lake project (package `rule30prize`, library `Ruliology`) holds the officia
 
 | Case | Status | Lean (`lean/`, namespace `Ruliology.CellularAutomata.*`) |
 |---|---|---|
-| `WesternObserver` | `Rule30WesternObserver` | Four finite rank certificates for seven-cell rows with phase and three witness bits, ordered and sum readings for each three-tick clock. Checks rank descent and recurrent exceptional classes; allowed state/edge counts 768/1,056, 736/1,104, 768/1,248 and 1,088/1,776 (ordered 001, sum 001, ordered 011, sum 011). Only allowed states have stored ranks. The single certificate module built in 57.6 s and 0.52 GiB peak RSS in a local Lean 4.35.0 check. |
+| `WesternObserver` | `Rule30WesternObserver` | Four finite rank certificates for seven-cell rows with phase and three witness bits, ordered and sum readings for each three-tick clock. Checks rank descent and recurrent exceptional classes; allowed state/edge counts 768/1,056, 736/1,104, 768/1,248 and 1,088/1,776 (ordered 001, sum 001, ordered 011, sum 011). Only allowed states have stored ranks. |
 | Period 1 | **Proved** for every column, and for every nonzero configuration with a leftmost black cell | `Rule30Prize.no_column_eventually_constant`, `center_not_eventually_period_one`, `Rule30FiniteConfigs.no_column_eventually_constant` |
 | Small periods | **Proved:** no eventual period P ≤ 4096 with transient ≤ 8192 | `Rule30Window` |
 | Any period | **Proved:** T + P ≥ 16359 | `Rule30FactorWindow` |
