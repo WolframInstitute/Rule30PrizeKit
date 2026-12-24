@@ -3,46 +3,36 @@ module
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30LightCone
+public import Ruliology.CellularAutomata.Rule30CoarseGraining
 
 @[expose] public section
 
 /-!
-# Rule 30 Light-Cone Apex: Nondeterministic, Parity, Two-Way Crossing Bounds, and Breaking the White-Suffix Barrier
+# Light-cone apex bounds for nondeterministic, parity, and two-way machines
 
-In the row-as-input light-cone apex model of `R30-20261126-544d72`, `R30-20261128-a7bb4f`,
-`R30-20261217-6bdc22`, and `R30-20261218-b6659a`, a machine reads an odd-length initial row `w`
-of length `2t + 1` and outputs the single cell `apex w` left after `t` steps of Rule 30 on the
-shrinking light-cone triangle.
+In the row-as-input light-cone apex model, a machine reads an odd-length row `w` of length
+`2 * t + 1` and outputs the top cell `apex w` after `t` shrinking steps of Rule 30
+(`Rule30CoarseGraining.topCell`).
 
-We establish four sets of unconditional results in pure core Lean 4.35.0 (zero Mathlib imports,
-standard axioms only, no `sorry`, `axiom`, `native_decide`, `decide +native`, or `bv_decide`):
+This module proves:
 
-1. **Eastern sensitivity (`apex_flip_last_iff`, `g0_rightmost_true_even`):** For even-length `w`,
-   the discrete eastern derivative `delta w := xor (apex (w ++ [false])) (apex (w ++ [true]))`
-   equals `true` (`InG0 w`) iff every odd-indexed suffix `w.drop (2 * j + 1)` has apex `false`.
-   In particular, the rightmost `true` cell of any `InG0` row sits at an even index.
-2. **Unified triangular difference-matrix engine (`nfa_confa_product_ge`, `nfa_states_sq_ge`,
-   `ufa_and_xor_nfa_states_ge`, `two_way_crossing_states_ge`):** Any `M`-order triangular
-   apex-difference family at cut `k` and horizon `N` forces:
-   - `M ≤ S` states for every 1-way left-to-right DFA,
-   - `M ≤ S1 * S0` for any NFA / co-NFA pair recognizing `apex` and `!apex`, and hence
-     `M ≤ S * (S + 1)` for every single NFA via first-bit self-duality (`complementNFA`),
-   - `M ≤ S` for every unambiguous NFA (`UFA`) and every parity NFA (`XorNFA`) via core-Lean
-     Gaussian elimination over `F2`,
-   - `M ≤ T.leaves` for every two-way deterministic communication protocol tree `T`, and hence
-     `M ≤ 2 * (S + 1) ^ c` for every two-way DFA making at most `c` crossings across the cut.
-3. **White-suffix rank cap and unconditional all-`N` bounds (`white_suffix_f2_rank_cap`,
-   `apex_machine_bounds_all_N`):** Any white-suffix probe family at even cut `2 * r ≤ 2 * N` has
-   `F2` rank capped at `N - r + 1`. An explicit `lift00` backward-preimage family attains order
-   `M = (N + 1) / 2` for every `N : Nat`, yielding the first unconditional all-`N` NFA, UFA,
-   parity-NFA, and two-way crossing/communication lower bounds for the Rule 30 light-cone apex.
-4. **Right-corner activation identity matrix shattering the white-suffix cap
-   (`right_corner_identity_matrix`, `even_zero_shatters_white_cap_128`):** Pairing even-zero `G0`
-   prefixes with distinct clearing suffixes produces an exact `M × M` identity eastern-derivative
-   matrix. At `r = 7`, `N = 19` (odd row length `≤ 39`, cut `14`), a kernel-verified 128-element
-   family yields an exact `128 × 128` identity matrix, shattering the white-suffix cap
-   `N - r + 1 = 13` by nearly 10x and forcing `128 ≤ S` for DFAs/UFAs/parity-NFAs, `128 ≤ T.leaves`
-   for two-way protocols, and `11 ≤ S` for general NFAs.
+1. Machine lower bounds from any `M`-order triangular apex-difference family at cut `k` and
+   horizon `N`: `M ≤ S1 * S0` for `NFA` and co-`NFA` pairs (`nfa_confa_product_ge`),
+   `M ≤ S * (S + 1)` for single `NFA`s via leftmost permutivity (`nfa_states_sq_ge`,
+   `nfa_complement_of_flip_head`), `M ≤ S` for unambiguous `UFA`s, parity `XorNFA`s, and one-way
+   `DFA`s (`ufa_and_xor_nfa_states_ge`, `dfa_states_ge_of_triangular`), `M ≤ T.leaves` and
+   `M ≤ 2 ^ T.depth` for two-way communication trees (`comm_tree_leaves_ge`), and
+   `M ≤ 2 * (S + 1) ^ c` for `TwoWayDFA`s making at most `c` crossings across the cut
+   (`two_way_crossing_states_ge`).
+2. An all-`N` white-corridor family of order `(N + 1) / 2` built from backward `lift00` preimages
+   (`apex_machine_bounds_all_N`), together with the rank cap `M ≤ N - r + 1` on any white-suffix or
+   white-corridor triangular family at even cut `2 * r ≤ 2 * N` (`white_suffix_f2_rank_cap`,
+   `white_corridor_f2_rank_cap`).
+3. A characterization of eastern sensitivity `InG0 w` for even-length `w` by vanishing odd-indexed
+   suffix apices (`apex_flip_last_iff`, `g0_rightmost_true_even`), and the resulting identity-matrix
+   construction (`right_corner_identity_matrix`, `even_zero_cleared_bounds`) turning `M` distinct
+   even-white prefixes of length `2 * r` with `InG0` clearing suffixes of length at most `2 * d`
+   into lower bounds across all machine models at horizon `N = r + d`.
 -/
 
 namespace Ruliology.CellularAutomata.Rule30ApexModels
@@ -50,21 +40,12 @@ namespace Ruliology.CellularAutomata.Rule30ApexModels
 open Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30Realization
 open Ruliology.CellularAutomata.Rule30LightCone
+open Ruliology.CellularAutomata.Rule30CoarseGraining
 
 /-! ## 1. Finite-Row Apex, Eastern Sensitivity (`InG0`), and Backward `lift00` -/
 
-/-- One shrinking Rule 30 step on a finite row list. -/
-def stepRow : List Bool → List Bool
-  | a :: b :: c :: rest => rule a b c :: stepRow (b :: c :: rest)
-  | _ => []
-
-/-- Iterate `stepRow` exactly `t` times and read the first cell. -/
-def apexN : Nat → List Bool → Bool
-  | 0, w => w.headD false
-  | t + 1, w => apexN t (stepRow w)
-
 /-- Light-cone apex of a finite row `w`: evolve `w.length / 2` steps and read the top cell. -/
-def apex (w : List Bool) : Bool := apexN (w.length / 2) w
+def apex (w : List Bool) : Bool := topCell (w.length / 2) w
 
 /-- Discrete eastern derivative of an even-length row `w`. -/
 def delta (w : List Bool) : Bool := xor (apex (w ++ [false])) (apex (w ++ [true]))
@@ -72,17 +53,17 @@ def delta (w : List Bool) : Bool := xor (apex (w ++ [false])) (apex (w ++ [true]
 /-- `InG0 w` holds when flipping the appended rightmost bit flips the light-cone apex. -/
 def InG0 (w : List Bool) : Prop := delta w = true
 
-theorem length_stepRow : ∀ w : List Bool, (stepRow w).length = w.length - 2
-  | [] => rfl
-  | [_] => rfl
-  | [_, _] => rfl
-  | _ :: b :: c :: rest => by
-    simp only [stepRow, List.length_cons]
-    have ih := length_stepRow (b :: c :: rest)
-    simp only [List.length_cons] at ih
-    omega
+private theorem topCell_zero (w : List Bool) : topCell 0 w = w.headD false := rfl
 
-theorem getD_stepRow : ∀ (w : List Bool) (i : Nat), i + 2 < w.length →
+private theorem topCell_succ (t : Nat) (w : List Bool) : topCell (t + 1) w = topCell t (stepRow w) := rfl
+
+private theorem stepsRow_succ (k : Nat) (w : List Bool) :
+    stepsRow (k + 1) w = stepRow (stepsRow k w) := by
+  induction k generalizing w with
+  | zero => rfl
+  | succ k ih => exact ih (stepRow w)
+
+private theorem getD_stepRow : ∀ (w : List Bool) (i : Nat), i + 2 < w.length →
     (stepRow w).getD i false =
       rule (w.getD i false) (w.getD (i + 1) false) (w.getD (i + 2) false)
   | [], _, hi => by simp at hi
@@ -93,16 +74,16 @@ theorem getD_stepRow : ∀ (w : List Bool) (i : Nat), i + 2 < w.length →
     simp only [stepRow, List.getD_cons_succ]
     exact getD_stepRow (b :: c :: rest) i (by simp only [List.length_cons] at hi ⊢; omega)
 
-theorem apexN_eq_evol : ∀ (t : Nat) (x : Int → Bool) (p : Int) (w : List Bool),
+private theorem topCell_eq_evol : ∀ (t : Nat) (x : Int → Bool) (p : Int) (w : List Bool),
     w.length = 2 * t + 1 →
     (∀ i : Nat, i < 2 * t + 1 → w.getD i false = x (p - t + i)) →
-    apexN t w = evol x t p
+    topCell t w = evol x t p
   | 0, x, p, w, hlen, hag => by
     cases w with
     | nil => simp at hlen
     | cons a rest =>
       have h0 := hag 0 (by omega)
-      simpa [apexN, evol] using h0
+      simpa [topCell_zero, evol] using h0
   | t + 1, x, p, w, hlen, hag => by
     have hstepLen : (stepRow w).length = 2 * t + 1 := by
       rw [length_stepRow, hlen]; omega
@@ -122,7 +103,7 @@ theorem apexN_eq_evol : ∀ (t : Nat) (x : Int → Bool) (p : Int) (w : List Boo
         congrArg x (by omega)
       rw [harg0, harg1, harg2]
       rfl
-    have ih := apexN_eq_evol t (evol x 1) p (stepRow w) hstepLen hstepAg
+    have ih := topCell_eq_evol t (evol x 1) p (stepRow w) hstepLen hstepAg
     have hrest : ∀ (s : Nat) (q : Int), evol (evol x 1) s q = evol x (s + 1) q := by
       intro s
       induction s with
@@ -133,13 +114,13 @@ theorem apexN_eq_evol : ∀ (t : Nat) (x : Int → Bool) (p : Int) (w : List Boo
                     (evol (evol x 1) s (q + 1)) =
                rule (evol x (s + 1) (q - 1)) (evol x (s + 1) q) (evol x (s + 1) (q + 1))
         rw [ihs, ihs, ihs]
-    simpa [apexN, hrest] using ih
+    simpa [topCell_succ, hrest] using ih
 
 theorem apex_eq_evol (t : Nat) (w : List Bool) (hw : w.length = 2 * t + 1) :
     apex w = evol (fun q => w.getD q.toNat false) t (t : Int) := by
   unfold apex
   rw [show w.length / 2 = t by omega]
-  apply apexN_eq_evol t _ (t : Int) w hw
+  apply topCell_eq_evol t _ (t : Int) w hw
   intro i _
   have : ((t : Int) - (t : Int) + (i : Int)).toNat = i := by omega
   rw [this]
@@ -186,7 +167,7 @@ theorem apex_eq_cell (t : Nat) :
       rw [h1, h2]
   simpa using hsh t (t : Int)
 
-theorem stepRow_flip_head : ∀ (a : Bool) (u : List Bool),
+private theorem stepRow_flip_head : ∀ (a : Bool) (u : List Bool),
     stepRow ((!a) :: u) =
       match stepRow (a :: u) with
       | [] => []
@@ -196,14 +177,14 @@ theorem stepRow_flip_head : ∀ (a : Bool) (u : List Bool),
   | _, _ :: _ :: _ => by
     simp only [stepRow, rule_flip_left]
 
-theorem apexN_flip_head : ∀ (t : Nat) (a : Bool) (u : List Bool), u.length = 2 * t →
-    apexN t ((!a) :: u) = !apexN t (a :: u)
+private theorem topCell_flip_head : ∀ (t : Nat) (a : Bool) (u : List Bool), u.length = 2 * t →
+    topCell t ((!a) :: u) = !topCell t (a :: u)
   | 0, _, u, hu => by
     cases u with
     | nil => rfl
     | cons _ _ => simp at hu
   | t + 1, a, u, hu => by
-    simp only [apexN, stepRow_flip_head]
+    simp only [topCell_succ, stepRow_flip_head]
     have hlen : (stepRow (a :: u)).length = 2 * t + 1 := by
       rw [length_stepRow]; simp [hu]; omega
     cases hs : stepRow (a :: u) with
@@ -211,21 +192,21 @@ theorem apexN_flip_head : ∀ (t : Nat) (a : Bool) (u : List Bool), u.length = 2
     | cons h rest =>
       rw [hs] at hlen
       simp only [List.length_cons] at hlen
-      exact apexN_flip_head t h rest (by omega)
+      exact topCell_flip_head t h rest (by omega)
 
-/-- **Leftmost permutivity of `apex`:** flipping the first bit of any odd-length row flips its apex. -/
+/-- Flipping the first bit of an odd-length row flips its apex. -/
 theorem apex_flip_head (a : Bool) (u : List Bool) (hu : u.length % 2 = 0) :
     apex ((!a) :: u) = !apex (a :: u) := by
   unfold apex
   have hlen1 : ((!a) :: u).length / 2 = u.length / 2 := by simp; omega
   have hlen2 : (a :: u).length / 2 = u.length / 2 := by simp; omega
   rw [hlen1, hlen2]
-  exact apexN_flip_head (u.length / 2) a u (by omega)
+  exact topCell_flip_head (u.length / 2) a u (by omega)
 
-theorem apexN_replicate_false : ∀ (t : Nat), apexN t (List.replicate (2 * t + 1) false) = false
+private theorem topCell_replicate_false : ∀ (t : Nat), topCell t (List.replicate (2 * t + 1) false) = false
   | 0 => rfl
   | t + 1 => by
-    rw [apexN_eq_evol (t + 1) (fun _ => false) 0 _ (by simp) (by
+    rw [topCell_eq_evol (t + 1) (fun _ => false) 0 _ (by simp) (by
       intro i hi
       simp [List.getD_eq_getElem?_getD, hi])]
     exact evol_const_false (t + 1) 0
@@ -234,21 +215,20 @@ theorem apex_replicate_false (t : Nat) : apex (List.replicate (2 * t + 1) false)
   unfold apex
   have : (List.replicate (2 * t + 1) false).length / 2 = t := by simp; omega
   rw [this]
-  exact apexN_replicate_false t
+  exact topCell_replicate_false t
 
-theorem xor_eq_true_iff_eq_not (a b : Bool) : xor a b = true ↔ b = !a := by
+private theorem xor_eq_true_iff_eq_not (a b : Bool) : xor a b = true ↔ b = !a := by
   cases a <;> cases b <;> decide
 
-theorem xor_eq_false_iff_eq (a b : Bool) : xor a b = false ↔ b = a := by
+private theorem xor_eq_false_iff_eq (a b : Bool) : xor a b = false ↔ b = a := by
   cases a <;> cases b <;> decide
 
-theorem delta_eq_true_iff (w : List Bool) :
+private theorem delta_eq_true_iff (w : List Bool) :
     delta w = true ↔ apex (w ++ [true]) = !apex (w ++ [false]) :=
   xor_eq_true_iff_eq_not _ _
 
-/-- **Eastern sensitivity characterization (`apex_flip_last_iff`):** for any even-length row `w`
-of length `2 * t`, `delta w = true` (`InG0 w`) iff every odd-indexed suffix `w.drop (2 * j + 1)`
-(`j < t`) has apex `false`. -/
+/-- For even-length `w` of length `2 * t`, `delta w = true` iff every odd-indexed suffix
+`w.drop (2 * j + 1)` (`j < t`) has apex `false`. -/
 theorem apex_flip_last_iff (t : Nat) (w : List Bool) (hw : w.length = 2 * t) :
     delta w = true ↔ ∀ j : Nat, j < t → apex (w.drop (2 * j + 1)) = false := by
   let xf : Int → Bool := fun q => (w ++ [false]).getD q.toNat false
@@ -278,7 +258,7 @@ theorem apex_flip_last_iff (t : Nat) (w : List Bool) (hw : w.length = 2 * t) :
     unfold apex
     rw [show (w.drop (2 * (t - 1 - s) + 1)).length / 2 = s by omega]
     symm
-    apply apexN_eq_evol s xf ((t : Int) + t - 1 - s) _ hdLen
+    apply topCell_eq_evol s xf ((t : Int) + t - 1 - s) _ hdLen
     intro i hi
     have hidx : 2 * (t - 1 - s) + 1 + i < w.length := by omega
     have hq : ((t : Int) + t - 1 - s - s + i).toNat = 2 * (t - 1 - s) + 1 + i := by omega
@@ -296,8 +276,8 @@ theorem apex_flip_last_iff (t : Nat) (w : List Bool) (hw : w.length = 2 * t) :
     rw [hsub s hs]
     exact hall (t - 1 - s) (by omega)
 
-/-- **Even rightmost-black law for `InG0`:** in any even-length row `w` satisfying `InG0 w`, no odd
-index `2 * j + 1` can be the rightmost `true` entry of `w`. -/
+/-- In any even-length row `w` satisfying `InG0 w`, no odd index `2 * j + 1` can be the rightmost
+`true` entry of `w`. -/
 theorem g0_rightmost_true_even (t : Nat) (w : List Bool) (hw : w.length = 2 * t)
     (hg : InG0 w) (j : Nat) (hj : j < t)
     (htail : ∀ i : Nat, 2 * j + 1 < i → i < 2 * t → w.getD i false = false) :
@@ -346,7 +326,7 @@ def liftPair (a b : Bool) : List Bool → List Bool
 /-- Unique Rule 30 preimage of `w` ending in `[false, false]`. -/
 def lift00 : List Bool → List Bool := liftPair false false
 
-theorem length_liftPair (a b : Bool) : ∀ w : List Bool, (liftPair a b w).length = w.length + 2
+private theorem length_liftPair (a b : Bool) : ∀ w : List Bool, (liftPair a b w).length = w.length + 2
   | [] => rfl
   | _ :: rest => by
     have ih := length_liftPair a b rest
@@ -361,10 +341,10 @@ theorem length_liftPair (a b : Bool) : ∀ w : List Bool, (liftPair a b w).lengt
         simp only [List.length_cons] at ih ⊢
         omega
 
-theorem length_lift00 (w : List Bool) : (lift00 w).length = w.length + 2 :=
+private theorem length_lift00 (w : List Bool) : (lift00 w).length = w.length + 2 :=
   length_liftPair false false w
 
-theorem liftPair_eq_cons_cons (a b : Bool) (w : List Bool) :
+private theorem liftPair_eq_cons_cons (a b : Bool) (w : List Bool) :
     ∃ y z tail, liftPair a b w = y :: z :: tail := by
   have hlen := length_liftPair a b w
   cases hl : liftPair a b w with
@@ -374,7 +354,7 @@ theorem liftPair_eq_cons_cons (a b : Bool) (w : List Bool) :
     | nil => rw [hl] at hlen; simp at hlen
     | cons z tail => exact ⟨y, z, tail, rfl⟩
 
-theorem stepRow_liftPair_append (a b c : Bool) : ∀ w : List Bool,
+private theorem stepRow_liftPair_append (a b c : Bool) : ∀ w : List Bool,
     stepRow (liftPair a b w ++ [c]) = w ++ [rule a b c]
   | [] => rfl
   | x :: rest => by
@@ -387,7 +367,7 @@ theorem stepRow_liftPair_append (a b c : Bool) : ∀ w : List Bool,
     rw [hhead]
     exact congrArg (List.cons x) ih
 
-theorem stepRow_lift00_append (c : Bool) (w : List Bool) :
+private theorem stepRow_lift00_append (c : Bool) (w : List Bool) :
     stepRow (lift00 w ++ [c]) = w ++ [c] := by
   have h := stepRow_liftPair_append false false c w
   have hr : rule false false c = c := by cases c <;> rfl
@@ -407,16 +387,16 @@ theorem stepRow_lift00 (w : List Bool) : stepRow (lift00 w) = w := by
     rw [hhead]
     exact congrArg (List.cons x) ih
 
-theorem apex_lift00_append (c : Bool) (w : List Bool) (hw : w.length % 2 = 0) :
+private theorem apex_lift00_append (c : Bool) (w : List Bool) (hw : w.length % 2 = 0) :
     apex (lift00 w ++ [c]) = apex (w ++ [c]) := by
   unfold apex
   have hlen1 : (lift00 w ++ [c]).length / 2 = w.length / 2 + 1 := by
     simp [length_lift00]; omega
   have hlen2 : (w ++ [c]).length / 2 = w.length / 2 := by
     simp; omega
-  rw [hlen1, hlen2, apexN, stepRow_lift00_append]
+  rw [hlen1, hlen2, topCell_succ, stepRow_lift00_append]
 
-/-- **`lift00` invariance of the eastern derivative:** `delta (lift00 w) = delta w`. -/
+/-- `lift00` preserves the eastern derivative `delta` on even-length rows. -/
 theorem delta_lift00 (w : List Bool) (hw : w.length % 2 = 0) :
     delta (lift00 w) = delta w := by
   unfold delta
@@ -427,45 +407,33 @@ def iterLift00 : Nat → List Bool → List Bool
   | 0, w => w
   | m + 1, w => lift00 (iterLift00 m w)
 
-/-- Iterate `stepRow` `k` times. -/
-def iterStepRow : Nat → List Bool → List Bool
-  | 0, w => w
-  | k + 1, w => stepRow (iterStepRow k w)
-
-theorem iterLift00_add (j k : Nat) (w : List Bool) :
+private theorem iterLift00_add (j k : Nat) (w : List Bool) :
     iterLift00 (j + k) w = iterLift00 j (iterLift00 k w) := by
   induction j with
   | zero => simp [iterLift00]
   | succ j ih => rw [Nat.succ_add, iterLift00, ih, iterLift00]
 
-theorem iterLift00_comm (k : Nat) (w : List Bool) :
+private theorem iterLift00_comm (k : Nat) (w : List Bool) :
     iterLift00 k (lift00 w) = lift00 (iterLift00 k w) := by
   induction k with
   | zero => rfl
   | succ k ih => simp only [iterLift00, ih]
 
-theorem length_lift00_iter (w : List Bool) :
+private theorem length_lift00_iter (w : List Bool) :
     ∀ m : Nat, (iterLift00 m w).length = w.length + 2 * m
   | 0 => by simp [iterLift00]
   | m + 1 => by
     rw [iterLift00, length_lift00, length_lift00_iter w m]
     omega
 
-theorem length_stepRow_iter (w : List Bool) :
-    ∀ k : Nat, (iterStepRow k w).length = w.length - 2 * k
-  | 0 => by simp [iterStepRow]
-  | k + 1 => by
-    rw [iterStepRow, length_stepRow, length_stepRow_iter w k]
-    omega
-
-theorem delta_lift00_iter (w : List Bool) (hw : w.length % 2 = 0) :
+private theorem delta_lift00_iter (w : List Bool) (hw : w.length % 2 = 0) :
     ∀ j : Nat, delta (iterLift00 j w) = delta w
   | 0 => rfl
   | j + 1 => by
     rw [iterLift00, delta_lift00 _ (by rw [length_lift00_iter]; omega)]
     exact delta_lift00_iter w hw j
 
-theorem lift00_append_two_false : ∀ w : List Bool,
+private theorem lift00_append_two_false : ∀ w : List Bool,
     lift00 (w ++ [false, false]) = lift00 w ++ [false, false]
   | [] => rfl
   | x :: rest => by
@@ -478,22 +446,16 @@ theorem lift00_append_two_false : ∀ w : List Bool,
     rw [hl] at ih
     simp only [liftPair, ih, hl, List.cons_append]
 
-theorem replicate_add_local {α : Type} (n m : Nat) (a : α) :
-    List.replicate (n + m) a = List.replicate n a ++ List.replicate m a := by
-  induction n with
-  | zero => simp [List.replicate]
-  | succ n ih => rw [Nat.succ_add, List.replicate_succ, List.replicate_succ, ih, List.cons_append]
-
-theorem lift00_append_rep_false (k : Nat) (w : List Bool) :
+private theorem lift00_append_rep_false (k : Nat) (w : List Bool) :
     lift00 (w ++ List.replicate (2 * k) false) = lift00 w ++ List.replicate (2 * k) false := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [show 2 * (k + 1) = 2 * k + 2 by omega, replicate_add_local, ← List.append_assoc]
+    rw [show 2 * (k + 1) = 2 * k + 2 by omega, ← List.replicate_append_replicate, ← List.append_assoc]
     have h2 : List.replicate 2 false = [false, false] := rfl
     rw [h2, lift00_append_two_false, ih, List.append_assoc]
 
-theorem lift00_iter_append_rep_false (j k : Nat) (w : List Bool) :
+private theorem lift00_iter_append_rep_false (j k : Nat) (w : List Bool) :
     iterLift00 j (w ++ List.replicate (2 * k) false) =
       iterLift00 j w ++ List.replicate (2 * k) false := by
   induction j with
@@ -501,12 +463,12 @@ theorem lift00_iter_append_rep_false (j k : Nat) (w : List Bool) :
   | succ j ih =>
     rw [iterLift00, ih, lift00_append_rep_false, ← iterLift00]
 
-theorem getD_stepRow_iter : ∀ (k : Nat) (w : List Bool) (i : Nat),
+private theorem getD_stepsRow : ∀ (k : Nat) (w : List Bool) (i : Nat),
     i + 2 * k < w.length →
-    (iterStepRow k w).getD i false =
-      apexN k ((w.drop i).take (2 * k + 1))
+    (stepsRow k w).getD i false =
+      topCell k ((w.drop i).take (2 * k + 1))
   | 0, w, i, hi => by
-    simp only [iterStepRow, apexN]
+    simp only [stepsRow, topCell_zero]
     cases hd : w.drop i with
     | nil =>
       have := congrArg List.length hd
@@ -516,18 +478,18 @@ theorem getD_stepRow_iter : ∀ (k : Nat) (w : List Bool) (i : Nat),
       rw [List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_zero] at h0
       simpa [List.getD_eq_getElem?_getD] using h0
   | k + 1, w, i, hi => by
-    rw [iterStepRow]
-    have hlen : (iterStepRow k w).length = w.length - 2 * k := length_stepRow_iter w k
+    rw [stepsRow_succ]
+    have hlen : (stepsRow k w).length = w.length - 2 * k := length_stepsRow k w
     rw [getD_stepRow _ i (by omega)]
-    rw [getD_stepRow_iter k w i (by omega),
-        getD_stepRow_iter k w (i + 1) (by omega),
-        getD_stepRow_iter k w (i + 2) (by omega)]
+    rw [getD_stepsRow k w i (by omega),
+        getD_stepsRow k w (i + 1) (by omega),
+        getD_stepsRow k w (i + 2) (by omega)]
     have hl : ((w.drop i).take (2 * (k + 1) + 1)).length = 2 * (k + 1) + 1 := by simp; omega
     let x : Int → Bool := fun q => w.getD q.toNat false
     have hside : ∀ (d : Nat), d ≤ 2 →
-        apexN k ((w.drop (i + d)).take (2 * k + 1)) = evol x k ((i + d + k : Nat) : Int) := by
+        topCell k ((w.drop (i + d)).take (2 * k + 1)) = evol x k ((i + d + k : Nat) : Int) := by
       intro d hd
-      apply apexN_eq_evol k x ((i + d + k : Nat) : Int)
+      apply topCell_eq_evol k x ((i + d + k : Nat) : Int)
       · simp; omega
       · intro r hr
         have hidx : r < 2 * k + 1 := hr
@@ -538,7 +500,7 @@ theorem getD_stepRow_iter : ∀ (k : Nat) (w : List Bool) (i : Nat),
     have h0 := hside 0 (by omega)
     simp only [Nat.add_zero] at h0
     rw [h0, hside 1 (by omega), hside 2 (by omega)]
-    have htop := apexN_eq_evol (k + 1) x ((i + k + 1 : Nat) : Int)
+    have htop := topCell_eq_evol (k + 1) x ((i + k + 1 : Nat) : Int)
       ((w.drop i).take (2 * (k + 1) + 1)) hl (by
         intro r hr
         rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hr, List.getElem?_drop]
@@ -555,27 +517,17 @@ theorem getD_stepRow_iter : ∀ (k : Nat) (w : List Bool) (i : Nat),
     rw [harg0, harg1, harg2]
     rfl
 
-theorem stepRow_iter_lift00_iter : ∀ (k : Nat) (w : List Bool),
-    iterStepRow k (iterLift00 k w) = w
+private theorem stepsRow_iterLift00 : ∀ (k : Nat) (w : List Bool),
+    stepsRow k (iterLift00 k w) = w
   | 0, _ => rfl
   | k + 1, w => by
-    simp only [iterStepRow, iterLift00]
-    rw [← iterLift00_comm k w, stepRow_iter_lift00_iter k (lift00 w), stepRow_lift00]
+    rw [stepsRow_succ, iterLift00]
+    rw [← iterLift00_comm k w, stepsRow_iterLift00 k (lift00 w), stepRow_lift00]
 
-/-! ## 2. Core-Lean Combinatorics & `F2` Triangular Rank Lemma -/
+/-! ## 2. Combinatorics and `F2` Triangular Rank Lemma -/
 
-theorem list_append_cancel_right {α : Type} : ∀ (l₁ l₂ r : List α), l₁ ++ r = l₂ ++ r → l₁ = l₂
-  | _, _, [], h => by simpa using h
-  | l₁, l₂, a :: r, h => by
-    have : (l₁ ++ [a]) ++ r = (l₂ ++ [a]) ++ r := by simpa [List.append_assoc] using h
-    have h1 := list_append_cancel_right (l₁ ++ [a]) (l₂ ++ [a]) r this
-    have hrev := congrArg List.reverse h1
-    simp only [List.reverse_append, List.reverse_singleton, List.singleton_append,
-               List.cons.injEq] at hrev
-    simpa using congrArg List.reverse hrev.2
-
-/-- Self-contained pigeonhole lemma on `Fin`: an injection `Fin M → Fin S` forces `M ≤ S`. -/
-theorem fin_le_of_inj : ∀ {M S : Nat} (f : Fin M → Fin S),
+/-- An injection `Fin M → Fin S` forces `M ≤ S`. -/
+private theorem fin_le_of_inj : ∀ {M S : Nat} (f : Fin M → Fin S),
     (∀ i j, f i = f j → i = j) → M ≤ S
   | 0, _, _, _ => Nat.zero_le _
   | _ + 1, 0, f, _ => Fin.elim0 (f ⟨0, by omega⟩)
@@ -617,18 +569,18 @@ def finXor : ∀ (n : Nat), (Fin n → Bool) → Bool
   | 0, _ => false
   | n + 1, f => xor (f ⟨0, by omega⟩) (finXor n (fun i => f ⟨i.val + 1, by omega⟩))
 
-theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
+private theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
     (∀ i, f i = g i) → finXor n f = finXor n g
   | 0, _, _, _ => rfl
   | n + 1, f, g, h => by
     simp only [finXor, h ⟨0, by omega⟩]
     rw [finXor_congr (fun i => h ⟨i.val + 1, by omega⟩)]
 
-theorem finXor_false : ∀ (n : Nat), finXor n (fun _ => false) = false
+private theorem finXor_false : ∀ (n : Nat), finXor n (fun _ => false) = false
   | 0 => rfl
   | n + 1 => by simp only [finXor, finXor_false n]; rfl
 
-theorem finXor_xor : ∀ (n : Nat) (f g : Fin n → Bool),
+private theorem finXor_xor : ∀ (n : Nat) (f g : Fin n → Bool),
     finXor n (fun i => xor (f i) (g i)) = xor (finXor n f) (finXor n g)
   | 0, _, _ => rfl
   | n + 1, f, g => by
@@ -637,21 +589,21 @@ theorem finXor_xor : ∀ (n : Nat) (f g : Fin n → Bool),
       cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;>
       cases finXor n (fun i => g ⟨i.val + 1, by omega⟩) <;> rfl
 
-theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
+private theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
     finXor n (fun i => c && f i) = (c && finXor n f)
   | 0, c, _ => by cases c <;> rfl
   | n + 1, c, f => by
     simp only [finXor, finXor_and_left n]
     cases c <;> cases f ⟨0, by omega⟩ <;> cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;> rfl
 
-theorem finXor_and_right : ∀ (n : Nat) (f : Fin n → Bool) (c : Bool),
+private theorem finXor_and_right : ∀ (n : Nat) (f : Fin n → Bool) (c : Bool),
     finXor n (fun i => f i && c) = (finXor n f && c)
   | 0, _, c => by cases c <;> rfl
   | n + 1, f, c => by
     simp only [finXor, finXor_and_right n]
     cases c <;> cases f ⟨0, by omega⟩ <;> cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;> rfl
 
-theorem finXor_swap : ∀ (m n : Nat) (f : Fin m → Fin n → Bool),
+private theorem finXor_swap : ∀ (m n : Nat) (f : Fin m → Fin n → Bool),
     finXor m (fun i => finXor n (fun j => f i j)) =
       finXor n (fun j => finXor m (fun i => f i j))
   | 0, n, _ => by simp [finXor, finXor_false]
@@ -659,7 +611,7 @@ theorem finXor_swap : ∀ (m n : Nat) (f : Fin m → Fin n → Bool),
     simp only [finXor, finXor_swap m n]
     exact (finXor_xor n _ _).symm
 
-theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
+private theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
     finXor n f = true → ∃ i : Fin n, f i = true
   | 0, _, h => by simp [finXor] at h
   | n + 1, f, h => by
@@ -672,10 +624,10 @@ theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
       exact ⟨⟨i.val + 1, by omega⟩, hi⟩
 
 /-- Skipping index `p` inside `Fin (n + 1)`. -/
-def finSkip {n : Nat} (p : Fin (n + 1)) (i : Fin n) : Fin (n + 1) :=
+private def finSkip {n : Nat} (p : Fin (n + 1)) (i : Fin n) : Fin (n + 1) :=
   if i.val < p.val then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩
 
-theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool),
+private theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool),
     finXor (n + 1) f = xor (f p) (finXor n (fun i => f (finSkip p i)))
   | 0, p, f => by
     have hp : p = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by omega)
@@ -719,7 +671,7 @@ theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool
         _ = xor (f p) (finXor (n + 1) (fun i => f (finSkip p i))) := by
             simp only [finXor, hskip0]
 
-theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
+private theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
     finXor (n + 1) (fun i => f i && decide (i = p)) = f p := by
   rw [finXor_split p]
   have hzero : finXor n (fun i => f (finSkip p i) && decide (finSkip p i = p)) = false := by
@@ -735,10 +687,9 @@ theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
   rw [hzero]
   simp
 
-/-- **Core-Lean `F2` triangular rank lower bound (`f2_factor_triangular_le`):** if an `M × M`
-lower-triangular Boolean matrix with `true` diagonal factors over `F2` through dimension `S`,
-then `M ≤ S`. -/
-theorem f2_factor_triangular_le : ∀ {M S : Nat}
+/-- If an `M × M` lower-triangular Boolean matrix with `true` diagonal factors over `F2` through
+dimension `S`, then `M ≤ S`. -/
+private theorem f2_factor_triangular_le : ∀ {M S : Nat}
     (P : Fin M → Fin S → Bool) (Q : Fin S → Fin M → Bool),
     (∀ i : Fin M, finXor S (fun s => P i s && Q s i) = true) →
     (∀ i j : Fin M, i.val < j.val → finXor S (fun s => P i s && Q s j) = false) →
@@ -781,7 +732,7 @@ theorem f2_factor_triangular_le : ∀ {M S : Nat}
       (fun i => by rw [hfactor]; exact hdiag ⟨i.val + 1, by omega⟩)
       (fun i j hij => by rw [hfactor]; exact habove ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩ (Nat.succ_lt_succ hij)))
 
-/-- **Triangular apex-difference family** at prefix cut `k` and row horizon `2 * N + 1`. -/
+/-- A triangular apex-difference family at prefix cut `k` and row horizon `2 * N + 1`. -/
 structure TriangularApexFamily (M k N : Nat) where
   L : Fin M → List Bool
   R0 : Fin M → List Bool
@@ -864,12 +815,12 @@ def DFA.eval {S : Nat} (A : DFA S) (w : List Bool) : Bool :=
 def DFA.CorrectUpTo {S : Nat} (A : DFA S) (N : Nat) : Prop :=
   ∀ w : List Bool, w.length % 2 = 1 → w.length ≤ 2 * N + 1 → A.eval w = apex w
 
-theorem DFA.run_append {S : Nat} (A : DFA S) : ∀ (q : Fin S) (u v : List Bool),
+private theorem DFA.run_append {S : Nat} (A : DFA S) : ∀ (q : Fin S) (u v : List Bool),
     A.run q (u ++ v) = A.run (A.run q u) v
   | _, [], _ => rfl
   | q, b :: bs, v => A.run_append (A.step q b) bs v
 
-/-- **DFA lower bound from any triangular family (`dfa_states_ge_of_triangular`).** -/
+/-- A one-way DFA correct up to horizon `N` has at least `M` states for any `M`-order triangular family. -/
 theorem dfa_states_ge_of_triangular {M k N S : Nat}
     (F : TriangularApexFamily M k N) (A : DFA S) (hA : A.CorrectUpTo N) : M ≤ S := by
   let f : Fin M → Fin S := fun i => A.run A.start (F.L i)
@@ -912,7 +863,7 @@ inductive NFA.Reach {S : Nat} (A : NFA S) : Fin S → List Bool → Fin S → Pr
   | cons {q q' q'' : Fin S} {b : Bool} {bs : List Bool}
       (hs : A.step q b q' = true) (hr : A.Reach q' bs q'') : A.Reach q (b :: bs) q''
 
-theorem NFA.reach_append_iff {S : Nat} (A : NFA S) (q q'' : Fin S) :
+private theorem NFA.reach_append_iff {S : Nat} (A : NFA S) (q q'' : Fin S) :
     ∀ (u v : List Bool), A.Reach q (u ++ v) q'' ↔ ∃ q', A.Reach q u q' ∧ A.Reach q' v q''
   | [], _ => by
     constructor
@@ -936,9 +887,8 @@ def NFA.Accepts {S : Nat} (A : NFA S) (w : List Bool) : Prop :=
 def NFA.RecognizesUpTo {S : Nat} (A : NFA S) (target : Bool) (N : Nat) : Prop :=
   ∀ w : List Bool, w.length % 2 = 1 → w.length ≤ 2 * N + 1 → (A.Accepts w ↔ apex w = target)
 
-/-- **NFA × co-NFA cut-splicing lower bound (`nfa_confa_product_ge`):** if `N1` recognizes
-`apex = true` and `N0` recognizes `apex = false` on all odd rows of length `≤ 2 * N + 1`, then
-any `M`-order triangular family forces `M ≤ S1 * S0`. -/
+/-- If `N1` recognizes `apex = true` and `N0` recognizes `apex = false` on odd rows of length
+`≤ 2 * N + 1`, any `M`-order triangular family forces `M ≤ S1 * S0`. -/
 theorem nfa_confa_product_ge {M k N S1 S0 : Nat}
     (F : TriangularApexFamily M k N)
     (N1 : NFA S1) (hN1 : N1.RecognizesUpTo true N)
@@ -1038,7 +988,7 @@ def finAny : ∀ (n : Nat), (Fin n → Bool) → Bool
   | 0, _ => false
   | n + 1, f => f ⟨0, by omega⟩ || finAny n (fun i => f ⟨i.val + 1, by omega⟩)
 
-theorem finAny_eq_true_iff : ∀ {n : Nat} {f : Fin n → Bool},
+private theorem finAny_eq_true_iff : ∀ {n : Nat} {f : Fin n → Bool},
     finAny n f = true ↔ ∃ i : Fin n, f i = true
   | 0, _ => by simp [finAny]
   | n + 1, f => by
@@ -1070,7 +1020,7 @@ def complementNFA {S : Nat} (A : NFA S) : NFA (S + 1) where
     if hq : q.val = 0 then false
     else A.accept ⟨q.val - 1, by have := q.isLt; omega⟩
 
-theorem complementNFA_reach_to_A {S : Nat} (A : NFA S) {u v : Fin (S + 1)} {w : List Bool}
+private theorem complementNFA_reach_to_A {S : Nat} (A : NFA S) {u v : Fin (S + 1)} {w : List Bool}
     (hr : (complementNFA A).Reach u w v) :
     ∀ (q q' : Fin S), u.val = q.val + 1 → v.val = q'.val + 1 → A.Reach q w q' := by
   induction hr with
@@ -1095,7 +1045,7 @@ theorem complementNFA_reach_to_A {S : Nat} (A : NFA S) {u v : Fin (S + 1)} {w : 
       rwa [huq] at hs
     exact .cons hs' (ih qm q' (by dsimp only [qm]; omega) hv)
 
-theorem A_reach_to_complementNFA {S : Nat} (A : NFA S) {q q' : Fin S} {w : List Bool}
+private theorem A_reach_to_complementNFA {S : Nat} (A : NFA S) {q q' : Fin S} {w : List Bool}
     (hr : A.Reach q w q') :
     (complementNFA A).Reach ⟨q.val + 1, Nat.succ_lt_succ q.isLt⟩ w
       ⟨q'.val + 1, Nat.succ_lt_succ q'.isLt⟩ := by
@@ -1107,9 +1057,8 @@ theorem A_reach_to_complementNFA {S : Nat} (A : NFA S) {q q' : Fin S} {w : List 
     rw [dite_eq_right (Nat.succ_ne_zero q.val), dite_eq_right (Nat.succ_ne_zero qm.val)]
     exact hs
 
-/-- **First-bit self-duality (`nfa_complement_of_flip_head`):** from any `S`-state NFA recognizing
-`apex = true` on odd rows of length `≤ 2 * N + 1`, `complementNFA` recognizes `apex = false` on
-the exact same domain using `S + 1` states. -/
+/-- From an `S`-state NFA recognizing `apex = true` on odd rows of length `≤ 2 * N + 1`,
+`complementNFA` recognizes `apex = false` on the same domain with `S + 1` states. -/
 theorem nfa_complement_of_flip_head {S N : Nat} (A : NFA S) (hA : A.RecognizesUpTo true N) :
     (complementNFA A).RecognizesUpTo false N := by
   intro w hodd hbnd
@@ -1167,8 +1116,8 @@ theorem nfa_complement_of_flip_head {S N : Nat} (A : NFA S) (hA : A.RecognizesUp
         rw [dite_eq_left rfl, dite_eq_right (Nat.succ_ne_zero qm.val)]
         exact finAny_eq_true_iff.mpr ⟨s, by simp [his, hstep]⟩
 
-/-- **General NFA quadratic lower bound (`nfa_states_sq_ge`):** every `S`-state NFA recognizing
-`apex` on odd rows of length `≤ 2 * N + 1` satisfies `M ≤ S * (S + 1)`. -/
+/-- Any `S`-state NFA recognizing `apex` on odd rows of length `≤ 2 * N + 1` satisfies
+`M ≤ S * (S + 1)` for any `M`-order triangular family. -/
 theorem nfa_states_sq_ge {M k N S : Nat}
     (F : TriangularApexFamily M k N) (A : NFA S) (hA : A.RecognizesUpTo true N) :
     M ≤ S * (S + 1) :=
@@ -1193,16 +1142,16 @@ def XorNFA.eval {S : Nat} (A : XorNFA S) (w : List Bool) : Bool :=
 def XorNFA.CorrectUpTo {S : Nat} (A : XorNFA S) (N : Nat) : Prop :=
   ∀ w : List Bool, w.length % 2 = 1 → w.length ≤ 2 * N + 1 → A.eval w = apex w
 
-theorem XorNFA.vecRun_append {S : Nat} (A : XorNFA S) :
+private theorem XorNFA.vecRun_append {S : Nat} (A : XorNFA S) :
     ∀ (v : Fin S → Bool) (u r : List Bool), A.vecRun v (u ++ r) = A.vecRun (A.vecRun v u) r
   | _, [], _ => rfl
   | v, b :: bs, r => A.vecRun_append (A.vecStep v b) bs r
 
-def XorNFA.suffixVec {S : Nat} (A : XorNFA S) : List Bool → Fin S → Bool
+private def XorNFA.suffixVec {S : Nat} (A : XorNFA S) : List Bool → Fin S → Bool
   | [], q => A.accept q
   | b :: bs, q => finXor S (fun q' => A.step q b q' && A.suffixVec bs q')
 
-theorem XorNFA.dot_vecRun_eq_suffixVec {S : Nat} (A : XorNFA S) :
+private theorem XorNFA.dot_vecRun_eq_suffixVec {S : Nat} (A : XorNFA S) :
     ∀ (r : List Bool) (v : Fin S → Bool),
       finXor S (fun q => A.vecRun v r q && A.accept q) =
         finXor S (fun q => v q && A.suffixVec r q)
@@ -1220,8 +1169,7 @@ theorem XorNFA.dot_vecRun_eq_suffixVec {S : Nat} (A : XorNFA S) :
       _ = finXor S (fun q => v q && finXor S (fun q' => A.step q b q' && A.suffixVec bs q')) := by
           apply finXor_congr; intro q; exact finXor_and_left S _ _
 
-/-- **Parity-NFA lower bound (`xor_nfa_states_ge`):** any `S`-state `XorNFA` computing `apex`
-on odd rows of length `≤ 2 * N + 1` satisfies `M ≤ S`. -/
+/-- Any `S`-state `XorNFA` computing `apex` on odd rows of length `≤ 2 * N + 1` satisfies `M ≤ S`. -/
 theorem xor_nfa_states_ge {M k N S : Nat}
     (F : TriangularApexFamily M k N) (A : XorNFA S) (hA : A.CorrectUpTo N) : M ≤ S := by
   let P : Fin M → Fin S → Bool := fun i s => A.vecRun A.init (F.L i) s
@@ -1262,11 +1210,11 @@ structure UFA (S N : Nat) extends NFA S where
   unambig : ∀ w : List Bool, w.length % 2 = 1 → w.length ≤ 2 * N + 1 →
     toNFA.acceptCount w ≤ 1
 
-def finSum : ∀ (n : Nat), (Fin n → Nat) → Nat
+private def finSum : ∀ (n : Nat), (Fin n → Nat) → Nat
   | 0, _ => 0
   | n + 1, f => f ⟨0, by omega⟩ + finSum n (fun i => f ⟨i.val + 1, by omega⟩)
 
-theorem odd_finSum_eq_finXor : ∀ (n : Nat) (f : Fin n → Nat),
+private theorem odd_finSum_eq_finXor : ∀ (n : Nat) (f : Fin n → Nat),
     decide (finSum n f % 2 = 1) = finXor n (fun i => decide (f i % 2 = 1))
   | 0, _ => rfl
   | n + 1, f => by
@@ -1285,7 +1233,7 @@ theorem odd_finSum_eq_finXor : ∀ (n : Nat) (f : Fin n → Nat),
     · have hab : (a + b) % 2 = 0 := by omega
       simp [ha, hb, hab]
 
-theorem foldl_add_eq_sum {α : Type} (l : List α) (g : α → Nat) (init : Nat) :
+private theorem foldl_add_eq_sum {α : Type} (l : List α) (g : α → Nat) (init : Nat) :
     l.foldl (fun acc x => acc + g x) init = init + l.foldl (fun acc x => acc + g x) 0 := by
   induction l generalizing init with
   | nil => simp
@@ -1294,7 +1242,7 @@ theorem foldl_add_eq_sum {α : Type} (l : List α) (g : α → Nat) (init : Nat)
     rw [ih (init + g a), ih (0 + g a)]
     omega
 
-theorem foldl_finRange_eq_finSum : ∀ (n : Nat) (g : Fin n → Nat),
+private theorem foldl_finRange_eq_finSum : ∀ (n : Nat) (g : Fin n → Nat),
     (List.finRange n).foldl (fun acc x => acc + g x) 0 = finSum n g
   | 0, _ => rfl
   | n + 1, g => by
@@ -1304,7 +1252,7 @@ theorem foldl_finRange_eq_finSum : ∀ (n : Nat) (g : Fin n → Nat),
     rw [List.foldl_map]
     exact foldl_finRange_eq_finSum n (fun i => g i.succ)
 
-theorem foldl_ite_eq_finSum (n : Nat) (p : Fin n → Bool) (g : Fin n → Nat) :
+private theorem foldl_ite_eq_finSum (n : Nat) (p : Fin n → Bool) (g : Fin n → Nat) :
     (List.finRange n).foldl (fun acc x => if p x then acc + g x else acc) 0 =
       finSum n (fun x => if p x then g x else 0) := by
   have heq : (fun (acc : Nat) (x : Fin n) => if p x then acc + g x else acc) =
@@ -1313,7 +1261,7 @@ theorem foldl_ite_eq_finSum (n : Nat) (p : Fin n → Bool) (g : Fin n → Nat) :
   rw [heq]
   exact foldl_finRange_eq_finSum n _
 
-theorem NFA.suffixVec_eq_odd_count {S : Nat} (A : NFA S) :
+private theorem NFA.suffixVec_eq_odd_count {S : Nat} (A : NFA S) :
     ∀ (w : List Bool) (q : Fin S),
       XorNFA.suffixVec ⟨A.init, A.step, A.accept⟩ w q =
         decide (A.acceptCountFrom q w % 2 = 1)
@@ -1325,7 +1273,7 @@ theorem NFA.suffixVec_eq_odd_count {S : Nat} (A : NFA S) :
     rw [A.suffixVec_eq_odd_count bs q']
     cases A.step q b q' <;> simp
 
-theorem NFA.acceptCount_pos_iff_accepts {S : Nat} (A : NFA S) (w : List Bool) :
+private theorem NFA.acceptCount_pos_iff_accepts {S : Nat} (A : NFA S) (w : List Bool) :
     0 < A.acceptCount w ↔ A.Accepts w := by
   have hfin : ∀ (n : Nat) (f : Fin n → Nat), 0 < finSum n f ↔ ∃ i : Fin n, 0 < f i := by
     intro n f
@@ -1389,8 +1337,8 @@ theorem NFA.acceptCount_pos_iff_accepts {S : Nat} (A : NFA S) (w : List Bool) :
   · rintro ⟨q, t, hi, hr, ha⟩
     exact ⟨q, by simp [hi]; exact (hfrom w q).mpr ⟨t, hr, ha⟩⟩
 
-/-- **UFA and parity-NFA lower bound (`ufa_and_xor_nfa_states_ge`):** both `UFA` and `XorNFA`
-computing `apex` on odd rows of length `≤ 2 * N + 1` require at least `M` states. -/
+/-- Both `UFA` and `XorNFA` computing `apex` on odd rows of length `≤ 2 * N + 1` require at
+least `M` states. -/
 theorem ufa_and_xor_nfa_states_ge {M k N : Nat} (F : TriangularApexFamily M k N) :
     (∀ S (A : XorNFA S), A.CorrectUpTo N → M ≤ S) ∧
     (∀ S (U : UFA S N), U.toNFA.RecognizesUpTo true N → M ≤ S) := by
@@ -1442,7 +1390,7 @@ def CommTree.depth {α β : Type} : CommTree α β → Nat
   | .askLeft _ t0 t1 => 1 + max t0.depth t1.depth
   | .askRight _ t0 t1 => 1 + max t0.depth t1.depth
 
-theorem CommTree.leaves_le_two_pow_depth {α β : Type} : ∀ (T : CommTree α β),
+private theorem CommTree.leaves_le_two_pow_depth {α β : Type} : ∀ (T : CommTree α β),
     T.leaves ≤ 2 ^ T.depth
   | .leaf _ => by simp [CommTree.leaves, CommTree.depth]
   | .askLeft _ t0 t1 => by
@@ -1460,11 +1408,11 @@ theorem CommTree.leaves_le_two_pow_depth {α β : Type} : ∀ (T : CommTree α �
       Nat.le_trans t1.leaves_le_two_pow_depth (Nat.pow_le_pow_right (by decide) (Nat.le_max_right t0.depth t1.depth))
     omega
 
-theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
+private theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
     finXor n1 f = finXor n2 (fun i => f ⟨i.val, by omega⟩) := by
   subst h; rfl
 
-theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
+private theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
     finXor (n + m) f = xor (finXor n (fun i => f ⟨i.val, by omega⟩))
                            (finXor m (fun j => f ⟨n + j.val, by omega⟩)) := by
   induction n with
@@ -1488,7 +1436,7 @@ theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
       cases finXor m (fun j => f ⟨n + 1 + j.val, by omega⟩) <;> rfl
 
 /-- Every communication protocol tree of leaf count `L` factors over `F2` through dimension `L`. -/
-theorem commTree_f2_factor {α β : Type} : ∀ (T : CommTree α β),
+private theorem commTree_f2_factor {α β : Type} : ∀ (T : CommTree α β),
     ∃ (U : α → Fin T.leaves → Bool) (V : Fin T.leaves → β → Bool),
       ∀ a b, T.eval a b = finXor T.leaves (fun l => U a l && V l b)
   | .leaf ans =>
@@ -1548,7 +1496,8 @@ theorem commTree_f2_factor {α β : Type} : ∀ (T : CommTree α β),
     rw [hL, hR]
     cases g b <;> simp
 
-/-- **Two-way deterministic communication lower bound (`comm_tree_leaves_ge`).** -/
+/-- A two-way deterministic communication tree computing a triangular family has at least `M`
+leaves and depth satisfying `M ≤ 2 ^ T.depth`. -/
 theorem comm_tree_leaves_ge {M k N : Nat}
     (F : TriangularApexFamily M k N) (T : CommTree (Fin M) (Fin M × Bool))
     (hT : ∀ i j : Fin M,
@@ -1599,7 +1548,7 @@ def TwoWayDFA.runCut {S : Nat} (A : TwoWayDFA S) (k : Nat) (w : List Bool) :
         A.runCut k w fuel q' nextPos budget
 
 /-- Execute locally inside the left half (`0 .. k`) until halting or crossing right into `k + 1`. -/
-def TwoWayDFA.localLeft {S : Nat} (A : TwoWayDFA S) (L : List Bool) :
+private def TwoWayDFA.localLeft {S : Nat} (A : TwoWayDFA S) (L : List Bool) :
     Nat → Fin S → Nat → Bool ⊕ Fin S
   | 0, _, _ => .inl false
   | fuel + 1, q, pos =>
@@ -1617,7 +1566,7 @@ def TwoWayDFA.localLeft {S : Nat} (A : TwoWayDFA S) (L : List Bool) :
         A.localLeft L fuel q' (pos - 1)
 
 /-- Execute locally inside the right half (`k + 1 .. k + |R| + 1`) until halting or crossing left into `k`. -/
-def TwoWayDFA.localRight {S : Nat} (A : TwoWayDFA S) (R : List Bool) :
+private def TwoWayDFA.localRight {S : Nat} (A : TwoWayDFA S) (R : List Bool) :
     Nat → Fin S → Nat → Bool ⊕ Fin S
   | 0, _, _ => .inl false
   | fuel + 1, q, offset =>
@@ -1632,7 +1581,7 @@ def TwoWayDFA.localRight {S : Nat} (A : TwoWayDFA S) (R : List Bool) :
         if offset = 0 then .inr q'
         else A.localRight R fuel q' (offset - 1)
 
-theorem tapeSym_append_left (L R : List Bool) (pos : Nat) (hpos : pos ≤ L.length) :
+private theorem tapeSym_append_left (L R : List Bool) (pos : Nat) (hpos : pos ≤ L.length) :
     tapeSym (L ++ R) pos =
       if pos = 0 then none
       else if h : pos - 1 < L.length then some L[pos - 1]
@@ -1645,7 +1594,7 @@ theorem tapeSym_append_left (L R : List Bool) (pos : Nat) (hpos : pos ≤ L.leng
     simp only [h0, ↓reduceIte, hlt, hlt2, ↓reduceDIte]
     exact congrArg some (List.getElem_append_left hlt)
 
-theorem tapeSym_append_right (L R : List Bool) (offset : Nat) :
+private theorem tapeSym_append_right (L R : List Bool) (offset : Nat) :
     tapeSym (L ++ R) (L.length + 1 + offset) =
       if h : offset < R.length then some R[offset] else none := by
   unfold tapeSym
@@ -1660,7 +1609,7 @@ theorem tapeSym_append_right (L R : List Bool) (offset : Nat) :
   · have hnlt : ¬ (L.length + 1 + offset - 1 < (L ++ R).length) := by simp; omega
     simp only [hlt, hnlt, ↓reduceDIte]
 
-theorem runCut_localLeft {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
+private theorem runCut_localLeft {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
     ∀ (fuel : Nat) (q : Fin S) (pos budget : Nat), pos ≤ L.length →
       ∀ (b : Bool),
       A.runCut L.length (L ++ R) fuel q pos budget = some b →
@@ -1715,7 +1664,7 @@ theorem runCut_localLeft {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
           obtain ⟨f', b0', hb', hf', hr'⟩ := hstep
           exact ⟨f', b0', hb', by omega, hr'⟩
 
-theorem runCut_localRight {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
+private theorem runCut_localRight {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
     ∀ (fuel : Nat) (q : Fin S) (offset budget : Nat), offset ≤ R.length →
       ∀ (b : Bool),
       A.runCut L.length (L ++ R) fuel q (L.length + 1 + offset) budget = some b →
@@ -1777,7 +1726,7 @@ theorem runCut_localRight {S : Nat} (A : TwoWayDFA S) (L R : List Bool) :
             obtain ⟨f', b0', hb', hf', hr'⟩ := hstep
             exact ⟨f', b0', hb', by omega, hr'⟩
 
-def branchLeft {α β : Type} : ∀ (S : Nat), (α → Option (Fin S)) →
+private def branchLeft {α β : Type} : ∀ (S : Nat), (α → Option (Fin S)) →
     (α → Bool) → (Fin S → CommTree α β) → CommTree α β
   | 0, _, haltAns, _ => .askLeft haltAns (.leaf false) (.leaf true)
   | S + 1, crossQ, haltAns, sub =>
@@ -1790,7 +1739,7 @@ def branchLeft {α β : Type} : ∀ (S : Nat), (α → Option (Fin S)) →
         (fun q => sub ⟨q.val + 1, Nat.succ_lt_succ q.isLt⟩))
       (sub ⟨0, Nat.zero_lt_succ S⟩)
 
-theorem eval_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option (Fin S))
+private theorem eval_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option (Fin S))
     (haltAns : α → Bool) (sub : Fin S → CommTree α β) (a : α) (b : β),
     (branchLeft S crossQ haltAns sub).eval a b =
       match crossQ a with
@@ -1827,7 +1776,7 @@ theorem eval_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option (
         have hqeq : (⟨q.val - 1 + 1, by have := q.isLt; omega⟩ : Fin (S + 1)) = q := Fin.ext (by dsimp only; omega)
         simp [h, h0, hqeq]
 
-theorem leaves_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option (Fin S))
+private theorem leaves_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option (Fin S))
     (haltAns : α → Bool) (sub : Fin S → CommTree α β) (K : Nat),
     (∀ q, (sub q).leaves ≤ K) →
     (branchLeft S crossQ haltAns sub).leaves ≤ S * K + 2
@@ -1843,7 +1792,7 @@ theorem leaves_branchLeft {α β : Type} : ∀ (S : Nat) (crossQ : α → Option
     rw [Nat.add_mul, Nat.one_mul]
     omega
 
-def branchRight {α β : Type} : ∀ (S : Nat), (β → Option (Fin S)) →
+private def branchRight {α β : Type} : ∀ (S : Nat), (β → Option (Fin S)) →
     (β → Bool) → (Fin S → CommTree α β) → CommTree α β
   | 0, _, haltAns, _ => .askRight haltAns (.leaf false) (.leaf true)
   | S + 1, crossQ, haltAns, sub =>
@@ -1856,7 +1805,7 @@ def branchRight {α β : Type} : ∀ (S : Nat), (β → Option (Fin S)) →
         (fun q => sub ⟨q.val + 1, Nat.succ_lt_succ q.isLt⟩))
       (sub ⟨0, Nat.zero_lt_succ S⟩)
 
-theorem eval_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Option (Fin S))
+private theorem eval_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Option (Fin S))
     (haltAns : β → Bool) (sub : Fin S → CommTree α β) (a : α) (b : β),
     (branchRight S crossQ haltAns sub).eval a b =
       match crossQ b with
@@ -1893,7 +1842,7 @@ theorem eval_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Option 
         have hqeq : (⟨q.val - 1 + 1, by have := q.isLt; omega⟩ : Fin (S + 1)) = q := Fin.ext (by dsimp only; omega)
         simp [h, h0, hqeq]
 
-theorem leaves_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Option (Fin S))
+private theorem leaves_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Option (Fin S))
     (haltAns : β → Bool) (sub : Fin S → CommTree α β) (K : Nat),
     (∀ q, (sub q).leaves ≤ K) →
     (branchRight S crossQ haltAns sub).leaves ≤ S * K + 2
@@ -1909,7 +1858,7 @@ theorem leaves_branchRight {α β : Type} : ∀ (S : Nat) (crossQ : β → Optio
     rw [Nat.add_mul, Nat.one_mul]
     omega
 
-theorem runCut_fuel_mono {S : Nat} (A : TwoWayDFA S) (k : Nat) (w : List Bool) :
+private theorem runCut_fuel_mono {S : Nat} (A : TwoWayDFA S) (k : Nat) (w : List Bool) :
     ∀ (f₁ f₂ : Nat) (q : Fin S) (pos budget : Nat) (b : Bool),
       f₁ ≤ f₂ → A.runCut k w f₁ q pos budget = some b →
       A.runCut k w f₂ q pos budget = some b
@@ -1934,7 +1883,7 @@ theorem runCut_fuel_mono {S : Nat} (A : TwoWayDFA S) (k : Nat) (w : List Bool) :
         exact runCut_fuel_mono A k w f₁ f₂ q' nextPos budget b (by omega) hrun
 
 /-- Simultaneous left/right crossing-sequence simulation of a `TwoWayDFA`. -/
-theorem twoWay_sim_both {M k N S : Nat}
+private theorem twoWay_sim_both {M k N S : Nat}
     (F : TriangularApexFamily M k N) (A : TwoWayDFA S) (fuel : Nat) :
     ∀ (c : Nat),
       (∀ (q : Fin S) (pos : Nat), pos ≤ k →
@@ -2028,9 +1977,8 @@ theorem twoWay_sim_both {M k N S : Nat}
           fuel' fuel q' k c b hfl (by rwa [F.lenL] at hrec)
         exact (Classical.choose_spec (ihL q' k (Nat.le_refl k))).2 i j sb b hmono
 
-/-- **Hennie bounded-crossing two-way DFA lower bound (`two_way_crossing_states_ge`):** if a
-`TwoWayDFA S` computes `apex` within `fuel` steps making at most `c` crossings across cut `k`
-on all inputs of a triangular family `F`, then `M ≤ 2 * (S + 1) ^ c`. -/
+/-- If a `TwoWayDFA S` computes `apex` within `fuel` steps making at most `c` crossings across
+cut `k` on all inputs of a triangular family `F`, then `M ≤ 2 * (S + 1) ^ c`. -/
 theorem two_way_crossing_states_ge {M k N S c fuel : Nat}
     (F : TriangularApexFamily M k N) (A : TwoWayDFA S)
     (hcorrect : ∀ i j : Fin M,
@@ -2042,11 +1990,10 @@ theorem two_way_crossing_states_ge {M k N S c fuel : Nat}
     ⟨hTeval i j false _ (hcorrect i j).1, hTeval i j true _ (hcorrect i j).2⟩)).1
   exact Nat.le_trans hM hleaves
 
-/-! ## 4. White-Suffix `F2`-Rank Cap and Unconditional All-`N` Bounds via `lift00` -/
+/-! ## 4. White-Suffix Rank Cap and All-`N` Bounds via `lift00` -/
 
-/-- **White-suffix `F2`-rank cap (`white_suffix_f2_rank_cap`):** at even cut `2 * r ≤ 2 * N`,
-any triangular apex-difference family using only all-white suffixes `0^(2d+1)` (`d ≤ N - r`)
-satisfies `M ≤ N - r + 1`. -/
+/-- At even cut `2 * r ≤ 2 * N`, any triangular family using only all-white suffixes `0^(2d+1)`
+(`d ≤ N - r`) satisfies `M ≤ N - r + 1`. -/
 theorem white_suffix_f2_rank_cap {M r N : Nat} (_hrN : r ≤ N)
     (F : TriangularApexFamily M (2 * r) N)
     (hR0 : ∀ j, ∃ d ≤ N - r, F.R0 j = List.replicate (2 * d + 1) false)
@@ -2079,9 +2026,8 @@ theorem white_suffix_f2_rank_cap {M r N : Nat} (_hrN : r ≤ N)
     (fun i => by rw [hprod]; exact F.diag i)
     (fun i j hij => by rw [hprod]; exact F.above i j hij)
 
-/-- **White-corridor eastern-derivative cap (`white_corridor_f2_rank_cap`):** at even cut
-`2 * r ≤ 2 * N`, any triangular family probing `delta (L i ++ 0^(2d))` (`d ≤ N - r`) also
-satisfies `M ≤ N - r + 1`. -/
+/-- At even cut `2 * r ≤ 2 * N`, any triangular family probing `delta (L i ++ 0^(2d))`
+(`d ≤ N - r`) satisfies `M ≤ N - r + 1`. -/
 theorem white_corridor_f2_rank_cap {M r N : Nat} (_hrN : r ≤ N)
     (F : TriangularApexFamily M (2 * r) N)
     (hprob : ∀ j, ∃ d ≤ N - r,
@@ -2113,7 +2059,7 @@ theorem white_corridor_f2_rank_cap {M r N : Nat} (_hrN : r ≤ N)
     (fun i => by rw [hprod]; exact F.diag i)
     (fun i j hij => by rw [hprod]; exact F.above i j hij)
 
-theorem apex_ones_even_false : ∀ (s : Nat),
+private theorem apex_ones_even_false : ∀ (s : Nat),
     apex (List.replicate (2 * s) true ++ [false]) = false
   | 0 => rfl
   | s + 1 => by
@@ -2140,10 +2086,10 @@ theorem apex_ones_even_false : ∀ (s : Nat),
     unfold apex
     have hlen : (List.replicate (2 * (s + 1)) true ++ [false]).length / 2 = s + 1 := by
       simp; omega
-    rw [hlen, apexN, hstep]
-    exact apexN_replicate_false s
+    rw [hlen, topCell_succ, hstep]
+    exact topCell_replicate_false s
 
-theorem delta_ones_false (r : Nat) (hr : 1 ≤ r) :
+private theorem delta_ones_false (r : Nat) (hr : 1 ≤ r) :
     delta (List.replicate (2 * r - 1) true ++ [false]) = true := by
   have hwLen : (List.replicate (2 * r - 1) true ++ [false]).length = 2 * r := by simp; omega
   rw [apex_flip_last_iff r _ hwLen]
@@ -2158,10 +2104,10 @@ theorem delta_ones_false (r : Nat) (hr : 1 ≤ r) :
 /-- The canonical seed `U0 r := 1^(2r-1) 0` for the all-`N` `lift00` triangular family. -/
 def seedU (r : Nat) : List Bool := List.replicate (2 * r - 1) true ++ [false]
 
-theorem length_seedU (r : Nat) (hr : 1 ≤ r) : (seedU r).length = 2 * r := by
+private theorem length_seedU (r : Nat) (hr : 1 ≤ r) : (seedU r).length = 2 * r := by
   unfold seedU; simp; omega
 
-theorem seedU_eq_take_append (r : Nat) (hr : 1 ≤ r) :
+private theorem seedU_eq_take_append (r : Nat) (hr : 1 ≤ r) :
     ∀ m : Nat, ∃ L : List Bool, L.length = 2 * r ∧
       iterLift00 m (seedU r) = L ++ List.replicate (2 * m) false := by
   intro m
@@ -2226,10 +2172,10 @@ theorem liftPrefix_delta_off (r : Nat) (hr : 1 ≤ r) (m j : Nat) (hjm : j < m) 
       iterLift00 j (iterLift00 k (seedU r)) := by
     rw [← iterLift00_add, show j + k = m by omega]
   rw [heq2, (liftPrefix_spec r hr k).2, lift00_iter_append_rep_false j k] at heq1
-  rw [show 2 * m = 2 * j + 2 * k by omega, replicate_add_local, ← List.append_assoc] at heq1
+  rw [show 2 * m = 2 * j + 2 * k by omega, ← List.replicate_append_replicate, ← List.append_assoc] at heq1
   have hiter : liftPrefix r m ++ List.replicate (2 * j) false =
       iterLift00 j (liftPrefix r k) :=
-    list_append_cancel_right _ _ _ heq1.symm
+    List.append_cancel_right heq1.symm
   rw [hiter, delta_lift00_iter _ (by rw [(liftPrefix_spec r hr k).1]; omega)]
   cases hd : delta (liftPrefix r k) with
   | false => rfl
@@ -2245,9 +2191,9 @@ theorem liftPrefix_delta_off (r : Nat) (hr : 1 ≤ r) (m j : Nat) (hjm : j < m) 
       rw [(liftPrefix_spec r hr k).2, List.drop_append_of_le_length (by rw [(liftPrefix_spec r hr k).1]; omega),
           List.take_append_of_le_length (by simp [(liftPrefix_spec r hr k).1]; omega)]
       exact List.take_of_length_le (by omega)
-    have hval := getD_stepRow_iter k (iterLift00 k (seedU r)) (2 * (r - 1 - k) + 1)
+    have hval := getD_stepsRow k (iterLift00 k (seedU r)) (2 * (r - 1 - k) + 1)
       (by rw [length_lift00_iter, length_seedU r hr]; omega)
-    rw [stepRow_iter_lift00_iter, htake] at hval
+    rw [stepsRow_iterLift00, htake] at hval
     have hap : apex ((liftPrefix r k).drop (2 * (r - 1 - k) + 1)) =
         (seedU r).getD (2 * (r - 1 - k) + 1) false := by
       unfold apex
@@ -2262,7 +2208,7 @@ theorem liftPrefix_delta_off (r : Nat) (hr : 1 ≤ r) (m j : Nat) (hjm : j < m) 
     rw [hap] at hzero
     cases hzero
 
-/-- **Explicit all-`N` white-corridor triangular family of order `(N + 1) / 2`.** -/
+/-- White-corridor triangular family of order `(N + 1) / 2` generated by `lift00`. -/
 def allNWhiteTriangular (N : Nat) :
     TriangularApexFamily ((N + 1) / 2) (2 * (N / 2 + 1)) N :=
   let r := N / 2 + 1
@@ -2287,10 +2233,9 @@ def allNWhiteTriangular (N : Nat) :
       rw [Bool.xor_comm]
       simpa [List.append_assoc] using h)
 
-/-- **Unconditional all-`N` machine lower bounds (`apex_machine_bounds_all_N`):** for every
-horizon `N : Nat`, the `((N + 1) / 2)`-order `lift00` family yields lower bounds on DFAs,
-general NFAs, UFAs, parity-NFAs, two-way communication trees, and bounded-crossing two-way DFAs,
-and rules out regular NFAs, UFAs, and parity-NFAs for `apex`. -/
+/-- For every horizon `N : Nat`, the `((N + 1) / 2)`-order `lift00` family bounds one-way DFAs,
+general NFAs, unambiguous UFAs, parity NFAs, two-way communication trees, and bounded-crossing
+two-way DFAs, and excludes fixed-state NFAs and parity NFAs for `apex`. -/
 theorem apex_machine_bounds_all_N :
     (∀ N S (A : DFA S), A.CorrectUpTo N → (N + 1) / 2 ≤ S) ∧
     (∀ N S (A : NFA S), A.RecognizesUpTo true N → (N + 1) / 2 ≤ S * (S + 1)) ∧
@@ -2325,10 +2270,9 @@ theorem apex_machine_bounds_all_N :
     have h := (ufa_and_xor_nfa_states_ge (allNWhiteTriangular (2 * S + 1))).1 S A (hA _)
     omega
 
-/-! ## 5. Right-Corner Activation Identity Matrix & Breaking the White-Suffix Cap -/
+/-! ## 5. Right-Corner Identity Matrix and Universal Clearing Bounds -/
 
-/-- **Right-corner activation identity-matrix theorem (`right_corner_identity_matrix`):**
-if `(L i, S i)` satisfy `InG0 (L i ++ S i)` and every distinct pair `L i, L j` has an odd
+/-- If `InG0 (L i ++ S i)` holds for every `i` and any two distinct `L i`, `L j` have an odd
 rightmost differing index `2 * q + 1 < 2 * r`, then `delta (L i ++ S j) = decide (i = j)`. -/
 theorem right_corner_identity_matrix {M r : Nat}
     (L S : Fin M → List Bool)
@@ -2451,7 +2395,7 @@ theorem makeG0_even_bit : ∀ (ev : List Bool) (k : Nat), k < ev.length →
     have ih := makeG0_even_bit ev k (by simp at hk; omega)
     simpa [makeG0, show 2 * (k + 1) = 2 * k + 1 + 1 by omega] using ih
 
-theorem makeG0_append_split : ∀ (ev1 ev2 : List Bool),
+private theorem makeG0_append_split : ∀ (ev1 ev2 : List Bool),
     ∃ P : List Bool, P.length = 2 * ev1.length ∧ makeG0 (ev1 ++ ev2) = P ++ makeG0 ev2
   | [], _ => ⟨[], rfl, rfl⟩
   | a :: ev1, ev2 => by
@@ -2514,313 +2458,67 @@ theorem exists_odd_rightmost_diff (r : Nat) (u v : List Bool)
   · intro m h1 h2
     exact hall m (by omega) h2
 
-/-! ### Packed `Nat` Accelerator for Kernel-Checked `G0` Witnesses -/
+/-- Triangular apex-difference family at cut `2 * r` and horizon `r + d` built from `M` distinct
+prefixes of length `2 * r`, white at all even indices, each paired with a suffix of even length
+at most `2 * d` satisfying `InG0 (L i ++ S i)`. -/
+def evenZeroClearedFamily {M r d : Nat}
+    (L S : Fin M → List Bool)
+    (lenL : ∀ i, (L i).length = 2 * r)
+    (injL : ∀ i j, L i = L j → i = j)
+    (evenWhite : ∀ i k, k < r → (L i).getD (2 * k) false = false)
+    (evenS : ∀ j, (S j).length % 2 = 0)
+    (bndS : ∀ j, (S j).length ≤ 2 * d)
+    (g0 : ∀ i, InG0 (L i ++ S i)) :
+    TriangularApexFamily M (2 * r) (r + d) :=
+  TriangularApexFamily.ofIdentity L S lenL evenS
+    (fun j => by have := bndS j; omega)
+    (right_corner_identity_matrix L S lenL evenS g0 (fun i j hij =>
+      exists_odd_rightmost_diff r (L i) (L j) (lenL i) (lenL j)
+        (evenWhite i) (evenWhite j) (fun heq => hij (injL i j heq))))
 
-/-- One Rule 30 step on a packed LSB-first `Nat` bitmask. -/
-def stepNat (n : Nat) : Nat := n ^^^ ((n >>> 1) ||| (n >>> 2))
-
-/-- Fast `apexN` on a packed LSB-first `Nat` bitmask. -/
-def apexNat (n : Nat) : Nat → Bool
-  | 0 => n.testBit 0
-  | t + 1 => apexNat (stepNat n) t
-
-/-- Pack a `List Bool` into an LSB-first `Nat`. -/
-def bitsOfList : List Bool → Nat
-  | [] => 0
-  | b :: bs => (if b then 1 else 0) + 2 * bitsOfList bs
-
-/-- Unpack `d` bits of `m` into a `List Bool` (LSB first). -/
-def listOfBits : Nat → Nat → List Bool
-  | 0, _ => []
-  | d + 1, m => m.testBit 0 :: listOfBits d (m >>> 1)
-
-theorem testBit_bitsOfList : ∀ (w : List Bool) (i : Nat),
-    (bitsOfList w).testBit i = w.getD i false
-  | [], _ => by simp [bitsOfList]
-  | b :: bs, 0 => by
-    simp only [bitsOfList, List.getD_cons_zero]
-    cases b <;> simp [Nat.testBit_zero]
-  | b :: bs, i + 1 => by
-    simp only [bitsOfList, List.getD_cons_succ, Nat.testBit_succ]
-    have hdiv : ((if b then 1 else 0) + 2 * bitsOfList bs) / 2 = bitsOfList bs := by
-      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-    rw [hdiv]
-    exact testBit_bitsOfList bs i
-
-theorem testBit_stepNat (n i : Nat) :
-    (stepNat n).testBit i = rule (n.testBit i) (n.testBit (i + 1)) (n.testBit (i + 2)) := by
-  unfold stepNat rule
-  simp [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight, Nat.add_comm]
-
-theorem apexNat_eq_apexN : ∀ (t n : Nat) (w : List Bool),
-    w.length = 2 * t + 1 →
-    (∀ i < 2 * t + 1, n.testBit i = w.getD i false) →
-    apexNat n t = apexN t w
-  | 0, n, w, hw, hag => by
-    cases w with
-    | nil => simp at hw
-    | cons a _ => simpa [apexNat, apexN] using hag 0 (by omega)
-  | t + 1, n, w, hw, hag => by
-    simp only [apexNat, apexN]
-    apply apexNat_eq_apexN t (stepNat n) (stepRow w) (by rw [length_stepRow, hw]; omega)
-    intro i hi
-    rw [testBit_stepNat, getD_stepRow w i (by omega),
-        hag i (by omega), hag (i + 1) (by omega), hag (i + 2) (by omega)]
-
-/-- Fast packed-`Nat` version of `makeG0 (listOfBits d m)`. -/
-def makeG0Nat : Nat → Nat → Nat
-  | 0, _ => 0
-  | d + 1, m =>
-    let w := makeG0Nat d (m >>> 1)
-    let b := apexNat (w <<< 1) d
-    (if m.testBit 0 then 1 else 0) + 2 * ((if b then 1 else 0) + 2 * w)
-
-theorem makeG0Nat_eq_bitsOfList : ∀ (d m : Nat),
-    makeG0Nat d m = bitsOfList (makeG0 (listOfBits d m))
-  | 0, _ => rfl
-  | d + 1, m => by
-    simp only [makeG0Nat, listOfBits, makeG0]
-    have ih := makeG0Nat_eq_bitsOfList d (m >>> 1)
-    rw [ih]
-    have hb : apexNat (bitsOfList (makeG0 (listOfBits d (m >>> 1))) <<< 1) d =
-        apex (false :: makeG0 (listOfBits d (m >>> 1))) := by
-      have hlen : (makeG0 (listOfBits d (m >>> 1))).length = 2 * d := by
-        rw [length_makeG0]
-        have : ∀ k x, (listOfBits k x).length = k := by
-          intro k; induction k with
-          | zero => intro _; rfl
-          | succ k ihk => intro x; simp [listOfBits, ihk]
-        rw [this]
-      unfold apex
-      rw [show (false :: makeG0 (listOfBits d (m >>> 1))).length / 2 = d by simp [hlen]; omega]
-      apply apexNat_eq_apexN d _ _ (by simp [hlen])
-      intro i _
-      cases i with
-      | zero => simp
-      | succ k =>
-        simp only [Nat.testBit_shiftLeft, show 1 ≤ k + 1 by omega, decide_true, Bool.true_and,
-                   Nat.add_sub_cancel, List.getD_cons_succ]
-        exact testBit_bitsOfList _ k
-    rw [hb]
-    rfl
-
-/-- Extract the `r` odd-indexed bits `(w.testBit 1, ..., w.testBit (2r-1))` into a `Nat`. -/
-def oddMaskNat : Nat → Nat → Nat
-  | 0, _ => 0
-  | r + 1, w => (if w.testBit 1 then 1 else 0) + 2 * oddMaskNat r (w >>> 2)
-
-theorem testBit_oddMaskNat : ∀ (r w q : Nat), q < r →
-    (oddMaskNat r w).testBit q = w.testBit (2 * q + 1)
-  | 0, _, _, hq => by omega
-  | r + 1, w, 0, _ => by
-    simp only [oddMaskNat]
-    cases w.testBit 1 <;> simp [Nat.testBit_zero]
-  | r + 1, w, q + 1, hq => by
-    have hdiv : ((if w.testBit 1 then 1 else 0) + 2 * oddMaskNat r (w >>> 2)) / 2 =
-        oddMaskNat r (w >>> 2) := by
-      cases w.testBit 1 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-    dsimp only [oddMaskNat]
-    rw [Nat.testBit_succ, hdiv, testBit_oddMaskNat r (w >>> 2) q (by omega), Nat.testBit_shiftRight]
-    congr 1; omega
-
-/-- 128 shortest even-bit witnesses `(d, m)` with `d ≤ 12` producing all `128` 7-bit odd masks. -/
-def witnesses128 : List (Nat × Nat) := [
-  (0, 0), (8, 3), (8, 5), (7, 52), (7, 86), (8, 13), (8, 104), (10, 501),
-  (8, 21), (7, 87), (11, 85), (6, 13), (4, 4), (7, 12), (11, 1002), (9, 217),
-  (11, 5), (6, 62), (7, 20), (8, 29), (7, 69), (7, 22), (5, 17), (8, 4),
-  (5, 8), (4, 14), (8, 68), (8, 24), (7, 13), (9, 95), (6, 7), (7, 11),
-  (5, 13), (6, 41), (8, 49), (2, 1), (5, 5), (6, 1), (6, 17), (10, 127),
-  (8, 41), (8, 138), (7, 125), (3, 5), (5, 14), (5, 9), (8, 14), (7, 29),
-  (9, 85), (6, 16), (5, 28), (9, 51), (7, 21), (9, 29), (4, 2), (10, 5),
-  (9, 63), (7, 117), (7, 23), (10, 190), (9, 15), (7, 14), (8, 22), (9, 11),
-  (1, 1), (6, 26), (6, 43), (11, 18), (7, 127), (11, 72), (3, 2), (9, 17),
-  (5, 31), (6, 10), (6, 11), (7, 2), (3, 7), (7, 34), (11, 89), (9, 147),
-  (9, 82), (9, 84), (11, 134), (9, 22), (7, 119), (8, 250), (4, 7), (7, 7),
-  (8, 170), (6, 28), (10, 38), (3, 1), (9, 55), (9, 28), (7, 30), (8, 58),
-  (10, 299), (10, 9), (10, 83), (5, 3), (6, 14), (8, 112), (9, 211), (10, 102),
-  (8, 42), (8, 11), (10, 31), (8, 122), (10, 41), (2, 3), (8, 47), (6, 15),
-  (9, 59), (6, 59), (5, 7), (11, 43), (12, 28), (7, 61), (3, 3), (8, 106),
-  (10, 30), (6, 3), (8, 15), (7, 53), (10, 254), (7, 37), (10, 3), (11, 61)
-]
-
-def checkWitness (k : Nat) : Bool :=
-  let (d, m) := witnesses128.getD k (0, 0)
-  d ≤ 12 && oddMaskNat 7 (makeG0Nat (7 + d) (m <<< 7)) == k
-
-theorem witnesses128_len : witnesses128.length = 128 := by decide +kernel
-
-theorem witnesses128_chunk0 : (List.range' 0 32).all checkWitness = true := by decide +kernel
-theorem witnesses128_chunk1 : (List.range' 32 32).all checkWitness = true := by decide +kernel
-theorem witnesses128_chunk2 : (List.range' 64 32).all checkWitness = true := by decide +kernel
-theorem witnesses128_chunk3 : (List.range' 96 32).all checkWitness = true := by decide +kernel
-
-theorem witnesses128_ok (k : Nat) (hk : k < 128) : checkWitness k = true := by
-  by_cases h1 : k < 32
-  · exact List.all_eq_true.mp witnesses128_chunk0 k (List.mem_range'.mpr ⟨k, h1, by omega⟩)
-  · by_cases h2 : k < 64
-    · exact List.all_eq_true.mp witnesses128_chunk1 k (List.mem_range'.mpr ⟨k - 32, by omega, by omega⟩)
-    · by_cases h3 : k < 96
-      · exact List.all_eq_true.mp witnesses128_chunk2 k (List.mem_range'.mpr ⟨k - 64, by omega, by omega⟩)
-      · exact List.all_eq_true.mp witnesses128_chunk3 k (List.mem_range'.mpr ⟨k - 96, by omega, by omega⟩)
-
-/-- Clearing suffix `S128 i` of even length `≤ 24` (`d ≤ 12`) in `InG0`. -/
-def S128 (i : Fin 128) : List Bool :=
-  makeG0 (listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2)
-
-/-- Even-zero prefix `L128 i` of length `14` (`r = 7`) clearing `S128 i` into `InG0`. -/
-def L128 (i : Fin 128) : List Bool :=
-  (makeG0 (List.replicate 7 false ++
-    listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2)).take 14
-
-theorem listOfBits_len (d m : Nat) : (listOfBits d m).length = d := by
-  induction d generalizing m with
-  | zero => rfl
-  | succ d ih => simp [listOfBits, ih]
-
-theorem listOfBits_shift_zero (r d m : Nat) :
-    listOfBits (r + d) (m <<< r) = List.replicate r false ++ listOfBits d m := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [show r + 1 + d = (r + d) + 1 by omega, listOfBits, List.replicate_succ, List.cons_append]
-    have h0 : (m <<< (r + 1)).testBit 0 = false := by
-      simp
-    have hsh : (m <<< (r + 1)) >>> 1 = m <<< r := by
-      apply Nat.eq_of_testBit_eq; intro i
-      simp only [Nat.testBit_shiftRight, Nat.testBit_shiftLeft]
-      by_cases h : r ≤ i
-      · have h1 : r + 1 ≤ 1 + i := by omega
-        have h2 : 1 + i - (r + 1) = i - r := by omega
-        simp [h, h1, h2]
-      · have h1 : ¬ (r + 1 ≤ 1 + i) := by omega
-        simp [h, h1]
-    rw [h0, hsh, ih]
-
-theorem L128_append_S128 (i : Fin 128) :
-    L128 i ++ S128 i = makeG0 (List.replicate 7 false ++ listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2) := by
-  obtain ⟨P, hlen, heq⟩ := makeG0_append_split (List.replicate 7 false)
-    (listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2)
-  have h14 : P.length = 14 := by simp [hlen]
-  unfold L128 S128
-  rw [heq, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-
-theorem L128_len (i : Fin 128) : (L128 i).length = 14 := by
-  obtain ⟨P, hlen, heq⟩ := makeG0_append_split (List.replicate 7 false)
-    (listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2)
-  unfold L128
-  rw [heq, List.length_take]
-  have hge14 : 14 ≤ (P ++ makeG0 (listOfBits (witnesses128.getD i.val (0, 0)).1 (witnesses128.getD i.val (0, 0)).2)).length := by
-    rw [List.length_append, hlen]; simp
-  omega
-
-theorem S128_len_and_even (i : Fin 128) : (S128 i).length % 2 = 0 ∧ (S128 i).length ≤ 24 := by
-  have hok := witnesses128_ok i.val i.isLt
-  unfold checkWitness at hok
-  rw [Bool.and_eq_true] at hok
-  have hd : (witnesses128.getD i.val (0, 0)).1 ≤ 12 := by simpa using hok.1
-  unfold S128
-  rw [length_makeG0, listOfBits_len]
-  omega
-
-theorem L128_even_false (i : Fin 128) (k : Nat) (hk : k < 7) :
-    (L128 i).getD (2 * k) false = false := by
-  have h := L128_append_S128 i
-  have hget : (L128 i).getD (2 * k) false = (L128 i ++ S128 i).getD (2 * k) false := by
-    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-        List.getElem?_append_left (by rw [L128_len]; omega)]
-  rw [hget, h, makeG0_even_bit _ k (by simp; omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp; omega)]
-  rw [List.getElem?_replicate]
-  simp [hk]
-
-theorem L128_oddMask (i : Fin 128) : oddMaskNat 7 (bitsOfList (L128 i)) = i.val := by
-  have hok := witnesses128_ok i.val i.isLt
-  unfold checkWitness at hok
-  rw [Bool.and_eq_true] at hok
-  have hm : oddMaskNat 7 (makeG0Nat (7 + (witnesses128.getD i.val (0, 0)).1)
-      ((witnesses128.getD i.val (0, 0)).2 <<< 7)) = i.val := by
-    simpa using hok.2
-  rw [makeG0Nat_eq_bitsOfList, listOfBits_shift_zero, ← L128_append_S128 i] at hm
-  rw [← hm]
-  apply Nat.eq_of_testBit_eq
-  intro q
-  by_cases hq : q < 7
-  · rw [testBit_oddMaskNat 7 _ q hq, testBit_oddMaskNat 7 _ q hq,
-        testBit_bitsOfList, testBit_bitsOfList,
-        List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
-        List.getElem?_append_left (by rw [L128_len]; omega)]
-  · have hge : ∀ (r q w : Nat), r ≤ q → (oddMaskNat r w).testBit q = false := by
-      intro r
-      induction r with
-      | zero => intro _ _ _; simp [oddMaskNat]
-      | succ r ihr =>
-        intro q w hle
-        cases q with
-        | zero => omega
-        | succ q' =>
-          have hdiv : ((if w.testBit 1 then 1 else 0) + 2 * oddMaskNat r (w >>> 2)) / 2 =
-              oddMaskNat r (w >>> 2) := by
-            cases w.testBit 1 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-          dsimp only [oddMaskNat]
-          rw [Nat.testBit_succ, hdiv]
-          exact ihr q' (w >>> 2) (by omega)
-    rw [hge 7 q _ (by omega), hge 7 q _ (by omega)]
-
-/-- Exact `128 × 128` identity eastern-derivative matrix at cut `14`, horizon `N = 19`. -/
-theorem delta128_identity (i j : Fin 128) : delta (L128 i ++ S128 j) = decide (i = j) := by
-  apply right_corner_identity_matrix (r := 7) L128 S128 L128_len (fun a => (S128_len_and_even a).1)
-  · intro a
-    rw [L128_append_S128 a]
-    exact makeG0_inG0 _
-  · intro a b hab
-    have hne : L128 a ≠ L128 b := by
-      intro heq
-      have := congrArg (fun l => oddMaskNat 7 (bitsOfList l)) heq
-      rw [L128_oddMask a, L128_oddMask b] at this
-      exact hab (Fin.ext this)
-    exact exists_odd_rightmost_diff 7 (L128 a) (L128 b)
-      (L128_len a) (L128_len b) (L128_even_false a) (L128_even_false b) hne
-
-/-- The `128 × 128` identity triangular family at `r = 7` (cut `14`) and `N = 19` (length `≤ 39`). -/
-def family128 : TriangularApexFamily 128 14 19 :=
-  TriangularApexFamily.ofIdentity (r := 7) L128 S128 L128_len
-    (fun j => (S128_len_and_even j).1)
-    (fun j => by have := (S128_len_and_even j).2; omega)
-    delta128_identity
-
-/-- **Breaking the white-suffix barrier (`even_zero_shatters_white_cap_128`):** at cut `2r = 14`
-and horizon `N = 19` (odd row length `≤ 39`), the white-suffix `F2`-rank cap is `N - r + 1 = 13`,
-yet `family128` produces an exact `128 × 128` identity eastern-derivative matrix (`13 < 128`),
-forcing `128 ≤ S` for DFAs/UFAs/parity-NFAs, `128 ≤ T.leaves` (`7 ≤ T.depth`) for two-way
-communication protocols, and `11 ≤ S` for general NFAs. -/
-theorem even_zero_shatters_white_cap_128 :
-    (∀ i j : Fin 128, delta (L128 i ++ S128 j) = decide (i = j)) ∧
-    (19 - 7 + 1 < 128) ∧
-    (∀ S (A : DFA S), A.CorrectUpTo 19 → 128 ≤ S) ∧
-    (∀ S (A : XorNFA S), A.CorrectUpTo 19 → 128 ≤ S) ∧
-    (∀ S (U : UFA S 19), U.toNFA.RecognizesUpTo true 19 → 128 ≤ S) ∧
-    (∀ S (A : NFA S), A.RecognizesUpTo true 19 → 11 ≤ S) ∧
-    (∀ (T : CommTree (Fin 128) (Fin 128 × Bool)),
+/-- If `M` distinct prefixes of `2 * r` cells, white at all even indices, each admit a suffix of
+even length at most `2 * d` with `InG0 (L i ++ S i)`, then `delta (L i ++ S j) = decide (i = j)`
+and machines correct up to horizon `N = r + d` satisfy `M ≤ S1 * S0` (`NFA`/co-`NFA` pairs),
+`M ≤ S * (S + 1)` (single `NFA`s), `M ≤ S` (unambiguous `UFA`s, parity `XorNFA`s and one-way
+`DFA`s), `M ≤ T.leaves` and `M ≤ 2 ^ T.depth` (two-way communication trees), and
+`M ≤ 2 * (S + 1) ^ c` (`c`-crossing `TwoWayDFA`s when `1 ≤ r`). -/
+theorem even_zero_cleared_bounds {M r d : Nat}
+    (L S : Fin M → List Bool)
+    (lenL : ∀ i, (L i).length = 2 * r)
+    (injL : ∀ i j, L i = L j → i = j)
+    (evenWhite : ∀ i k, k < r → (L i).getD (2 * k) false = false)
+    (evenS : ∀ j, (S j).length % 2 = 0)
+    (bndS : ∀ j, (S j).length ≤ 2 * d)
+    (g0 : ∀ i, InG0 (L i ++ S i)) :
+    let F := evenZeroClearedFamily L S lenL injL evenWhite evenS bndS g0
+    (∀ i j : Fin M, delta (L i ++ S j) = decide (i = j)) ∧
+    (∀ S1 S0 (N1 : NFA S1) (N0 : NFA S0),
+      N1.RecognizesUpTo true (r + d) → N0.RecognizesUpTo false (r + d) → M ≤ S1 * S0) ∧
+    (∀ St (A : NFA St), A.RecognizesUpTo true (r + d) → M ≤ St * (St + 1)) ∧
+    (∀ St (A : XorNFA St), A.CorrectUpTo (r + d) → M ≤ St) ∧
+    (∀ St (U : UFA St (r + d)), U.toNFA.RecognizesUpTo true (r + d) → M ≤ St) ∧
+    (∀ St (A : DFA St), A.CorrectUpTo (r + d) → M ≤ St) ∧
+    (∀ (T : CommTree (Fin M) (Fin M × Bool)),
       (∀ i j,
-        T.eval i (j, false) = apex (family128.L i ++ family128.R0 j) ∧
-        T.eval i (j, true) = apex (family128.L i ++ family128.R1 j)) →
-      128 ≤ T.leaves ∧ 7 ≤ T.depth) := by
-  refine ⟨delta128_identity, by decide, ?_, ?_, ?_, ?_, ?_⟩
-  · intro S A hA; exact dfa_states_ge_of_triangular family128 A hA
-  · intro S A hA; exact (ufa_and_xor_nfa_states_ge family128).1 S A hA
-  · intro S U hU; exact (ufa_and_xor_nfa_states_ge family128).2 S U hU
-  · intro S A hA
-    have h := nfa_states_sq_ge family128 A hA
-    by_cases hle : S ≤ 10
-    · have : S * (S + 1) ≤ 10 * 11 := Nat.mul_le_mul hle (by omega)
-      omega
-    · omega
-  · intro T hT
-    obtain ⟨hL, hD⟩ := comm_tree_leaves_ge family128 T hT
-    refine ⟨hL, ?_⟩
-    by_cases hlt : T.depth ≤ 6
-    · have : 2 ^ T.depth ≤ 2 ^ 6 := Nat.pow_le_pow_right (by decide) hlt
-      omega
-    · omega
+        T.eval i (j, false) = apex (F.L i ++ F.R0 j) ∧
+        T.eval i (j, true) = apex (F.L i ++ F.R1 j)) →
+      M ≤ T.leaves ∧ M ≤ 2 ^ T.depth) ∧
+    (1 ≤ r → ∀ St c fuel (A : TwoWayDFA St),
+      (∀ i j,
+        A.runCut (2 * r) (F.L i ++ F.R0 j) fuel A.start 1 c = some (apex (F.L i ++ F.R0 j)) ∧
+        A.runCut (2 * r) (F.L i ++ F.R1 j) fuel A.start 1 c = some (apex (F.L i ++ F.R1 j))) →
+      M ≤ 2 * (St + 1) ^ c) := by
+  intro F
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact right_corner_identity_matrix L S lenL evenS g0 (fun i j hij =>
+      exists_odd_rightmost_diff r (L i) (L j) (lenL i) (lenL j)
+        (evenWhite i) (evenWhite j) (fun heq => hij (injL i j heq)))
+  · intro S1 S0 N1 N0 hN1 hN0; exact nfa_confa_product_ge F N1 hN1 N0 hN0
+  · intro St A hA; exact nfa_states_sq_ge F A hA
+  · intro St A hA; exact (ufa_and_xor_nfa_states_ge F).1 St A hA
+  · intro St U hU; exact (ufa_and_xor_nfa_states_ge F).2 St U hU
+  · intro St A hA; exact dfa_states_ge_of_triangular F A hA
+  · intro T hT; exact comm_tree_leaves_ge F T hT
+  · intro hr St c fuel A hA; exact two_way_crossing_states_ge F A hA (by omega)
 
 end Ruliology.CellularAutomata.Rule30ApexModels
