@@ -40,18 +40,13 @@ The kit's left side gives the detectors, each from one kernel evaluation per pha
   (`Rule30FourFronts.forced_front_400_left_side`).
 * `detector_zone`: for every `K ≤ 87,866`, from tick `16 K + 15` on, every 21 consecutive cells among the first
   `K + 1` (`Rule30FourFrontsBase.F_linear_bounds`).
-* `sparse_forcing`: 604 cells of a right diagonal force 1,207 white cells; 6 cells for each of 664 windows of 401
-  cells bring the stretch to 267,471 (`sparse_forcing_400`: `604 + 6 n` cells force `1,207 + 401 n`); from there each
-  window of 87,867 cells costs 11 cells. So for every `n`, `4,588 + 11 n` cells force `267,471 + 87,867 n` white cells
-  and read no others. `sparse_forcing_every`: `N` white cells are forced by at most `4,588 + 11 N / 87,867` cells,
-  one in 7,988. With `forced_front_four_left_side` alone the run-up comes from the diagonal: `133,653 + 11 n` cells
-  force `267,305 + 87,867 n` (`sparse_forcing_diag`, `sparse_forcing_diag_every`).
-* `seed_pinned`, `pinned_triangle`: with one such set on each side of the black cell, `9,177 + 22 n` cells of the
-  rule 30 pattern pin the seed on `-N, …, N` for `N = 267,471 + 87,867 n`: a configuration whose evolution agrees
-  with the pattern on them agrees with the seed there, and so with the pattern at every cell `(t, p)` with
-  `|p| + t ≤ N`. The first level alone pins it with `1,209 + 12 n` cells for `N = 1,207 + 401 n`
-  (`seed_pinned_400`), and the one-level sets with `267,307 + 22 n` for `N = 267,305 + 87,867 n`
-  (`seed_pinned_diag`).
+* `sparse_forcing_400`: `604 + 6 n` cells force `1,207 + 401 n` white cells and read no others. With the four
+  fronts alone, `133,653 + 11 n` cells force `267,305 + 87,867 n` (`sparse_forcing_diag`, `sparse_forcing_diag_every`).
+* `pins_of_forces`, `pinned_triangle`: a forcing set on each side and the center bit pin the seed on `-N, …, N`
+  and its pattern at every cell `(t, p)` with `|p| + t ≤ N`. This takes `1,209 + 12 n` cells for `N = 1,207 + 401 n`
+  (`seed_pinned_400`) and `267,307 + 22 n` for `N = 267,305 + 87,867 n` (`seed_pinned_diag`).
+* For `N = 267,471 + 87,867 n`, see `Rule30SparseForcing`. Irregular readings force the interval in `180 + 8 n`
+  cells and pin the seed in `361 + 16 n` (`sparse_forcing`, `every_length`, `pinning`, `triangle`).
 * `bridge_four`, `bridge_400`, `bridge_every`: on any right diagonal of any configuration, under a white run of `k`
   readings a white run of 11 readings from reading `T ≥ 177,575` forces a gap of up to 43,922 readings; a white run of
   6 from reading `T ≥ 798` forces a gap of up to 194; and with no condition on `T`, a white run of 11 forces every gap
@@ -645,7 +640,7 @@ theorem seed_pinned_diag (n : Nat) :
   rw [List.length_append, List.length_cons, lL, lR]
   omega
 
-/-! ### Two levels: the first 401 wheels supply the run-up -/
+/-! ### Forcing sets and bridges from the first 401 wheels -/
 
 /-- From tick 798 on, every 11 consecutive cells among the wheels `0, …, 400`. -/
 theorem detector_400 (T : Nat) (hT : 798 ≤ T) : Detector 400 T 11 := by
@@ -653,7 +648,7 @@ theorem detector_400 (T : Nat) (hT : 798 ≤ T) : Detector 400 T 11 := by
   obtain ⟨s, hs, h⟩ := forced_front_400_left_side hleft hlo
   exact detector_of_strip (m := 11) (n := 391) A0_return A0_runs_400 h (by omega) (by omega) (by omega)
 
-/-- The first level: `604 + 6 n` cells force `1,207 + 401 n` white cells. -/
+/-- `604 + 6 n` cells force `1,207 + 401 n` white cells. -/
 theorem sparse_forcing_400 (a : Int) (n : Nat) :
     ∃ C : List (Nat × Int), C.length = 604 + 6 * n ∧ Forces C a (1207 + 401 * n) ∧
       ReadsWithin C a (1207 + 401 * n) := by
@@ -665,44 +660,12 @@ theorem sparse_forcing_400 (a : Int) (n : Nat) :
     reads_extend (R := 1206) (by omega) (by omega) hr (by omega) n⟩
   rw [List.length_append, length_diagCells, length_sensorCells]
 
-/-- The first level pins the seed too: `1,209 + 12 n` cells of the rule 30 pattern pin it on `-N, …, N`,
+/-- `1,209 + 12 n` cells of the rule 30 pattern pin it on `-N, …, N`,
 `N = 1,207 + 401 n`. -/
 theorem seed_pinned_400 (n : Nat) :
     ∃ C : List (Nat × Int), C.length = 1209 + 12 * n ∧ PinsSeed C (1207 + 401 * n) := by
   obtain ⟨CL, lL, fL, rL⟩ := sparse_forcing_400 (-((1207 + 401 * n : Nat) : Int)) n
   obtain ⟨CR, lR, fR, rR⟩ := sparse_forcing_400 1 n
-  refine ⟨CL ++ (0, 0) :: CR, ?_, pins_of_forces fL rL fR rR⟩
-  rw [List.length_append, List.length_cons, lL, lR]
-  omega
-
-/-- **Sparse forcing sets.** For every `n`, a list of `4,588 + 11 n` cells forces `267,471 + 87,867 n` white cells of
-the initial row and reads no other cell of it: 604 cells of a right diagonal, 6 cells for each of 664 windows of 401
-cells, and 11 cells for each of `n` windows of 87,867 cells. -/
-theorem sparse_forcing (a : Int) (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 4588 + 11 * n ∧ Forces C a (267471 + 87867 * n) ∧
-      ReadsWithin C a (267471 + 87867 * n) := by
-  obtain ⟨C, hl, hf, hr⟩ := sparse_forcing_400 a 664
-  have hf' : Forces C a 267471 := hf
-  have hr' : ReadsWithin C a 267471 := hr
-  have hd := detector_four 177575 (Nat.le_refl _)
-  refine ⟨C ++ sensorCells 87866 177575 21 11 (a + ((267471 : Nat) : Int)) n, ?_,
-    forces_extend (R := 267304) hd (by omega) (by omega) hf' (by omega) n,
-    reads_extend (R := 267304) (by omega) (by omega) hr' (by omega) n⟩
-  rw [List.length_append, length_sensorCells, hl]
-
-/-- **Every length.** `N` white cells are forced by at most `4,588 + 11 N / 87,867` cells: one cell in 7,988. -/
-theorem sparse_forcing_every (a : Int) (N : Nat) :
-    ∃ C : List (Nat × Int), 87867 * C.length ≤ 11 * N + 87867 * 4588 ∧ Forces C a N := by
-  obtain ⟨C, hl, hf, _⟩ := sparse_forcing a (N / 87867)
-  exact ⟨C, by omega, forces_mono hf (by omega)⟩
-
-/-- **The rule 30 pattern is pinned by few of its own cells.** For every `n`, `9,177 + 22 n` cells of the pattern
-pin the seed on the cells `-N, …, N` of its row, `N = 267,471 + 87,867 n`: no other configuration agrees with the
-pattern on them unless it agrees with the seed there. -/
-theorem seed_pinned (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 9177 + 22 * n ∧ PinsSeed C (267471 + 87867 * n) := by
-  obtain ⟨CL, lL, fL, rL⟩ := sparse_forcing (-((267471 + 87867 * n : Nat) : Int)) n
-  obtain ⟨CR, lR, fR, rR⟩ := sparse_forcing 1 n
   refine ⟨CL ++ (0, 0) :: CR, ?_, pins_of_forces fL rL fR rR⟩
   rw [List.length_append, List.length_cons, lL, lR]
   omega

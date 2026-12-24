@@ -6,14 +6,14 @@ public import Ruliology.CellularAutomata.Rule30Certificates.SparseRay
 /-!
 # Sparse forcing on adjacent right rays
 
-For every starting row, 211 + 8n white readings on the rays from a and a+1
+For every starting row, 180 + 8n white readings on the rays from a and a+1
 force the 267471 + 87867n initial cells from a white. All their light cones
 stay in this interval. The same cost on a single ray gives 267471 + 87866n.
-On both sides of a singleton, adding its center gives 423 + 16n readings
+On both sides of a singleton, adding its center gives 361 + 16n readings
 for agreement on the initial interval and the triangle above it.
 
-After the 22 readings of `ShortRay.short_ray`, 27 steps use seven irregular
-ages each, then each step uses eight. If a first black lies j sites from the
+After the 22 readings of `ShortRay.short_ray`, 27 steps use three to seven
+readings each. Later steps use eight. If a first black lies j sites from the
 right end, the reading h ticks back sees wheel j − 2h. Shifted masks check
 the four strips in all sixteen phases. The short steps use the settling
 time of just the required prefix. The long steps use the uniform bound.
@@ -37,7 +37,7 @@ open Rule30ZeroBoundaryBarriers (evol_local)
 open Rule30FourLeftSides (Sp Sp_mod A0 A1 B0 B1 A0_return A1_return B0_return B1_return)
 open Rule30FourFrontsBase Rule30FourFronts Rule30ForcingSets
 
-/-! ## Seven or eight offsets back from the end of a diagonal -/
+/-! ## Offsets back from the end of a diagonal -/
 
 def taps : List Nat := [0,1,3,4,5,8,9,10]
 
@@ -112,6 +112,21 @@ theorem lowB1 : Full B1 53208 pilot := by
   constructor
   · intro h he; simp [pilot] at he; omega
   · decide +kernel
+
+/-- A schedule for the common prefix, with its coverage on all four strips. -/
+abbrev PilotCoverage (n : Nat) (hs : List Nat) : Prop :=
+  n ≤ 53208 ∧ Full A0 n hs ∧ Full A1 n hs ∧ Full B0 n hs ∧ Full B1 n hs
+
+theorem pilot3 : PilotCoverage 35 [0,1,2] := by decide +kernel
+
+theorem pilot4 : PilotCoverage 235 [0,1,3,4] := by decide +kernel
+
+theorem pilot5 : PilotCoverage 721 [0,1,2,4,5] := by decide +kernel
+
+theorem pilot6 : PilotCoverage 948 [0,1,3,4,6,7] := by decide +kernel
+
+theorem pilot7 : PilotCoverage 53208 pilot :=
+  ⟨by decide, lowA0, lowA1, lowB0, lowB1⟩
 
 theorem hit_phase {hs : List Nat} {v j n : Nat} (hf : Full v n hs) (hr : rowAt 87867 v 16 = v)
     (hj : j < n) (u : Nat) :
@@ -254,12 +269,13 @@ theorem add_samples {hs : List Nat} {a : Int} {L m k T w : Nat}
       dsimp
       omega
 
-theorem pilot_step {a : Int} {L m k A : Nat} (start : Budget a L m 0)
-    (hk : k ≤ 53208) (front : F wdA0 (k-1) = A)
+theorem pilot_step {a : Int} {L m k A n : Nat} {hs : List Nat} (start : Budget a L m 0)
+    (coverage : PilotCoverage n hs) (hk : k ≤ n) (front : F wdA0 (k-1) = A)
     (fit : 2*(A+25)+1 ≤ L+k) (odd : (L+k)%2 = 1) :
-    Budget a (L+k) (m+7) 0 :=
-  add_samples (T := (L+k)/2) start (early lowA0 lowA1 lowB0 lowB1 hk hk (by omega))
-    (fun h hh => Nat.le_trans (lowA0.1 h hh) (by omega)) (by omega) (by omega)
+    Budget a (L+k) (m+hs.length) 0 := by
+  obtain ⟨hn, ha, hb, hc, hd⟩ := coverage
+  exact add_samples (T := (L+k)/2) start (early ha hb hc hd hk (Nat.le_trans hk hn) (by omega))
+    (fun h hh => Nat.le_trans (ha.1 h hh) (by omega)) (by omega) (by omega)
 
 theorem late_chain {a : Int} {L m : Nat} (start : Budget a L m 0)
     (large : 267305 ≤ L) (odd : L%2 = 1) (w : Nat) (hw : w ≤ 1) (n : Nat) :
@@ -288,194 +304,194 @@ For the first 53,208 offsets the four profiles agree. Use the Kit's
 kernel-verified walk from wheel 400, or direct reduction on short prefixes.
 -/
 
-private theorem at49 : F wdA0 49 = 82 := by decide +kernel
+private theorem at33 : F wdA0 33 = 46 := by decide +kernel
 
-private theorem at63 : F wdA0 63 = 115 := by decide +kernel
+private theorem at59 : F wdA0 59 = 104 := by decide +kernel
 
-private theorem at83 : F wdA0 83 = 157 := by decide +kernel
+private theorem at75 : F wdA0 75 = 142 := by decide +kernel
 
-private theorem at109 : F wdA0 109 = 212 := by decide +kernel
+private theorem at101 : F wdA0 101 = 193 := by decide +kernel
 
-private theorem at159 : F wdA0 159 = 290 := by decide +kernel
+private theorem at135 : F wdA0 135 = 262 := by decide +kernel
 
-private theorem at209 : F wdA0 209 = 394 := by decide +kernel
+private theorem at189 : F wdA0 189 = 357 := by decide +kernel
 
-private theorem at277 : F wdA0 277 = 536 := by decide +kernel
+private theorem at233 : F wdA0 233 = 437 := by decide +kernel
 
-private theorem at367 : F wdA0 367 = 720 := by decide +kernel
+private theorem at323 : F wdA0 323 = 636 := by decide +kernel
 
-private theorem at495 : F wdA0 495 = 968 :=
-  F_of_S (b := 969) (frun_chain wdA0 0 400 95 (0,1) (783,784) (968,969) a_low
-    (seg_black (v := A0) (h := 0) (g := 11) (d := 7)
+private theorem at437 : F wdA0 437 = 853 :=
+  F_of_S (b := 857) (frun_chain wdA0 0 400 37 (0,1) (783,784) (853,857) a_low
+    (seg_black (v := A0) (h := 0) (g := 4) (d := 4)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at659 : F wdA0 659 = 1297 :=
-  F_of_S (b := 1299) (frun_chain wdA0 0 400 259 (0,1) (783,784) (1297,1299) a_low
-    (seg_black (v := A0) (h := 0) (g := 32) (d := 0)
+private theorem at591 : F wdA0 591 = 1151 :=
+  F_of_S (b := 1153) (frun_chain wdA0 0 400 191 (0,1) (783,784) (1151,1153) a_low
+    (seg_black (v := A0) (h := 0) (g := 22) (d := 14)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at875 : F wdA0 875 = 1735 :=
-  F_of_S (b := 1736) (frun_chain wdA0 0 400 475 (0,1) (783,784) (1735,1736) a_low
-    (seg_black (v := A0) (h := 0) (g := 59) (d := 6)
+private theorem at719 : F wdA0 719 = 1427 :=
+  F_of_S (b := 1428) (frun_chain wdA0 0 400 319 (0,1) (783,784) (1427,1428) a_low
+    (seg_black (v := A0) (h := 0) (g := 40) (d := 2)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at1151 : F wdA0 1151 = 2308 :=
-  F_of_S (b := 2314) (frun_chain wdA0 0 400 751 (0,1) (783,784) (2308,2314) a_low
-    (seg_black (v := A0) (h := 0) (g := 95) (d := 3)
+private theorem at947 : F wdA0 947 = 1872 :=
+  F_of_S (b := 1874) (frun_chain wdA0 0 400 547 (0,1) (783,784) (1872,1874) a_low
+    (seg_black (v := A0) (h := 0) (g := 67) (d := 15)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at1539 : F wdA0 1539 = 3082 :=
-  F_of_S (b := 3083) (frun_chain wdA0 0 400 1139 (0,1) (783,784) (3082,3083) a_low
-    (seg_black (v := A0) (h := 0) (g := 143) (d := 9)
+private theorem at1309 : F wdA0 1309 = 2640 :=
+  F_of_S (b := 2641) (frun_chain wdA0 0 400 909 (0,1) (783,784) (2640,2641) a_low
+    (seg_black (v := A0) (h := 0) (g := 115) (d := 15)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at2089 : F wdA0 2089 = 4124 :=
-  F_of_S (b := 4125) (frun_chain wdA0 0 400 1689 (0,1) (783,784) (4124,4125) a_low
-    (seg_black (v := A0) (h := 0) (g := 208) (d := 11)
+private theorem at1767 : F wdA0 1767 = 3523 :=
+  F_of_S (b := 3524) (frun_chain wdA0 0 400 1367 (0,1) (783,784) (3523,3524) a_low
+    (seg_black (v := A0) (h := 0) (g := 171) (d := 2)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at2801 : F wdA0 2801 = 5523 :=
-  F_of_S (b := 5529) (frun_chain wdA0 0 400 2401 (0,1) (783,784) (5523,5529) a_low
-    (seg_black (v := A0) (h := 0) (g := 296) (d := 2)
+private theorem at2399 : F wdA0 2399 = 4723 :=
+  F_of_S (b := 4732) (frun_chain wdA0 0 400 1999 (0,1) (783,784) (4723,4732) a_low
+    (seg_black (v := A0) (h := 0) (g := 246) (d := 2)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at3743 : F wdA0 3743 = 7395 :=
-  F_of_S (b := 7404) (frun_chain wdA0 0 400 3343 (0,1) (783,784) (7395,7404) a_low
-    (seg_black (v := A0) (h := 0) (g := 413) (d := 2)
+private theorem at3205 : F wdA0 3205 = 6325 :=
+  F_of_S (b := 6328) (frun_chain wdA0 0 400 2805 (0,1) (783,784) (6325,6328) a_low
+    (seg_black (v := A0) (h := 0) (g := 346) (d := 4)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at4947 : F wdA0 4947 = 9873 :=
-  F_of_S (b := 9878) (frun_chain wdA0 0 400 4547 (0,1) (783,784) (9873,9878) a_low
-    (seg_black (v := A0) (h := 0) (g := 568) (d := 0)
+private theorem at4253 : F wdA0 4253 = 8454 :=
+  F_of_S (b := 8455) (frun_chain wdA0 0 400 3853 (0,1) (783,784) (8454,8455) a_low
+    (seg_black (v := A0) (h := 0) (g := 479) (d := 5)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at6537 : F wdA0 6537 = 13143 :=
-  F_of_S (b := 13144) (frun_chain wdA0 0 400 6137 (0,1) (783,784) (13143,13144) a_low
-    (seg_black (v := A0) (h := 0) (g := 772) (d := 6)
+private theorem at5645 : F wdA0 5645 = 11275 :=
+  F_of_S (b := 11276) (frun_chain wdA0 0 400 5245 (0,1) (783,784) (11275,11276) a_low
+    (seg_black (v := A0) (h := 0) (g := 655) (d := 10)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at8649 : F wdA0 8649 = 17465 :=
-  F_of_S (b := 17467) (frun_chain wdA0 0 400 8249 (0,1) (783,784) (17465,17467) a_low
-    (seg_black (v := A0) (h := 0) (g := 1042) (d := 8)
+private theorem at7433 : F wdA0 7433 = 14994 :=
+  F_of_S (b := 14995) (frun_chain wdA0 0 400 7033 (0,1) (783,784) (14994,14995) a_low
+    (seg_black (v := A0) (h := 0) (g := 888) (d := 1)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at11463 : F wdA0 11463 = 23198 :=
-  F_of_S (b := 23201) (frun_chain wdA0 0 400 11063 (0,1) (783,784) (23198,23201) a_low
-    (seg_black (v := A0) (h := 0) (g := 1400) (d := 13)
+private theorem at9869 : F wdA0 9869 = 19922 :=
+  F_of_S (b := 19929) (frun_chain wdA0 0 400 9469 (0,1) (783,784) (19922,19929) a_low
+    (seg_black (v := A0) (h := 0) (g := 1196) (d := 1)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at15295 : F wdA0 15295 = 30846 :=
-  F_of_S (b := 30847) (frun_chain wdA0 0 400 14895 (0,1) (783,784) (30846,30847) a_low
-    (seg_black (v := A0) (h := 0) (g := 1878) (d := 13)
+private theorem at13099 : F wdA0 13099 = 26479 :=
+  F_of_S (b := 26486) (frun_chain wdA0 0 400 12699 (0,1) (783,784) (26479,26486) a_low
+    (seg_black (v := A0) (h := 0) (g := 1605) (d := 14)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at20409 : F wdA0 20409 = 41052 :=
-  F_of_S (b := 41054) (frun_chain wdA0 0 400 20009 (0,1) (783,784) (41052,41054) a_low
-    (seg_black (v := A0) (h := 0) (g := 2516) (d := 11)
+private theorem at17469 : F wdA0 17469 = 35214 :=
+  F_of_S (b := 35216) (frun_chain wdA0 0 400 17069 (0,1) (783,784) (35214,35216) a_low
+    (seg_black (v := A0) (h := 0) (g := 2151) (d := 13)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at21615 : F wdA0 21615 = 43451 :=
-  F_of_S (b := 43452) (frun_chain wdA0 0 400 21215 (0,1) (783,784) (43451,43452) a_low
-    (seg_black (v := A0) (h := 0) (g := 2666) (d := 10)
+private theorem at23325 : F wdA0 23325 = 46877 :=
+  F_of_S (b := 46879) (frun_chain wdA0 0 400 22925 (0,1) (783,784) (46877,46879) a_low
+    (seg_black (v := A0) (h := 0) (g := 2880) (d := 12)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at26963 : F wdA0 26963 = 54533 :=
-  F_of_S (b := 54535) (frun_chain wdA0 0 400 26563 (0,1) (783,784) (54533,54535) a_low
-    (seg_black (v := A0) (h := 0) (g := 3359) (d := 4)
+private theorem at30725 : F wdA0 30725 = 62240 :=
+  F_of_S (b := 62241) (frun_chain wdA0 0 400 30325 (0,1) (783,784) (62240,62241) a_low
+    (seg_black (v := A0) (h := 0) (g := 3840) (d := 15)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
-private theorem at35865 : F wdA0 35865 = 72468 :=
-  F_of_S (b := 72470) (frun_chain wdA0 0 400 35465 (0,1) (783,784) (72468,72470) a_low
-    (seg_black (v := A0) (h := 0) (g := 4480) (d := 3)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
-
-private theorem at47659 : F wdA0 47659 = 96293 :=
-  F_of_S (b := 96298) (frun_chain wdA0 0 400 47259 (0,1) (783,784) (96293,96298) a_low
-    (seg_black (v := A0) (h := 0) (g := 5969) (d := 4)
+private theorem at41095 : F wdA0 41095 = 82785 :=
+  F_of_S (b := 82788) (frun_chain wdA0 0 400 40695 (0,1) (783,784) (82785,82788) a_low
+    (seg_black (v := A0) (h := 0) (g := 5125) (d := 0)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem at53207 : F wdA0 53207 = 107310 := F_low.1
 
+private theorem at48635 : F wdA0 48635 = 98213 :=
+  F_of_S (b := 98214) (frun_chain wdA0 0 400 48235 (0,1) (783,784) (98213,98214) a_low
+    (seg_black (v := A0) (h := 0) (g := 6089) (d := 4)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
+
 theorem short_budget (a : Int) : Budget a 167 22 0 := by
   obtain ⟨l, f, r, onRay⟩ := ShortRay.short_ray a
   exact ⟨_, l, f, r, fun c hc => by rw [onRay c hc]; omega⟩
 
-/-- Longer steps while the four strips agree. Each of these 27 extensions
-uses seven readings. -/
-theorem base (a : Int) : Budget a 267471 211 0 := by
+/-- The 27 extensions use 3, 4, 5, 6 and 7 readings for 1, 6, 4, 1 and 15 steps
+respectively. Together with the starter this costs 22 + 3 + 24 + 20 + 6 + 105 = 180. -/
+theorem base (a : Int) : Budget a 267471 180 0 := by
   have s0 := short_budget a
-  have s1 : Budget a 217 29 0 :=
-    pilot_step (k := 50) s0 (by decide) at49 (by decide) (by decide)
-  have s2 : Budget a 281 36 0 :=
-    pilot_step (k := 64) s1 (by decide) at63 (by decide) (by decide)
-  have s3 : Budget a 365 43 0 :=
-    pilot_step (k := 84) s2 (by decide) at83 (by decide) (by decide)
-  have s4 : Budget a 475 50 0 :=
-    pilot_step (k := 110) s3 (by decide) at109 (by decide) (by decide)
-  have s5 : Budget a 635 57 0 :=
-    pilot_step (k := 160) s4 (by decide) at159 (by decide) (by decide)
-  have s6 : Budget a 845 64 0 :=
-    pilot_step (k := 210) s5 (by decide) at209 (by decide) (by decide)
-  have s7 : Budget a 1123 71 0 :=
-    pilot_step (k := 278) s6 (by decide) at277 (by decide) (by decide)
-  have s8 : Budget a 1491 78 0 :=
-    pilot_step (k := 368) s7 (by decide) at367 (by decide) (by decide)
-  have s9 : Budget a 1987 85 0 :=
-    pilot_step (k := 496) s8 (by decide) at495 (by decide) (by decide)
-  have s10 : Budget a 2647 92 0 :=
-    pilot_step (k := 660) s9 (by decide) at659 (by decide) (by decide)
-  have s11 : Budget a 3523 99 0 :=
-    pilot_step (k := 876) s10 (by decide) at875 (by decide) (by decide)
-  have s12 : Budget a 4675 106 0 :=
-    pilot_step (k := 1152) s11 (by decide) at1151 (by decide) (by decide)
-  have s13 : Budget a 6215 113 0 :=
-    pilot_step (k := 1540) s12 (by decide) at1539 (by decide) (by decide)
-  have s14 : Budget a 8305 120 0 :=
-    pilot_step (k := 2090) s13 (by decide) at2089 (by decide) (by decide)
-  have s15 : Budget a 11107 127 0 :=
-    pilot_step (k := 2802) s14 (by decide) at2801 (by decide) (by decide)
-  have s16 : Budget a 14851 134 0 :=
-    pilot_step (k := 3744) s15 (by decide) at3743 (by decide) (by decide)
-  have s17 : Budget a 19799 141 0 :=
-    pilot_step (k := 4948) s16 (by decide) at4947 (by decide) (by decide)
-  have s18 : Budget a 26337 148 0 :=
-    pilot_step (k := 6538) s17 (by decide) at6537 (by decide) (by decide)
-  have s19 : Budget a 34987 155 0 :=
-    pilot_step (k := 8650) s18 (by decide) at8649 (by decide) (by decide)
-  have s20 : Budget a 46451 162 0 :=
-    pilot_step (k := 11464) s19 (by decide) at11463 (by decide) (by decide)
-  have s21 : Budget a 61747 169 0 :=
-    pilot_step (k := 15296) s20 (by decide) at15295 (by decide) (by decide)
-  have s22 : Budget a 82157 176 0 :=
-    pilot_step (k := 20410) s21 (by decide) at20409 (by decide) (by decide)
-  have s23 : Budget a 109121 183 0 :=
-    pilot_step (k := 26964) s22 (by decide) at26963 (by decide) (by decide)
-  have s24 : Budget a 144987 190 0 :=
-    pilot_step (k := 35866) s23 (by decide) at35865 (by decide) (by decide)
-  have s25 : Budget a 192647 197 0 :=
-    pilot_step (k := 47660) s24 (by decide) at47659 (by decide) (by decide)
-  have s26 : Budget a 245855 204 0 :=
-    pilot_step (k := 53208) s25 (by decide) at53207 (by decide) (by decide)
-  have s27 : Budget a 267471 211 0 :=
-    pilot_step (k := 21616) s26 (by decide) at21615 (by decide) (by decide)
+  have s1 : Budget a 201 25 0 :=
+    pilot_step (k := 34) s0 pilot3 (by decide) at33 (by decide) (by decide)
+  have s2 : Budget a 261 29 0 :=
+    pilot_step (k := 60) s1 pilot4 (by decide) at59 (by decide) (by decide)
+  have s3 : Budget a 337 33 0 :=
+    pilot_step (k := 76) s2 pilot4 (by decide) at75 (by decide) (by decide)
+  have s4 : Budget a 439 37 0 :=
+    pilot_step (k := 102) s3 pilot4 (by decide) at101 (by decide) (by decide)
+  have s5 : Budget a 575 41 0 :=
+    pilot_step (k := 136) s4 pilot4 (by decide) at135 (by decide) (by decide)
+  have s6 : Budget a 765 45 0 :=
+    pilot_step (k := 190) s5 pilot4 (by decide) at189 (by decide) (by decide)
+  have s7 : Budget a 999 49 0 :=
+    pilot_step (k := 234) s6 pilot4 (by decide) at233 (by decide) (by decide)
+  have s8 : Budget a 1323 54 0 :=
+    pilot_step (k := 324) s7 pilot5 (by decide) at323 (by decide) (by decide)
+  have s9 : Budget a 1761 59 0 :=
+    pilot_step (k := 438) s8 pilot5 (by decide) at437 (by decide) (by decide)
+  have s10 : Budget a 2353 64 0 :=
+    pilot_step (k := 592) s9 pilot5 (by decide) at591 (by decide) (by decide)
+  have s11 : Budget a 3073 69 0 :=
+    pilot_step (k := 720) s10 pilot5 (by decide) at719 (by decide) (by decide)
+  have s12 : Budget a 4021 75 0 :=
+    pilot_step (k := 948) s11 pilot6 (by decide) at947 (by decide) (by decide)
+  have s13 : Budget a 5331 82 0 :=
+    pilot_step (k := 1310) s12 pilot7 (by decide) at1309 (by decide) (by decide)
+  have s14 : Budget a 7099 89 0 :=
+    pilot_step (k := 1768) s13 pilot7 (by decide) at1767 (by decide) (by decide)
+  have s15 : Budget a 9499 96 0 :=
+    pilot_step (k := 2400) s14 pilot7 (by decide) at2399 (by decide) (by decide)
+  have s16 : Budget a 12705 103 0 :=
+    pilot_step (k := 3206) s15 pilot7 (by decide) at3205 (by decide) (by decide)
+  have s17 : Budget a 16959 110 0 :=
+    pilot_step (k := 4254) s16 pilot7 (by decide) at4253 (by decide) (by decide)
+  have s18 : Budget a 22605 117 0 :=
+    pilot_step (k := 5646) s17 pilot7 (by decide) at5645 (by decide) (by decide)
+  have s19 : Budget a 30039 124 0 :=
+    pilot_step (k := 7434) s18 pilot7 (by decide) at7433 (by decide) (by decide)
+  have s20 : Budget a 39909 131 0 :=
+    pilot_step (k := 9870) s19 pilot7 (by decide) at9869 (by decide) (by decide)
+  have s21 : Budget a 53009 138 0 :=
+    pilot_step (k := 13100) s20 pilot7 (by decide) at13099 (by decide) (by decide)
+  have s22 : Budget a 70479 145 0 :=
+    pilot_step (k := 17470) s21 pilot7 (by decide) at17469 (by decide) (by decide)
+  have s23 : Budget a 93805 152 0 :=
+    pilot_step (k := 23326) s22 pilot7 (by decide) at23325 (by decide) (by decide)
+  have s24 : Budget a 124531 159 0 :=
+    pilot_step (k := 30726) s23 pilot7 (by decide) at30725 (by decide) (by decide)
+  have s25 : Budget a 165627 166 0 :=
+    pilot_step (k := 41096) s24 pilot7 (by decide) at41095 (by decide) (by decide)
+  have s26 : Budget a 218835 173 0 :=
+    pilot_step (k := 53208) s25 pilot7 (by decide) at53207 (by decide) (by decide)
+  have s27 : Budget a 267471 180 0 :=
+    pilot_step (k := 48636) s26 pilot7 (by decide) at48635 (by decide) (by decide)
   exact s27
 
 /-! ## Forcing and pinning -/
@@ -483,7 +499,7 @@ theorem base (a : Int) : Budget a 267471 211 0 := by
 /-- The two rays pass through a and a+1. Every observation reads inside
 the interval it helps to force. -/
 theorem sparse_forcing (a : Int) (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 211+8*n ∧
+    ∃ C : List (Nat × Int), C.length = 180 + 8 * n ∧
       Forces C a (267471+87867*n) ∧ ReadsWithin C a (267471+87867*n) ∧
       ∀ c ∈ C, c.2 - c.1 = a ∨ c.2 - c.1 = a+1 := by
   obtain ⟨C, len, hf, hr, rays⟩ :=
@@ -496,7 +512,7 @@ theorem sparse_forcing (a : Int) (n : Nat) :
 
 /-- With a single ray one loses just one site per step. -/
 theorem one_ray (a : Int) (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 211+8*n ∧
+    ∃ C : List (Nat × Int), C.length = 180 + 8 * n ∧
       Forces C a (267471+87866*n) ∧ ReadsWithin C a (267471+87866*n) ∧
       ∀ c ∈ C, c.2 - c.1 = a := by
   obtain ⟨C, len, hf, hr, rays⟩ :=
@@ -509,13 +525,13 @@ theorem one_ray (a : Int) (n : Nat) :
 
 /-- For any length, allowing the final observation to read past the end. -/
 theorem every_length (a : Int) (M : Nat) :
-    ∃ C : List (Nat × Int), C.length ≤ 211+8*(M/87867) ∧ Forces C a M := by
+    ∃ C : List (Nat × Int), C.length ≤ 180 + 8 * (M/87867) ∧ Forces C a M := by
   obtain ⟨C, len, hf, _⟩ := Rule30SparseForcing.sparse_forcing a (M/87867)
   exact ⟨C, by omega, forces_mono hf (by omega)⟩
 
 /-- Apply the two disjoint side tests and observe the central bit. -/
 theorem pinning (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 423+16*n ∧ PinsSeed C (267471+87867*n) := by
+    ∃ C : List (Nat × Int), C.length = 361 + 16 * n ∧ PinsSeed C (267471+87867*n) := by
   obtain ⟨L, l, f, r, _⟩ := Rule30SparseForcing.sparse_forcing (-((267471+87867*n : Nat) : Int)) n
   obtain ⟨R, l', f', r', _⟩ := Rule30SparseForcing.sparse_forcing 1 n
   refine ⟨L ++ (0,0) :: R, ?_, pins_of_forces f r f' r'⟩
@@ -524,7 +540,7 @@ theorem pinning (n : Nat) :
 
 /-- Agreement on the sampled cells extends throughout the interior cone. -/
 theorem triangle (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 423+16*n ∧
+    ∃ C : List (Nat × Int), C.length = 361 + 16 * n ∧
       ∀ x : Int → Bool, (∀ c ∈ C, evol x c.1 c.2 = Rule30Jen.cell c.1 c.2) →
       ∀ (t : Nat) (p : Int), -(267471+87867*(n : Int)) ≤ p-t →
         p+t ≤ 267471+87867*(n : Int) → evol x t p = Rule30Jen.cell t p := by
@@ -545,7 +561,7 @@ theorem short_iff (p : Int) (x : Int → Bool) :
 
 /-- The same row-independent list tests whiteness in both directions. -/
 theorem sparse_iff (a : Int) (n : Nat) :
-    ∃ C : List (Nat × Int), C.length = 211+8*n ∧
+    ∃ C : List (Nat × Int), C.length = 180 + 8 * n ∧
       ReadsWithin C a (267471+87867*n) ∧
       (∀ c ∈ C, c.2 - c.1 = a ∨ c.2 - c.1 = a+1) ∧
       ∀ x : Int → Bool, WhiteAt x C ↔
