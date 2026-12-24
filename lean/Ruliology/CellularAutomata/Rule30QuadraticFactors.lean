@@ -36,12 +36,10 @@ for any positive lag `k ≥ 1` and any positive window width `w ≥ 1`.
    width-`(2 * t + 1)` minimal-span rule of ANF degree at most two admitting a local update `G`
    with `OriginLocal k G` satisfying `∀ x, PiB 1 Phi (evol x k) = G (PiB 1 Phi x)`.
 
-Relation to existing catalog modules: `Rule30OverlappingFactors.left_closing` supplies
+The proof of 2: `Rule30OverlappingFactors.left_closing` supplies
 left-closingness for every nonconstant exact factor of `evol · k` (`k ≥ 1`);
 `Rule30PermutiveFactors.permutive_all_lag_classification` then reduces every left-permutive local
-factor of width `w ≥ 2` to `xor (evol x t (i + t)) q0` (`t ≥ 1`, where `IsLeftPermutive` concerns
-the observation map `Phi` rather than Rule 30's own left-permutivity used for retrodiction in
-`Rule30EntropicBorders` and `Rule30Emulation`); and an explicit three-bit finite-state witness on
+factor of width `w ≥ 2` to `xor (evol x t (i + t)) q0` (`t ≥ 1`); and an explicit three-bit finite-state witness on
 the rightmost three inputs `(2t - 2, 2t - 1, 2t)` (using the moving frame `Rule30PairReadings.frame`,
 `A`, and `step`) rules out `t ≥ 2` (consistent with
 `Rule30AlgebraicDegree.rule30_exact_anf_degree_all_n`, which establishes exact ANF degree `2t - 1`
