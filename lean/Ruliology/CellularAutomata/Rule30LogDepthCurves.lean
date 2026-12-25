@@ -65,18 +65,18 @@ variable {b : Nat} (hb : 2 ≤ b) {m : Nat} (G : Fin (m + 1) → Nat → Bool)
   (tr : Fin (m + 1) → Fin b → Fin (m + 1))
 
 /-- The kernel state after reading the `a` lowest base-`b` digits of `t`. -/
-def readDigits : Fin (m + 1) → Nat → Nat → Fin (m + 1)
+private def readDigits : Fin (m + 1) → Nat → Nat → Fin (m + 1)
   | s, _, 0 => s
   | s, t, a + 1 => readDigits (tr s ⟨t % b, Nat.mod_lt t (by omega)⟩) (t / b) a
 
 /-- The kernel state after reading `z` zero digits. -/
-def readZeros : Fin (m + 1) → Nat → Fin (m + 1)
+private def readZeros : Fin (m + 1) → Nat → Fin (m + 1)
   | s, 0 => s
   | s, z + 1 => readZeros (tr s ⟨0, by omega⟩) z
 
 variable {G tr}
 
-theorem kernel_read_low_digits (law : ∀ s (d : Fin b) n, G s (b * n + d.val) = G (tr s d) n) :
+private theorem kernel_read_low_digits (law : ∀ s (d : Fin b) n, G s (b * n + d.val) = G (tr s d) n) :
     ∀ (a : Nat) (s : Fin (m + 1)) (t u : Nat), t < b ^ a →
       G s (t + b ^ a * u) = G (readDigits hb tr s t a) u
   | 0, s, t, u, h => by
@@ -94,13 +94,13 @@ theorem kernel_read_low_digits (law : ∀ s (d : Fin b) n, G s (b * n + d.val) =
       rw [Nat.pow_succ] at h; exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact h))]
     rfl
 
-theorem readZeros_add : ∀ (a c : Nat) (s : Fin (m + 1)),
+private theorem readZeros_add : ∀ (a c : Nat) (s : Fin (m + 1)),
     readZeros hb tr s (a + c) = readZeros hb tr (readZeros hb tr s a) c
   | 0, c, s => by simp [readZeros]
   | a + 1, c, s => by
     rw [show a + 1 + c = (a + c) + 1 by omega, readZeros, readZeros, readZeros_add a c]
 
-theorem readDigits_zero_eq_readZeros : ∀ (z : Nat) (s : Fin (m + 1)),
+private theorem readDigits_zero_eq_readZeros : ∀ (z : Nat) (s : Fin (m + 1)),
     readDigits hb tr s 0 z = readZeros hb tr s z
   | 0, s => rfl
   | z + 1, s => by
@@ -108,7 +108,7 @@ theorem readDigits_zero_eq_readZeros : ∀ (z : Nat) (s : Fin (m + 1)),
     exact readDigits_zero_eq_readZeros z _
 
 /-- From `m + 1` zeros on, `fact (m + 1)` more zeros change nothing. -/
-theorem readZeros_add_fact (s : Fin (m + 1)) :
+private theorem readZeros_add_fact (s : Fin (m + 1)) :
     ∀ z, m + 1 ≤ z → readZeros hb tr s (z + fact (m + 1)) = readZeros hb tr s z := by
   have hcoll : ∃ i j, i < j ∧ j < m + 2 ∧ readZeros hb tr s i = readZeros hb tr s j := by
     refine Classical.byContradiction fun h => ?_
@@ -196,7 +196,7 @@ def eastCurveAt (g : Nat → Nat) (n : Nat) : Bool := R (g (bitLen n)) n
 
 /-- On an input `t + 2 ^ E * x` with `2 ^ E` above the period of the diagonal read, the curve reads
 the low part `t`. -/
-theorem eastCurveAt_add_two_pow_mul {g : Nat → Nat} (cap : ∀ l, g l ≤ l) {t E x : Nat}
+private theorem eastCurveAt_add_two_pow_mul {g : Nat → Nat} (cap : ∀ l, g l ≤ l) {t E x : Nat}
     (lo : t < 2 ^ E) (pos : 1 ≤ x) (room : 2 * bitLen x + 1 ≤ E) :
     eastCurveAt g (t + 2 ^ E * x) = R (g (E + bitLen x)) t := by
   unfold eastCurveAt
@@ -326,7 +326,7 @@ open Ruliology.CellularAutomata.Rule30PeriodTwoLadder (sumBelow sumBelow_const s
 `2 * k`. -/
 def foolingInput (k : Nat) : Nat := k + 2 ^ (2 * k - 1)
 
-theorem eastCurve_add_two_pow_odd {k j : Nat} (hj : 2 ≤ j) (hk : k < 2 ^ (2 * j - 1)) :
+private theorem eastCurve_add_two_pow_odd {k j : Nat} (hj : 2 ≤ j) (hk : k < 2 ^ (2 * j - 1)) :
     eastCurve (k + 2 ^ (2 * j - 1)) = R (2 * j) k := by
   rw [eastCurve_add_two_pow (by omega) hk, show 2 * j - 1 + 1 = 2 * j by omega]
 
@@ -340,11 +340,11 @@ theorem eastCurve_foolingInput {k : Nat} (hk : 2 ≤ k) : eastCurve (foolingInpu
 
 /-- The pairs `(k, 2 ^ (2 * k - 2 - c))` for `k = m, …, m + i - 1`: the inputs of the family split
 at the cut `c`. -/
-def foolingPairs (m c : Nat) : Nat → List (Nat × Nat)
+private def foolingPairs (m c : Nat) : Nat → List (Nat × Nat)
   | 0 => []
   | i + 1 => (m + i, 2 ^ (2 * (m + i) - 2 - c)) :: foolingPairs m c i
 
-theorem mem_foolingPairs {m c : Nat} : ∀ {i : Nat} {p : Nat × Nat}, p ∈ foolingPairs m c i →
+private theorem mem_foolingPairs {m c : Nat} : ∀ {i : Nat} {p : Nat × Nat}, p ∈ foolingPairs m c i →
     ∃ j, j < i ∧ p = (m + j, 2 ^ (2 * (m + j) - 2 - c))
   | 0, p, h => by simp [foolingPairs] at h
   | i + 1, p, h => by
@@ -353,23 +353,23 @@ theorem mem_foolingPairs {m c : Nat} : ∀ {i : Nat} {p : Nat × Nat}, p ∈ foo
     · exact ⟨i, by omega, rfl⟩
     · obtain ⟨j, hj, rfl⟩ := mem_foolingPairs h; exact ⟨j, by omega, rfl⟩
 
-theorem noDup_foolingPairs (m c : Nat) : ∀ i, NoDup (foolingPairs m c i)
+private theorem noDup_foolingPairs (m c : Nat) : ∀ i, NoDup (foolingPairs m c i)
   | 0 => trivial
   | i + 1 => ⟨fun h => by
       obtain ⟨j, hj, e⟩ := mem_foolingPairs h
       have := congrArg Prod.fst e; simp at this; omega, noDup_foolingPairs m c i⟩
 
-theorem length_foolingPairs (m c : Nat) : ∀ i, (foolingPairs m c i).length = i
+private theorem length_foolingPairs (m c : Nat) : ∀ i, (foolingPairs m c i).length = i
   | 0 => rfl
   | i + 1 => by simp [foolingPairs, length_foolingPairs m c i]
 
-theorem foolingPair_value {m c j : Nat} (hc : c + 2 ≤ 2 * (m + j)) :
+private theorem foolingPair_value {m c j : Nat} (hc : c + 2 ≤ 2 * (m + j)) :
     (m + j) + 2 ^ (c + 1) * 2 ^ (2 * (m + j) - 2 - c) = foolingInput (m + j) := by
   unfold foolingInput; rw [← Nat.pow_add]; congr 2; omega
 
 /-- At every cut `c` with `2 * m ≤ 2 ^ (c + 1)` and `c + 2 ≤ 2 * m`, every sublist of the pairs is a
 dyadic fooling set for `eastCurve`. -/
-theorem isDyadicFoolingSet_foolingPairs {m c : Nat} (hm : 2 ≤ m) (hlo : 2 * m ≤ 2 ^ (c + 1))
+private theorem isDyadicFoolingSet_foolingPairs {m c : Nat} (hm : 2 ≤ m) (hlo : 2 * m ≤ 2 ^ (c + 1))
     (hhi : c + 2 ≤ 2 * m) (q : (Nat × Nat) → Bool) :
     IsDyadicFoolingSet eastCurve c ((foolingPairs m c m).filter q) := by
   refine ⟨noDup_filter q (noDup_foolingPairs m c m), fun p hp => ?_, fun p1 p2 hp1 hp2 hne _ => ?_⟩
@@ -398,7 +398,7 @@ theorem isDyadicFoolingSet_foolingPairs {m c : Nat} (hm : 2 ≤ m) (hlo : 2 * m 
         (Nat.le_trans hlo (Nat.pow_le_pow_right (by decide) (by omega)))), R_lt (by omega)]
       decide
 
-theorem sumNat_foolingPairs {m c : Nat} (g : Nat × Nat → Nat) : ∀ i,
+private theorem sumNat_foolingPairs {m c : Nat} (g : Nat × Nat → Nat) : ∀ i,
     sumNat ((foolingPairs m c i).map g) = sumBelow (fun j => g (m + j, 2 ^ (2 * (m + j) - 2 - c))) i
   | 0 => rfl
   | i + 1 => by
@@ -406,11 +406,11 @@ theorem sumNat_foolingPairs {m c : Nat} (g : Nat × Nat → Nat) : ∀ i,
     rw [sumNat_foolingPairs g i]; omega
 
 /-- The cuts `c₀, …, c₀ + i - 1`. -/
-def consecutiveCuts (c0 : Nat) : Nat → List Int
+private def consecutiveCuts (c0 : Nat) : Nat → List Int
   | 0 => []
   | i + 1 => ((c0 + i : Nat) : Int) :: consecutiveCuts c0 i
 
-theorem mem_consecutiveCuts {c0 : Nat} : ∀ {i : Nat} {x : Int}, x ∈ consecutiveCuts c0 i →
+private theorem mem_consecutiveCuts {c0 : Nat} : ∀ {i : Nat} {x : Int}, x ∈ consecutiveCuts c0 i →
     x < ((c0 + i : Nat) : Int)
   | 0, x, h => by simp [consecutiveCuts] at h
   | i + 1, x, h => by
@@ -419,11 +419,11 @@ theorem mem_consecutiveCuts {c0 : Nat} : ∀ {i : Nat} {x : Int}, x ∈ consecut
     · omega
     · have := mem_consecutiveCuts h; omega
 
-theorem noDup_consecutiveCuts (c0 : Nat) : ∀ i, NoDup (consecutiveCuts c0 i)
+private theorem noDup_consecutiveCuts (c0 : Nat) : ∀ i, NoDup (consecutiveCuts c0 i)
   | 0 => trivial
   | i + 1 => ⟨fun h => by have := mem_consecutiveCuts h; omega, noDup_consecutiveCuts c0 i⟩
 
-theorem sumNat_consecutiveCuts (c0 : Nat) (g : Int → Nat) : ∀ i,
+private theorem sumNat_consecutiveCuts (c0 : Nat) (g : Int → Nat) : ∀ i,
     sumNat ((consecutiveCuts c0 i).map g) = sumBelow (fun i' => g ((c0 + i' : Nat) : Int)) i
   | 0 => rfl
   | i + 1 => by
@@ -559,7 +559,7 @@ theorem frontBound_succ_le_two_pow {k : Nat} (hk : 12 ≤ k) : frontBound (k + 1
 
 /-- One pumping step: a period `2 ^ e` of the western diagonal `k + 1` passes to diagonal
 `k + 1 + P`. -/
-theorem westCurve_period_step {N P : Nat} (hP : 0 < P) (hpump : ∀ a t z c u, t < 2 ^ a → N ≤ z →
+private theorem westCurve_period_step {N P : Nat} (hP : 0 < P) (hpump : ∀ a t z c u, t < 2 ^ a → N ≤ z →
       westCurve (t + 2 ^ (a + z + c * P) * u) = westCurve (t + 2 ^ (a + z) * u)) {k e : Nat}
     (hk : 6 * (N + P + 8) ≤ k) (he : e + N + 1 ≤ k)
     (hper : ∀ s, frontBound (k + 1) ≤ s → D (k + 1) (s + 2 ^ e) = D (k + 1) s) :
@@ -598,7 +598,8 @@ theorem westCurve_period_step {N P : Nat} (hP : 0 < P) (hpump : ∀ a t z c u, t
   rw [show 2 ^ (k + P) + (s + 2 ^ (k + 1 + P) - 2 ^ (k + P)) = s + 2 ^ (k + 1 + P) by omega] at this
   rw [this, hj s hs]
 
-theorem westCurve_period_iterate {N P : Nat} (hP : 0 < P) (hpump : ∀ a t z c u, t < 2 ^ a → N ≤ z →
+private theorem westCurve_period_iterate {N P : Nat} (hP : 0 < P)
+    (hpump : ∀ a t z c u, t < 2 ^ a → N ≤ z →
       westCurve (t + 2 ^ (a + z + c * P) * u) = westCurve (t + 2 ^ (a + z) * u)) {k e : Nat}
     (hk : 6 * (N + P + 8) ≤ k) (he : e + N + 1 ≤ k)
     (hper : ∀ s, frontBound (k + 1) ≤ s → D (k + 1) (s + 2 ^ e) = D (k + 1) s) :
