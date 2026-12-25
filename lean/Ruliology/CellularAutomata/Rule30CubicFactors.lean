@@ -47,8 +47,6 @@ algebraic normal form (ANF) degree two, building on `Rule30QuadraticFactors`,
 
 These results concern arbitrary bi-infinite Rule 30 configurations and make no claim about
 Rule 30 Prize Problems 1, 2, or 3.
-
-Contributed by Oncu Kayalar with Antigravity.
 -/
 
 @[expose] public section
@@ -64,7 +62,8 @@ open Ruliology.CellularAutomata.Rule30AffineFactors (PiB MinimalSpan)
 open Ruliology.CellularAutomata.Rule30CurtisHedlundShift (shiftCfg ShiftCommutes OriginLocal)
 open Ruliology.CellularAutomata.Rule30PermutiveFactors
   (IsLeftPermutive permutive_all_lag_classification shifted_iterate_is_local_factor)
-open Ruliology.CellularAutomata.Rule30QuadraticFactors (flipAtFin boolDeriv HasDegreeAtMostTwo)
+open Ruliology.CellularAutomata.Rule30QuadraticFactors
+  (flipAtFin boolDeriv HasDegreeAtMostTwo flipAtFin_comm boolDeriv_comm)
 open Ruliology.CellularAutomata.Rule30LinearComplexity (setCell DistinctList subcubeXorSum)
 open Ruliology.CellularAutomata.Rule30AlgebraicDegree (coneVarsDesc rule30_exact_anf_degree_all_n)
 
@@ -80,27 +79,6 @@ def iterBoolDeriv (w : Nat) : List (Fin w) → ((Fin w → Bool) → Bool) → (
 def HasDegreeAtMost (d w : Nat) (Phi : (Fin w → Bool) → Bool) : Prop :=
   ∀ (coords : List (Fin w)), DistinctList coords → coords.length = d + 1 →
     ∀ u : Fin w → Bool, iterBoolDeriv w coords Phi u = false
-
-private theorem flipAtFin_comm_cf (w : Nat) (i1 i2 : Fin w) (u : Fin w → Bool) :
-    flipAtFin w i1 (flipAtFin w i2 u) = flipAtFin w i2 (flipAtFin w i1 u) := by
-  funext j
-  unfold flipAtFin
-  by_cases h1 : j = i1
-  · subst h1
-    by_cases h2 : j = i2
-    · subst h2; simp
-    · simp [h2]
-  · by_cases h2 : j = i2
-    · subst h2; simp [h1]
-    · simp [h1, h2]
-
-private theorem boolDeriv_comm_cf (w : Nat) (i1 i2 : Fin w) (Phi : (Fin w → Bool) → Bool)
-    (u : Fin w → Bool) :
-    boolDeriv w i1 (boolDeriv w i2 Phi) u = boolDeriv w i2 (boolDeriv w i1 Phi) u := by
-  unfold boolDeriv
-  rw [flipAtFin_comm_cf w i2 i1 u]
-  cases Phi u <;> cases Phi (flipAtFin w i2 u) <;> cases Phi (flipAtFin w i1 u) <;>
-    cases Phi (flipAtFin w i1 (flipAtFin w i2 u)) <;> rfl
 
 private theorem boolDeriv_xor (w : Nat) (i : Fin w) (f g : (Fin w → Bool) → Bool)
     (u : Fin w → Bool) :
@@ -148,7 +126,7 @@ private theorem iterBoolDeriv_xor_const (w : Nat) (coords : List (Fin w)) (hne :
 private theorem iterBoolDeriv_comm_head (w : Nat) (a b : Fin w) (is : List (Fin w))
     (f : (Fin w → Bool) → Bool) (u : Fin w → Bool) :
     iterBoolDeriv w (a :: b :: is) f u = iterBoolDeriv w (b :: a :: is) f u :=
-  boolDeriv_comm_cf w a b (iterBoolDeriv w is f) u
+  boolDeriv_comm w a b (iterBoolDeriv w is f) u
 
 private theorem iterBoolDeriv_zero_of_indep (w : Nat) (coords : List (Fin w))
     (f : (Fin w → Bool) → Bool) (k : Fin w) (hk : k ∈ coords)
@@ -168,7 +146,7 @@ private theorem iterBoolDeriv_zero_of_indep (w : Nat) (coords : List (Fin w))
                      (iterBoolDeriv w js f (flipAtFin w j (flipAtFin w k v))) =
                  xor (iterBoolDeriv w js f v)
                      (iterBoolDeriv w js f (flipAtFin w j v))
-          rw [flipAtFin_comm_cf w j k v, ihj v, ihj (flipAtFin w j v)]
+          rw [flipAtFin_comm w j k v, ihj v, ihj (flipAtFin w j v)]
       change xor (iterBoolDeriv w is f u) (iterBoolDeriv w is f (flipAtFin w k u)) = false
       rw [hinner u, Bool.xor_self]
     · change xor (iterBoolDeriv w is f u) (iterBoolDeriv w is f (flipAtFin w i u)) = false
@@ -230,7 +208,7 @@ theorem hasDegreeAtMost_two_iff (w : Nat) (Phi : (Fin w → Bool) → Bool) :
         intro x y z
         change boolDeriv w x (boolDeriv w y (boolDeriv w z Phi)) u =
                boolDeriv w x (boolDeriv w z (boolDeriv w y Phi)) u
-        congr 1; funext v; exact boolDeriv_comm_cf w y z Phi v
+        congr 1; funext v; exact boolDeriv_comm w y z Phi v
       by_cases h1 : a.val < b.val
       · by_cases h2 : b.val < c.val
         · exact h a b c h1 h2 u
