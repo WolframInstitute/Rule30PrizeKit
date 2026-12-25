@@ -731,6 +731,7 @@ public import Ruliology.CellularAutomata.Rule30ApexModels
 public import Ruliology.CellularAutomata.Rule30LocalBlackMass
 public import Ruliology.CellularAutomata.Rule30EveryConeCell
 public import Ruliology.CellularAutomata.Rule30NonSyncGenerations
+public import Ruliology.CellularAutomata.Rule30ConeWesternInfluence
 
 /-!
 # Rule 30 Prize: Lean snapshot

@@ -61,10 +61,10 @@ def headBit {k : Nat} (e : Fin (2 ^ (k + 1))) : Bool := decide (2 ^ k ≤ e.val)
 
 def lastBit {k : Nat} (e : Fin (2 ^ (k + 1))) : Bool := decide (e.val % 2 = 1)
 
-private theorem headBit_prepend {m : Nat} (b : Bool) (w : Fin (2 ^ m)) : headBit (prependBit b w) = b := by
+theorem headBit_prepend {m : Nat} (b : Bool) (w : Fin (2 ^ m)) : headBit (prependBit b w) = b := by
   dsimp only [headBit, prependBit]; have hw := w.isLt; cases b <;> simp <;> omega
 
-private theorem edgeDst_prepend {m : Nat} (b : Bool) (w : Fin (2 ^ m)) : edgeDst (prependBit b w) = w := by
+theorem edgeDst_prepend {m : Nat} (b : Bool) (w : Fin (2 ^ m)) : edgeDst (prependBit b w) = w := by
   apply Fin.ext; dsimp only [edgeDst, prependBit]; have hw := w.isLt
   cases b
   · simp [Nat.mod_eq_of_lt hw]
@@ -95,7 +95,7 @@ private theorem prepend_head_edgeDst_nat (m v : Nat) (hv : v < 2 ^ (m + 1)) :
   · simp only [decide_eq_false hb, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
     exact Nat.mod_eq_of_lt (by omega)
 
-private theorem prepend_head_edgeDst {m : Nat} (u : Fin (2 ^ (m + 1))) : prependBit (headBit u) (edgeDst u) = u := by
+theorem prepend_head_edgeDst {m : Nat} (u : Fin (2 ^ (m + 1))) : prependBit (headBit u) (edgeDst u) = u := by
   apply Fin.ext; dsimp only [prependBit, headBit, edgeDst]; exact prepend_head_edgeDst_nat m u.val u.isLt
 
 private theorem append_src_last {k : Nat} (u : Fin (2 ^ (k + 1))) : appendBit (edgeSrc u) (lastBit u) = u := by
@@ -123,28 +123,28 @@ def sumCoordsNat : (L : Nat) -> (Fin L -> Nat) -> Nat
   | 0, _ => 0
   | m + 1, g => g ⟨0, Nat.succ_pos m⟩ + sumCoordsNat m (fun j : Fin m => g ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩)
 
-private theorem sumPow2_add : forall (L : Nat) (f g : Fin (2 ^ L) -> Int),
+theorem sumPow2_add : forall (L : Nat) (f g : Fin (2 ^ L) -> Int),
     sumPow2 L (fun u => f u + g u) = sumPow2 L f + sumPow2 L g
   | 0, _, _ => rfl
   | L + 1, f, g => by dsimp only [sumPow2]; rw [sumPow2_add L, sumPow2_add L]; omega
 
-private theorem sumPow2_sub : forall (L : Nat) (f g : Fin (2 ^ L) -> Int),
+theorem sumPow2_sub : forall (L : Nat) (f g : Fin (2 ^ L) -> Int),
     sumPow2 L (fun u => f u - g u) = sumPow2 L f - sumPow2 L g
   | 0, _, _ => rfl
   | L + 1, f, g => by dsimp only [sumPow2]; rw [sumPow2_sub L, sumPow2_sub L]; omega
 
-private theorem sumPow2_const_mul : forall (L : Nat) (c : Int) (f : Fin (2 ^ L) -> Int),
+theorem sumPow2_const_mul : forall (L : Nat) (c : Int) (f : Fin (2 ^ L) -> Int),
     sumPow2 L (fun u => c * f u) = c * sumPow2 L f
   | 0, _, _ => rfl
   | L + 1, c, f => by dsimp only [sumPow2]; rw [sumPow2_const_mul L, sumPow2_const_mul L, Int.mul_add]
 
-private theorem sumPow2_const : forall (L : Nat) (c : Int), sumPow2 L (fun _ => c) = (2 ^ L : Nat) * c
+theorem sumPow2_const : forall (L : Nat) (c : Int), sumPow2 L (fun _ => c) = (2 ^ L : Nat) * c
   | 0, c => by dsimp only [sumPow2]; simp
   | L + 1, c => by
     dsimp only [sumPow2]; rw [sumPow2_const L c, Nat.pow_succ]
     rw [show (((2 ^ L * 2 : Nat) : Int)) = ((2 ^ L : Nat) : Int) + ((2 ^ L : Nat) : Int) by omega, Int.add_mul]
 
-private theorem sumPow2_le : forall (L : Nat) {f g : Fin (2 ^ L) -> Int},
+theorem sumPow2_le : forall (L : Nat) {f g : Fin (2 ^ L) -> Int},
     (forall u : Fin (2 ^ L), f u ≤ g u) -> sumPow2 L f ≤ sumPow2 L g
   | 0, _, _, h => h ⟨0, by decide⟩
   | L + 1, _, _, h => by
@@ -181,7 +181,7 @@ private theorem sumPow2_comm_coords : forall (K L : Nat) (F : Fin K -> Fin (2 ^ 
   | 0, L, _ => by dsimp only [sumCoords]; symm; rw [sumPow2_const L 0, Int.mul_zero]
   | m + 1, L, F => by dsimp only [sumCoords]; rw [sumPow2_comm_coords m L, ← sumPow2_add]
 
-private theorem countPow2_compl : forall (L : Nat) (p : Fin (2 ^ L) -> Bool),
+theorem countPow2_compl : forall (L : Nat) (p : Fin (2 ^ L) -> Bool),
     countPow2 L p + countPow2 L (fun u => !(p u)) = 2 ^ L
   | 0, p => by dsimp only [countPow2]; simp; by_cases h : p 0 = true <;> simp [h]
   | L + 1, p => by
@@ -236,14 +236,14 @@ def coordInfluence (L : Nat) (f : Fin (2 ^ L) -> Bool) (j : Fin L) : Nat :=
 def totalInfluence (L : Nat) (f : Fin (2 ^ L) -> Bool) : Nat :=
   sumCoordsNat L (coordInfluence L f)
 
-private theorem sq_nonneg (x : Int) : 0 ≤ x * x := by
+theorem sq_nonneg (x : Int) : 0 ≤ x * x := by
   by_cases hx : 0 ≤ x
   · exact Int.mul_nonneg hx hx
   · have hnx : 0 ≤ -x := by omega
     have hm := Int.mul_nonneg hnx hnx
     rwa [Int.neg_mul_neg] at hm
 
-private theorem plancherel_walsh : forall (L : Nat) (f g : Fin (2 ^ L) -> Bool),
+theorem plancherel_walsh : forall (L : Nat) (f g : Fin (2 ^ L) -> Bool),
     sumPow2 L (fun w => walshCoeff L f w * walshCoeff L g w) =
       ((2 ^ L : Nat) : Int) * sumPow2 L (fun u => pm1 (f u) * pm1 (g u))
   | 0, f, g => by dsimp only [sumPow2, walshCoeff]; simp
@@ -278,20 +278,20 @@ private theorem int_ofNat_mul : forall a b : Nat, ((a * b : Nat) : Int) = ((a : 
     have h1 : (((a + 1 : Nat) : Int)) = ((a : Nat) : Int) + 1 := by omega
     rw [h1, Int.add_mul, Int.one_mul, ← ih]; omega
 
-private theorem four_pow_eq_mul_self : forall k : Nat, 4 ^ k = 2 ^ k * 2 ^ k
+theorem four_pow_eq_mul_self : forall k : Nat, 4 ^ k = 2 ^ k * 2 ^ k
   | 0 => rfl
   | u + 1 => by
     rw [Nat.pow_succ 4 u, Nat.pow_succ 2 u, four_pow_eq_mul_self u]
     rw [Nat.mul_assoc (2 ^ u) 2 (2 ^ u * 2), Nat.mul_left_comm 2 (2 ^ u) 2, ← Nat.mul_assoc]
 
-private theorem parseval_walsh (L : Nat) (f : Fin (2 ^ L) -> Bool) :
+theorem parseval_walsh (L : Nat) (f : Fin (2 ^ L) -> Bool) :
     sumPow2 L (fun w => walshCoeff L f w * walshCoeff L f w) = ((4 ^ L : Nat) : Int) := by
   rw [plancherel_walsh L f f]
   have h1 : (fun u : Fin (2 ^ L) => pm1 (f u) * pm1 (f u)) = (fun _ => (1 : Int)) := by
     funext u; cases f u <;> rfl
   rw [h1, sumPow2_const L 1, Int.mul_one, ← int_ofNat_mul, ← four_pow_eq_mul_self L]
 
-private theorem walsh_zero_eq_bias : forall (L : Nat) (f : Fin (2 ^ L) -> Bool),
+theorem walsh_zero_eq_bias : forall (L : Nat) (f : Fin (2 ^ L) -> Bool),
     walshCoeff L f ⟨0, Nat.two_pow_pos L⟩ =
       ((countPow2 L (fun u => !f u) : Nat) : Int) - ((countPow2 L f : Nat) : Int)
   | 0, f => by dsimp only [walshCoeff, countPow2, pm1]; simp; by_cases h : f 0 = true <;> simp [h]
@@ -302,15 +302,15 @@ private theorem walsh_zero_eq_bias : forall (L : Nat) (f : Fin (2 ^ L) -> Bool),
     rw [walsh_zero_eq_bias L (fun u => f (prependBit false u)), walsh_zero_eq_bias L (fun u => f (prependBit true u))]
     omega
 
-private theorem flipCoord_zero_prepend {L : Nat} (b : Bool) (u : Fin (2 ^ L)) :
+theorem flipCoord_zero_prepend {L : Nat} (b : Bool) (u : Fin (2 ^ L)) :
     flipCoord ⟨0, Nat.succ_pos L⟩ (prependBit b u) = prependBit (!b) u := by
   dsimp only [flipCoord]; rw [headBit_prepend, edgeDst_prepend]
 
-private theorem flipCoord_succ_prepend {L : Nat} (k : Nat) (hk : k + 1 < L + 1) (b : Bool) (u : Fin (2 ^ L)) :
+theorem flipCoord_succ_prepend {L : Nat} (k : Nat) (hk : k + 1 < L + 1) (b : Bool) (u : Fin (2 ^ L)) :
     flipCoord ⟨k + 1, hk⟩ (prependBit b u) = prependBit b (flipCoord ⟨k, Nat.lt_of_succ_lt_succ hk⟩ u) := by
   dsimp only [flipCoord]; rw [headBit_prepend, edgeDst_prepend]
 
-private theorem single_coord_fourier_inf : forall (L : Nat) (f : Fin (2 ^ L) -> Bool) (j : Fin L),
+theorem single_coord_fourier_inf : forall (L : Nat) (f : Fin (2 ^ L) -> Bool) (j : Fin L),
     sumPow2 L (fun w => if wordBitFin w j then walshCoeff L f w * walshCoeff L f w else 0) =
       ((2 ^ L : Nat) : Int) * ((coordInfluence L f j : Nat) : Int)
   | 0, _, j => nomatch j
@@ -413,7 +413,7 @@ private theorem hammingWeight_zero : forall L : Nat, hammingWeight L ⟨0, Nat.t
     have hpre0 : (⟨0, Nat.two_pow_pos (L + 1)⟩ : Fin (2 ^ (L + 1))) = prependBit false ⟨0, Nat.two_pow_pos L⟩ := Fin.ext rfl
     rw [hpre0]; dsimp only [hammingWeight]; rw [headBit_prepend, edgeDst_prepend, hammingWeight_zero L]; rfl
 
-private theorem hammingWeight_eq_zero_iff : forall (L : Nat) (w : Fin (2 ^ L)),
+theorem hammingWeight_eq_zero_iff : forall (L : Nat) (w : Fin (2 ^ L)),
     hammingWeight L w = 0 ↔ w = ⟨0, Nat.two_pow_pos L⟩
   | 0, w => ⟨fun _ => Fin.ext (by have := w.isLt; omega), fun _ => rfl⟩
   | L + 1, w => by
@@ -943,10 +943,10 @@ private theorem countPow2_bij {k : Nat} (p q : Fin (2 ^ k) -> Bool)
       exact List.mem_filter.mpr ⟨mem_allPow2 k _, by rw [hpq (inv y), hright y]; exact (List.mem_filter.mp hy).2⟩)
   rw [List.length_map] at h1 h2; dsimp only [lp, lq] at h1 h2; omega
 
-private theorem rule_not_left (a b c : Bool) : rule (!a) b c = !(rule a b c) := by
+theorem rule_not_left (a b c : Bool) : rule (!a) b c = !(rule a b c) := by
   dsimp only [rule]; cases a <;> cases (b || c) <;> rfl
 
-private theorem coneApex_flipWest : forall (t : Nat) (u : Fin (2 ^ (2 * t + 1))),
+theorem coneApex_flipWest : forall (t : Nat) (u : Fin (2 ^ (2 * t + 1))),
     coneApex t (flipCoord ⟨0, by omega⟩ u) = !(coneApex t u)
   | 0, u => by dsimp only [coneApex, flipCoord]; rw [headBit_prepend]
   | t + 1, u => by

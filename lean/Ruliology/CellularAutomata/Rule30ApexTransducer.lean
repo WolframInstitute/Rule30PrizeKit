@@ -618,7 +618,7 @@ private theorem spatialStepWord_bit : ∀ (k : Nat) (u : Fin (2 ^ (k + 2))) (x :
       rw [spatialStepWord_bit k (Rule30ConeNoiseStability.edgeDst u) x (lo + 1) hsub ⟨j, by omega⟩]
       rw [show lo + 1 + 1 + (j : Int) = lo + 1 + ((j + 1 : Nat) : Int) by omega]
 
-private theorem coneApex_eq_evol : ∀ (m : Nat) (u : Fin (2 ^ (2 * m + 1))) (x : Int → Bool) (c : Int),
+theorem coneApex_eq_evol : ∀ (m : Nat) (u : Fin (2 ^ (2 * m + 1))) (x : Int → Bool) (c : Int),
     (∀ i : Fin (2 * m + 1), Rule30ConeNoiseStability.wordBitFin u i = x (c - (m : Int) + (i.val : Int))) →
     Rule30ConeNoiseStability.coneApex m u = evol x m c
   | 0, u, x, c, hu => by
