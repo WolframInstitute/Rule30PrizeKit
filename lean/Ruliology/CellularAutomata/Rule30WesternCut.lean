@@ -26,9 +26,15 @@ count on wheels after `J`, and `rest` is what it leaves of the column's balance.
   `strip_window` the charge on the wheels between two doublings is bounded over every later window.
 * `exists_doubling`: every row with a leftmost black cell has such wheels beyond any depth, and
   `doubling_early` dates them: a doubling of wheel `J` at clock `p` has settled by tick `J * p`.
+  `exists_clock`: it has one at every positive clock `p`, even or odd.
 * `balance_along`, `balance_slow`: along any choice of doublings `J n` with clocks `p n` and
   `J n * p n = o(n)`, fixed or growing, a column has density one half exactly when its charge after
   the cut is `o(n)`.
+* `weighted_window`, `weighted_balance_iff`: the same holds for every bounded weight whose period is
+  not divisible by four, such as `(-1) ^ t` or a residue class modulo an odd number. The three cuts
+  leave a bounded amount of the weighted rests, so the weighted balance of a column is `o(n)` exactly
+  when the weighted charge after the cut is. `rest_frozen`: modulo four it fails. A wheel of one
+  colour fixes the rest on two classes of ticks, where the colour is read from the charge alone.
 * `period_beyond`, `periodic_iff_beyond`: after any wheel `J`, doubling or not, a column is
   eventually periodic exactly when `eastDefect`, its tick-by-tick count on the wheels after `J`, is.
 * `problem1_iff_beyond`, `problem2_iff_beyond`: the centre column of the single seed.
@@ -68,13 +74,17 @@ theorem sumTo_sub (f g : Nat → Int) (n : Nat) :
   | zero => rfl
   | succ n ih => simp only [sumTo]; rw [ih]; omega
 
-/-- Any window of a sequence with `h (k + p) = -h k` and values at most one in size sums to
-at most `p` in size, whatever its length. -/
-theorem anti_window {h : Nat → Int} {p u : Nat} (hp : 0 < p)
-    (one : ∀ k, u ≤ k → (h k).natAbs ≤ 1) (anti : ∀ k, u ≤ k → h (k + p) = -h k) (n : Nat) :
-    (sumTo (fun i => h (u + i)) n).natAbs ≤ p := by
-  have small (m l : Nat) : (sumTo (fun i => h (u + m + i)) l).natAbs ≤ l :=
-    natAbs_sumTo_le _ _ fun i => one _ (by omega)
+/-- Any window of a sequence with `h (k + p) = -h k` and values at most `B` in size sums to at most
+`p * B` in size, whatever its length. -/
+theorem anti_window_le {h : Nat → Int} {p u B : Nat} (hp : 0 < p)
+    (small : ∀ k, u ≤ k → (h k).natAbs ≤ B) (anti : ∀ k, u ≤ k → h (k + p) = -h k) (n : Nat) :
+    (sumTo (fun i => h (u + i)) n).natAbs ≤ p * B := by
+  have part (m l : Nat) : (sumTo (fun i => h (u + m + i)) l).natAbs ≤ l * B := by
+    induction l with
+    | zero => simp [sumTo]
+    | succ l ih =>
+      rw [Rule30P2Bridge.sumTo_succ, Nat.succ_mul]
+      exact Nat.le_trans (Int.natAbs_add_le _ _) (Nat.add_le_add ih (small _ (by omega)))
   have flip (l : Nat) : sumTo (fun i => h (u + (p + i))) l = -sumTo (fun i => h (u + i)) l := by
     have e : sumTo (fun i => h (u + (p + i))) l = sumTo (fun i => (-1) * h (u + i)) l :=
       sumTo_congr _ _ _ fun i _ => by
@@ -83,25 +93,34 @@ theorem anti_window {h : Nat → Int} {p u : Nat} (hp : 0 < p)
   induction n using Nat.strongRecOn with
   | ind n ih =>
     by_cases le : n ≤ p
-    · have := small 0 n
+    · have := part 0 n
       simp only [Nat.add_zero] at this
-      omega
+      exact Nat.le_trans this (Nat.mul_le_mul_right B le)
     obtain ⟨m, rfl⟩ : ∃ m, n = p + m := ⟨n - p, by omega⟩
     have cut : sumTo (fun i => h (u + i)) (p + m) =
         sumTo (fun i => h (u + i)) p - sumTo (fun i => h (u + i)) m := by
       rw [sumTo_add (fun i => h (u + i)) p m, flip m]; omega
     by_cases lt : m ≤ p
     · obtain ⟨l, rfl⟩ : ∃ l, p = m + l := ⟨p - m, by omega⟩
-      have tail := small m l
-      have part := sumTo_add (fun i => h (u + i)) m l
-      simp only [← Nat.add_assoc] at part
-      rw [cut, part]; omega
+      have tail := part m l
+      have whole := sumTo_add (fun i => h (u + i)) m l
+      simp only [← Nat.add_assoc] at whole
+      have : l * B ≤ (m + l) * B := Nat.mul_le_mul_right B (by omega)
+      rw [cut, whole]; omega
     · obtain ⟨l, rfl⟩ : ∃ l, m = p + l := ⟨m - p, by omega⟩
       have again : sumTo (fun i => h (u + i)) (p + l) =
           sumTo (fun i => h (u + i)) p - sumTo (fun i => h (u + i)) l := by
         rw [sumTo_add (fun i => h (u + i)) p l, flip l]; omega
       have := ih l (by omega)
       rw [cut, again]; omega
+
+/-- Any window of a sequence with `h (k + p) = -h k` and values at most one in size sums to
+at most `p` in size, whatever its length. -/
+theorem anti_window {h : Nat → Int} {p u : Nat} (hp : 0 < p)
+    (one : ∀ k, u ≤ k → (h k).natAbs ≤ 1) (anti : ∀ k, u ≤ k → h (k + p) = -h k) (n : Nat) :
+    (sumTo (fun i => h (u + i)) n).natAbs ≤ p := by
+  have := anti_window_le hp one anti n
+  rwa [Nat.mul_one] at this
 
 /-- A periodic sequence gains the same amount over each period. -/
 theorem periodic_window {h : Nat → Int} {P u : Nat} (per : ∀ k, u ≤ k → h (k + P) = h k) (n : Nat) :
@@ -460,66 +479,100 @@ theorem strip_window {x : Int → Bool} {e : Int} {J S p K U q : Nat} (hp : 0 < 
     n (fun k _ => by unfold rest; omega), sumTo_mul_left] at parts
   omega
 
+/-- Wheel `0` is constant, and wheel `1` is constant from tick `1`. -/
+theorem first_wheels {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false) :
+    (∀ n t, Ld x e 0 (t + n) = Ld x e 0 t) ∧ ∀ n t, 1 ≤ t → Ld x e 1 (t + n) = Ld x e 1 t := by
+  have law := Ld_recurrence west
+  have fixed (n t : Nat) : Ld x e 0 (t + n) = Ld x e 0 t := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [← Nat.add_assoc, law.1, ih]
+  refine ⟨fixed, fun n t ht => ?_⟩
+  obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [← Nat.add_assoc, law.2.1, ih, law.2.1, show s + 1 + n = s + (1 + n) by omega, fixed]
+    cases Ld x e 0 s <;> simp
+
+/-- On a row with a leftmost black cell, some wheel never takes up a given positive clock. -/
+theorem exists_unsettled {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false)
+    (root : x e = true) {p : Nat} (hp : 0 < p) : ∃ j, ¬∃ T, PeriodFrom (Ld x e j) T p := by
+  have law := Ld_recurrence west
+  have edge : ∀ t, Ld x e 0 t = true := by
+    intro t
+    induction t with
+    | zero => unfold Ld; simpa [evol] using root
+    | succ t ih => rw [law.1, ih]
+  apply Classical.byContradiction
+  intro none
+  have all : ∀ j, ∃ T, PeriodFrom (Ld x e j) T p := fun j =>
+    Classical.byContradiction fun h => none ⟨j, h⟩
+  have common : ∀ m, ∃ T, ∀ j, j ≤ m → PeriodFrom (Ld x e j) T p := by
+    intro m
+    induction m with
+    | zero =>
+      obtain ⟨T, hT⟩ := all 0
+      exact ⟨T, fun j hj => by rw [show j = 0 by omega]; exact hT⟩
+    | succ m ih =>
+      obtain ⟨T, hT⟩ := ih
+      obtain ⟨U, hU⟩ := all (m + 1)
+      refine ⟨max T U, fun j hj => ?_⟩
+      by_cases le : j ≤ m
+      · exact period_mono (hT j le) (by omega)
+      · rw [show j = m + 1 by omega]; exact period_mono hU (by omega)
+  obtain ⟨T, hT⟩ := common (2 ^ p * 2 ^ p + 1)
+  have shifted : Recurrence (fun j t => Ld x e j (t + T)) :=
+    ⟨fun t => by simpa only [Nat.add_right_comm] using law.1 (t + T),
+      fun t => by simpa only [Nat.add_right_comm] using law.2.1 (t + T),
+      fun i t => by simpa only [Nat.add_right_comm] using law.2.2 i (t + T)⟩
+  obtain ⟨j, hj, bad⟩ := Rule30RootedWhiteReturns.escapes_clock shifted (edge _) hp
+  exact bad fun t _ => by simpa only [Nat.add_right_comm] using hT j hj (t + T) (by omega)
+
+/-- If wheels `0` and `1` take up the clock `p` and wheel `j` never does, some wheel before `j` is a
+doubling at `p`, and the wheel two after it never takes up `p`. -/
+theorem doubling_before {x : Int → Bool} {e : Int} {p j : Nat}
+    (h0 : ∃ T, PeriodFrom (Ld x e 0) T p) (h1 : ∃ T, PeriodFrom (Ld x e 1) T p)
+    (hj : ¬∃ T, PeriodFrom (Ld x e j) T p) :
+    ∃ k S, k + 2 ≤ j ∧ (¬∃ T, PeriodFrom (Ld x e (k + 2)) T p) ∧ Doubles x e (k + 1) S p := by
+  obtain ⟨k, hk, ⟨T, per0⟩, ⟨U, per1⟩, h2⟩ :=
+    Rule30LeftAntiPeriod.exists_step_break (P := fun i => ∃ T, PeriodFrom (Ld x e i) T p) h0 h1 hj
+  have per0 := period_mono per0 (Nat.le_max_left T U)
+  have per1 := period_mono per1 (Nat.le_max_right T U)
+  have white : ∀ t, max T U ≤ t → Ld x e (k + 1) t = false := by
+    intro t ht
+    cases b : Ld x e (k + 1) t with
+    | false => rfl
+    | true => exact absurd ⟨t + 1, reset_periodic (Ld_step k) per0 per1 ht b⟩ h2
+  refine ⟨k, max T U, hk, h2, white, ?_⟩
+  rcases white_period_or_antiperiodic (Ld_step k) per0 white with h | h
+  · exact absurd ⟨_, h⟩ h2
+  · exact h
+
 /-- Every row with a leftmost black cell has a doubling after any wheel, at an even clock. -/
 theorem exists_doubling {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false)
     (root : x e = true) (N : Nat) : ∃ J S r, N ≤ J ∧ Doubles x e J S (2 ^ (r + 1)) := by
   have law := Ld_recurrence west
   let P := 2 ^ (N + 1)
   have hP : 0 < P := Nat.two_pow_pos _
-  let Settled := fun j => ∃ T, PeriodFrom (Ld x e j) T P
-  have early : ∀ j, j ≤ N + 1 → Settled j := by
+  have early : ∀ j, j ≤ N + 1 → ∃ T, PeriodFrom (Ld x e j) T P := by
     intro j hj
     refine ⟨2 ^ j - 1, fun t ht => ?_⟩
     have h := period_mul
       (uniform_period law j) (2 ^ (N + 1 - j)) t ht
     rwa [← Nat.pow_add, show N + 1 - j + j = N + 1 by omega] at h
-  have edge : ∀ t, Ld x e 0 t = true := by
-    intro t
-    induction t with
-    | zero => unfold Ld; simpa [evol] using root
-    | succ t ih => rw [law.1, ih]
-  have fails : ∃ j, ¬Settled j := by
-    apply Classical.byContradiction
-    intro none
-    have all : ∀ j, Settled j := fun j => Classical.byContradiction fun h => none ⟨j, h⟩
-    have common : ∀ m, ∃ T, ∀ j, j ≤ m → PeriodFrom (Ld x e j) T P := by
-      intro m
-      induction m with
-      | zero =>
-        obtain ⟨T, hT⟩ := all 0
-        exact ⟨T, fun j hj => by rw [show j = 0 by omega]; exact hT⟩
-      | succ m ih =>
-        obtain ⟨T, hT⟩ := ih
-        obtain ⟨U, hU⟩ := all (m + 1)
-        refine ⟨max T U, fun j hj => ?_⟩
-        by_cases le : j ≤ m
-        · exact period_mono (hT j le) (by omega)
-        · rw [show j = m + 1 by omega]; exact period_mono hU (by omega)
-    obtain ⟨T, hT⟩ := common (2 ^ P * 2 ^ P + 1)
-    have shifted : Recurrence (fun j t => Ld x e j (t + T)) :=
-      ⟨fun t => by simpa only [Nat.add_right_comm] using law.1 (t + T),
-        fun t => by simpa only [Nat.add_right_comm] using law.2.1 (t + T),
-        fun i t => by simpa only [Nat.add_right_comm] using law.2.2 i (t + T)⟩
-    obtain ⟨j, hj, bad⟩ := Rule30RootedWhiteReturns.escapes_clock shifted (edge _) hP
-    exact bad fun t _ => by simpa only [Nat.add_right_comm] using hT j hj (t + T) (by omega)
-  obtain ⟨j, hj⟩ := fails
-  obtain ⟨k, hk, ⟨T, h0⟩, ⟨U, h1⟩, h2⟩ :=
-    Rule30LeftAntiPeriod.exists_step_break (early 0 (by omega)) (early 1 (by omega)) hj
-  have deep : N ≤ k + 1 := by
-    apply Nat.le_of_not_lt
-    intro lt
-    exact h2 (early (k + 2) (by omega))
-  have per0 := period_mono h0 (Nat.le_max_left T U)
-  have per1 := period_mono h1 (Nat.le_max_right T U)
-  have white : ∀ t, max T U ≤ t → Ld x e (k + 1) t = false := by
-    intro t ht
-    cases b : Ld x e (k + 1) t with
-    | false => rfl
-    | true => exact absurd ⟨t + 1, reset_periodic (Ld_step k) per0 per1 ht b⟩ h2
-  refine ⟨k + 1, max T U, N, deep, white, ?_⟩
-  rcases white_period_or_antiperiodic (Ld_step k) per0 white with h | h
-  · exact absurd ⟨_, h⟩ h2
-  · exact h
+  obtain ⟨j, hj⟩ := exists_unsettled west root hP
+  obtain ⟨k, S, -, h2, h⟩ := doubling_before (early 0 (by omega)) (early 1 (by omega)) hj
+  refine ⟨k + 1, S, N, Nat.le_of_not_lt fun lt => h2 (early (k + 2) (by omega)), h⟩
+
+/-- Every row with a leftmost black cell has a doubling at every positive clock. -/
+theorem exists_clock {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p = false)
+    (root : x e = true) {p : Nat} (hp : 0 < p) : ∃ J S, Doubles x e J S p := by
+  obtain ⟨j, hj⟩ := exists_unsettled west root hp
+  obtain ⟨fixed, first⟩ := first_wheels west
+  obtain ⟨k, S, -, -, h⟩ :=
+    doubling_before ⟨0, fun t _ => fixed p t⟩ ⟨1, fun t ht => first p t ht⟩ hj
+  exact ⟨k + 1, S, h⟩
 
 /-- A doubling of wheel `J` at clock `p` has settled by tick `J * p`. Run backwards, the recurrence
 gives every wheel up to `J` the period `p`; run forwards, each of them takes it up within `p` ticks
@@ -528,17 +581,7 @@ theorem doubling_early {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p
     (hp : 0 < p) (h : Doubles x e J S p) : 0 < J ∧ Doubles x e J (J * p) p := by
   obtain ⟨white, anti⟩ := h
   have law := Ld_recurrence west
-  have fixed (n t : Nat) : Ld x e 0 (t + n) = Ld x e 0 t := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [← Nat.add_assoc, law.1, ih]
-  have first (n t : Nat) (ht : 1 ≤ t) : Ld x e 1 (t + n) = Ld x e 1 t := by
-    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [← Nat.add_assoc, law.2.1, ih, law.2.1, show s + 1 + n = s + (1 + n) by omega, fixed]
-      cases Ld x e 0 s <;> simp
+  obtain ⟨fixed, first⟩ := first_wheels west
   match J with
   | 0 =>
     have a := anti (S + 1) (by omega)
@@ -675,6 +718,205 @@ theorem balance_slow {x : Int → Bool} {e : Int} (west : ∀ p, p < e → x p =
   rw [Int.natAbs_natCast, Nat.mul_assoc, ← Nat.mul_left_comm] at s
   rw [Int.natAbs_natCast]
   exact Nat.le_trans t s
+
+/-! ### Periodic weights -/
+
+/-- The ray from tick `t` of column `c` lands on wheel `J` when `t + (c - e) - J` is even and on
+wheel `J + 1` when it is odd. -/
+theorem rest_landing (x : Int → Bool) (e c : Int) {J t i : Nat} (h : J + (c - e).natAbs ≤ t)
+    (phase : ((t : Int) + (c - e) - J) % 2 = i) :
+    rest x e J c t =
+      altSignP2 (steps (c - e) J t) * spinValP2 (Ld x e (J + i) (t - steps (c - e) J t)) := by
+  rw [rest_eq x e c J t (by omega)]
+  congr 2
+  unfold Ld steps
+  congr 1
+  omega
+
+/-- A wheel that has settled to one colour freezes the rest on its landings: on one class of ticks
+modulo four the rest is that colour, and on the other class of the same parity its opposite. -/
+theorem rest_frozen {x : Int → Bool} {e c : Int} {J S i t : Nat} {b : Bool} (hi : i ≤ 1)
+    (still : ∀ u, S ≤ u → Ld x e (J + i) u = b) (ht : 2 * S + J + (c - e).natAbs ≤ t) :
+    (((t : Int) + (c - e) - J) % 4 = i → rest x e J c t = spinValP2 b) ∧
+      (((t : Int) + (c - e) - J) % 4 = i + 2 → rest x e J c t = -spinValP2 b) := by
+  have late : S ≤ t - steps (c - e) J t := by unfold steps; omega
+  constructor
+  · intro h
+    rw [rest_landing x e c (i := i) (by omega) (by omega), still _ late,
+      altSignP2_even (by unfold steps; omega), Int.one_mul]
+  · intro h
+    rw [rest_landing x e c (i := i) (by omega) (by omega), still _ late,
+      Rule30AntitheticGreenAndTauberian.altSignP2_odd (by unfold steps; omega), Int.neg_one_mul]
+
+/-- The weighted rests on the landings on one settled wheel. If the weight is at most `B` in size
+and has a period `T` with `T % 4 = 2`, they sum to at most `T * B` over every later window when the
+wheel keeps one colour, and to at most `T * p * B` when it changes colour every `p` ticks, `p` even. -/
+theorem landing_window {x : Int → Bool} {e c : Int} {J S i p T B : Nat} {χ : Nat → Int}
+    (bound : ∀ t, (χ t).natAbs ≤ B) (per : ∀ t, χ (t + T) = χ t) (two : T % 4 = 2)
+    (a : Nat) (ha : 2 * S + J + (c - e).natAbs ≤ a) (n : Nat) :
+    ((∃ b, ∀ u, S ≤ u → Ld x e (J + i) u = b) →
+      (sumTo (fun k => if ((a + k : Nat) + (c - e) - J : Int) % 2 = i then
+        χ (a + k) * rest x e J c (a + k) else 0) n).natAbs ≤ T * B) ∧
+    (0 < p → p % 2 = 0 → (∀ u, S ≤ u → Ld x e (J + i) (u + p) = !Ld x e (J + i) u) →
+      (sumTo (fun k => if ((a + k : Nat) + (c - e) - J : Int) % 2 = i then
+        χ (a + k) * rest x e J c (a + k) else 0) n).natAbs ≤ T * p * B) := by
+  let f (t : Nat) : Int := if ((t : Int) + (c - e) - J) % 2 = i then χ t * rest x e J c t else 0
+  have small (t : Nat) (ht : a ≤ t) : (f t).natAbs ≤ B := by
+    simp only [f]; split
+    · rw [Int.natAbs_mul]
+      exact Nat.le_trans (Nat.mul_le_mul (bound t) (rest_abs x e c J t (by omega))) (by omega)
+    · simp
+  have moved (k : Nat) (hk : k % 2 = 0) (t : Nat) (ht : a ≤ t) :
+      steps (c - e) J (t + k) = steps (c - e) J t + k / 2 ∧
+        t + k - steps (c - e) J (t + k) = t - steps (c - e) J t + k / 2 ∧
+        (((t + k : Nat) : Int) + (c - e) - J) % 2 = ((t : Int) + (c - e) - J) % 2 := by
+    unfold steps; omega
+  have cycle (k t : Nat) : χ (t + T * k) = χ t := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Nat.mul_succ, ← Nat.add_assoc, per, ih]
+  have late (t : Nat) (ht : a ≤ t) : S ≤ t - steps (c - e) J t := by unfold steps; omega
+  constructor
+  · rintro ⟨b, still⟩
+    refine anti_window_le (h := f) (by omega) small (fun t ht => ?_) n
+    obtain ⟨s1, s2, s3⟩ := moved T (by omega) t ht
+    simp only [f]
+    rw [s3]
+    split
+    · rename_i phase
+      rw [per, rest_landing x e c (by omega) (by rw [s3]; exact phase), s2, s1,
+        still _ (by have := late t ht; omega), rest_landing x e c (by omega) phase,
+        still _ (late t ht), altSignP2_add,
+        Rule30AntitheticGreenAndTauberian.altSignP2_odd (m := T / 2) (by omega)]
+      simp only [Int.mul_neg, Int.mul_one, Int.neg_mul]
+    · simp
+  · intro hp even anti
+    have even2 : (T * p) % 2 = 0 := by rw [Nat.mul_mod, even, Nat.mul_zero]
+    have half : T * p / 2 = (2 * (T / 4) + 1) * p := by
+      obtain ⟨r, hr⟩ : ∃ r, T = 4 * r + 2 := ⟨T / 4, by omega⟩
+      subst hr
+      rw [show (4 * r + 2) * p = 2 * ((2 * r + 1) * p) by rw [← Nat.mul_assoc]; congr 1; omega,
+        Nat.mul_div_cancel_left _ (by omega)]
+      congr 2; omega
+    refine anti_window_le (h := f) (Nat.mul_pos (by omega) hp) small (fun t ht => ?_) n
+    obtain ⟨s1, s2, s3⟩ := moved (T * p) even2 t ht
+    simp only [f]
+    rw [s3]
+    split
+    · rename_i phase
+      rw [cycle, rest_landing x e c (by omega) (by rw [s3]; exact phase), s2, s1, half,
+        Rule30LeftAntiPeriod.apply_add_odd_mul_of_antiperiodic anti (late t ht),
+        rest_landing x e c (by omega) phase, altSignP2_add,
+        altSignP2_even (m := (2 * (T / 4) + 1) * p) (by rw [Nat.mul_mod, even, Nat.mul_zero])]
+      cases Ld x e (J + i) (t - steps (c - e) J t) <;>
+        simp only [spinValP2, Bool.not_false, Bool.not_true, ite_true, Bool.false_eq_true,
+          ite_false, Int.mul_neg, Int.neg_neg, Int.mul_one]
+    · simp
+
+/-- A weight with a period not divisible by four also has a period `T` with `T % 4 = 2`, at most
+twice as long. -/
+theorem period_two_mod_four {χ : Nat → Int} {M : Nat} (per : ∀ t, χ (t + M) = χ t)
+    (four : M % 4 ≠ 0) : ∃ T, T % 4 = 2 ∧ T ≤ 2 * M ∧ ∀ t, χ (t + T) = χ t := by
+  by_cases odd : M % 2 = 1
+  · exact ⟨2 * M, by omega, by omega, fun t => by rw [show t + 2 * M = t + M + M by omega, per, per]⟩
+  · exact ⟨M, by omega, by omega, per⟩
+
+/-- Periodic weights at a doubling. Let a weight be at most `B` in size, with a period `M` not
+divisible by four. Then the cuts at `J`, `J + 1` and `J + 2` of a doubling with an even clock `p`
+leave at most `2 * M * (p + 1) * B` of the weighted rests over every later window of every column.
+For the weight `(-1) ^ t` this is the alternating balance. -/
+theorem weighted_window {x : Int → Bool} {e : Int} {J S p : Nat} (hp : 0 < p) (even : p % 2 = 0)
+    (h : Doubles x e J S p) {i : Nat} (hi : i ≤ 2) (c : Int) {χ : Nat → Int} {M B : Nat}
+    (per : ∀ t, χ (t + M) = χ t) (four : M % 4 ≠ 0) (bound : ∀ t, (χ t).natAbs ≤ B) (a : Nat)
+    (ha : 2 * (S + p + 3) + J + (c - e).natAbs ≤ a) (n : Nat) :
+    (sumTo (fun k => χ (a + k) * rest x e (J + i) c (a + k)) n).natAbs ≤ 2 * M * (p + 1) * B := by
+  obtain ⟨T, two, short, perT⟩ := period_two_mod_four per four
+  obtain ⟨black, turn⟩ := after_doubling h
+  obtain ⟨white, anti⟩ := h
+  have anti' : ∀ t, S + p + 2 ≤ t → Ld x e (J + 3) (t + p) = !Ld x e (J + 3) t := by
+    intro t ht
+    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+    rw [show s + 1 + p = s + p + 1 by omega, turn _ (by omega), turn _ (by omega),
+      anti _ (by omega)]
+  let f (j : Nat) (k : Nat) : Int :=
+    if ((a + k : Nat) + (c - e) - (J + i : Nat) : Int) % 2 = j then
+      χ (a + k) * rest x e (J + i) c (a + k) else 0
+  have split (k : Nat) : χ (a + k) * rest x e (J + i) c (a + k) = f 0 k + f 1 k := by
+    simp only [f]; split <;> split <;> omega
+  have sum (m : Nat) : sumTo (fun k => f 0 k + f 1 k) m = sumTo (f 0) m + sumTo (f 1) m := by
+    induction m with
+    | zero => rfl
+    | succ m ih => simp only [Rule30P2Bridge.sumTo_succ, ih]; omega
+  rw [sumTo_congr _ _ _ fun k _ => split k, sum]
+  have tri := Int.natAbs_add_le (sumTo (f 0) n) (sumTo (f 1) n)
+  have total : T * B + T * p * B ≤ 2 * M * (p + 1) * B := by
+    have e1 : T * B + T * p * B = T * (p + 1) * B := by
+      rw [Nat.mul_add, Nat.mul_one, Nat.add_mul]; omega
+    rw [e1]; exact Nat.mul_le_mul_right B (Nat.mul_le_mul_right (p + 1) short)
+  have win (j S' : Nat) (hS : 2 * S' + (J + i) + (c - e).natAbs ≤ a) :=
+    landing_window (x := x) (e := e) (c := c) (J := J + i) (S := S') (i := j) (p := p) bound perT
+      two a hS n
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl
+  · have w0 := (win 0 S (by omega)).1 ⟨false, white⟩
+    have w1 := (win 1 S (by omega)).2 hp even anti
+    simp only [f, Nat.add_zero] at w0 w1 ⊢
+    omega
+  · have w0 := (win 0 S (by omega)).2 hp even anti
+    have w1 := (win 1 (S + p + 1) (by omega)).1 ⟨true, fun u hu => black u hu⟩
+    simp only [f] at w0 w1 ⊢
+    omega
+  · have w0 := (win 0 (S + p + 1) (by omega)).1 ⟨true, fun u hu => black u hu⟩
+    have w1 := (win 1 (S + p + 2) (by omega)).2 hp even anti'
+    simp only [f] at w0 w1 ⊢
+    omega
+
+/-- So for every weight with a period not divisible by four, at each of the three cuts of a doubling
+with an even clock, the weighted balance of a column is `o(n)` exactly when the weighted charge
+after the cut is. -/
+theorem weighted_balance_iff {x : Int → Bool} {e : Int} {J S p : Nat} (hp : 0 < p) (even : p % 2 = 0)
+    (h : Doubles x e J S p) {i : Nat} (hi : i ≤ 2) (c : Int) {χ : Nat → Int} {M : Nat}
+    (per : ∀ t, χ (t + M) = χ t) (four : M % 4 ≠ 0) :
+    Sublinear (sumTo fun t => χ t * spinValP2 (evol x t c)) ↔
+      Sublinear (sumTo fun t => χ t * eastDefect x e (J + i) c t) := by
+  obtain ⟨B, bound⟩ : ∃ B, ∀ t, (χ t).natAbs ≤ B := by
+    have first : ∀ m, ∃ B, ∀ t, t < m → (χ t).natAbs ≤ B := by
+      intro m
+      induction m with
+      | zero => exact ⟨0, fun t ht => absurd ht (by omega)⟩
+      | succ m ih =>
+        obtain ⟨B, hB⟩ := ih
+        refine ⟨max B (χ m).natAbs, fun t ht => ?_⟩
+        by_cases lt : t < m
+        · exact Nat.le_trans (hB t lt) (Nat.le_max_left _ _)
+        · rw [show t = m by omega]; exact Nat.le_max_right _ _
+    obtain ⟨B, hB⟩ := first M
+    refine ⟨B, fun t => ?_⟩
+    have back (r k : Nat) : χ (r + M * k) = χ r := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [Nat.mul_succ, ← Nat.add_assoc, per, ih]
+    rw [← Nat.mod_add_div t M, back]
+    exact hB _ (Nat.mod_lt _ (by omega))
+  obtain ⟨a, ha⟩ : ∃ a, a = 2 * (S + p + 3) + J + (c - e).natAbs := ⟨_, rfl⟩
+  apply sublinear_iff (r := sumTo fun t => χ t * rest x e (J + i) c t)
+  · intro n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have one : χ n * rest x e (J + i) c n =
+          χ n * spinValP2 (evol x n c) - 2 * (χ n * eastDefect x e (J + i) c n) := by
+        unfold rest; rw [Int.mul_sub, Int.mul_left_comm]
+      simp only [Rule30P2Bridge.sumTo_succ]; rw [ih, one]; omega
+  · intro k hk
+    obtain ⟨C, hC⟩ : ∃ C, C = (sumTo (fun t => χ t * rest x e (J + i) c t) a).natAbs +
+        2 * M * (p + 1) * B := ⟨_, rfl⟩
+    refine ⟨max a (k * C), fun n hn => ?_⟩
+    have parts := sumTo_add (fun t => χ t * rest x e (J + i) c t) a (n - a)
+    rw [show a + (n - a) = n by omega] at parts
+    have later := weighted_window hp even h hi c per four bound a (by omega) (n - a)
+    have le : (sumTo (fun t => χ t * rest x e (J + i) c t) n).natAbs ≤ C := by
+      rw [parts]; exact Nat.le_trans (Int.natAbs_add_le _ _) (by omega)
+    exact Nat.le_trans (Nat.mul_le_mul_left k le) (by omega)
 
 /-! ### Periods of a column -/
 
