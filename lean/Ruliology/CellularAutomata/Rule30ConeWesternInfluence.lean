@@ -892,8 +892,8 @@ theorem odd_time_exact_western_influences (r : Nat) :
   exact ⟨hexact1, hexact2, hhd3, htot⟩
 
 /-- All-`k` sub-dictator noise stability decay: whenever `1 ≤ k ≤ t`, `binom2 t k = true`, and
-`0 ≤ b ≤ a`, `noiseCorrSum` decays strictly below a dictator by the `k`-dependent factor
-`(a + b) * 4 ^ k - 2 * b * (2 ^ (k + 1) - 1)`. Setting `k = t` covers every `t ≥ 1`; small `k`
+`0 ≤ b ≤ a`, `noiseCorrSum` is at most the value for a dictator times
+`1 - 2 * b * (2 ^ (k + 1) - 1) / ((a + b) * 4 ^ k)`. Setting `k = t` covers every `t ≥ 1`; small `k`
 (such as `k = 1` for odd `t` or `k = 2` for `t % 4 ∈ {2, 3}`) give `t`-independent factors. -/
 theorem uniform_sub_dictator_noise_decay (t k : Nat) (hk : 1 ≤ k) (hkt : k ≤ t)
     (hodd : binom2 t k = true) (a b : Int) (hb0 : 0 ≤ b) (hba : b ≤ a) :

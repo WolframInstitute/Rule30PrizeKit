@@ -22,11 +22,11 @@ pointwise sensitivity, and their application to Rule 30 via `AlgebraicDegree.coe
   contains a vertex `y ∈ U` whose induced degree in `Q_d[U]` satisfies `d ≤ inducedDeg U y ^ 2`.
   Huang's theorem is already formalized in Mathlib's archive as `Sensitivity.huang_degree_theorem`
   (`Archive/Sensitivity.lean`, by Barton, Commelin, Han, Hughes, Lewis, and Massot), which is not
-  part of the Mathlib library. Rather than using exterior algebra or spectral/interlacing
-  machinery, the proof here constructs Huang's signed adjacency matrix `A_d` (`A_d^2 = d • I`) and
-  applies the bipartite parity involution `J` (`J A_d = -A_d J`) directly to obtain
-  `finrank (ker (A_d - √d • I)) = 2^(d - 1)`, followed by Grassmann's dimension formula and a
-  maximum-entry bound.
+  part of the Mathlib library. Both proofs use Huang's signed adjacency matrix `A_d`
+  (`A_d^2 = d • I`), Grassmann's dimension formula and a maximum-entry bound. The archive obtains
+  a `2^(d - 1)`-dimensional space of eigenvectors as the image of an explicit injective map. The
+  proof here obtains `finrank (ker (A_d - √d • I)) = 2^(d - 1)` from the bipartite parity
+  involution `J` (`J A_d = -A_d J`), which exchanges the two eigenspaces.
 * `exists_sensitivity_sq_ge_of_coef`: for any finite nonempty coordinate set `S` on which
   `AlgebraicDegree.coef f S = 1`, there exists `x : ι → Bool` with
   `S.card ≤ (S.filter fun i => f (Function.update x i (!x i)) ≠ f x).card ^ 2`.
