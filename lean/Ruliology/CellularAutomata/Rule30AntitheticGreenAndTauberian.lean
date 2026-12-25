@@ -191,6 +191,10 @@ theorem altSignP2_even {m : Nat} (even : m % 2 = 0) : altSignP2 m = 1 := by
   rw [altSignP2_add]
   rcases (by omega : altSignP2 k = 1 ∨ altSignP2 k = -1) with h | h <;> rw [h] <;> rfl
 
+theorem altSignP2_odd {m : Nat} (odd : m % 2 = 1) : altSignP2 m = -1 := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  simp only [altSignP2]; rw [altSignP2_even (by omega)]
+
 private theorem spinCell_green_step_p2 (t : Nat) (x : Int) :
     spinCellP2 (t + 1) x + spinCellP2 t (x - 1) = 2 * nullDefectP2 t x := by
   simpa only [spinCellP2, evol_seed, nullDefect_seed] using spin_step seed t x
