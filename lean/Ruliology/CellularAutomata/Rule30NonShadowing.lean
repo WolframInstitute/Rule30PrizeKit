@@ -61,8 +61,6 @@ transitions onto the first two columns without changing the state count.
 
 Not proved: any explicit bound on `n` in `pseudo_not_traced`; limit, eventual, or average
 shadowing; anything about the center column of the single cell.
-
-Contributed by Oncu Kayalar with Antigravity.
 -/
 
 @[expose] public section
