@@ -1,8 +1,6 @@
 module
 
 public import Rule30Equivalents.AlgebraicDegree
-public import Ruliology.CellularAutomata.Rule30ConeNoiseStability
-public import Ruliology.CellularAutomata.Rule30ConeCertificates
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Analysis.Real.Sqrt
@@ -17,25 +15,26 @@ public import Mathlib.Tactic.NormNum
 # Huang's sensitivity theorem and `Ω(√t)` sensitivity and certificate lower bounds for Rule 30
 
 Formalizes Hao Huang's (2019) induced-subgraph theorem on the `d`-dimensional hypercube, the
-Gotsman–Linial (1992) parity reduction from full `𝔽₂`-degree to pointwise sensitivity, and their
-application to the Rule 30 light-cone apex `coneApex t` via `AlgebraicDegree.coef_center_top`:
+Gotsman–Linial (1992) parity reduction from a nonzero `𝔽₂` algebraic-normal-form coefficient to
+pointwise sensitivity, and their application to Rule 30 via `AlgebraicDegree.coef_center_top`:
 
 * `huang_induced_subgraph`: every subset `U` of `{0, 1}^d` (`d ≥ 1`) with `|U| > 2^(d - 1)`
-  contains a vertex `y ∈ U` whose induced degree in `Q_d[U]` satisfies `d ≤ deg_U(y)^2`.
-  The proof constructs Huang's signed adjacency matrix `A_d` (`A_d^2 = d • I`) and uses the
-  bipartite parity involution `J` (`J A_d = -A_d J`) to obtain `finrank (ker (A_d - √d • I)) = 2^(d - 1)`
-  without trace or spectral theory, followed by Grassmann's dimension formula and a maximum-entry bound.
-* `exists_sensitivity_sq_ge_of_coef_univ`: for every `d ≥ 1`, every Boolean function
-  `g : (Fin d → Bool) → Bool` with top-degree `𝔽₂` monomial `coef g univ = 1` admits a vertex `y`
-  with `d ≤ sens(g, y)^2`.
-* `exists_coneApex_sensitivity_sq_ge`: for every `t ≥ 1`, there exists an input
-  `u : Fin (2 ^ (2 * t + 1))` such that
-  `2 * t - 1 ≤ (pointSensitivity (2 * t + 1) (coneApex t) u - 1) ^ 2`
-  (improving the constant lower bound `≥ 2` in `Rule30ConeNoiseStability` to `⌈√(2t - 1)⌉ + 1`
-  for every `t ≥ 1`), and every subcube certificate `mask` at `u` satisfies
-  `2 * t - 1 ≤ (codim (2 * t + 1) mask - 1) ^ 2`.
-* `exists_evol_sensitivity_sq_ge`: the corresponding `Ω(√t)` sensitivity lower bound stated directly
-  on `Rule30Realization.evol · t 0` over `ℤ → Bool`.
+  contains a vertex `y ∈ U` whose induced degree in `Q_d[U]` satisfies `d ≤ inducedDeg U y ^ 2`.
+  Huang's theorem is already formalized in Mathlib's archive as `Sensitivity.huang_degree_theorem`
+  (`Archive/Sensitivity.lean`, by Barton, Commelin, Han, Hughes, Lewis, and Massot), which is not
+  part of the Mathlib library. Rather than using exterior algebra or spectral/interlacing
+  machinery, the proof here constructs Huang's signed adjacency matrix `A_d` (`A_d^2 = d • I`) and
+  applies the bipartite parity involution `J` (`J A_d = -A_d J`) directly to obtain
+  `finrank (ker (A_d - √d • I)) = 2^(d - 1)`, followed by Grassmann's dimension formula and a
+  maximum-entry bound.
+* `exists_sensitivity_sq_ge_of_coef`: for any finite nonempty coordinate set `S` on which
+  `AlgebraicDegree.coef f S = 1`, there exists `x : ι → Bool` with
+  `S.card ≤ (S.filter fun i => f (Function.update x i (!x i)) ≠ f x).card ^ 2`.
+* `exists_evol_sensitivity_sq_ge`: for every `t ≥ 1`, there exists `x : ℤ → Bool` whose number of
+  sensitive sites in `[-t, t]` for `Rule30Realization.evol · t 0` satisfies
+  `2 * t - 1 ≤ (sens - 1) ^ 2` (from `AlgebraicDegree.coef_center_top` on `[2 - t, t]` and
+  `AlgebraicDegree.evol_update_left` at `-t`), and every finite certificate set `S` determining
+  `evol · t 0` at `x` satisfies `2 * t - 1 ≤ (S.card - 1) ^ 2`.
 
 As in `AlgebraicDegree` and `QueryComplexity`, these are worst-case Boolean-function complexity
 lower bounds for computing the `t`-step map from an arbitrary initial configuration; they do not
@@ -49,7 +48,7 @@ namespace Rule30Equivalents.ApexSensitivity
 set_option autoImplicit false
 
 open Finset Ruliology.CellularAutomata Rule30Jen Rule30Realization
-  Rule30ConeNoiseStability Rule30ConeCertificates Rule30Equivalents.AlgebraicDegree
+  Rule30Equivalents.AlgebraicDegree
 
 /-! ### 1. Huang's Signed Adjacency Matrix on the `d`-Hypercube -/
 
@@ -62,7 +61,7 @@ def inducedDeg {d : ℕ} (U : Finset (Fin d → Bool)) (y : Fin d → Bool) : �
   (Finset.univ.filter fun j : Fin d => Function.update y j (!y j) ∈ U).card
 
 /-- Pointwise Boolean sensitivity of `g : (Fin d → Bool) → Bool` at `y`. -/
-def boolSens {d : ℕ} (g : (Fin d → Bool) → Bool) (y : Fin d → Bool) : ℕ :=
+private def boolSens {d : ℕ} (g : (Fin d → Bool) → Bool) (y : Fin d → Bool) : ℕ :=
   (Finset.univ.filter fun j : Fin d => g (Function.update y j (!y j)) ≠ g y).card
 
 /-- Huang's recursive signed adjacency matrix `A_d` on `{0, 1}^d`:
@@ -243,7 +242,7 @@ private theorem huang_anticomm_parity (d : ℕ) (v : (Fin d → Bool) → ℝ) :
     rw [paritySign_update x j]
     ring
 
-/-- **Huang's Induced Subgraph Theorem (2019)**: for every `d ≥ 1` and every subset `U` of the
+/-- Huang's Induced Subgraph Theorem (2019): for every `d ≥ 1` and every subset `U` of the
 `d`-dimensional hypercube with `|U| > 2 ^ (d - 1)`, there exists a vertex `y ∈ U` whose induced
 degree in `Q_d[U]` satisfies `d ≤ inducedDeg U y ^ 2`. -/
 theorem huang_induced_subgraph {d : ℕ} (hd : 1 ≤ d) (U : Finset (Fin d → Bool))
@@ -487,10 +486,10 @@ private theorem coef_boolParity_univ {d : ℕ} (hd : 2 ≤ d) :
   rw [← Finset.card_pos, Finset.card_erase_of_mem h0, Finset.card_univ, Fintype.card_fin]
   omega
 
-/-- **Gotsman–Linial + Huang sensitivity theorem**: for every `d ≥ 1` and every Boolean function
-`g : (Fin d → Bool) → Bool` whose top-degree `𝔽₂` monomial `∏_{j} y_j` is nonzero
-(`coef g univ = 1`), there exists `y : Fin d → Bool` with `d ≤ boolSens g y ^ 2`. -/
-theorem exists_sensitivity_sq_ge_of_coef_univ {d : ℕ} (hd : 1 ≤ d)
+/-- Gotsman–Linial + Huang sensitivity theorem on `Fin d`: for every `d ≥ 1` and every Boolean
+function `g : (Fin d → Bool) → Bool` with `coef g univ = 1`, there exists `y` with
+`d ≤ boolSens g y ^ 2`. -/
+private theorem exists_sensitivity_sq_ge_of_coef_univ {d : ℕ} (hd : 1 ≤ d)
     (g : (Fin d → Bool) → Bool) (hg : coef g Finset.univ = 1) :
     ∃ y : Fin d → Bool, d ≤ boolSens g y ^ 2 := by
   by_cases hd2 : d = 1
@@ -573,349 +572,198 @@ theorem exists_sensitivity_sq_ge_of_coef_univ {d : ℕ} (hd : 1 ≤ d)
   rw [hdeg_eq] at hdeg
   exact ⟨y, hdeg⟩
 
-/-! ### 4. Application to Rule 30 Light-Cone Apex `coneApex t` and Subcube Certificates -/
-
-private theorem headBit_prepend {k : ℕ} (b : Bool) (w : Fin (2 ^ k)) :
-    headBit (prependBit b w) = b := by
-  dsimp only [headBit, prependBit]; have hw := w.isLt; cases b <;> simp [hw]
-
-private theorem edgeDst_prepend {k : ℕ} (b : Bool) (w : Fin (2 ^ k)) :
-    edgeDst (prependBit b w) = w := by
-  apply Fin.ext; dsimp only [edgeDst, prependBit]
-  have hw := w.isLt
-  cases b
-  · simp [Nat.mod_eq_of_lt hw]
-  · simp [Nat.add_mod_left, Nat.mod_eq_of_lt hw]
-
-private theorem wordBitFin_flipCoord : ∀ {L : ℕ} (j i : Fin L) (u : Fin (2 ^ L)),
-    wordBitFin (flipCoord j u) i = if i = j then !(wordBitFin u i) else wordBitFin u i
-  | 0, j, _, _ => nomatch j
-  | _ + 1, ⟨0, _⟩, ⟨0, _⟩, u => by
-    dsimp only [flipCoord, wordBitFin]; rw [headBit_prepend, ite_eq_left rfl]
-  | _ + 1, ⟨0, _⟩, ⟨i' + 1, hi⟩, u => by
-    dsimp only [flipCoord, wordBitFin]
-    rw [edgeDst_prepend, ite_eq_right (fun h => by injection h; omega)]
-  | _ + 1, ⟨j' + 1, hj⟩, ⟨0, _⟩, u => by
-    dsimp only [flipCoord, wordBitFin]
-    rw [headBit_prepend, ite_eq_right (fun h => by injection h; omega)]
-  | _ + 1, ⟨j' + 1, hj⟩, ⟨i' + 1, hi⟩, u => by
-    dsimp only [flipCoord, wordBitFin]
-    rw [edgeDst_prepend, wordBitFin_flipCoord ⟨j', Nat.lt_of_succ_lt_succ hj⟩ ⟨i', Nat.lt_of_succ_lt_succ hi⟩ (edgeDst u)]
-    by_cases he : i' = j'
-    · subst he; simp
-    · rw [ite_eq_right (fun h => he (by injection h)), ite_eq_right (fun h => he (by injection h; omega))]
-
-private theorem wordBitFin_spatialStepWord : ∀ (k : ℕ) (u : Fin (2 ^ (k + 2))) (i : Fin k),
-    wordBitFin (spatialStepWord k u) i =
-      rule (wordBitFin u ⟨i.val, by omega⟩) (wordBitFin u ⟨i.val + 1, by omega⟩) (wordBitFin u ⟨i.val + 2, by omega⟩)
-  | 0, _, i => nomatch i
-  | _ + 1, u, ⟨0, _⟩ => by
-    dsimp only [spatialStepWord, wordBitFin]; rw [headBit_prepend]
-  | k + 1, u, ⟨i' + 1, hi⟩ => by
-    dsimp only [spatialStepWord, wordBitFin]; rw [edgeDst_prepend]
-    exact wordBitFin_spatialStepWord k (edgeDst u) ⟨i', Nat.lt_of_succ_lt_succ hi⟩
-
-private def ofBits : ∀ {L : ℕ}, (Fin L → Bool) → Fin (2 ^ L)
-  | 0, _ => ⟨0, by decide⟩
-  | _ + 1, f => prependBit (f ⟨0, Nat.succ_pos _⟩) (ofBits fun j => f ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩)
-
-private theorem wordBitFin_ofBits : ∀ {L : ℕ} (f : Fin L → Bool) (j : Fin L),
-    wordBitFin (ofBits f) j = f j
-  | 0, _, j => nomatch j
-  | _ + 1, f, ⟨0, _⟩ => by dsimp only [ofBits, wordBitFin]; exact headBit_prepend _ _
-  | _ + 1, f, ⟨j + 1, hj⟩ => by
-    dsimp only [ofBits, wordBitFin]; rw [edgeDst_prepend]
-    exact wordBitFin_ofBits _ ⟨j, Nat.lt_of_succ_lt_succ hj⟩
-
-private theorem coneApex_eq_evol_gen : ∀ (s : ℕ) (x : ℤ → Bool) (x0 : ℤ) (u : Fin (2 ^ (2 * s + 1))),
-    (∀ j : Fin (2 * s + 1), wordBitFin u j = x (x0 + (j.val : ℤ))) →
-    coneApex s u = evol x s (x0 + (s : ℤ))
-  | 0, x, x0, u, hu => by
-    have h0 := hu ⟨0, by decide⟩
-    dsimp only [coneApex, wordBitFin, evol] at h0 ⊢
-    rw [h0]
-  | s + 1, x, x0, u, hu => by
-    dsimp only [coneApex]
-    have hstep : ∀ i : Fin (2 * s + 1),
-        wordBitFin (spatialStepWord (2 * s + 1) u) i = evol x 1 ((x0 + 1) + (i.val : ℤ)) := by
-      intro i
-      rw [wordBitFin_spatialStepWord (2 * s + 1) u i,
-          hu ⟨i.val, by omega⟩, hu ⟨i.val + 1, by omega⟩, hu ⟨i.val + 2, by omega⟩]
-      show rule (x (x0 + (i.val : ℤ))) (x (x0 + ((i.val + 1 : ℕ) : ℤ))) (x (x0 + ((i.val + 2 : ℕ) : ℤ))) =
-           rule (x (x0 + 1 + (i.val : ℤ) - 1)) (x (x0 + 1 + (i.val : ℤ))) (x (x0 + 1 + (i.val : ℤ) + 1))
-      congr 1 <;> congr 1 <;> omega
-    have hevol_add : ∀ (a b : ℕ) (y : ℤ → Bool) (p : ℤ), evol (evol y a) b p = evol y (a + b) p := by
-      intro a b; induction b with
-      | zero => intro y p; rfl
-      | succ b ih =>
-        intro y p
-        show rule (evol (evol y a) b (p - 1)) (evol (evol y a) b p) (evol (evol y a) b (p + 1)) =
-             rule (evol y (a + b) (p - 1)) (evol y (a + b) p) (evol y (a + b) (p + 1))
-        rw [ih, ih, ih]
-    rw [coneApex_eq_evol_gen s (evol x 1) (x0 + 1) (spatialStepWord (2 * s + 1) u) hstep, hevol_add 1 s x]
-    rw [show 1 + s = s + 1 by omega]
-    congr 1; push_cast; omega
-
-private theorem sumCoordsNat_eq_finset_sum : ∀ (L : ℕ) (g : Fin L → ℕ),
-    sumCoordsNat L g = ∑ j : Fin L, g j
-  | 0, _ => rfl
-  | m + 1, g => by
-    dsimp only [sumCoordsNat]
-    rw [Fin.sum_univ_succ, sumCoordsNat_eq_finset_sum m]
-    rfl
-
-private theorem coneApex_flipWest : ∀ (t : ℕ) (u : Fin (2 ^ (2 * t + 1))),
-    coneApex t (flipCoord ⟨0, by omega⟩ u) = !(coneApex t u)
-  | 0, u => by dsimp only [coneApex, flipCoord]; rw [headBit_prepend]
-  | t + 1, u => by
-    have hrule : ∀ a b c : Bool, rule (!a) b c = !(rule a b c) := fun a b c => by
-      dsimp only [rule]; cases a <;> cases (b || c) <;> rfl
-    have hstep : ∀ (m : ℕ) (v : Fin (2 ^ (m + 3))),
-        spatialStepWord (m + 1) (flipCoord ⟨0, by omega⟩ v) = flipCoord ⟨0, by omega⟩ (spatialStepWord (m + 1) v) := by
-      intro m v; dsimp only [spatialStepWord, flipCoord]
-      rw [headBit_prepend, edgeDst_prepend, headBit_prepend, edgeDst_prepend, hrule]
-    dsimp only [coneApex]; rw [hstep (2 * t) u, coneApex_flipWest t]
-
-/-- **Universal `Ω(√t)` pointwise sensitivity and certificate complexity lower bound for Rule 30**:
-for every `t ≥ 1`, there exists an input `u : Fin (2 ^ (2 * t + 1))` such that:
-1. `2 * t - 1 ≤ (pointSensitivity (2 * t + 1) (coneApex t) u - 1) ^ 2`
-   (i.e. `pointSensitivity (2 * t + 1) (coneApex t) u ≥ ⌈√(2t - 1)⌉ + 1`), and
-2. every subcube certificate `mask` for `coneApex t` at `u` satisfies
-   `2 * t - 1 ≤ (codim (2 * t + 1) mask - 1) ^ 2`. -/
-theorem exists_coneApex_sensitivity_sq_ge {t : ℕ} (ht1 : 1 ≤ t) :
-    ∃ u : Fin (2 ^ (2 * t + 1)),
-      2 * t - 1 ≤ (pointSensitivity (2 * t + 1) (coneApex t) u - 1) ^ 2 ∧
-      ∀ mask : Fin (2 * t + 1) → Bool,
-        IsCertFor (2 * t + 1) (coneApex t) u mask →
-        2 * t - 1 ≤ (codim (2 * t + 1) mask - 1) ^ 2 := by
-  by_cases ht : t = 1
-  · subst ht
-    refine ⟨⟨0, by decide⟩, ?_, fun mask hcert => ?_⟩
-    · have hs3 := pointwise_sensitivity_conservation_and_cone_bounds.2.2.2
-      rw [hs3]; decide
-    · have hs3 := pointwise_sensitivity_conservation_and_cone_bounds.2.2.2
-      have hle := (subcube_cardinality_and_sensitivity_certificate_bound 3 (coneApex 1)).2.1
-        ⟨0, by decide⟩ mask hcert
-      rw [hs3] at hle
-      have : 2 ≤ codim 3 mask - 1 := by omega
-      nlinarith
-  · have ht2 : 2 ≤ t := by omega
-    let d := 2 * t - 1
-    have hd : 1 ≤ d := by dsimp only [d]; omega
-    let embed : (Fin d → Bool) → ℤ → Bool := fun y p =>
-      if h : (2 - (t : ℤ)) ≤ p ∧ p ≤ (t : ℤ) then
-        y ⟨(p - (2 - (t : ℤ))).toNat, by dsimp only [d]; omega⟩
-      else false
-    let g : (Fin d → Bool) → Bool := fun y => evol (embed y) t 0
-    have hcoef_g : coef g Finset.univ = 1 := by
-      have htop := AlgebraicDegree.coef_center_top ht2
-      rw [← htop, coef, coef]
-      let φ : Finset (Fin d) → Finset ℤ := fun U => U.image fun j => (2 - (t : ℤ)) + (j.val : ℤ)
-      refine Finset.sum_bij (fun U _ => φ U) ?_ ?_ ?_ ?_
-      · intro U _
-        rw [Finset.mem_powerset]
-        intro p hp
-        rcases Finset.mem_image.mp hp with ⟨j, _, rfl⟩
-        rw [Finset.mem_Icc]
-        have := j.isLt; dsimp only [d] at this; omega
-      · intro A _ B _ hAB
-        ext j
-        have hmem : (2 - (t : ℤ)) + (j.val : ℤ) ∈ φ A ↔ (2 - (t : ℤ)) + (j.val : ℤ) ∈ φ B := by
-          rw [hAB]
-        simp only [φ, Finset.mem_image] at hmem
-        constructor
-        · intro hj
-          rcases hmem.mp ⟨j, hj, rfl⟩ with ⟨k, hk, hkj⟩
-          have : k = j := Fin.ext (by omega)
-          rwa [← this]
-        · intro hj
-          rcases hmem.mpr ⟨j, hj, rfl⟩ with ⟨k, hk, hkj⟩
-          have : k = j := Fin.ext (by omega)
-          rwa [← this]
-      · intro V hV
-        rw [Finset.mem_powerset] at hV
-        let U : Finset (Fin d) := Finset.univ.filter fun j => (2 - (t : ℤ)) + (j.val : ℤ) ∈ V
-        refine ⟨U, Finset.mem_powerset.mpr (Finset.subset_univ _), ?_⟩
-        ext p
-        simp only [φ, U, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-        constructor
-        · rintro ⟨j, hj, rfl⟩; exact hj
-        · intro hp
-          have hp_icc := Finset.mem_Icc.mp (hV hp)
-          refine ⟨⟨(p - (2 - (t : ℤ))).toNat, by dsimp only [d]; omega⟩, ?_, ?_⟩
-          · convert hp using 1; dsimp only; omega
-          · dsimp only; omega
-      · intro U _
-        congr 1; dsimp only [g]
-        have hemb : embed (ind U) = ind (φ U) := by
-          funext p; dsimp only [embed, ind, φ]
-          by_cases h : (2 - (t : ℤ)) ≤ p ∧ p ≤ (t : ℤ)
-          · rw [dite_eq_left h]
-            simp only [Finset.mem_image, decide_eq_decide]
-            constructor
-            · intro hj; exact ⟨⟨(p - (2 - (t : ℤ))).toNat, by dsimp only [d]; omega⟩, hj, by dsimp only; omega⟩
-            · rintro ⟨j, hj, hjp⟩
-              have hfin : (⟨(p - (2 - (t : ℤ))).toNat, by dsimp only [d]; omega⟩ : Fin d) = j :=
-                Fin.ext (by dsimp only; omega)
-              rwa [hfin]
-          · rw [dite_eq_right h]
-            symm; rw [decide_eq_false_iff_not, Finset.mem_image]
-            rintro ⟨j, _, rfl⟩
-            have := j.isLt; dsimp only [d] at this; omega
-        rw [hemb]
-    obtain ⟨y, hy_sq⟩ := exists_sensitivity_sq_ge_of_coef_univ hd g hcoef_g
-    -- Lift `y` to `u : Fin (2 ^ (2 * t + 1))` with bits `0, 1` set to `false`
-    let uBits : Fin (2 * t + 1) → Bool := fun i =>
-      if h : 2 ≤ i.val then y ⟨i.val - 2, by dsimp only [d]; omega⟩ else false
-    let u : Fin (2 ^ (2 * t + 1)) := ofBits uBits
-    have hu_apex : coneApex t u = g y := by
-      have h := coneApex_eq_evol_gen t (embed y) (-(t : ℤ)) u (fun j => by
-        rw [wordBitFin_ofBits]
-        dsimp only [uBits, embed]
-        by_cases hj : 2 ≤ j.val
-        · have hb : (2 - (t : ℤ)) ≤ -(t : ℤ) + (j.val : ℤ) ∧ -(t : ℤ) + (j.val : ℤ) ≤ (t : ℤ) := by omega
-          rw [dite_eq_left hj, dite_eq_left hb]
-          congr 1; apply Fin.ext; dsimp only; omega
-        · have hnb : ¬ ((2 - (t : ℤ)) ≤ -(t : ℤ) + (j.val : ℤ) ∧ -(t : ℤ) + (j.val : ℤ) ≤ (t : ℤ)) := by omega
-          rw [dite_eq_right hj, dite_eq_right hnb])
-      rwa [show -(t : ℤ) + (t : ℤ) = 0 by omega] at h
-    have hu_flip : ∀ j : Fin d,
-        coneApex t (flipCoord ⟨j.val + 2, by dsimp only [d] at *; omega⟩ u) = g (Function.update y j (!y j)) := by
-      intro j
-      have h := coneApex_eq_evol_gen t (embed (Function.update y j (!y j))) (-(t : ℤ))
-        (flipCoord ⟨j.val + 2, by dsimp only [d] at *; omega⟩ u) (fun i => by
-        rw [wordBitFin_flipCoord, wordBitFin_ofBits]
-        dsimp only [uBits, embed]
-        by_cases hi : 2 ≤ i.val
-        · have hb : (2 - (t : ℤ)) ≤ -(t : ℤ) + (i.val : ℤ) ∧ -(t : ℤ) + (i.val : ℤ) ≤ (t : ℤ) := by omega
-          rw [dite_eq_left hi, dite_eq_left hb]
-          let i' : Fin d := ⟨i.val - 2, by dsimp only [d]; omega⟩
-          have hi'_eq : (⟨(-(t : ℤ) + (i.val : ℤ) - (2 - (t : ℤ))).toNat, by dsimp only [d]; omega⟩ : Fin d) = i' :=
-            Fin.ext (by dsimp only [i']; omega)
-          rw [hi'_eq]
-          by_cases heq : i = ⟨j.val + 2, by dsimp only [d] at *; omega⟩
-          · have hji : i' = j := Fin.ext (by dsimp only [i']; have := congrArg Fin.val heq; dsimp only at this; omega)
-            rw [ite_eq_left heq, hji, Function.update_self]
-            change (!y i') = !y j
-            rw [hji]
-          · have hji : i' ≠ j := fun h => heq (Fin.ext (by
-              have := congrArg Fin.val h; dsimp only [i'] at this; dsimp only; omega))
-            rw [ite_eq_right heq, Function.update_of_ne hji]
-        · have hne : i ≠ ⟨j.val + 2, by dsimp only [d] at *; omega⟩ := fun h => hi (by
-            have := congrArg Fin.val h; dsimp only at this; omega)
-          have hnb : ¬ ((2 - (t : ℤ)) ≤ -(t : ℤ) + (i.val : ℤ) ∧ -(t : ℤ) + (i.val : ℤ) ≤ (t : ℤ)) := by omega
-          rw [ite_eq_right hne, dite_eq_right hi, dite_eq_right hnb])
-      rwa [show -(t : ℤ) + (t : ℤ) = 0 by omega] at h
-    -- Relate `pointSensitivity` to `boolSens g y + 1` (extra `+1` from coordinate `0`)
-    have hsens_ge : boolSens g y + 1 ≤ pointSensitivity (2 * t + 1) (coneApex t) u := by
-      dsimp only [pointSensitivity, boolSens]
-      rw [sumCoordsNat_eq_finset_sum]
-      let Ssens : Finset (Fin (2 * t + 1)) :=
-        Finset.univ.filter fun i => coneApex t (flipCoord i u) ≠ coneApex t u
-      have hsum_card : ∑ i : Fin (2 * t + 1),
-          (if decide (coneApex t (flipCoord i u) ≠ coneApex t u) = true then 1 else 0) = Ssens.card := by
-        simp only [decide_eq_true_eq, Ssens, Finset.sum_boole, Nat.cast_id]
-      rw [hsum_card]
-      let Simg : Finset (Fin (2 * t + 1)) :=
-        (Finset.univ.filter fun j : Fin d => g (Function.update y j (!y j)) ≠ g y).image
-          (fun j : Fin d => ⟨j.val + 2, by dsimp only [d] at *; omega⟩)
-      have h0_mem : (⟨0, by omega⟩ : Fin (2 * t + 1)) ∈ Ssens := by
-        simp only [Ssens, Finset.mem_filter, Finset.mem_univ, true_and]
-        rw [coneApex_flipWest]; cases coneApex t u <;> decide
-      have h0_not : (⟨0, by omega⟩ : Fin (2 * t + 1)) ∉ Simg := by
-        simp only [Simg, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
-        rintro j ⟨_, heq⟩
-        have := congrArg Fin.val heq; dsimp only at this; omega
-      have hsub : insert ⟨0, by omega⟩ Simg ⊆ Ssens := by
-        intro i hi
-        rcases Finset.mem_insert.mp hi with rfl | himg
-        · exact h0_mem
-        · rcases Finset.mem_image.mp himg with ⟨j, hj, rfl⟩
-          simp only [Ssens, Finset.mem_filter, Finset.mem_univ, true_and]
-          rw [hu_flip j, hu_apex]
-          exact (Finset.mem_filter.mp hj).2
-      have hcard_img : Simg.card = (Finset.univ.filter fun j : Fin d => g (Function.update y j (!y j)) ≠ g y).card := by
-        refine Finset.card_image_of_injective _ (fun a b hab => Fin.ext (by
-          have := congrArg Fin.val hab; dsimp only at this; omega))
-      have hle := Finset.card_le_card hsub
-      rw [Finset.card_insert_of_notMem h0_not, hcard_img] at hle
-      omega
-    have hsq_u : 2 * t - 1 ≤ (pointSensitivity (2 * t + 1) (coneApex t) u - 1) ^ 2 := by
-      have h1 : boolSens g y ≤ pointSensitivity (2 * t + 1) (coneApex t) u - 1 := by omega
-      exact le_trans hy_sq (Nat.pow_le_pow_left h1 2)
-    refine ⟨u, hsq_u, fun mask hcert => ?_⟩
-    have hcert_le := (subcube_cardinality_and_sensitivity_certificate_bound (2 * t + 1) (coneApex t)).2.1
-      u mask hcert
-    have h2 : pointSensitivity (2 * t + 1) (coneApex t) u - 1 ≤ codim (2 * t + 1) mask - 1 := by omega
-    exact le_trans hsq_u (Nat.pow_le_pow_left h2 2)
-
-/-- Direct `Rule30Realization.evol` formulation: for every `t ≥ 1`, there exists an initial
-configuration `x : ℤ → Bool` whose number of sensitive sites in `[-t, t]` for `evol · t 0`
-satisfies `2 * t - 1 ≤ (sens - 1) ^ 2`. -/
-theorem exists_evol_sensitivity_sq_ge {t : ℕ} (ht1 : 1 ≤ t) :
-    ∃ x : ℤ → Bool,
-      2 * t - 1 ≤
-        (((Finset.Icc (-(t : ℤ)) t).filter fun i =>
-            evol (Function.update x i (!x i)) t 0 ≠ evol x t 0).card - 1) ^ 2 := by
-  obtain ⟨u, hsq, _⟩ := exists_coneApex_sensitivity_sq_ge ht1
-  let x : ℤ → Bool := fun p =>
-    if h : -(t : ℤ) ≤ p ∧ p ≤ (t : ℤ) then
-      wordBitFin u ⟨(p + t).toNat, by omega⟩
-    else false
-  have hx_apex : coneApex t u = evol x t 0 := by
-    have h := coneApex_eq_evol_gen t x (-(t : ℤ)) u (fun j => by
-      dsimp only [x]
-      have hb : -(t : ℤ) ≤ -(t : ℤ) + (j.val : ℤ) ∧ -(t : ℤ) + (j.val : ℤ) ≤ (t : ℤ) := by omega
-      rw [dite_eq_left hb]
-      congr 1; apply Fin.ext; dsimp only; omega)
-    rwa [show -(t : ℤ) + (t : ℤ) = 0 by omega] at h
-  have hx_flip : ∀ j : Fin (2 * t + 1),
-      coneApex t (flipCoord j u) = evol (Function.update x ((j.val : ℤ) - t) (!x ((j.val : ℤ) - t))) t 0 := by
-    intro j
-    have h := coneApex_eq_evol_gen t (Function.update x ((j.val : ℤ) - t) (!x ((j.val : ℤ) - t)))
-      (-(t : ℤ)) (flipCoord j u) (fun i => by
-      rw [wordBitFin_flipCoord]
-      have hb : -(t : ℤ) ≤ -(t : ℤ) + (i.val : ℤ) ∧ -(t : ℤ) + (i.val : ℤ) ≤ (t : ℤ) := by omega
-      by_cases hij : i = j
-      · subst hij
-        have heq_p : -(t : ℤ) + (i.val : ℤ) = (i.val : ℤ) - t := by omega
-        rw [ite_eq_left rfl, heq_p, Function.update_self]
-        dsimp only [x]; rw [dite_eq_left (by omega)]
-        congr 2; apply Fin.ext; dsimp only; omega
-      · have hne_p : -(t : ℤ) + (i.val : ℤ) ≠ (j.val : ℤ) - t := by
-          intro hp; apply hij; apply Fin.ext; omega
-        rw [ite_eq_right hij, Function.update_of_ne hne_p]
-        dsimp only [x]; rw [dite_eq_left hb]
-        congr 1; apply Fin.ext; dsimp only; omega)
-    rwa [show -(t : ℤ) + (t : ℤ) = 0 by omega] at h
-  have hcard_eq : pointSensitivity (2 * t + 1) (coneApex t) u =
-      ((Finset.Icc (-(t : ℤ)) t).filter fun i =>
-        evol (Function.update x i (!x i)) t 0 ≠ evol x t 0).card := by
-    dsimp only [pointSensitivity]
-    rw [sumCoordsNat_eq_finset_sum]
-    have hsum : ∑ j : Fin (2 * t + 1),
-        (if decide (coneApex t (flipCoord j u) ≠ coneApex t u) = true then 1 else 0) =
-        (Finset.univ.filter fun j : Fin (2 * t + 1) => coneApex t (flipCoord j u) ≠ coneApex t u).card := by
-      simp only [decide_eq_true_eq, Finset.sum_boole, Nat.cast_id]
-    rw [hsum]
-    refine Finset.card_bij (fun (j : Fin (2 * t + 1)) _ => (j.val : ℤ) - t) ?_ ?_ ?_
+/-- General Gotsman–Linial + Huang sensitivity theorem in terms of `AlgebraicDegree.coef`:
+for any finite nonempty coordinate set `S` on which `coef f S = 1`, there exists `x : ι → Bool`
+whose number of sensitive coordinates inside `S` satisfies `S.card ≤ sens^2`. -/
+theorem exists_sensitivity_sq_ge_of_coef {ι : Type*} [DecidableEq ι] (f : (ι → Bool) → Bool)
+    {S : Finset ι} (hS : S.Nonempty) (hc : coef f S = 1) :
+    ∃ x : ι → Bool, S.card ≤ (S.filter fun i => f (Function.update x i (!x i)) ≠ f x).card ^ 2 := by
+  let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
+  let embed : (Fin S.card → Bool) → (ι → Bool) := fun y i =>
+    if h : i ∈ S then y (e.symm ⟨i, h⟩) else false
+  let g : (Fin S.card → Bool) → Bool := fun y => f (embed y)
+  have hcoef_g : coef g Finset.univ = 1 := by
+    rw [← hc, coef, coef]
+    let φ : Finset (Fin S.card) → Finset ι := fun U => U.image fun j => (e j).1
+    refine Finset.sum_bij (fun U _ => φ U) ?_ ?_ ?_ ?_
+    · intro U _
+      rw [Finset.mem_powerset]
+      intro i hi
+      rcases Finset.mem_image.mp hi with ⟨j, _, rfl⟩
+      exact (e j).2
+    · intro A _ B _ hAB
+      ext j
+      have hmem : (e j).1 ∈ φ A ↔ (e j).1 ∈ φ B := by rw [hAB]
+      simp only [φ, Finset.mem_image] at hmem
+      constructor
+      · intro hj
+        rcases hmem.mp ⟨j, hj, rfl⟩ with ⟨k, hk, hkj⟩
+        have : k = j := e.injective (Subtype.ext hkj)
+        rwa [← this]
+      · intro hj
+        rcases hmem.mpr ⟨j, hj, rfl⟩ with ⟨k, hk, hkj⟩
+        have : k = j := e.injective (Subtype.ext hkj)
+        rwa [← this]
+    · intro V hV
+      rw [Finset.mem_powerset] at hV
+      let U : Finset (Fin S.card) := Finset.univ.filter fun j => (e j).1 ∈ V
+      refine ⟨U, Finset.mem_powerset.mpr (Finset.subset_univ _), ?_⟩
+      ext i
+      simp only [φ, U, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨j, hj, rfl⟩; exact hj
+      · intro hi
+        refine ⟨e.symm ⟨i, hV hi⟩, ?_, ?_⟩
+        · simpa using hi
+        · simp
+    · intro U _
+      congr 1; dsimp only [g]
+      have hemb : embed (ind U) = ind (φ U) := by
+        funext i; dsimp only [embed, ind, φ]
+        by_cases hi : i ∈ S
+        · rw [dite_eq_left hi]
+          simp only [Finset.mem_image, decide_eq_decide]
+          constructor
+          · intro hj; exact ⟨e.symm ⟨i, hi⟩, hj, by simp⟩
+          · rintro ⟨j, hj, hji⟩
+            have hjeq : e.symm ⟨i, hi⟩ = j := by
+              apply e.injective; apply Subtype.ext; simpa using hji.symm
+            rwa [hjeq]
+        · rw [dite_eq_right hi]
+          symm; rw [decide_eq_false_iff_not, Finset.mem_image]
+          rintro ⟨j, _, rfl⟩
+          exact hi (e j).2
+      rw [hemb]
+  obtain ⟨y, hy_sq⟩ := exists_sensitivity_sq_ge_of_coef_univ (Finset.card_pos.mpr hS) g hcoef_g
+  refine ⟨embed y, ?_⟩
+  have hupd : ∀ j : Fin S.card,
+      embed (Function.update y j (!y j)) = Function.update (embed y) (e j).1 (!(embed y (e j).1)) := by
+    intro j; funext i
+    by_cases hi : i = (e j).1
+    · subst hi
+      rw [Function.update_self]
+      dsimp only [embed]
+      rw [dite_eq_left (e j).2, dite_eq_left (e j).2]
+      have hsym : e.symm ⟨(e j).1, (e j).2⟩ = j := by simp
+      rw [hsym, Function.update_self]
+    · rw [Function.update_of_ne hi]
+      dsimp only [embed]
+      by_cases hiS : i ∈ S
+      · rw [dite_eq_left hiS, dite_eq_left hiS]
+        have hne : e.symm ⟨i, hiS⟩ ≠ j := fun heq => hi (by
+          have := congrArg (fun k => (e k).1) heq
+          simpa using this)
+        rw [Function.update_of_ne hne]
+      · rw [dite_eq_right hiS, dite_eq_right hiS]
+  have hcard_eq : boolSens g y =
+      (S.filter fun i => f (Function.update (embed y) i (!embed y i)) ≠ f (embed y)).card := by
+    dsimp only [boolSens]
+    refine Finset.card_bij (fun (j : Fin S.card) _ => (e j).1) ?_ ?_ ?_
     · intro j hj
       rw [Finset.mem_filter] at hj ⊢
-      refine ⟨Finset.mem_Icc.mpr (by omega), ?_⟩
-      rw [← hx_flip j, ← hx_apex]
-      exact hj.2
+      refine ⟨(e j).2, ?_⟩
+      simpa only [g, hupd j] using hj.2
     · intro a _ b _ hab
-      apply Fin.ext; omega
-    · intro p hp
-      rw [Finset.mem_filter, Finset.mem_Icc] at hp
-      refine ⟨⟨(p + t).toNat, by omega⟩, ?_, by dsimp only; omega⟩
+      exact e.injective (Subtype.ext hab)
+    · intro i hi
+      rw [Finset.mem_filter] at hi
+      refine ⟨e.symm ⟨i, hi.1⟩, ?_, by simp⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_univ _, ?_⟩
-      rw [hx_flip, hx_apex]
-      have hp_eq : ((((p + (t : ℤ)).toNat : ℕ) : ℤ) - (t : ℤ)) = p := by omega
-      dsimp only
-      rw [hp_eq]
-      exact hp.2
-  exact ⟨x, hcard_eq ▸ hsq⟩
+      dsimp only [g]
+      rw [hupd]
+      simpa using hi.2
+  rwa [← hcard_eq]
+
+/-! ### 4. Application to Rule 30 Evolution `evol · t 0` and Certificates -/
+
+/-- Universal `Ω(√t)` pointwise sensitivity and certificate lower bound for Rule 30: for every
+`t ≥ 1`, there exists an initial configuration `x : ℤ → Bool` whose number of sensitive sites in
+`[-t, t]` for `evol · t 0`, and the size of every finite certificate set `S` determining
+`evol · t 0` at `x`, both satisfy `2 * t - 1 ≤ (card - 1) ^ 2`. -/
+theorem exists_evol_sensitivity_sq_ge {t : ℕ} (ht : 1 ≤ t) :
+    ∃ x : ℤ → Bool,
+      2 * t - 1 ≤ (((Finset.Icc (-(t : ℤ)) t).filter fun i =>
+          evol (Function.update x i (!x i)) t 0 ≠ evol x t 0).card - 1) ^ 2 ∧
+      ∀ S : Finset ℤ,
+        (∀ y : ℤ → Bool, (∀ i ∈ S, y i = x i) → evol y t 0 = evol x t 0) →
+          2 * t - 1 ≤ (S.card - 1) ^ 2 := by
+  suffices hsens : ∃ x : ℤ → Bool,
+      2 * t - 1 ≤ (((Finset.Icc (-(t : ℤ)) t).filter fun i =>
+          evol (Function.update x i (!x i)) t 0 ≠ evol x t 0).card - 1) ^ 2 by
+    obtain ⟨x, hx⟩ := hsens
+    refine ⟨x, hx, fun S hS => ?_⟩
+    have hsub : ((Finset.Icc (-(t : ℤ)) t).filter fun i =>
+        evol (Function.update x i (!x i)) t 0 ≠ evol x t 0) ⊆ S := by
+      intro i hi
+      by_contra hiS
+      have hagree : ∀ j ∈ S, Function.update x i (!x i) j = x j := fun j hj =>
+        Function.update_of_ne (fun (hji : j = i) => hiS (hji ▸ hj)) (!x i) x
+      exact (Finset.mem_filter.mp hi).2 (hS _ hagree)
+    have hcard_le := Finset.card_le_card hsub
+    exact le_trans hx (Nat.pow_le_pow_left (by omega) 2)
+  by_cases ht1 : t = 1
+  · subst ht1
+    refine ⟨fun _ => false, ?_⟩
+    have hsub : ({(-1 : ℤ), 0, 1} : Finset ℤ) ⊆
+        (Finset.Icc (-1 : ℤ) 1).filter fun i =>
+          evol (Function.update (fun _ => false) i (!false)) 1 0 ≠ evol (fun _ => false) 1 0 := by
+      intro i hi
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+      rcases hi with rfl | rfl | rfl <;>
+        simp [evol, rule, Function.update_apply]
+    have hle := Finset.card_le_card hsub
+    have hc3 : ({(-1 : ℤ), 0, 1} : Finset ℤ).card = 3 := by decide
+    rw [hc3] at hle
+    have : 2 ≤ (((Finset.Icc (-1 : ℤ) 1).filter fun i =>
+        evol (Function.update (fun _ => false) i (!false)) 1 0 ≠ evol (fun _ => false) 1 0).card - 1) := by omega
+    nlinarith
+  · have ht2 : 2 ≤ t := by omega
+    let S : Finset ℤ := Finset.Icc (2 - (t : ℤ)) t
+    have hScard : S.card = 2 * t - 1 := by
+      dsimp only [S]; rw [Int.card_Icc]; omega
+    have hSne : S.Nonempty := ⟨t, Finset.mem_Icc.mpr (by omega)⟩
+    obtain ⟨x, hx⟩ := exists_sensitivity_sq_ge_of_coef (fun x => evol x t 0) hSne
+      (AlgebraicDegree.coef_center_top ht2)
+    rw [hScard] at hx
+    refine ⟨x, ?_⟩
+    let A : Finset ℤ := S.filter fun i => evol (Function.update x i (!x i)) t 0 ≠ evol x t 0
+    let B : Finset ℤ := (Finset.Icc (-(t : ℤ)) t).filter fun i =>
+      evol (Function.update x i (!x i)) t 0 ≠ evol x t 0
+    have hleft_sens : evol (Function.update x (-(t : ℤ)) (!x (-(t : ℤ)))) t 0 ≠ evol x t 0 := by
+      have hL := AlgebraicDegree.evol_update_left x t 0
+      rw [zero_sub] at hL
+      cases hxt : x (-(t : ℤ))
+      · have hfx : Function.update x (-(t : ℤ)) false = x := by
+          funext j; by_cases hj : j = -(t : ℤ)
+          · subst hj; simp [hxt]
+          · simp [Function.update_of_ne hj]
+        rw [hfx] at hL
+        simp only [Bool.not_false, hL]
+        cases evol x t 0 <;> decide
+      · have htx : Function.update x (-(t : ℤ)) true = x := by
+          funext j; by_cases hj : j = -(t : ℤ)
+          · subst hj; simp [hxt]
+          · simp [Function.update_of_ne hj]
+        rw [htx] at hL
+        simp only [Bool.not_true]
+        intro heq
+        rw [heq] at hL
+        cases evol x t 0 <;> simp at hL
+    have hmemB : -(t : ℤ) ∈ B :=
+      Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr (by omega), hleft_sens⟩
+    have hnotA : -(t : ℤ) ∉ A := fun h => by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp h).1).1; omega
+    have hsub : insert (-(t : ℤ)) A ⊆ B := by
+      intro i hi
+      rcases Finset.mem_insert.mp hi with rfl | hiA
+      · exact hmemB
+      · have ⟨h1, h2⟩ := Finset.mem_filter.mp hiA
+        have ⟨hlo, hhi⟩ := Finset.mem_Icc.mp h1
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr (by omega), h2⟩
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_insert_of_notMem hnotA] at hle
+    have hAB : A.card ≤ B.card - 1 := by omega
+    exact le_trans hx (Nat.pow_le_pow_left hAB 2)
 
 end Rule30Equivalents.ApexSensitivity
