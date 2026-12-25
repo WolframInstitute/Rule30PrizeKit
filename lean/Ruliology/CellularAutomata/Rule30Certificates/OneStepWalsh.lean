@@ -107,7 +107,7 @@ def pullStep {m : Nat} (psi : Vec m) : Vec (m + 2) :=
     (.node (pullStepAux psi false false) (pullStepAux psi false true))
     (.node (pullStepAux psi true false) (pullStepAux psi true true))
 
-/-- One-step coboundary observable `S * spin (x 0) + psi (stepRow x) - psi x` on `[-1, m]`. -/
+/-- One-step coboundary observable `S * spin (x 0) + psi (stepCfg x) - psi x` on `[-1, m]`. -/
 def coboundaryVec {m : Nat} (S : Int) (psi : Vec m) : Vec (m + 2) :=
   Vec.sub (Vec.add (spin0Vec S m) (pullStep psi)) (padLeft (padRight psi))
 

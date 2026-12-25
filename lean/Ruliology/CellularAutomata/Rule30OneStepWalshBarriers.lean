@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30BulkStationaryDensity
 public import Ruliology.CellularAutomata.Rule30Certificates.OneStepWalsh
+public import Ruliology.CellularAutomata.Rule30CurtisHedlundShift
 public import Ruliology.CellularAutomata.Rule30FixedWalsh
 public import Ruliology.CellularAutomata.Rule30Realization
 
@@ -11,7 +12,7 @@ public import Ruliology.CellularAutomata.Rule30Realization
 `Rule30Prize.Problem2` asks whether black cells occur with asymptotic density `1/2` in the
 center column of Rule 30 started from a single black cell. Problem 2 remains open. For any
 local integer potential `psi` on `[0, m - 1]` and scale `S`, the one-step coboundary
-`O(x) = S * spin (x 0) + psi (stepRow x) - psi x` is supported on `[-1, m]`. This module proves:
+`O(x) = S * spin (x 0) + psi (stepCfg x) - psi x` is supported on `[-1, m]`. This module proves:
 
 - General equivalence and correlation reduction (`scoreLittleO_iff_problem2_of_coboundary`,
   `problem2_of_coboundary_correlations`): Problem 2 holds iff the partial sums of `O` along the
@@ -43,14 +44,11 @@ local integer potential `psi` on `[0, m - 1]` and scale `S`, the one-step coboun
 namespace Ruliology.CellularAutomata.Rule30OneStepWalshBarriers
 
 open Rule30Jen Rule30Prize Rule30Realization
+open Rule30CurtisHedlundShift (stepCfg)
 open Rule30FixedWalsh (spin timeSum centerSpin center_count)
 open Rule30BulkStationaryDensity (torusCell periodicRow torus_realized)
 
 /-! ## 1. Evaluation laws for `Vec`, pullback, and Walsh-Fourier coefficients -/
-
-/-- One synchronous step of Rule 30 on a bi-infinite configuration. -/
-def stepRow (row : Int → Bool) (p : Int) : Bool :=
-  rule (row (p - 1)) (row p) (row (p + 1))
 
 private theorem minVal_le_eval : {w : Nat} → (v : Vec w) → (row : Int → Bool) → (off : Int) →
     Vec.minVal v ≤ Vec.eval v row off
@@ -133,10 +131,10 @@ private theorem eval_spin0Vec (S : Int) (m : Nat) (row : Int → Bool) :
 private theorem eval_pullStepAux :
     {m : Nat} → (psi : Vec m) → (row : Int → Bool) → (off : Int) →
     Vec.eval (pullStepAux psi (row (off - 1)) (row off)) row (off + 1) =
-      Vec.eval psi (stepRow row) off
+      Vec.eval psi (stepCfg row) off
   | 0, .leaf _, _, _ => rfl
   | _ + 1, .node l r, row, off => by
-    simp only [pullStepAux, Vec.eval, stepRow]
+    simp only [pullStepAux, Vec.eval, stepCfg]
     by_cases h : row (off + 1) = true
     · simp only [h, ↓reduceIte]
       have ih :=
@@ -153,7 +151,7 @@ private theorem eval_pullStepAux :
       cases hr : rule (row (off - 1)) (row off) false <;> simp
 
 private theorem eval_pullStep {m : Nat} (psi : Vec m) (row : Int → Bool) :
-    Vec.eval (pullStep psi) row (-1) = Vec.eval psi (stepRow row) 0 := by
+    Vec.eval (pullStep psi) row (-1) = Vec.eval psi (stepCfg row) 0 := by
   simp only [pullStep, Vec.eval]
   cases hm : row (-1) <;> cases h0 : row 0
   · have h := eval_pullStepAux psi row 0
@@ -169,10 +167,10 @@ private theorem eval_pullStep {m : Nat} (psi : Vec m) (row : Int → Bool) :
     rw [show (0 : Int) - 1 = -1 by omega, hm, h0] at h
     simpa [show (-1 : Int) + 1 = 0 by omega, h0] using h
 
-/-- Evaluating `coboundaryVec S psi` at `-1` yields `S * spin (x 0) + psi (stepRow x) - psi x`. -/
+/-- Evaluating `coboundaryVec S psi` at `-1` yields `S * spin (x 0) + psi (stepCfg x) - psi x`. -/
 theorem eval_coboundaryVec {m : Nat} (S : Int) (psi : Vec m) (row : Int → Bool) :
     Vec.eval (coboundaryVec S psi) row (-1) =
-      S * spin (row 0) + Vec.eval psi (stepRow row) 0 - Vec.eval psi row 0 := by
+      S * spin (row 0) + Vec.eval psi (stepCfg row) 0 - Vec.eval psi row 0 := by
   rw [coboundaryVec, eval_sub, eval_add, eval_spin0Vec, eval_pullStep,
     eval_padLeft, show (-1 : Int) + 1 = 0 by omega, eval_padRight]
 
@@ -410,7 +408,7 @@ theorem trajCoboundarySum_telescope {m : Nat} (S : Int) (psi : Vec m) (x : Int �
   | succ n ih =>
     simp only [trajCoboundarySum, spinSum, timeSum] at ih ⊢
     rw [ih, eval_coboundaryVec]
-    have hstep : stepRow (evol x (s + n)) = evol x (s + (n + 1)) := by
+    have hstep : stepCfg (evol x (s + n)) = evol x (s + (n + 1)) := by
       funext p
       rw [show s + (n + 1) = (s + n) + 1 by omega]
       rfl
@@ -1015,24 +1013,24 @@ def sparseLiftPotential (S : List Int) (row : Int → Bool) : Int :=
   signPow (S.length + 1) * (2 : Int) ^ (S.length + 1) * spinProd (liftSites S) row
 
 private theorem spin_rule_two (row : Int → Bool) (p : Int) :
-    2 * spin (stepRow row (p + 1)) =
+    2 * spin (stepCfg row (p + 1)) =
       spin (row p) *
         (-1 + spin (row (p + 1)) + spin (row (p + 2)) + spin (row (p + 1)) * spin (row (p + 2))) :=
   by
-  simp only [stepRow, show p + 1 - 1 = p by omega, show p + 1 + 1 = p + 2 by omega, rule, spin]
+  simp only [stepCfg, show p + 1 - 1 = p by omega, show p + 1 + 1 = p + 2 by omega, rule, spin]
   cases row p <;> cases row (p + 1) <;> cases row (p + 2) <;> rfl
 
-/-- Polynomial representing `-2 * spin (stepRow row (p + 1))`. -/
+/-- Polynomial representing `-2 * spin (stepCfg row (p + 1))`. -/
 def negStepFactor (p : Int) : WalshPoly :=
   [(1, [p]), (-1, [p, p + 1]), (-1, [p, p + 2]), (-1, [p, p + 1, p + 2])]
 
 private theorem eval_negStepFactor (p : Int) (row : Int → Bool) :
-    WalshPoly.eval (negStepFactor p) row = -2 * spin (stepRow row (p + 1)) := by
+    WalshPoly.eval (negStepFactor p) row = -2 * spin (stepCfg row (p + 1)) := by
   have h := spin_rule_two row p
   simp only [negStepFactor, WalshPoly.eval, spinProd, List.foldr_cons, List.foldr_nil]
   grind
 
-/-- Polynomial representing `4 * spin (stepRow row (p + 1)) * spin (stepRow row (p + 3))`. -/
+/-- Polynomial representing `4 * spin (stepCfg row (p + 1)) * spin (stepCfg row (p + 3))`. -/
 def baseLiftPoly (p : Int) : WalshPoly :=
   [(-1, [p]),
    (1, [p, p + 3]), (1, [p, p + 4]), (1, [p, p + 3, p + 4]),
@@ -1045,14 +1043,14 @@ def baseLiftPoly (p : Int) : WalshPoly :=
 
 private theorem eval_baseLiftPoly (p : Int) (row : Int → Bool) :
     WalshPoly.eval (baseLiftPoly p) row =
-      4 * spin (stepRow row (p + 1)) * spin (stepRow row (p + 3)) := by
+      4 * spin (stepCfg row (p + 1)) * spin (stepCfg row (p + 3)) := by
   have h1 := spin_rule_two row p
   have h2 := spin_rule_two row (p + 2)
   rw [show p + 2 + 1 = p + 3 by omega, show p + 2 + 2 = p + 4 by omega] at h2
   have hsq : spin (row (p + 2)) * spin (row (p + 2)) = 1 := by
     simp only [spin]; cases row (p + 2) <;> rfl
-  have hmul : 4 * spin (stepRow row (p + 1)) * spin (stepRow row (p + 3)) =
-      (2 * spin (stepRow row (p + 1))) * (2 * spin (stepRow row (p + 3))) := by grind
+  have hmul : 4 * spin (stepCfg row (p + 1)) * spin (stepCfg row (p + 3)) =
+      (2 * spin (stepCfg row (p + 1))) * (2 * spin (stepCfg row (p + 3))) := by grind
   rw [hmul, h1, h2]
   simp only [baseLiftPoly, WalshPoly.eval, spinProd, List.foldr_cons, List.foldr_nil]
   grind
@@ -1090,7 +1088,7 @@ private theorem eval_mulPoly (P Q : WalshPoly) (row : Int → Bool) :
         rw [ihq, hprod]; grind
     rw [hmap Q]; grind
 
-/-- Walsh expansion of `sparseLiftPotential S ∘ stepRow`. -/
+/-- Walsh expansion of `sparseLiftPotential S ∘ stepCfg`. -/
 def liftStepPoly : List Int → WalshPoly
   | [] => []
   | [p] => baseLiftPoly p
@@ -1113,7 +1111,7 @@ private theorem gap3_head_le {L : List Int} (hg : Gap3 L) :
     · have := ih r (List.mem_cons.mpr hr'); omega
 
 private theorem eval_liftStepPoly (S : List Int) (row : Int → Bool) :
-    Gap3 S → sparseLiftPotential S (stepRow row) = WalshPoly.eval (liftStepPoly S) row := by
+    Gap3 S → sparseLiftPotential S (stepCfg row) = WalshPoly.eval (liftStepPoly S) row := by
   intro hgap
   induction hgap with
   | singleton p =>
@@ -1236,7 +1234,7 @@ at least `|S| + 1`. -/
 theorem sparse_monomial_degree_raising (S : List Int) (hgap : Gap3 S) :
     PureOrderAtLeast (S.length + 1) (sparseRemainder S) ∧
     ∀ row : Int → Bool,
-      spinProd S row + sparseLiftPotential S (stepRow row) - sparseLiftPotential S row =
+      spinProd S row + sparseLiftPotential S (stepCfg row) - sparseLiftPotential S row =
         WalshPoly.eval (sparseRemainder S) row := by
   obtain ⟨tail, htail_eq, htail_spec⟩ := liftStepPoly_head_and_tail hgap
   constructor
@@ -1262,7 +1260,7 @@ which is supported strictly on masks of weight at least `2`. -/
 theorem adjacent_pair_step_decomposition (p : Int) :
     PureOrderAtLeast 2 (adjacentPairStepPoly p) ∧
     ∀ row : Int → Bool,
-      2 * spin (stepRow row (p + 1)) * spin (stepRow row (p + 2)) =
+      2 * spin (stepCfg row (p + 1)) * spin (stepCfg row (p + 2)) =
         WalshPoly.eval (adjacentPairStepPoly p) row := by
   constructor
   · intro t ht
@@ -1270,7 +1268,7 @@ theorem adjacent_pair_step_decomposition (p : Int) :
     rcases ht with rfl | rfl | rfl | rfl <;> (simp [StrictlyIncreasing]; grind)
   · intro row
     simp only [adjacentPairStepPoly, WalshPoly.eval, spinProd, List.foldr_cons, List.foldr_nil,
-      stepRow, show p + 1 - 1 = p by omega, show p + 1 + 1 = p + 2 by omega,
+      stepCfg, show p + 1 - 1 = p by omega, show p + 1 + 1 = p + 2 by omega,
       show p + 2 - 1 = p + 1 by omega, show p + 2 + 1 = p + 3 by omega, rule, spin]
     cases row p <;> cases row (p + 1) <;> cases row (p + 2) <;> cases row (p + 3) <;> rfl
 
