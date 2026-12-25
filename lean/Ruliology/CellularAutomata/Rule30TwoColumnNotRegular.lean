@@ -26,9 +26,10 @@ the center column of the single cell. `Rule30EasternRealizability` finds what tw
 satisfy for one or two further cells to their east to be updated (`two_columns`,
 `no_finite_window_bound`); here every cell is updated.
 
-A consequence, which is not formalized here: rule 30 does not have the shadowing (pseudo-orbit
-tracing) property. For a surjective cellular automaton with that property the column subshifts
-are sofic (Kůrka 1997; Jalonen and Kari, AUTOMATA 2018, Proposition 5), and rule 30 is surjective.
+A consequence: rule 30 does not have the shadowing (pseudo-orbit tracing) property. It is proved
+from `separated` in `Rule30NonShadowing`. It also follows from a theorem that is not formalized:
+for a surjective cellular automaton with that property the column subshifts are sofic (Kůrka
+1997; Jalonen and Kari, AUTOMATA 2018, Proposition 5), and rule 30 is surjective.
 
 **The words.** `wall T` is `T` steps of (column `0` black, column `1` white): a black wall with a
 white column beside it. `separated`: for every `T` there are a word `u` and a bound `B` such that
