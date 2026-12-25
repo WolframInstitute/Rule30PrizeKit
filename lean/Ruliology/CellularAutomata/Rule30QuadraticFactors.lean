@@ -98,7 +98,7 @@ private theorem flipAtFin_self (w : Nat) (i : Fin w) (u : Fin w → Bool) :
   · subst h; simp
   · simp [h]
 
-private theorem flipAtFin_comm (w : Nat) (i1 i2 : Fin w) (u : Fin w → Bool) :
+theorem flipAtFin_comm (w : Nat) (i1 i2 : Fin w) (u : Fin w → Bool) :
     flipAtFin w i1 (flipAtFin w i2 u) = flipAtFin w i2 (flipAtFin w i1 u) := by
   funext j
   unfold flipAtFin
@@ -117,7 +117,7 @@ private theorem boolDeriv_flip_self (w : Nat) (i : Fin w) (Phi : (Fin w → Bool
   unfold boolDeriv
   rw [flipAtFin_self, Bool.xor_comm]
 
-private theorem boolDeriv_comm (w : Nat) (i1 i2 : Fin w) (Phi : (Fin w → Bool) → Bool)
+theorem boolDeriv_comm (w : Nat) (i1 i2 : Fin w) (Phi : (Fin w → Bool) → Bool)
     (u : Fin w → Bool) :
     boolDeriv w i1 (boolDeriv w i2 Phi) u = boolDeriv w i2 (boolDeriv w i1 Phi) u := by
   unfold boolDeriv
