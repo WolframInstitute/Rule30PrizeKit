@@ -89,7 +89,7 @@ private theorem edgeDst_append {k : Nat} (w : Fin (2 ^ (k + 1))) (b : Bool) :
     edgeDst (appendBit w b) = appendBit (edgeDst w) b := by
   conv => lhs; rw [← prepend_head_dst w, ← prepend_append_comm, edgeDst_prepend]
 
-private theorem wordBitFin_flipCoord : forall {L : Nat} (j i : Fin L) (u : Fin (2 ^ L)),
+theorem wordBitFin_flipCoord : forall {L : Nat} (j i : Fin L) (u : Fin (2 ^ L)),
     wordBitFin (flipCoord j u) i = if i = j then !(wordBitFin u i) else wordBitFin u i
   | 0, j, _, _ => nomatch j
   | _ + 1, ⟨0, _⟩, ⟨0, _⟩, u => by
@@ -107,7 +107,7 @@ private theorem wordBitFin_flipCoord : forall {L : Nat} (j i : Fin L) (u : Fin (
     · subst he; simp
     · rw [ite_eq_right (fun h => he (by injection h)), ite_eq_right (fun h => he (by injection h; omega))]
 
-private theorem ext_wordBitFin : forall {L : Nat} {u v : Fin (2 ^ L)},
+theorem ext_wordBitFin : forall {L : Nat} {u v : Fin (2 ^ L)},
     (forall j : Fin L, wordBitFin u j = wordBitFin v j) -> u = v
   | 0, u, v, _ => Fin.ext (by have := u.isLt; have := v.isLt; omega)
   | L + 1, u, v, hall => by
@@ -115,7 +115,7 @@ private theorem ext_wordBitFin : forall {L : Nat} {u v : Fin (2 ^ L)},
         show headBit u = headBit v from hall ⟨0, Nat.succ_pos L⟩,
         ext_wordBitFin (fun j => hall ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩)]
 
-private theorem wordBitFin_spatialStepWord : forall (k : Nat) (u : Fin (2 ^ (k + 2))) (i : Fin k),
+theorem wordBitFin_spatialStepWord : forall (k : Nat) (u : Fin (2 ^ (k + 2))) (i : Fin k),
     wordBitFin (spatialStepWord k u) i =
       rule (wordBitFin u ⟨i.val, by omega⟩) (wordBitFin u ⟨i.val + 1, by omega⟩) (wordBitFin u ⟨i.val + 2, by omega⟩)
   | 0, _, i => nomatch i
@@ -172,11 +172,11 @@ private theorem codim_le : forall (L : Nat) (mask : Fin L -> Bool), codim L mask
     dsimp only [codim] at ih
     cases mask ⟨0, Nat.succ_pos L⟩ <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
 
-private theorem countPow2_false : forall L : Nat, countPow2 L (fun _ => false) = 0
+theorem countPow2_false : forall L : Nat, countPow2 L (fun _ => false) = 0
   | 0 => rfl
   | L + 1 => by dsimp only [countPow2]; rw [countPow2_false L]
 
-private theorem countPow2_congr : forall {L : Nat} {p q : Fin (2 ^ L) -> Bool},
+theorem countPow2_congr : forall {L : Nat} {p q : Fin (2 ^ L) -> Bool},
     (forall u, p u = q u) -> countPow2 L p = countPow2 L q
   | 0, p, q, h => by dsimp only [countPow2]; rw [h]
   | L + 1, p, q, h => by
@@ -608,7 +608,7 @@ theorem eastern_suffix_insensitivity_and_submaximal_bounds (t : Nat) (ht : 2 ≤
 def singleCellSeed (t : Nat) : Fin (2 ^ (2 * t + 1)) :=
   ⟨2 ^ t, Nat.pow_lt_pow_right (by omega : 1 < 2) (by omega : t < 2 * t + 1)⟩
 
-private theorem wordBitFin_zero : forall (M : Nat) (idx : Fin M), wordBitFin ⟨0, Nat.two_pow_pos M⟩ idx = false
+theorem wordBitFin_zero : forall (M : Nat) (idx : Fin M), wordBitFin ⟨0, Nat.two_pow_pos M⟩ idx = false
   | 0, idx => nomatch idx
   | r + 1, ⟨0, _⟩ => by dsimp only [wordBitFin, headBit]; exact decide_eq_false (by have := Nat.two_pow_pos r; omega)
   | r + 1, ⟨i' + 1, hi⟩ => by

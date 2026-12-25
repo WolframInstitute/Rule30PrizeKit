@@ -100,7 +100,7 @@ theorem shiftedCone_eq_evol (x : Int → Bool) (t s j : Nat) :
     · congr 1; omega
     · congr 1; omega
 
-private theorem xorSum_congr {n : Nat} {f g : Nat → Bool}
+theorem xorSum_congr {n : Nat} {f g : Nat → Bool}
     (h : ∀ i, i < n → f i = g i) : xorSum f n = xorSum g n := by
   induction n with
   | zero => rfl
@@ -108,7 +108,7 @@ private theorem xorSum_congr {n : Nat} {f g : Nat → Bool}
     simp only [xorSum]
     rw [ih (fun i hi => h i (by omega)), h n (by omega)]
 
-private theorem xorSum_xor (n : Nat) (f g : Nat → Bool) :
+theorem xorSum_xor (n : Nat) (f g : Nat → Bool) :
     xorSum (fun i => f i ^^ g i) n = (xorSum f n ^^ xorSum g n) := by
   induction n with
   | zero => rfl
@@ -116,7 +116,7 @@ private theorem xorSum_xor (n : Nat) (f g : Nat → Bool) :
     simp only [xorSum, ih]
     cases xorSum f n <;> cases xorSum g n <;> cases f n <;> cases g n <;> rfl
 
-private theorem xorSum_and_right (n : Nat) (f : Nat → Bool) (b : Bool) :
+theorem xorSum_and_right (n : Nat) (f : Nat → Bool) (b : Bool) :
     xorSum (fun i => f i && b) n = (xorSum f n && b) := by
   induction n with
   | zero => cases b <;> rfl
@@ -134,7 +134,7 @@ private theorem xorSum_shift (n : Nat) (f : Nat → Bool) :
     conv => rhs; arg 2; unfold xorSum
     cases f 0 <;> cases xorSum (fun i => f (i + 1)) n <;> cases f (n + 1) <;> rfl
 
-private theorem xorSum_rev (n : Nat) (f : Nat → Bool) :
+theorem xorSum_rev (n : Nat) (f : Nat → Bool) :
     xorSum (fun s => f (n - 1 - s)) n = xorSum f n := by
   induction n with
   | zero => rfl
@@ -152,7 +152,7 @@ private theorem xorSum_rev (n : Nat) (f : Nat → Bool) :
     simp only [xorSum]
     cases f n <;> cases xorSum f n <;> rfl
 
-private theorem xorSum_swap (n : Nat) (a b : Nat → Bool) :
+theorem xorSum_swap (n : Nat) (a b : Nat → Bool) :
     xorSum (fun s => a s && xorSum b s) n =
       xorSum (fun u => xorSum (fun r => a (u + 1 + r)) (n - 1 - u) && b u) n := by
   induction n with
@@ -273,7 +273,7 @@ theorem layer1_peeling_identity (z : Nat → Bool) (t : Nat) :
 
 /-! ### 2. Hockey-Stick Column-Parity Chain & Lucas `val2` Valuation -/
 
-private theorem hockey_stick_rev (n d : Nat) :
+theorem hockey_stick_rev (n d : Nat) :
     xorSum (fun s => binom2 (n + d - 1 - s) d) n = binom2 (n + d) (d + 1) := by
   have hsplit : xorSum (fun x => binom2 x d) (n + d) = xorSum (fun s => binom2 (d + s) d) n := by
     induction n with
@@ -299,7 +299,7 @@ private theorem hockey_stick_rev (n d : Nat) :
   rw [harg]
 
 /-- Depth-`d` Hockey-Stick column-parity functional `K_d(t)` using `Rule30MahlerLucasEastAlgebra.binom2`. -/
-private def colParityKd (z : Nat → Bool) (t d : Nat) : Bool :=
+def colParityKd (z : Nat → Bool) (t d : Nat) : Bool :=
   xorSum (fun s => binom2 (t - 1 - s) d && !(shiftedCone z s (2 * d + 2))) (t - d)
 
 private theorem colParityKd_zero (z : Nat → Bool) (t : Nat) :
