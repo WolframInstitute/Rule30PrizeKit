@@ -685,6 +685,8 @@ private theorem cone_evasive_iff_reduced (n : Nat) (hn : 1 ≤ n) :
     ((mem_cone n _).mpr (by omega)) ((mem_cone n _).mpr (by omega)) ((mem_cone n _).mpr (by omega))
   rwa [e] at this
 
+/-- For `1 ≤ n`, a certificate on the `2 n - 1` cells of the cone other than `x (-n)` and `x (n - 1)`, with those two
+white, shows that every decision tree computing `evol · n 0` has depth at least `2 n + 1`. -/
 theorem evasive_of_cert_reduced (n : Nat) (hn : 1 ≤ n)
     (h : Cert (fun x => evol x n 0) (fun _ => false)
       (((coneVarsDesc (n : Int) (2 * n + 1)).erase ((n : Int) - 1)).erase (-(n : Int)))) :
