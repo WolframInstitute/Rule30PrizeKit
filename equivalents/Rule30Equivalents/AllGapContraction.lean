@@ -1476,19 +1476,6 @@ private theorem noSync_iterC_reflect_iff (g : Nat) (x : Int → Bool) :
   rw [hfun, noSync_shift, noSync_reflect_iff,
     ← Rule30NonSyncGenerations.nonSyncRow_iff_noForbidden]
 
-private theorem evol_shift (x : Int → Bool) (d : Int) : ∀ (t : Nat) (p : Int),
-    Rule30Realization.evol (fun q => x (q + d)) t p = Rule30Realization.evol x t (p + d)
-  | 0, _ => rfl
-  | t + 1, p => by
-    show Rule30Jen.rule (Rule30Realization.evol (fun q => x (q + d)) t (p - 1))
-                        (Rule30Realization.evol (fun q => x (q + d)) t p)
-                        (Rule30Realization.evol (fun q => x (q + d)) t (p + 1)) =
-         Rule30Jen.rule (Rule30Realization.evol x t (p + d - 1))
-                        (Rule30Realization.evol x t (p + d))
-                        (Rule30Realization.evol x t (p + d + 1))
-    rw [evol_shift x d t (p - 1), evol_shift x d t p, evol_shift x d t (p + 1)]
-    congr 1 <;> congr 1 <;> omega
-
 private theorem nonSyncRow_shift (x : Int → Bool) (d : Int) :
     Rule30NonSyncGenerations.NonSyncRow (fun q => x (q + d)) ↔
       Rule30NonSyncGenerations.NonSyncRow x := by
@@ -1555,7 +1542,7 @@ theorem mem_globalFactors {g n : Nat} {w : List Bool} :
   have hgy : NoSync (iterC g y) := by
     rw [noSync_iterC_reflect_iff]
     have hev : Rule30Realization.evol x' g = fun q => Rule30Realization.evol x g (q + d) :=
-      funext (evol_shift x d g)
+      funext (Rule30TwoColumnNotRegular.evol_shift d x g)
     rw [hev]
     exact (nonSyncRow_shift (Rule30Realization.evol x g) d).mpr hgx
   obtain ⟨r, s, mem⟩ := block_of_noSyncOn (x := y) (g := g) (n := n)
