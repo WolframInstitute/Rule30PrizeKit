@@ -1,24 +1,23 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30SidewaysSynchronization
+public import Ruliology.CellularAutomata.Rule30LightCone
+public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 
 /-!
 # Classification of Rule 30 rows staying non-synchronizing for three, four, and five generations
 
-Following submission R30-20261224-709648, we characterize non-synchronization
-for the automaton of `Rule30SidewaysSynchronization` by exclusion of
-`0 1^(3k+1) 0`. Packed windows link finite Rule 30 computations to entire rows.
-Five generations force a constant row or a shift of the period-five row
-`00111`, and these rows survive forever. Four generations also allow a black
-half-line followed by that pattern. Three allow a white half-line as well.
-Both extra families fail at the very next generation.
+We characterize non-synchronization for the automaton of
+`Rule30SidewaysSynchronization` by exclusion of `0 1^(3k+1) 0`. Packed windows
+link finite Rule 30 computations to entire rows. Five generations force a
+constant row or a shift of the period-five row `00111`, and these rows survive
+forever. Four generations also allow a black half-line followed by that pattern.
+Three allow a white half-line as well. Both extra families fail at the very
+next generation.
 
 The corresponding factor counts are 7 for `n ≥ 4`, `n + 3` for `n ≥ 3`,
 and `2 * n` for `n ≥ 1`. Outside the five-generation class a finite west
 word forces agreement of preimage pairs within the first five generations.
-
-Contributed by Wan Jiawen with Gemini Helium and GPT 6.3 Astra following
-Rule 30 Prize submission R30-20261224-709648.
 -/
 
 @[expose] public section
@@ -40,11 +39,11 @@ def NoForbiddenBlock (x : Int → Bool) : Prop :=
       x (p - ((3 * k + 2 : Nat) : Int)) = false)
 
 /-- The finite forbidden word in the west-to-east reading convention. -/
-def forbiddenPattern (k : Nat) : List Bool :=
+private def forbiddenPattern (k : Nat) : List Bool :=
   false :: (List.replicate (3 * k + 1) true ++ [false])
 
 /-- A finite list contains one of the forbidden words as a contiguous factor. -/
-def ContainsForbidden (w : List Bool) : Prop :=
+private def ContainsForbidden (w : List Bool) : Prop :=
   ∃ (before after : List Bool) (k : Nat) (b : Bool),
     w = before ++ forbiddenPattern k ++ [b] ++ after
 
@@ -64,13 +63,13 @@ def blackToFive (c : Int) : Int → Bool :=
 def whiteToFive (c : Int) : Int → Bool :=
   fun p => if p < c then false else pat5 (p - c)
 
-/-- East-to-west words are convenient for the finite factor statements. -/
+/-- West-to-east words used in the finite factor statements. -/
 def eastWord (x : Int → Bool) (p : Int) : Nat → List Bool
   | 0 => []
   | n + 1 => x p :: eastWord x (p + 1) n
 
 /-- The automaton distributes over concatenation. -/
-theorem nonSyncRun_append (q : NonSyncState) (u v : List Bool) :
+private theorem nonSyncRun_append (q : NonSyncState) (u v : List Bool) :
     nonSyncRun q (u ++ v) = nonSyncRun (nonSyncRun q u) v := by
   induction u generalizing q with
   | nil => rfl
@@ -78,15 +77,7 @@ theorem nonSyncRun_append (q : NonSyncState) (u v : List Bool) :
     simp only [List.cons_append, nonSyncRun]
     exact ih (nonSyncStep q b)
 
-/-- The two constant rows are fixed by the local Rule 30 update. -/
-theorem evol_whiteRow (t : Nat) (p : Int) : evol whiteRow t p = false := by
-  induction t generalizing p with
-  | zero => rfl
-  | succ t ih =>
-    simp only [evol, ih]
-    decide
-
-theorem evol_blackRow (t : Nat) (p : Int) :
+private theorem evol_blackRow (t : Nat) (p : Int) :
     evol blackRow (t + 1) p = false := by
   have h1 : ∀ q, evol blackRow 1 q = false := by
     intro q
@@ -105,26 +96,19 @@ theorem evol_blackRow (t : Nat) (p : Int) :
         Rule30Jen.rule (evol whiteRow s (q - 1)) (evol whiteRow s q)
           (evol whiteRow s (q + 1))
       rw [ih (q - 1), ih q, ih (q + 1)]
-  rw [hb t p, evol_whiteRow]
+  rw [hb t p]
+  exact Rule30LightCone.evol_const_false t p
 
-theorem pat5_periodic (k : Int) : pat5 (k + 5) = pat5 k := by
+private theorem pat5_periodic (k : Int) : pat5 (k + 5) = pat5 k := by
   have h : (k + 5) % 5 = k % 5 := by omega
   simp [pat5, h]
 
-theorem pat5_range (k : Int) : 0 ≤ k % 5 ∧ k % 5 < 5 := by
+private theorem pat5_range (k : Int) : 0 ≤ k % 5 ∧ k % 5 < 5 := by
   constructor
   · exact Int.emod_nonneg k (by decide)
   · exact Int.emod_lt_of_pos k (by decide)
 
-theorem pat5_cases (k : Int) :
-    pat5 k = false ∨ pat5 k = true := by
-  cases h : pat5 k <;> simp
-
-theorem eastWord_length (x : Int → Bool) (p : Int) (n : Nat) :
-    (eastWord x p n).length = n := by
-  induction n generalizing p <;> simp [eastWord, *]
-
-theorem westWord_length (x : Int → Bool) (p : Int) (n : Nat) :
+private theorem westWord_length (x : Int → Bool) (p : Int) (n : Nat) :
     (westWord x p n).length = n := by
   induction n generalizing p <;> simp [westWord, *]
 
@@ -265,7 +249,7 @@ private theorem run_dead_contains {w : List Bool}
   have hphase := phase_run w
   simpa [h, phaseWord] using hphase
 
-theorem nonSyncRun_dead_iff_contains (w : List Bool) :
+private theorem nonSyncRun_dead_iff_contains (w : List Bool) :
     nonSyncRun .q0 w = .dead ↔ ContainsForbidden w := by
   exact ⟨run_dead_contains, contains_forbidden_run_dead⟩
 
@@ -443,84 +427,63 @@ position in a finite window.  The shrinking step is exactly Rule 30 on the
 three overlapping input bits.
 -/
 
-def allBelow : Nat → (Nat → Bool) → Bool
+private def allBelow : Nat → (Nat → Bool) → Bool
   | 0, _ => true
   | n + 1, f => allBelow n f && f n
 
-def anyBelow : Nat → (Nat → Bool) → Bool
+private def anyBelow : Nat → (Nat → Bool) → Bool
   | 0, _ => false
   | n + 1, f => anyBelow n f || f n
 
-def countBelow : Nat → (Nat → Bool) → Nat
-  | 0, _ => 0
-  | n + 1, f => countBelow n f + if f n then 1 else 0
-
-def maskBit (m i : Nat) : Bool := m.testBit i
-
-def allOneBits (m start len : Nat) : Bool :=
-  allBelow len (fun j => maskBit m (start + j))
-
-def hasForbiddenAt (m width i k : Nat) : Bool :=
+private def hasForbiddenAt (m width i k : Nat) : Bool :=
   if i + (3 * k + 2) < width then
     ((m >>> i) &&& ((1 <<< (3 * k + 3)) - 1)) == ((1 <<< (3 * k + 2)) - 2)
   else false
 
-def hasForbWin (m width : Nat) : Bool :=
+private def hasForbWin (m width : Nat) : Bool :=
   anyBelow width (fun i => anyBelow (width / 3) (fun k => hasForbiddenAt m width i k))
 
-def step30Win (width m : Nat) : Nat :=
+private def step30Win (width m : Nat) : Nat :=
   (m ^^^ ((m >>> 1) ||| (m >>> 2))) &&& ((1 <<< (width - 2)) - 1)
 
-def survives5 (m : Nat) : Bool :=
+private def survives5 (m : Nat) : Bool :=
   !hasForbWin m 13 &&
     !hasForbWin (step30Win 13 m) 11 &&
     !hasForbWin (step30Win 11 (step30Win 13 m)) 9 &&
     !hasForbWin (step30Win 9 (step30Win 11 (step30Win 13 m))) 7 &&
     !hasForbWin (step30Win 7 (step30Win 9 (step30Win 11 (step30Win 13 m)))) 5
 
-def survives4 (m : Nat) : Bool :=
+private def survives4 (m : Nat) : Bool :=
   !hasForbWin m 12 &&
     !hasForbWin (step30Win 12 m) 10 &&
     !hasForbWin (step30Win 10 (step30Win 12 m)) 8 &&
     !hasForbWin (step30Win 8 (step30Win 10 (step30Win 12 m))) 6
 
-def survives3 (m : Nat) : Bool :=
+private def survives3 (m : Nat) : Bool :=
   !hasForbWin m 10 &&
     !hasForbWin (step30Win 10 m) 8 &&
     !hasForbWin (step30Win 8 (step30Win 10 m)) 6
 
-def slice6 (m : Nat) : Nat := (m >>> 1) &&& 63
+private def slice6 (m : Nat) : Nat := (m >>> 1) &&& 63
 
-def inS5 (m : Nat) : Bool :=
+private def inS5 (m : Nat) : Bool :=
   let s := slice6 m
   s = 0 || s = 63 || s = 14 || s = 28 || s = 39 || s = 51 || s = 57
 
-def inS4 (m : Nat) : Bool := inS5 m || slice6 m = 31 || slice6 m = 15
+private def inS4 (m : Nat) : Bool := inS5 m || slice6 m = 31 || slice6 m = 15
 
-def inS3 (m : Nat) : Bool := inS4 m || slice6 m = 32 || slice6 m = 48 || slice6 m = 56
-
-set_option maxRecDepth 100000 in
-theorem survives5_count :
-    countBelow (1 <<< 13) survives5 = 47 := by decide +kernel
+private def inS3 (m : Nat) : Bool := inS4 m || slice6 m = 32 || slice6 m = 48 || slice6 m = 56
 
 set_option maxRecDepth 100000 in
-theorem survives4_count :
-    countBelow (1 <<< 12) survives4 = 58 := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem survives3_count :
-    countBelow (1 <<< 10) survives3 = 55 := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem survives5_slice :
+private theorem survives5_slice :
     allBelow (1 <<< 13) (fun m => !survives5 m || inS5 m) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem survives4_slice :
+private theorem survives4_slice :
     allBelow (1 <<< 12) (fun m => !survives4 m || inS4 m) = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
-theorem survives3_slice :
+private theorem survives3_slice :
     allBelow (1 <<< 10) (fun m => !survives3 m || inS3 m) = true := by decide +kernel
 
 def GenFactor (k n : Nat) (w : List Bool) : Prop :=
@@ -529,11 +492,11 @@ def GenFactor (k n : Nat) (w : List Bool) : Prop :=
 /-! ### From a spatial row to the packed certificates -/
 
 /-- The least significant bit is the cell at `p`. -/
-def windowMask (x : Int → Bool) (p : Int) : Nat → Nat
+private def windowMask (x : Int → Bool) (p : Int) : Nat → Nat
   | 0 => 0
   | w + 1 => (x p).toNat ||| (windowMask x (p + 1) w <<< 1)
 
-theorem windowMask_testBit (x : Int → Bool) (p : Int) (width i : Nat) :
+private theorem windowMask_testBit (x : Int → Bool) (p : Int) (width i : Nat) :
     (windowMask x p width).testBit i = (decide (i < width) && x (p + (i : Int))) := by
   induction width generalizing p i with
   | zero => simp [windowMask]
@@ -545,7 +508,7 @@ theorem windowMask_testBit (x : Int → Bool) (p : Int) (width i : Nat) :
       rw [show p + ((i.succ : Nat) : Int) = p + 1 + (i : Int) by omega]
       simp [ih]
 
-theorem windowMask_lt (x : Int → Bool) (p : Int) (width : Nat) :
+private theorem windowMask_lt (x : Int → Bool) (p : Int) (width : Nat) :
     windowMask x p width < 1 <<< width := by
   rw [Nat.shiftLeft_eq, Nat.one_mul]
   apply Nat.lt_pow_two_of_testBit
@@ -556,7 +519,7 @@ private theorem bit_in_window (x : Int → Bool) (p : Int) {w i : Nat} (hi : i <
     (windowMask x p w).testBit i = x (p + (i : Int)) := by
   rw [windowMask_testBit, decide_eq_true hi, Bool.true_and]
 
-theorem step30Win_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 2 ≤ width) :
+private theorem step30Win_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 2 ≤ width) :
     step30Win width (windowMask x p width) =
       windowMask (evol x 1) (p + 1) (width - 2) := by
   apply Nat.eq_of_testBit_eq
@@ -573,15 +536,6 @@ theorem step30Win_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 2 
       show p + 1 + (i : Int) + 1 = p + ((2 + i : Nat) : Int) by omega,
       show p + 1 + (i : Int) = p + ((1 + i : Nat) : Int) by omega]
   · simp only [windowMask_testBit, decide_eq_false hi, Bool.and_false, Bool.false_and]
-
-theorem evol_add (x : Int → Bool) (t1 t2 : Nat) (p : Int) :
-    evol (evol x t1) t2 p = evol x (t1 + t2) p := by
-  induction t2 generalizing p with
-  | zero => rfl
-  | succ t ih =>
-    rw [Nat.add_succ]
-    simp only [evol, ih]
-    rfl
 
 private theorem anyBelow_false (n : Nat) (f : Nat → Bool)
     (h : ∀ i < n, f i = false) : anyBelow n f = false := by
@@ -617,7 +571,7 @@ private theorem forbidden_bits (x : Int → Bool) (p : Int) (width i k : Nat)
   rw [show (1 : Nat) = true.toNat by rfl, Nat.testBit_bool_toNat, Bool.and_true] at h
   exact h
 
-theorem hasForbWin_windowMask_false (x : Int → Bool) (p : Int) (width : Nat)
+private theorem hasForbWin_windowMask_false (x : Int → Bool) (p : Int) (width : Nat)
     (hx : NoForbiddenBlock x) : hasForbWin (windowMask x p width) width = false := by
   apply anyBelow_false
   intro i _
@@ -644,7 +598,7 @@ theorem hasForbWin_windowMask_false (x : Int → Bool) (p : Int) (width : Nat)
       simpa using bits 0 (by omega)
   next => rfl
 
-theorem slice6_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 7 ≤ width) :
+private theorem slice6_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 7 ≤ width) :
     slice6 (windowMask x (p - 1) width) = windowMask x p 6 := by
   apply Nat.eq_of_testBit_eq
   intro i
@@ -659,8 +613,7 @@ theorem slice6_windowMask (x : Int → Bool) (p : Int) (width : Nat) (hw : 7 ≤
 private theorem step_window_at (x : Int → Bool) (t : Nat) (p : Int) (w : Nat) (hw : 2 ≤ w) :
     step30Win w (windowMask (evol x t) p w) =
       windowMask (evol x (t + 1)) (p + 1) (w - 2) := by
-  rw [step30Win_windowMask _ _ _ hw, show evol (evol x t) 1 = evol x (t + 1) from
-    funext (evol_add x t 1)]
+  rw [step30Win_windowMask _ _ _ hw, Rule30TwoColumnNotRegular.evol_add' x t 1]
 
 private theorem clear_window_at {x : Int → Bool} {k : Nat}
     (h : ∀ t < k, NonSyncRow (evol x t)) (t : Nat) (ht : t < k) (p : Int) (w : Nat) :
@@ -674,7 +627,7 @@ private theorem extract_slice {w : Nat} {survives allowed : Nat → Bool}
   have h := allBelow_true cert _ (windowMask_lt x (p - 1) w)
   simpa only [hs, Bool.not_true, Bool.false_or] using h
 
-theorem window6_inS5 (x : Int → Bool) (h : ∀ t < 5, NonSyncRow (evol x t)) (p : Int) :
+private theorem window6_inS5 (x : Int → Bool) (h : ∀ t < 5, NonSyncRow (evol x t)) (p : Int) :
     windowMask x p 6 ∈ [0, 63, 14, 28, 39, 51, 57] := by
   have hs : survives5 (windowMask x (p - 1) 13) = true := by
     change survives5 (windowMask (evol x 0) (p - 1) 13) = true
@@ -683,7 +636,7 @@ theorem window6_inS5 (x : Int → Bool) (h : ∀ t < 5, NonSyncRow (evol x t)) (
   have ha := extract_slice (w := 13) survives5_slice x p hs
   simpa [inS5, slice6_windowMask x p 13 (by decide), or_assoc] using ha
 
-theorem window6_inS4 (x : Int → Bool) (h : ∀ t < 4, NonSyncRow (evol x t)) (p : Int) :
+private theorem window6_inS4 (x : Int → Bool) (h : ∀ t < 4, NonSyncRow (evol x t)) (p : Int) :
     windowMask x p 6 ∈ [0, 63, 14, 28, 39, 51, 57, 31, 15] := by
   have hs : survives4 (windowMask x (p - 1) 12) = true := by
     change survives4 (windowMask (evol x 0) (p - 1) 12) = true
@@ -692,7 +645,7 @@ theorem window6_inS4 (x : Int → Bool) (h : ∀ t < 4, NonSyncRow (evol x t)) (
   have ha := extract_slice (w := 12) survives4_slice x p hs
   simpa [inS4, inS5, slice6_windowMask x p 12 (by decide), or_assoc] using ha
 
-theorem window6_inS3 (x : Int → Bool) (h : ∀ t < 3, NonSyncRow (evol x t)) (p : Int) :
+private theorem window6_inS3 (x : Int → Bool) (h : ∀ t < 3, NonSyncRow (evol x t)) (p : Int) :
     windowMask x p 6 ∈ [0, 63, 14, 28, 39, 51, 57, 31, 15, 32, 48, 56] := by
   have hs : survives3 (windowMask x (p - 1) 10) = true := by
     change survives3 (windowMask (evol x 0) (p - 1) 10) = true
@@ -720,7 +673,7 @@ private theorem pat5_rule (z : Int) :
   simpa only [phase5_val, pat5, Int.emod_sub_emod, Int.emod_add_emod, Int.emod_emod]
     using check (phase5 z)
 
-theorem evol_fiveShift (r : Fin 5) (t : Nat) (p : Int) :
+private theorem evol_fiveShift (r : Fin 5) (t : Nat) (p : Int) :
     evol (fiveShift r) t p = pat5 (p + (r.val : Int) + 2 * (t : Int)) := by
   induction t generalizing p with
   | zero => simp [evol, fiveShift]
@@ -768,15 +721,7 @@ private theorem nonSync_translate {x : Int → Bool} (h : NonSyncRow x) (a : Int
         p - ((3 * k + 2 : Nat) : Int) + a by omega]
     exact he
 
-private theorem evol_translate (x : Int → Bool) (a : Int) (t : Nat) (p : Int) :
-    evol (fun q => x (q + a)) t p = evol x t (p + a) := by
-  induction t generalizing p with
-  | zero => rfl
-  | succ t ih =>
-    simp only [evol, ih]
-    rw [show p - 1 + a = p + a - 1 by omega, show p + 1 + a = p + a + 1 by omega]
-
-theorem fiveShift_nonSync_all (r : Fin 5) (t : Nat) : NonSyncRow (evol (fiveShift r) t) := by
+private theorem fiveShift_nonSync_all (r : Fin 5) (t : Nat) : NonSyncRow (evol (fiveShift r) t) := by
   have hp : NonSyncRow pat5 :=
     (nonSyncRow_iff_noForbidden _).mpr (fun p => shortRun_excludes (pat5_shortRun p))
   rw [show evol (fiveShift r) t = fun p => pat5 (p + ((r.val : Int) + 2 * (t : Int))) by
@@ -784,14 +729,15 @@ theorem fiveShift_nonSync_all (r : Fin 5) (t : Nat) : NonSyncRow (evol (fiveShif
     rw [evol_fiveShift, Int.add_assoc]]
   exact nonSync_translate hp _
 
-theorem whiteRow_nonSync_all (t : Nat) : NonSyncRow (evol whiteRow t) := by
+private theorem whiteRow_nonSync_all (t : Nat) : NonSyncRow (evol whiteRow t) := by
   apply (nonSyncRow_iff_noForbidden _).mpr
   rintro p k ⟨_, h, _⟩
   have he := h 1 (by decide) (by omega)
-  rw [evol_whiteRow] at he
+  rw [show evol whiteRow t (p - (1 : Nat)) = false from
+    Rule30LightCone.evol_const_false t (p - (1 : Nat))] at he
   contradiction
 
-theorem blackRow_nonSync_all (t : Nat) : NonSyncRow (evol blackRow t) := by
+private theorem blackRow_nonSync_all (t : Nat) : NonSyncRow (evol blackRow t) := by
   cases t with
   | zero =>
     apply (nonSyncRow_iff_noForbidden _).mpr
@@ -867,9 +813,7 @@ private theorem white_step : evol (whiteToFive 0) 1 = whiteOne := by
   · decide
 
 private theorem white_step_two : evol (whiteToFive 0) 2 = whiteTwo := by
-  have he : evol (evol (whiteToFive 0) 1) 1 = evol (whiteToFive 0) 2 :=
-    funext (evol_add (whiteToFive 0) 1 1)
-  rw [← he, white_step]
+  rw [← Rule30TwoColumnNotRegular.evol_add' (whiteToFive 0) 1 1, white_step]
   apply interface_step _ _ false 2
   · intro p hp
     simp [whiteOne, show p ≤ 0 by omega]
@@ -897,28 +841,29 @@ private theorem black_step_zero : evol (blackToFive 0) 1 = whiteToFive (-2) := b
   · decide
 
 private theorem black_translate (c : Int) :
-    blackToFive c = fun p => blackToFive 0 (p + -c) := by
+    blackToFive c = Rule30FiniteConfigs.shiftConfig (blackToFive 0) (-c) := by
   funext p
-  simp only [blackToFive, Int.sub_zero, show p + -c < 0 ↔ p < c by omega,
-    show p - c = p + -c by omega]
+  simp only [blackToFive, Rule30FiniteConfigs.shiftConfig, Int.sub_zero,
+    show p + -c < 0 ↔ p < c by omega, show p - c = p + -c by omega]
 
 private theorem white_translate (c : Int) :
-    whiteToFive c = fun p => whiteToFive 0 (p + -c) := by
+    whiteToFive c = Rule30FiniteConfigs.shiftConfig (whiteToFive 0) (-c) := by
   funext p
-  simp only [whiteToFive, Int.sub_zero, show p + -c < 0 ↔ p < c by omega,
-    show p - c = p + -c by omega]
+  simp only [whiteToFive, Rule30FiniteConfigs.shiftConfig, Int.sub_zero,
+    show p + -c < 0 ↔ p < c by omega, show p - c = p + -c by omega]
 
 private theorem black_step (c : Int) (t : Nat) :
     evol (blackToFive c) (t + 1) = evol (whiteToFive (c - 2)) t := by
   have h : evol (blackToFive c) 1 = whiteToFive (c - 2) := by
     funext p
-    rw [black_translate c, evol_translate, black_step_zero]
+    rw [black_translate c,
+      Rule30FiniteConfigs.evol_shiftConfig (blackToFive 0) (-c) 1 p, black_step_zero]
     simp only [whiteToFive, show p + -c < -2 ↔ p < c - 2 by omega,
       show p + -c - -2 = p - (c - 2) by omega]
   funext p
-  rw [Nat.add_comm t 1, ← evol_add, h]
+  rw [Nat.add_comm t 1, Rule30TwoColumnNotRegular.evol_add (blackToFive c) 1 t p, h]
 
-theorem whiteToFive_nonSync_three (c : Int) : ∀ t < 3, NonSyncRow (evol (whiteToFive c) t) := by
+private theorem whiteToFive_nonSync_three (c : Int) : ∀ t < 3, NonSyncRow (evol (whiteToFive c) t) := by
   intro t ht
   have h : NonSyncRow (evol (whiteToFive 0) t) := by
     have cases_t : t = 0 ∨ t = 1 ∨ t = 2 := by omega
@@ -944,11 +889,12 @@ theorem whiteToFive_nonSync_three (c : Int) : ∀ t < 3, NonSyncRow (evol (white
       · intro p hp
         simp [whiteTwo, show ¬ p < 0 by omega, show ¬ p < 2 by omega]
       · decide
-  rw [white_translate c, show evol (fun p => whiteToFive 0 (p + -c)) t =
-    (fun p => evol (whiteToFive 0) t (p + -c)) from funext (evol_translate _ _ _)]
+  rw [white_translate c, show evol (Rule30FiniteConfigs.shiftConfig (whiteToFive 0) (-c)) t =
+    (fun p => evol (whiteToFive 0) t (p + -c)) from
+    funext (Rule30FiniteConfigs.evol_shiftConfig (whiteToFive 0) (-c) t)]
   exact nonSync_translate h _
 
-theorem blackToFive_nonSync_four (c : Int) : ∀ t < 4, NonSyncRow (evol (blackToFive c) t) := by
+private theorem blackToFive_nonSync_four (c : Int) : ∀ t < 4, NonSyncRow (evol (blackToFive c) t) := by
   intro t ht
   cases t with
   | zero =>
@@ -970,10 +916,11 @@ theorem whiteToFive_fails_at_three (c : Int) : ¬ NonSyncRow (evol (whiteToFive 
   intro h
   have h0 := nonSync_translate h c
   rw [white_translate c] at h0
-  have he : (fun p => evol (fun q => whiteToFive 0 (q + -c)) 3 (p + c)) =
+  have he : (fun p => evol (Rule30FiniteConfigs.shiftConfig (whiteToFive 0) (-c)) 3 (p + c)) =
       evol (whiteToFive 0) 3 := by
     funext p
-    rw [evol_translate, show p + c + -c = p by omega]
+    rw [Rule30FiniteConfigs.evol_shiftConfig (whiteToFive 0) (-c) 3 (p + c),
+      show p + c + -c = p by omega]
   rw [he] at h0
   apply (nonSyncRow_iff_noForbidden _).mp h0 4 0
   refine ⟨by decide, ?_, by decide⟩
@@ -1068,10 +1015,10 @@ private theorem bridge_unique {x y : Int → Bool}
     exact h
 
 private theorem window_translate (x : Int → Bool) (a p : Int) (n : Nat) :
-    windowMask (fun q => x (q + a)) p n = windowMask x (p + a) n := by
+    windowMask (Rule30FiniteConfigs.shiftConfig x a) p n = windowMask x (p + a) n := by
   apply Nat.eq_of_testBit_eq
   intro i
-  rw [windowMask_testBit, windowMask_testBit,
+  rw [windowMask_testBit, windowMask_testBit, Rule30FiniteConfigs.shiftConfig,
     show p + (i : Int) + a = p + a + (i : Int) by omega]
 
 private theorem bridge_black {x : Int → Bool} (hx : ∀ p, windowMask x p 6 ∈ states6)
@@ -1240,30 +1187,24 @@ Index a nonconstant interface word by the first position `j` of the opposite
 color. A shorter initial run already occurs in the period-five orbit.
 -/
 
-def gen5Rows : List (Int → Bool) :=
+private def gen5Rows : List (Int → Bool) :=
   [whiteRow, blackRow, fiveShift 0, fiveShift 1, fiveShift 2, fiveShift 3, fiveShift 4]
 
-def gen5Words (n : Nat) : List (List Bool) :=
+private def gen5Words (n : Nat) : List (List Bool) :=
   gen5Rows.map (fun x => eastWord x 0 n)
 
-def runBound (b : Bool) : Nat := if b then 4 else 3
+private def runBound (b : Bool) : Nat := if b then 4 else 3
 
 /-- An initial run of color `b` up to position `j`, then the opposite color. -/
-def interfaceRow (b : Bool) (j p : Int) : Bool :=
+private def interfaceRow (b : Bool) (j p : Int) : Bool :=
   if p < j then b else pat5 (p - j + (if b then 0 else 2))
 
-def extraWords (b : Bool) (n : Nat) : List (List Bool) :=
+private def extraWords (b : Bool) (n : Nat) : List (List Bool) :=
   (List.range' (runBound b) (n - runBound b)).map (fun j : Nat => eastWord (interfaceRow b (j : Int)) 0 n)
 
-def gen4Words (n : Nat) : List (List Bool) := gen5Words n ++ extraWords true n
+private def gen4Words (n : Nat) : List (List Bool) := gen5Words n ++ extraWords true n
 
-def gen3Words (n : Nat) : List (List Bool) := gen4Words n ++ extraWords false n
-
-def isGen5Factor (w : List Bool) : Bool := (gen5Words w.length).contains w
-
-def isGen4Factor (w : List Bool) : Bool := (gen4Words w.length).contains w
-
-def isGen3Factor (w : List Bool) : Bool := (gen3Words w.length).contains w
+private def gen3Words (n : Nat) : List (List Bool) := gen4Words n ++ extraWords false n
 
 private theorem eastWord_eq_iff (x y : Int → Bool) (p q : Int) (n : Nat) :
     eastWord x p n = eastWord y q n ↔
@@ -1474,18 +1415,6 @@ private theorem mem_gen3Words (n : Nat) (w : List Bool) :
       · exact .inl ((mem_gen4Words _ _).mp (List.mem_append.mpr (.inl h5)))
       · exact .inr hw
 
-theorem isGen5Factor_iff (n : Nat) (w : List Bool) (hw : w.length = n) :
-    isGen5Factor w = true ↔ GenFactor 5 n w := by
-  rw [isGen5Factor, hw, List.contains_iff_mem, mem_gen5Words]
-
-theorem isGen4Factor_iff (n : Nat) (w : List Bool) (hw : w.length = n) :
-    isGen4Factor w = true ↔ GenFactor 4 n w := by
-  rw [isGen4Factor, hw, List.contains_iff_mem, mem_gen4Words]
-
-theorem isGen3Factor_iff (n : Nat) (w : List Bool) (hw : w.length = n) :
-    isGen3Factor w = true ↔ GenFactor 3 n w := by
-  rw [isGen3Factor, hw, List.contains_iff_mem, mem_gen3Words]
-
 /-! ### Distinctness and exact counts -/
 
 private theorem eastWord_prefix {x y : Int → Bool} {m n : Nat} (hm : m ≤ n)
@@ -1566,74 +1495,39 @@ private theorem gen3Words_nodup (n : Nat) (hn : 4 ≤ n) : (gen3Words n).Nodup :
   · exact base_extra_ne false n u h
   · exact extras_ne n u h
 
-private theorem allWords_mem (n : Nat) (w : List Bool) :
-    w ∈ allWords n ↔ w.length = n := by
-  induction n generalizing w with
-  | zero => simp [allWords]
-  | succ n ih =>
-    cases w with
-    | nil => simp [allWords]
-    | cons b w =>
-      cases b <;> simp [allWords, ih]
-
-private theorem allWords_nodup (n : Nat) : (allWords n).Nodup := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    have prepend (b : Bool) : ((allWords n).map (b :: ·)).Nodup := by
-      unfold List.Nodup
-      apply List.pairwise_map.mpr
-      exact List.Pairwise.imp (fun h he => h (List.cons.inj he).2) ih
-    rw [allWords, List.nodup_append]
-    refine ⟨prepend false, prepend true, ?_⟩
-    intro u hu v hv
-    obtain ⟨a, _, rfl⟩ := List.mem_map.mp hu
-    obtain ⟨b, _, rfl⟩ := List.mem_map.mp hv
-    exact fun he => Bool.noConfusion (List.cons.inj he).1
-
-private theorem count_factors (k n : Nat) (words : List (List Bool)) (test : List Bool → Bool)
-    (hd : words.Nodup) (hw : ∀ w, w ∈ words ↔ GenFactor k n w)
-    (ht : ∀ w : List Bool, w.length = n → (test w = true ↔ GenFactor k n w)) :
-    ((allWords n).filter test).length = words.length := by
-  have hd' : ((allWords n).filter test).Nodup := List.Pairwise.filter test (allWords_nodup n)
-  apply List.Perm.length_eq
-  apply (List.perm_ext_iff_of_nodup hd' hd).mpr
-  intro w
-  rw [List.mem_filter, allWords_mem, hw]
-  constructor
-  · rintro ⟨hl, hf⟩
-    exact (ht w hl).mp hf
-  · intro h
-    have hl : w.length = n := by
-      obtain ⟨x, p, _, rfl⟩ := h
-      exact eastWord_length _ _ _
-    exact ⟨hl, (ht w hl).mpr h⟩
-
 theorem gen5_factor_count (n : Nat) (hn : 4 ≤ n) :
-    ((allWords n).filter isGen5Factor).length = 7 := by
-  rw [count_factors 5 n _ _ (gen5Words_nodup n hn) (mem_gen5Words n) (isGen5Factor_iff n)]
-  exact (List.length_map (f := fun x => eastWord x 0 n) (as := gen5Rows)).trans rfl
+    ∃ l : List (List Bool), l.Nodup ∧ l.length = 7 ∧ ∀ w, w ∈ l ↔ GenFactor 5 n w :=
+  ⟨gen5Words n, gen5Words_nodup n hn,
+    (List.length_map (f := fun x => eastWord x 0 n) (as := gen5Rows)).trans rfl,
+    mem_gen5Words n⟩
 
 theorem gen4_factor_count (n : Nat) (hn : 3 ≤ n) :
-    ((allWords n).filter isGen4Factor).length = n + 3 := by
+    ∃ l : List (List Bool), l.Nodup ∧ l.length = n + 3 ∧ ∀ w, w ∈ l ↔ GenFactor 4 n w := by
   by_cases h : 4 ≤ n
-  · rw [count_factors 4 n _ _ (gen4Words_nodup n h) (mem_gen4Words n) (isGen4Factor_iff n)]
+  · refine ⟨gen4Words n, gen4Words_nodup n h, ?_, mem_gen4Words n⟩
     simp only [gen4Words, gen5Words, extraWords, List.length_append, List.length_map,
       List.length_range', show gen5Rows.length = 7 from rfl, show runBound true = 4 from rfl]
     omega
   · rw [show n = 3 by omega]
-    decide
+    exact ⟨(gen4Words 3).eraseDups, by decide, by decide,
+      fun w => List.mem_eraseDups.trans (mem_gen4Words 3 w)⟩
 
 theorem gen3_factor_count (n : Nat) (hn : 1 ≤ n) :
-    ((allWords n).filter isGen3Factor).length = 2 * n := by
+    ∃ l : List (List Bool), l.Nodup ∧ l.length = 2 * n ∧ ∀ w, w ∈ l ↔ GenFactor 3 n w := by
   by_cases h : 4 ≤ n
-  · rw [count_factors 3 n _ _ (gen3Words_nodup n h) (mem_gen3Words n) (isGen3Factor_iff n)]
+  · refine ⟨gen3Words n, gen3Words_nodup n h, ?_, mem_gen3Words n⟩
     simp only [gen3Words, gen4Words, gen5Words, extraWords, List.length_append, List.length_map,
       List.length_range', show gen5Rows.length = 7 from rfl, show runBound true = 4 from rfl,
       show runBound false = 3 from rfl]
     omega
   · have hs : n = 1 ∨ n = 2 ∨ n = 3 := by omega
-    rcases hs with rfl | rfl | rfl <;> decide
+    rcases hs with rfl | rfl | rfl
+    · exact ⟨(gen3Words 1).eraseDups, by decide, by decide,
+        fun w => List.mem_eraseDups.trans (mem_gen3Words 1 w)⟩
+    · exact ⟨(gen3Words 2).eraseDups, by decide, by decide,
+        fun w => List.mem_eraseDups.trans (mem_gen3Words 2 w)⟩
+    · exact ⟨(gen3Words 3).eraseDups, by decide, by decide,
+        fun w => List.mem_eraseDups.trans (mem_gen3Words 3 w)⟩
 
 /-! ### A synchronizing word within five generations -/
 
