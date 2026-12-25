@@ -113,6 +113,26 @@ theorem sumBelow_comm (f : Nat → Nat → Nat) (N : Nat) : ∀ M,
     simp only [sumBelow]
     rw [sumBelow_comm f N M, ← sumBelow_add_distrib]
 
+theorem sumBelow_const (c : Nat) : ∀ n, sumBelow (fun _ => c) n = n * c
+  | 0 => by simp [sumBelow]
+  | n + 1 => by simp only [sumBelow]; rw [sumBelow_const c n, Nat.succ_mul]
+
+/-- If `n` terms sum to at least `n * c`, one of them is at least `c`. -/
+theorem exists_le_of_mul_le_sumBelow {f : Nat → Nat} {n c : Nat} (h : n * c ≤ sumBelow f n)
+    (hn : 1 ≤ n) : ∃ i, i < n ∧ c ≤ f i := by
+  refine Classical.byContradiction fun hno => ?_
+  have hlt : ∀ i, i < n → f i + 1 ≤ c := fun i hi =>
+    Nat.succ_le_of_lt (Nat.lt_of_not_le fun hc => hno ⟨i, hi, hc⟩)
+  have h1 : ∀ m, m ≤ n → sumBelow (fun i => f i + 1) m ≤ sumBelow (fun _ => c) m := by
+    intro m hm
+    induction m with
+    | zero => exact Nat.le_refl 0
+    | succ m ih =>
+      simp only [sumBelow]; have := ih (by omega); have := hlt m (by omega); omega
+  have := h1 n (Nat.le_refl n)
+  rw [sumBelow_add_distrib, sumBelow_const, sumBelow_const] at this
+  omega
+
 theorem le_sumBelow (f : Nat → Nat) {k : Nat} : ∀ n, k < n → f k ≤ sumBelow f n
   | 0, h => absurd h (Nat.not_lt_zero k)
   | n + 1, h => by

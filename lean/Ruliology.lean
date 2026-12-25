@@ -734,6 +734,7 @@ public import Ruliology.CellularAutomata.Rule30EveryConeCell
 public import Ruliology.CellularAutomata.Rule30NonSyncGenerations
 public import Ruliology.CellularAutomata.Rule30ConeWesternInfluence
 public import Ruliology.CellularAutomata.Rule30EvasivenessRescue
+public import Ruliology.CellularAutomata.Rule30LogDepthCurves
 
 /-!
 # Rule 30 Prize: Lean snapshot
