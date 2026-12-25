@@ -100,6 +100,31 @@ private theorem sumNat_const {α : Type} (c : Nat) :
   | [] => by simp [sumNat]
   | _ :: xs => by simp only [List.map, List.length, sumNat, sumNat_const c xs, Nat.mul_succ]; omega
 
+theorem noDup_filter {α : Type} (q : α → Bool) : ∀ {l : List α}, NoDup l → NoDup (l.filter q)
+  | [], _ => trivial
+  | x :: xs, ⟨hx, hxs⟩ => by
+    simp only [List.filter_cons]
+    split
+    · exact ⟨fun h => hx (List.mem_filter.1 h).1, noDup_filter q hxs⟩
+    · exact noDup_filter q hxs
+
+/-- Over a list, the entries above `L` contribute at least `L + 1` each. -/
+theorem succ_mul_long_le_sumNat {α : Type} (g : α → Nat) (L : Nat) : ∀ l : List α,
+    (L + 1) * (l.length - (l.filter fun p => decide (g p ≤ L)).length) ≤ sumNat (l.map g)
+  | [] => by simp [sumNat]
+  | x :: xs => by
+    have ih := succ_mul_long_le_sumNat g L xs
+    have hle := List.length_filter_le (fun p => decide (g p ≤ L)) xs
+    simp only [List.filter_cons, List.map_cons, sumNat, List.length_cons]
+    by_cases hx : g x ≤ L
+    · simp only [decide_eq_true hx, ↓reduceIte, List.length_cons]
+      rw [show xs.length + 1 - ((xs.filter fun p => decide (g p ≤ L)).length + 1) =
+        xs.length - (xs.filter fun p => decide (g p ≤ L)).length by omega]; omega
+    · simp only [decide_eq_false hx, Bool.false_eq_true, ↓reduceIte]
+      rw [show xs.length + 1 - (xs.filter fun p => decide (g p ≤ L)).length =
+        (xs.length - (xs.filter fun p => decide (g p ≤ L)).length) + 1 by omega, Nat.mul_add,
+        Nat.mul_one]; omega
+
 /-! ### 1. Forward Runner, Crossing Sequences, & Cut-Crossing Conservation -/
 
 def runCfg {M : Machine} : Nat -> Cfg M -> Bool ⊕ Cfg M

@@ -2018,6 +2018,11 @@ theorem self_le_two_pow : ∀ m : Nat, m ≤ 2 ^ m
     rw [Nat.pow_succ]
     omega
 
+theorem two_mul_le_two_pow : ∀ m : Nat, 1 ≤ m → 2 * m ≤ 2 ^ m
+  | 0, h => absurd h (by omega)
+  | 1, _ => by decide
+  | m + 2, _ => by have := two_mul_le_two_pow (m + 1) (by omega); rw [Nat.pow_succ]; omega
+
 /-- **`Problem3Robust` Excludes All Eventual Power-of-Two Periods (`not_evPer_two_pow_of_problem3Robust`):**
 if `Problem3Robust` holds, then for every `k : Nat`, `center` cannot be eventually `2 ^ k`-periodic
 (`¬ EvPer center (2 ^ k)`). -/
@@ -2282,6 +2287,68 @@ theorem two_pow_le_of_lt_bitLen {n t : Nat} (ht : t < bitLen n) : 2 ^ t ≤ n :=
     have hle : t ≤ n.log2 := by omega
     exact Nat.le_trans (Nat.pow_le_pow_right (by omega) hle) (Nat.log2_self_le hn)
 
+/-- `bitLen n = m + 1` exactly when `2 ^ m ≤ n < 2 ^ (m + 1)`. -/
+theorem bitLen_eq_succ {n m : Nat} (h1 : 2 ^ m ≤ n) (h2 : n < 2 ^ (m + 1)) : bitLen n = m + 1 := by
+  have a : bitLen n ≤ m + 1 := by
+    refine Nat.le_of_not_lt fun h => ?_
+    have := two_pow_le_of_lt_bitLen h; omega
+  have b : m < bitLen n := by
+    have := lt_two_pow_bitLen n
+    exact (Nat.pow_lt_pow_iff_right (a := 2) (by decide)).1 (by omega)
+  omega
+
+theorem bitLen_pos {n : Nat} (hn : 1 ≤ n) : 1 ≤ bitLen n := by
+  unfold bitLen; split <;> omega
+
+theorem two_pow_bitLen_pred_le {n : Nat} (hn : 1 ≤ n) : 2 ^ (bitLen n - 1) ≤ n :=
+  two_pow_le_of_lt_bitLen (by have := bitLen_pos hn; omega)
+
+theorem bitLen_add_two_pow {k t : Nat} (ht : t < 2 ^ k) : bitLen (t + 2 ^ k) = k + 1 :=
+  bitLen_eq_succ (by omega) (by rw [Nat.pow_succ]; omega)
+
+/-- Low digits below `2 ^ E` leave the length alone: `bitLen (t + 2 ^ E * x) = E + bitLen x`. -/
+theorem bitLen_add_two_pow_mul {t E x : Nat} (ht : t < 2 ^ E) (hx : 1 ≤ x) :
+    bitLen (t + 2 ^ E * x) = E + bitLen x := by
+  have h1 := two_pow_bitLen_pred_le hx
+  have h2 := lt_two_pow_bitLen x
+  have hb := bitLen_pos hx
+  rw [show E + bitLen x = (E + (bitLen x - 1)) + 1 by omega]
+  apply bitLen_eq_succ
+  · rw [Nat.pow_add]; have := Nat.mul_le_mul_left (2 ^ E) h1; omega
+  · rw [show E + (bitLen x - 1) + 1 = E + bitLen x by omega, Nat.pow_add]
+    have := Nat.mul_le_mul_left (2 ^ E) (show x + 1 ≤ 2 ^ bitLen x by omega)
+    rw [Nat.mul_add, Nat.mul_one] at this; omega
+
+theorem bitLen_mono {m n : Nat} (h : m ≤ n) : bitLen m ≤ bitLen n := by
+  by_cases hm : m = 0
+  · subst hm; simp [bitLen]
+  have h1 := two_pow_bitLen_pred_le (n := m) (by omega)
+  have h2 := lt_two_pow_bitLen n
+  have := (Nat.pow_lt_pow_iff_right (a := 2) (by decide)).1
+    (show 2 ^ (bitLen m - 1) < 2 ^ bitLen n by omega)
+  have := bitLen_pos (n := m) (by omega); omega
+
+theorem bitLen_mul_le (m n : Nat) : bitLen (m * n) ≤ bitLen m + bitLen n := by
+  refine Nat.le_of_not_lt fun h => ?_
+  have h1 := two_pow_le_of_lt_bitLen h
+  have h2 := Nat.mul_lt_mul_of_lt_of_lt (lt_two_pow_bitLen m) (lt_two_pow_bitLen n)
+  rw [← Nat.pow_add] at h2; omega
+
+theorem bitLen_pow_le (b : Nat) : ∀ j, bitLen (b ^ j) ≤ j * bitLen b + 1
+  | 0 => by simp [bitLen]
+  | j + 1 => by
+    have := bitLen_mul_le (b ^ j) b
+    rw [Nat.pow_succ]; have := bitLen_pow_le b j; rw [Nat.succ_mul]; omega
+
+theorem bitLen_four_mul {n : Nat} (hn : 1 ≤ n) : bitLen (4 * n) = bitLen n + 2 := by
+  have h1 := two_pow_bitLen_pred_le hn
+  have hb := bitLen_pos hn
+  have := bitLen_eq_succ (n := 4 * n) (m := bitLen n + 1)
+    (by rw [show bitLen n + 1 = (bitLen n - 1) + 2 by omega, Nat.pow_add]; omega)
+    (by rw [show bitLen n + 1 + 1 = bitLen n + 2 by omega, Nat.pow_add]
+        have := lt_two_pow_bitLen n; omega)
+  omega
+
 /-- **Step-by-Step Run Invariant of `lsbPeriodicMachine` (`run_lsbPeriodicMachine_le`):** for `0 < P`
 and every `t ≤ bitLen n`, after `t` steps on input `n`, `lsbPeriodicMachine f T₀ P` has state
 `wrapIter T₀ P (n % 2 ^ t) * (T₀ + P) + wrapIter T₀ P (2 ^ t - 1)`, head `(t : Int)`, and initial tape. -/
@@ -2416,6 +2483,18 @@ theorem exists_add_two_pow_le_two_pow : ∀ k : Nat, ∃ S, ∀ s, S ≤ s → (
     have hmul := Nat.mul_le_mul hlin hih
     rw [← Nat.pow_add, show s - s / 2 + s / 2 = s by omega] at hmul
     omega
+
+/-- Every linear function eventually stays below `2 ^ w`. -/
+theorem exists_mul_add_lt_two_pow (A B : Nat) : ∃ W, ∀ w, W ≤ w → A * w + B < 2 ^ w := by
+  obtain ⟨S, hS⟩ := exists_add_two_pow_le_two_pow 2
+  refine ⟨S + A + B + 1, fun w hw => ?_⟩
+  have h := hS w (by omega)
+  have e : (w + 2) ^ 2 = w * w + 4 * w + 4 := by
+    rw [Nat.pow_two, Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+  have h1 : (A + B + 1) * w ≤ w * w := Nat.mul_le_mul_right w (by omega)
+  have h2 : (A + B + 1) * w = A * w + B * w + w := by rw [Nat.add_mul, Nat.add_mul, Nat.one_mul]
+  have h3 : B ≤ B * w := Nat.le_mul_of_pos_right B (by omega)
+  omega
 
 /-- **Polylogarithmic Sublinear Growth (`exists_bitLen_succ_pow_le`):** for every `k : Nat`, there
 exists `N` such that for all `n ≥ N`, `(bitLen n + 1) ^ k ≤ n`. -/

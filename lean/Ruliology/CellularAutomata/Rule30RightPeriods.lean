@@ -98,6 +98,26 @@ theorem R_half {j : Nat} (h : 1 ≤ j) : R j ((j + 1) / 2) = true := by
         = ((1 : Nat) : Int) - ((s + 1 : Nat) : Int) by omega)]
     exact D_one s
 
+/-- Diagonal `j` is black at tick `(j + 1) / 2`, the first tick inside the light cone; for `j = 0`
+it is black throughout. -/
+theorem R_first_black (j : Nat) : R j ((j + 1) / 2) = true := by
+  cases j with
+  | zero => exact R_zero _
+  | succ j => exact R_half (by omega)
+
+/-- Two diagonals that agree up to both first black ticks have the same first black tick. -/
+theorem first_black_eq_of_agree {j k : Nat}
+    (agree : ∀ t, t ≤ max ((j + 1) / 2) ((k + 1) / 2) → R j t = R k t) :
+    (j + 1) / 2 = (k + 1) / 2 := by
+  rcases Nat.lt_trichotomy ((j + 1) / 2) ((k + 1) / 2) with h | h | h
+  · have e := agree ((j + 1) / 2) (Nat.le_max_left _ _)
+    rw [R_first_black, R_lt (by omega)] at e
+    exact absurd e (by decide)
+  · exact h
+  · have e := agree ((k + 1) / 2) (Nat.le_max_right _ _)
+    rw [R_first_black, R_lt (by omega)] at e
+    exact absurd e (by decide)
+
 theorem R_step' {a b c t : Nat} (hb : b = a + 1) (hc : c = a + 2) :
     R c (t + 1) = xor (R c t) (R b t || R a t) := by
   subst hb hc; exact R_step a t
