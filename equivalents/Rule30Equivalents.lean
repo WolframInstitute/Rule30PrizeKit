@@ -120,5 +120,6 @@ public import Rule30Equivalents.FrozenBoundaryPeriodTwo
 public import Rule30Equivalents.FrozenBoundaryCore
 public import Rule30Equivalents.FrozenBoundaryStripe
 public import Rule30Equivalents.FrozenBoundaryOrbitAgreement
+public import Rule30Equivalents.ApexSensitivity
 
 @[expose] public section
