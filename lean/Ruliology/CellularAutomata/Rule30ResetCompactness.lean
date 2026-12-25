@@ -39,11 +39,14 @@ private theorem orbit_prefix {x v w n} (hn : n ≤ w)
       | zero => rw [bandAt, rowAt, stepK_bit_one (by omega), ih 0 (by omega), ih 1 hj]; rfl
       | succ j => rw [bandAt, rowAt, stepK_bit_step (by omega), ih j (by omega), ih (j+1) (by omega), ih (j+2) hj]; rfl
 
-/-- At each desired cut depth there is one window containing a complete
-factor for every periodic odd band of at least that width. -/
-theorem uniform_factor (deep : LInfinity) (lo : Nat) :
-    ∃ b, ∀ w v p, b ≤ w → OddBand w v → 0 < p → bandAt w v p = v →
-      ∃ j m, lo ≤ j ∧ j + 3*m + 4 ≤ b ∧ resetAt v j m = true := by
+/-- Compactness for periodic odd bands. If each pointed recurrent strip has a depth `b` such that
+`Good c w v` holds for every `c ≥ b` and every band of width `w ≥ c` that agrees with the strip on its
+first `b` wheels at every tick, then one depth serves all periodic odd bands. -/
+theorem uniform_of_strips {Good : Nat → Nat → Nat → Prop}
+    (strip : ∀ d : Nat → Nat → Bool, Recurrence d → d 0 0 = true →
+      (∀ m, ∃ p, 0 < p ∧ Clock d m p) → ∃ b, ∀ c w v, b ≤ c → c ≤ w →
+        (∀ t j, j < b → (bandAt w v t).testBit j = d j t) → Good c w v) :
+    ∃ b, ∀ w v p, b ≤ w → OddBand w v → 0 < p → bandAt w v p = v → Good b w v := by
   classical
   apply Classical.byContradiction
   intro fail
@@ -71,22 +74,29 @@ theorem uniform_factor (deep : LInfinity) (lo : Nat) :
     refine ⟨p i, pos i, fun j hj t _ => ?_⟩
     change orbit x (t+p i) j = orbit x t j
     rw [← agree _ j (by omega), ← agree _ j (by omega), bandAt, rowAt_add_period (cyc i)]
+  obtain ⟨b,good⟩ := strip d recurrence edge clocks
+  obtain ⟨i,hi,hx⟩ := approx b b
+  exact bad i (good i (w i) (v i) hi (wide i) (orbit_prefix (Nat.le_trans hi (wide i)) hx))
+
+/-- At each desired cut depth there is one window containing a complete
+factor for every periodic odd band of at least that width. -/
+theorem uniform_factor (deep : LInfinity) (lo : Nat) :
+    ∃ b, ∀ w v p, b ≤ w → OddBand w v → 0 < p → bandAt w v p = v →
+      ∃ j m, lo ≤ j ∧ j + 3*m + 4 ≤ b ∧ resetAt v j m = true := by
+  refine uniform_of_strips (Good := fun b _ v =>
+    ∃ j m, lo ≤ j ∧ j + 3*m + 4 ≤ b ∧ resetAt v j m = true) fun d recurrence edge clocks => ?_
   obtain ⟨a,n,ha,hn,hleft,hones,hright⟩ := deep d recurrence edge clocks 0 (lo+1)
   let m := n / 3
   have len : n = 3*m + 1 := by dsimp [m]; omega
   let j := a-1
   have start : j+1 = a := by dsimp [j]; omega
-  let b := j+3*m+4
-  obtain ⟨i,hi,hx⟩ := approx b b
-  have bit (l) (hl : l < b) : (v i).testBit l = d l 0 := hx l hl
-  have reset : resetAt (v i) j m = true := by
-    simp only [resetAt, Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, List.mem_range]
-    refine ⟨⟨(bit _ (by dsimp [b]; omega)).trans (start.symm ▸ hleft), ?_⟩, ?_⟩
-    · rw [bit _ (by dsimp [b]; omega), show j+3*m+3 = a+1+n by omega]; exact hright
-    · intro k hk
-      rw [bit _ (by dsimp [b]; omega), show j+2+k = a+1+k by omega]; exact hones k (by omega)
-  exact bad i j m ⟨by omega,hi,reset⟩
-
+  refine ⟨j+3*m+4, fun c w v hc _ agree => ⟨j,m,by omega,hc,?_⟩⟩
+  have bit (l) (hl : l < j+3*m+4) : v.testBit l = d l 0 := agree 0 l hl
+  simp only [resetAt, Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, List.mem_range]
+  refine ⟨⟨(bit _ (by omega)).trans (start.symm ▸ hleft), ?_⟩, ?_⟩
+  · rw [bit _ (by omega), show j+3*m+3 = a+1+n by omega]; exact hright
+  · intro k hk
+    rw [bit _ (by omega), show j+2+k = a+1+k by omega]; exact hones k (by omega)
 
 /-- Searching in descending depth returns a cut at least as deep as any
 given witness. The predicate is fixed even as the search list shrinks. -/
@@ -189,7 +199,8 @@ theorem cap_of_unbounded_resets (deep : LInfinity) : CAP := by
       · simp [Nat.testBit_zero]
   · dsimp [n]; omega
 
-/-- With the kit's conditional every-k theorem, the same hypothesis gives the inverse-tick target for every k. -/
+/-- With the kit's conditional every-k theorem, the same hypothesis gives the inverse-tick target for
+every k. -/
 theorem every_k_of_unbounded_resets (deep : LInfinity) : ∀ k, ∃ age, TargetAt k age :=
   fun k => ⟨_, Rule30EveryKInverse.conditional_every_k (cap_of_unbounded_resets deep) k⟩
 
