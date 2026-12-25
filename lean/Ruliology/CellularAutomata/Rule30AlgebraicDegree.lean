@@ -488,14 +488,14 @@ def buildTreeOn : List Int -> (Int -> Bool) -> ((Int -> Bool) -> Bool) -> DTree
   | v :: vs, acc, f =>
       .branch v (buildTreeOn vs (setCell acc v false) f) (buildTreeOn vs (setCell acc v true) f)
 
-private theorem buildTreeOn_depth : forall (vs : List Int) (acc : Int -> Bool) (f : (Int -> Bool) -> Bool),
+theorem buildTreeOn_depth : forall (vs : List Int) (acc : Int -> Bool) (f : (Int -> Bool) -> Bool),
     (buildTreeOn vs acc f).depth = vs.length
   | [], _, _ => rfl
   | v :: vs, acc, f => by
       simp only [buildTreeOn, DTree.depth, buildTreeOn_depth vs _ f, List.length_cons]
       omega
 
-private theorem buildTreeOn_eval : forall (vs : List Int) (acc x : Int -> Bool) (f : (Int -> Bool) -> Bool),
+theorem buildTreeOn_eval : forall (vs : List Int) (acc x : Int -> Bool) (f : (Int -> Bool) -> Bool),
     (buildTreeOn vs acc f).eval x = f (fun q => if decide (q ∈ vs) then x q else acc q)
   | [], _, _, _ => rfl
   | v :: vs, acc, x, f => by
