@@ -197,7 +197,8 @@ private theorem evolve_at {a : Nat → Field} {B T : Nat}
       ih _ (by omega), ih _ (by omega), ih _ fit]
     exact step (t+n) (by omega) j fit
 
-private theorem evolve_left {x : Field} (edge : PointsLeft x) (t : Nat) :
+/-- The left edge keeps its place in this frame, black with white to its left. -/
+theorem evolve_left {x : Field} (edge : PointsLeft x) (t : Nat) :
     PointsLeft (evolve x t) := by
   induction t with
   | zero => exact edge
@@ -209,7 +210,8 @@ private theorem evolve_left {x : Field} (edge : PointsLeft x) (t : Nat) :
       rfl
     · simp [evolve, rule, vac _ (by omega : j-2<0), vac _ (by omega : j-1<0), vac _ h]
 
-private theorem recurrence_of_evolve {x : Field} (edge : PointsLeft x) :
+/-- Read from its left edge, a row with leftmost black cell `0` satisfies the diagonal recurrence. -/
+theorem recurrence_of_evolve {x : Field} (edge : PointsLeft x) :
     Recurrence (fun i t => evolve x t i) := by
   refine ⟨fun t => ?_, fun t => ?_, fun i t => ?_⟩
   · change evolve x (t+1) 0 = evolve x t 0
