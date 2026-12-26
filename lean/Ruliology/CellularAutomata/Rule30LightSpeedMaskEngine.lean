@@ -5,14 +5,17 @@ public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30CoincidentForks
 public import Ruliology.CellularAutomata.Rule30DiagonalWords
 public import Ruliology.CellularAutomata.Rule30LightSpeedEntropy
+public import Ruliology.CellularAutomata.Rule30Certificates.LightSpeedMaskCertificates
 
 /-!
-# Variable-width butterfly bitmask automaton engine and half-line reconstruction for Rule 30
+# Variable-width butterfly bitmask automaton engine, width-10 diagonal covers, and half-line reconstruction for Rule 30
 
 Parameterized soundness and Collatz-Wielandt cover machinery for single and adjacent-pair
 right-moving diagonals on arbitrary bi-infinite Rule 30 spacetimes
-(`Rule30CoincidentForks.IsR30`), together with certificate-free forward and backward half-line
-reconstruction and cover-transfer theorems from adjacent pair diagonals.
+(`Rule30CoincidentForks.IsR30`), concrete width-10 certified cover bounds instantiated via
+`decide +kernel` from `Rule30Certificates.LightSpeedMaskCertificates`, and certificate-free
+forward and backward half-line reconstruction and cover-transfer theorems from adjacent pair
+diagonals.
 
 `Rule30LightSpeedEntropy` counts single right-diagonal words of length `n + 5`
 (`Rule30DiagonalWords.Realizable`) via 30 length-5 windows (`50 * (9 / 5) ^ n` in
@@ -21,9 +24,10 @@ reconstruction and cover-transfer theorems from adjacent pair diagonals.
 `Rule30LightSpeedEntropy.pairReading_count`). This module provides a general variable-width
 automaton interface (`checkMaskAutomaton`, `checkPerronWeights`) parameterized by width `W ≥ 3`,
 state count `n`, and abstract transition, mask, and integer weight functions without fixing a
-concrete window length or representation format. Live transitions are verified by applying `W - 2`
-butterfly stages to `2 ^ W`-bit masks after preprocessing, and integer Perron weights yield
-covering lists valid for every length `len : Nat` with no fixed-window offset.
+concrete window length or representation format. At the right boundary of each width-`W` window,
+`checkMaskAutomaton` checks a conservative sufficient successor set; after preprocessing, each
+live transition applies `W - 2` butterfly stages to a `2 ^ W`-bit mask, and integer Perron weights
+yield covering lists valid for every length `len : Nat` with no fixed-window offset.
 
 1. `single_diag_cover_of_mask_automaton`: for any `W ≥ 3`, automaton parameters
    `(n, q0, p, q, minV, C)`, and functions `trans`, `masks`, `v` passing `checkMaskAutomaton`
@@ -34,7 +38,19 @@ covering lists valid for every length `len : Nat` with no fixed-window offset.
    length `len : Nat` admits a list `l` with `q ^ len * l.length ≤ C * p ^ len` covering
    `pairDiagWord X x0 len` for all `IsR30 X` and `x0 : Int`, and every
    `Rule30LightSpeedEntropy.pairReading x p0 s len`.
-3. `pair_diag_forward_and_backward_reconstruction_and_covers`: for every depth `d : Nat`,
+3. `single_diag_cover_176`: instantiating `single_diag_cover_of_mask_automaton` on the 289-state
+   width-10 certificate in `Rule30Certificates.LightSpeedMaskCertificates` (checked by
+   `decide +kernel`) proves that for every `len : Nat` there is a covering list `l` with
+   `100 ^ len * l.length ≤ 7 * 176 ^ len`, lowering the exponential base from `9 / 5 = 1.80` in
+   `Rule30LightSpeedEntropy.realizable_count` to `176 / 100 = 1.76` (pointwise tighter on length
+   `n + 5` from `n = 39`, length `44`, and valid for all `len : Nat` without offset).
+4. `pair_diag_cover_1908`: instantiating `pair_diag_cover_of_mask_automaton` on the 299-state
+   width-10 certificate in `Rule30Certificates.LightSpeedMaskCertificates` (checked by
+   `decide +kernel`) proves that for every `len : Nat` there is a covering list `l` with
+   `1000 ^ len * l.length ≤ 14 * 1908 ^ len`, lowering the exponential base from `199 / 100 = 1.99`
+   in `Rule30LightSpeedEntropy.pairReading_count` to `1908 / 1000 = 1.908` (pointwise tighter on
+   length `n + 6` from `n = 11`, length `17`, and valid for all `len : Nat` without offset).
+5. `pair_diag_forward_and_backward_reconstruction_and_covers`: for every depth `d : Nat`,
    - forward under `WhiteLeftHalf X` (`∀ x < 0, X 0 x = false`), `pairDiagWord X 0 d` uniquely
      determines `X d x` for all `x < d`, and any finite cover `lp` of these pair words lifts to a
      cover `l` of `rowSlice X d (-d) (2 * d)` with `l.length ≤ lp.length` (the slice need not
@@ -80,94 +96,6 @@ def pairDiagWord (X : Nat → Int → Bool) (x0 : Int) : Nat → List (Bool × B
 def rowSlice (X : Nat → Int → Bool) (t : Nat) (x0 : Int) : Nat → List Bool
   | 0 => []
   | k + 1 => X t x0 :: rowSlice X t (x0 + 1) k
-
-/-- Check a Boolean predicate `P` on `0, ..., m - 1`. -/
-def allBelowM : Nat → (Nat → Bool) → Bool
-  | 0, _ => true
-  | m + 1, P => allBelowM m P && P m
-
-/-- Sum a `Nat`-valued function `f` over `0, ..., m - 1`. -/
-def sumBelowM : Nat → (Nat → Nat) → Nat
-  | 0, _ => 0
-  | m + 1, f => sumBelowM m f + f m
-
-/-- Build the `m`-bit mask whose bit `u < m` is set iff `p u = true`. -/
-def buildBitMask (p : Nat → Bool) : Nat → Nat
-  | 0 => 0
-  | k + 1 => (if p k then 1 <<< k else 0) ||| buildBitMask p k
-
-/-- Precomputed `(shift, A, B, K)` butterfly stage masks for `r` stages on `2 ^ W`-bit masks. -/
-def butterflyStages (W : Nat) : Nat → List (Nat × Nat × Nat × Nat)
-  | 0 => []
-  | r + 1 =>
-    let nStates := 1 <<< W
-    let allOnes := (1 <<< nStates) - 1
-    let S := 1 <<< r
-    let A := buildBitMask (fun u => !(u.testBit r) && (u.testBit (r + 1) || u.testBit (r + 2))) nStates
-    let B := A <<< S
-    let K := allOnes ^^^ (A ||| B)
-    (S, A, B, K) :: butterflyStages W r
-
-/-- Apply a list of precomputed butterfly swap stages to a `2 ^ W`-bit mask `F`. -/
-def applyButterfly (F : Nat) : List (Nat × Nat × Nat × Nat) → Nat
-  | [] => F
-  | (S, A, B, K) :: rest =>
-    let F' := (F &&& K) ||| ((F &&& A) <<< S) ||| ((F &&& B) >>> S)
-    applyButterfly F' rest
-
-/-- Kernel-checkable bitmask automaton soundness predicate for width `W ≥ 3`, alphabet bit-width
-`mb ∈ {1, 2}`, state count `n`, start state `q0`, transition function `trans`, and state masks
-`masks`. After preprocessing the symbol masks and `W - 2` butterfly stage masks, each live
-transition applies `W - 2` butterfly stages to a `2 ^ W`-bit mask. -/
-def checkMaskAutomaton (W mb n q0 : Nat) (trans : Nat → Nat → Nat) (masks : Nat → Nat) : Bool :=
-  let nsym := 1 <<< mb
-  let nStates := 1 <<< W
-  let qShift := 1 <<< (W - 2)
-  let qMask := (1 <<< qShift) - 1
-  let sm0 := buildBitMask (fun u => u % nsym == 0) nStates
-  let sm1 := buildBitMask (fun u => u % nsym == 1) nStates
-  let sm2 := if nsym > 2 then buildBitMask (fun u => u % nsym == 2) nStates else 0
-  let sm3 := if nsym > 3 then buildBitMask (fun u => u % nsym == 3) nStates else 0
-  let bf := butterflyStages W (W - 2)
-  (q0 < n) &&
-  (masks q0 == (1 <<< nStates) - 1) &&
-  allBelowM n fun c =>
-    let mc := masks c
-    allBelowM nsym fun sym =>
-      let sm := match sym with | 0 => sm0 | 1 => sm1 | 2 => sm2 | _ => sm3
-      let mcs := mc &&& sm
-      let nc := trans c sym
-      if nc >= n then
-        mcs == 0
-      else
-        let mnc := masks nc
-        let q00 := mnc &&& qMask
-        let q10 := (mnc >>> qShift) &&& qMask
-        let q01 := (mnc >>> (2 * qShift)) &&& qMask
-        let q11 := (mnc >>> (3 * qShift)) &&& qMask
-        let ok0 := q00 &&& q01
-        let ok1 := q10 &&& q11
-        let okB := ok0 &&& ok1
-        let F0 := okB ||| (okB <<< qShift) ||| (ok1 <<< (2 * qShift)) ||| (ok0 <<< (3 * qShift))
-        let pre := applyButterfly F0 bf
-        (mcs &&& pre) == mcs
-
-/-- Kernel-checkable integer Collatz-Wielandt Perron condition for an automaton with `n` states,
-alphabet size `nsym`, start state `q0`, transition function `trans`, and integer weights `v`:
-`1 ≤ minV`, `v q0 ≤ C * minV`, and for every `c < n`, `minV ≤ v c` and
-`q * Σ_{trans c sym < n} v (trans c sym) ≤ p * v c`. -/
-def checkPerronWeights (n nsym p q minV C q0 : Nat)
-    (trans : Nat → Nat → Nat) (v : Nat → Nat) : Bool :=
-  (q0 < n) &&
-  (1 ≤ minV) &&
-  (v q0 ≤ C * minV) &&
-  allBelowM n fun c =>
-    let vc := v c
-    (minV ≤ vc) &&
-    let lhs := sumBelowM nsym fun sym =>
-      let nc := trans c sym
-      if nc < n then v nc else 0
-    (q * lhs ≤ p * vc)
 
 /-! ### Private bit-packing and butterfly automaton soundness proofs -/
 
@@ -1268,7 +1196,47 @@ theorem pair_diag_cover_of_mask_automaton (W n q0 p q minV C : Nat)
     rw [diagWordP_length] at hmem
     exact List.mem_map.mpr ⟨_, hmem, decodePairWord_diagWordP _ _ len⟩
 
-/-! ### Headline 3: Forward and backward pair-diagonal reconstruction and cover transfers -/
+/-! ### Concrete width-10 certified cover bounds -/
+
+/-- Concrete width-10 single right-diagonal cover bound: using the 289-state certificate in
+`Rule30Certificates.LightSpeedMaskCertificates` (checked by `decide +kernel`), every length
+`len : Nat` admits a list `l` with `100 ^ len * l.length ≤ 7 * 176 ^ len` covering
+`singleDiagWord X x0 len` for all `IsR30 X` and `x0 : Int`, and every
+`Rule30DiagonalWords.Realizable` word of length `len`. -/
+theorem single_diag_cover_176 (len : Nat) :
+    ∃ l : List (List Bool),
+      100 ^ len * l.length ≤ 7 * 176 ^ len ∧
+      (∀ X, IsR30 X → ∀ x0, singleDiagWord X x0 len ∈ l) ∧
+      (∀ w, Realizable w → w.length = len → w ∈ l) :=
+  single_diag_cover_of_mask_automaton
+    LightSpeedMaskCerts.d10OneW LightSpeedMaskCerts.d10OneN LightSpeedMaskCerts.d10OneQ0
+    LightSpeedMaskCerts.d10OneP LightSpeedMaskCerts.d10OneQ LightSpeedMaskCerts.d10OneMinV
+    LightSpeedMaskCerts.d10OneC
+    (LightSpeedMaskCerts.unpackTrans LightSpeedMaskCerts.d10OneTrans 2)
+    (LightSpeedMaskCerts.maskTreeGet LightSpeedMaskCerts.d10OneTree LightSpeedMaskCerts.d10OneN)
+    (LightSpeedMaskCerts.unpackWeight LightSpeedMaskCerts.d10OneV)
+    (by decide) LightSpeedMaskCerts.d10One_mask_ok LightSpeedMaskCerts.d10One_weights_ok len
+
+/-- Concrete width-10 adjacent pair-diagonal cover bound: using the 299-state certificate in
+`Rule30Certificates.LightSpeedMaskCertificates` (checked by `decide +kernel`), every length
+`len : Nat` admits a list `l` with `1000 ^ len * l.length ≤ 14 * 1908 ^ len` covering
+`pairDiagWord X x0 len` for all `IsR30 X` and `x0 : Int`, and every
+`Rule30LightSpeedEntropy.pairReading x p0 s len`. -/
+theorem pair_diag_cover_1908 (len : Nat) :
+    ∃ l : List (List (Bool × Bool)),
+      1000 ^ len * l.length ≤ 14 * 1908 ^ len ∧
+      (∀ X, IsR30 X → ∀ x0, pairDiagWord X x0 len ∈ l) ∧
+      (∀ x p0 s, pairReading x p0 s len ∈ l) :=
+  pair_diag_cover_of_mask_automaton
+    LightSpeedMaskCerts.d10TwoW LightSpeedMaskCerts.d10TwoN LightSpeedMaskCerts.d10TwoQ0
+    LightSpeedMaskCerts.d10TwoP LightSpeedMaskCerts.d10TwoQ LightSpeedMaskCerts.d10TwoMinV
+    LightSpeedMaskCerts.d10TwoC
+    (LightSpeedMaskCerts.unpackTrans LightSpeedMaskCerts.d10TwoTrans 4)
+    (LightSpeedMaskCerts.maskTreeGet LightSpeedMaskCerts.d10TwoTree LightSpeedMaskCerts.d10TwoN)
+    (LightSpeedMaskCerts.unpackWeight LightSpeedMaskCerts.d10TwoV)
+    (by decide) LightSpeedMaskCerts.d10Two_mask_ok LightSpeedMaskCerts.d10Two_weights_ok len
+
+/-! ### Headline 5: Forward and backward pair-diagonal reconstruction and cover transfers -/
 
 private theorem pairDiagWord_getD (X : Nat → Int → Bool) (x0 : Int) (d t : Nat) (ht : t < d) :
     (pairDiagWord X x0 d).getD t (false, false) =
