@@ -10,7 +10,7 @@ public import Ruliology.CellularAutomata.Rule30LinearComplexity
 # Slope-7/9 upper bound on the algebraic immunity of the Rule 30 light-cone apex
 
 Studies the algebraic immunity of the `(2 * N + 1)`-variable Boolean light-cone apex
-`fun r => evol r N 0` (`Rule30Realization.evol`, which matches the single-seed center column
+`F_N(r) := evol r N 0` (`Rule30Realization.evol`, which matches the single-seed center column
 `cell N 0` on `Rule30Realization.seed` by `Rule30Realization.evol_seed`). Whereas
 `Rule30AlgebraicDegree` proves exact algebraic normal form degree `2 * N - 1` for every `N ≥ 2`
 using the same `Rule30LinearComplexity.subcubeXorSum` formalism, this module constructs explicit
@@ -21,8 +21,11 @@ the generic `N + 1` ceiling from `N ≥ 9` (`AI(F_9) ≤ 8`) for the residue-cla
 The dynamical step reuses `Rule30FiniteBlackRuns.nine_black` (related to the speed-2/9
 alternating-crystal invasion of `Rule30MultiStrainHealing.evol_altZ_shield_and_two_ninths_invasion`)
 together with `Rule30ZeroBoundaryBarriers.evol_restart`, `Rule30LightCone.evol_window`, and
-`Rule30LightCone.evol_flip_leftmost`, avoiding any exhaustive kernel search for the 9-step
-invasion or terminal base reductions:
+`Rule30LightCone.evol_flip_leftmost`. The alternating-stripe affine collapse matches the
+length-`N` / codimension-`(N + 1)` alternating-diode monochromatic subcube of
+`Rule30ConeCertificates.alternating_diode_monochromatic_subcube` (`coneApex N u = xor b0 (decide (N % 2 = 1))`)
+on `1 ≤ N ≤ 8` and strictly sharpens it to length `(7 * N) / 9 + slopeC (N % 9) - 1`
+(codimension `(7 * N) / 9 + slopeC (N % 9)`) for all `N ≥ 9`:
 
 1. `altStripe_apex_affine_collapse`: for every `N ≥ 1`, fixing the alternating stripe
    `AltStripeEnd1 (-N + 1) ((7 * N) / 9 + slopeC (N % 9) - 1)` immediately right of `-N`
@@ -32,9 +35,9 @@ invasion or terminal base reductions:
    establishing `HasAILe N ((7 * N) / 9 + slopeC (N % 9)) (fun r => evol r N 0)` for all `N ≥ 1`,
    where `slopeC 0 = 1`, `slopeC 1..4 = 2`, and `slopeC 5..8 = 3`, hence `≤ (7 * N) / 9 + 3` for
    all `N ≥ 1` and `≤ 7 * k + 1` at `N = 9 * k` for every `k ≥ 1`.
-3. `apex_one_exact_ai_two`: at `N = 1`, `HasAILe 1 2 (fun r => evol r 1 0)` holds while
-   `¬ HasAILe 1 1 (fun r => evol r 1 0)`, confirming non-vacuity of the degree and annihilator
-   predicates and sharpness of the bound at `N = 1`.
+3. `apex_ai_ge_two`: for every `N ≥ 1`, `¬ HasAILe N 1 (fun r => evol r N 0)`, and at `N = 1`,
+   `HasAILe 1 2 (fun r => evol r 1 0)`, certifying non-vacuity of the degree and annihilator
+   predicates for all `N ≥ 1` and sharpness of the bound at `N = 1`.
 
 These results concern the `(2 * N + 1)`-variable Boolean map `r ↦ evol r N 0` over arbitrary
 initial rows; Rule 30 Prize Problem 3 (Turing-time complexity of the single-seed center column)
@@ -74,7 +77,8 @@ either `f` or `!f` admits a nonzero annihilator of ANF degree at most `d` on `[-
 def HasAILe (N d : Nat) (f : (Int → Bool) → Bool) : Prop :=
   ∃ g : (Int → Bool) → Bool, IsAnnihilator N d f g ∨ IsAnnihilator N d (fun r => !(f r)) g
 
-/-- Alternating `(01)`-stripe of length `L` ending in `true` at `start + L - 1`. -/
+/-- Alternating `(01)`-stripe of length `L` on `[start .. start + L - 1]`; for `L ≥ 1`, it ends
+in `true` at `start + L - 1` (vacuously `True` at `L = 0`). -/
 def AltStripeEnd1 (start : Int) (L : Nat) (r : Int → Bool) : Prop :=
   ∀ j : Nat, j < L → r (start + (j : Int)) = decide ((L - 1 - j) % 2 = 0)
 
@@ -803,175 +807,147 @@ theorem rule30_apex_ai_slope_seven_ninths :
       rw [hmod]; unfold slopeC; simp; omega
     rwa [hdiv] at h
 
-/-! ## Section 5: Exactness and Non-Vacuity Calibration at N = 1 -/
+/-! ## Section 5: All-N Lower Bound `AI >= 2` and Sharpness at `N = 1` -/
 
-private def mkCone3 (a b c : Bool) (i : Int) : Bool :=
-  if i = -1 then a else if i = 0 then b else if i = 1 then c else false
+private theorem ai_evol_all_false : ∀ (t : Nat) (p : Int), evol (fun _ => false) t p = false
+  | 0, _ => rfl
+  | t + 1, p => by
+    simp only [evol, ai_evol_all_false t (p - 1), ai_evol_all_false t p, ai_evol_all_false t (p + 1)]
+    rfl
 
-private theorem no_deg1_annihilator_rule30_bool
-    (v000 v001 v010 v011 v100 v101 v110 v111 : Bool)
-    (h12 : xor (xor v000 v010) (xor v100 v110) = false)
-    (h13 : xor (xor v000 v001) (xor v100 v101) = false)
-    (h23 : xor (xor v000 v001) (xor v010 v011) = false)
-    (h123 : xor (xor (xor v000 v001) (xor v010 v011))
-                (xor (xor v100 v101) (xor v110 v111)) = false)
-    (hnz : (v000 || v001 || v010 || v011 || v100 || v101 || v110 || v111) = true)
-    (hann :
-      ((rule false false false && v000) = false ∧ (rule false false true && v001) = false ∧
-       (rule false true false && v010) = false ∧ (rule false true true && v011) = false ∧
-       (rule true false false && v100) = false ∧ (rule true false true && v101) = false ∧
-       (rule true true false && v110) = false ∧ (rule true true true && v111) = false) ∨
-      ((!(rule false false false) && v000) = false ∧ (!(rule false false true) && v001) = false ∧
-       (!(rule false true false) && v010) = false ∧ (!(rule false true true) && v011) = false ∧
-       (!(rule true false false) && v100) = false ∧ (!(rule true false true) && v101) = false ∧
-       (!(rule true true false) && v110) = false ∧ (!(rule true true true) && v111) = false)) :
-    False := by
-  have hv110 : v110 = xor (xor v000 v010) v100 := by
-    revert h12; cases v000 <;> cases v010 <;> cases v100 <;> cases v110 <;> decide
-  have hv101 : v101 = xor (xor v000 v001) v100 := by
-    revert h13; cases v000 <;> cases v001 <;> cases v100 <;> cases v101 <;> decide
-  have hv011 : v011 = xor (xor v000 v001) v010 := by
-    revert h23; cases v000 <;> cases v001 <;> cases v010 <;> cases v011 <;> decide
-  subst hv110; subst hv101; subst hv011
-  have hv111 : v111 = xor (xor v001 v010) v100 := by
-    revert h123; cases v000 <;> cases v001 <;> cases v010 <;> cases v100 <;> cases v111 <;> decide
-  subst hv111
-  revert hnz hann
-  cases v000 <;> cases v001 <;> cases v010 <;> cases v100 <;> decide
+private theorem ai_evol_right_pair_true : ∀ (k : Nat) (m : Int) (y : Int → Bool),
+    (∀ q : Int, q < m - 1 → y q = false) → (y (m - 1) || y m) = true →
+    evol y (k + 1) (m - 1 - (k : Int)) = true
+  | 0, m, y, hzero, hor => by
+    simp only [evol, Int.ofNat_zero, Int.sub_zero]
+    rw [hzero (m - 1 - 1) (by omega), show m - 1 + 1 = m by omega]
+    cases h1 : y (m - 1) <;> cases h2 : y m <;> simp [rule, h1, h2] at hor ⊢
+  | k + 1, m, y, hzero, hor => by
+    have hstep : evol y (k + 2) (m - 1 - ((k + 1 : Nat) : Int)) =
+        evol (evol y 1) (k + 1) ((m - 1) - 1 - (k : Int)) := by
+      rw [show k + 2 = 1 + (k + 1) by omega,
+          show m - 1 - ((k + 1 : Nat) : Int) = (m - 1) - 1 - (k : Int) by omega]
+      exact (evol_restart y 1 (k + 1) _).symm
+    rw [hstep]
+    apply ai_evol_right_pair_true k (m - 1) (evol y 1)
+    · intro q hq
+      simp only [evol, hzero (q - 1) (by omega), hzero q (by omega), hzero (q + 1) (by omega)]
+      rfl
+    · have hm1 : evol y 1 (m - 1) = true := by
+        simp only [evol, hzero (m - 1 - 1) (by omega), show m - 1 + 1 = m by omega]
+        cases h1 : y (m - 1) <;> cases h2 : y m <;> simp [rule, h1, h2] at hor ⊢
+      rw [hm1, Bool.or_true]
 
-private theorem not_hasAILe_one_one : ¬ HasAILe 1 1 (fun r => evol r 1 0) := by
+private theorem ai_subcube_right_pair_true (N : Nat) (hN : 1 ≤ N) :
+    subcubeXorSum (fun _ => false) [(N : Int) - 1, (N : Int)] (fun r => evol r N 0) = true := by
+  obtain ⟨k, rfl⟩ : ∃ k, N = k + 1 := ⟨N - 1, by omega⟩
+  have h00 : evol (setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) false)
+      ((k + 1 : Nat) : Int) false) (k + 1) 0 = false := by
+    have hfn : setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) false)
+        ((k + 1 : Nat) : Int) false = fun _ => false := by
+      funext q; unfold setCell; by_cases h1 : q = ((k + 1 : Nat) : Int) <;>
+        by_cases h2 : q = ((k + 1 : Nat) : Int) - 1 <;> simp [h1, h2]
+    rw [hfn, ai_evol_all_false]
+  have hnz : ∀ (a b : Bool), (a || b) = true →
+      evol (setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) a)
+        ((k + 1 : Nat) : Int) b) (k + 1) 0 = true := by
+    intro a b hab
+    have h := ai_evol_right_pair_true k ((k + 1 : Nat) : Int)
+      (setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) a) ((k + 1 : Nat) : Int) b)
+      (fun q hq => by unfold setCell; rw [ite_eq_right (by omega), ite_eq_right (by omega)])
+      (by
+        have h1 : setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) a)
+            ((k + 1 : Nat) : Int) b (((k + 1 : Nat) : Int) - 1) = a := by
+          unfold setCell; rw [ite_eq_right (by omega), ite_eq_left rfl]
+        have h2 : setCell (setCell (fun _ => false) (((k + 1 : Nat) : Int) - 1) a)
+            ((k + 1 : Nat) : Int) b ((k + 1 : Nat) : Int) = b := by
+          unfold setCell; rw [ite_eq_left rfl]
+        rw [h1, h2]; exact hab)
+    rwa [show ((k + 1 : Nat) : Int) - 1 - (k : Int) = 0 by omega] at h
+  simp only [subcubeXorSum]
+  rw [h00, hnz false true rfl, hnz true false rfl, hnz true true rfl]
+  rfl
+
+private theorem ai_not_hasAILe_one (N : Nat) (hN : 1 ≤ N) :
+    ¬ HasAILe N 1 (fun r => evol r N 0) := by
   rintro ⟨g, h⟩
-  have hdeg : HasDegLe 1 1 g := h.elim (fun h1 => h1.1) (fun h2 => h2.1)
+  have hdeg : HasDegLe N 1 g := h.elim (fun h1 => h1.1) (fun h2 => h2.1)
   have hnz : ∃ r : Int → Bool, g r = true := h.elim (fun h1 => h1.2.1) (fun h2 => h2.2.1)
-  have hloc : OriginLocal 1 (fun r _ => g r) := hdeg.1
-  have hmk : ∀ r : Int → Bool, g r = g (mkCone3 (r (-1)) (r 0) (r 1)) := fun r =>
-    hloc r (mkCone3 (r (-1)) (r 0) (r 1)) (fun j hj1 hj2 => by
-      have hcases : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-      rcases hcases with rfl | rfl | rfl <;> rfl)
-  have hev1 : ∀ a b c : Bool, evol (mkCone3 a b c) 1 0 = rule a b c := fun a b c => by
-    simp [evol, mkCone3]
-  have h12 : xor (xor (g (mkCone3 false false false)) (g (mkCone3 false true false)))
-                 (xor (g (mkCone3 true false false)) (g (mkCone3 true true false))) = false := by
-    have hs := hdeg.2 (mkCone3 false false false) [-1, 0] (by decide)
-      (fun v hv => by simp at hv; rcases hv with rfl | rfl <;> omega) (by decide)
-    simp only [subcubeXorSum] at hs
-    have e00 : g (setCell (setCell (mkCone3 false false false) (-1) false) 0 false) =
-        g (mkCone3 false false false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e01 : g (setCell (setCell (mkCone3 false false false) (-1) false) 0 true) =
-        g (mkCone3 false true false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e10 : g (setCell (setCell (mkCone3 false false false) (-1) true) 0 false) =
-        g (mkCone3 true false false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e11 : g (setCell (setCell (mkCone3 false false false) (-1) true) 0 true) =
-        g (mkCone3 true true false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    rwa [e00, e01, e10, e11] at hs
-  have h13 : xor (xor (g (mkCone3 false false false)) (g (mkCone3 false false true)))
-                 (xor (g (mkCone3 true false false)) (g (mkCone3 true false true))) = false := by
-    have hs := hdeg.2 (mkCone3 false false false) [-1, 1] (by decide)
-      (fun v hv => by simp at hv; rcases hv with rfl | rfl <;> omega) (by decide)
-    simp only [subcubeXorSum] at hs
-    have e00 : g (setCell (setCell (mkCone3 false false false) (-1) false) 1 false) =
-        g (mkCone3 false false false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e01 : g (setCell (setCell (mkCone3 false false false) (-1) false) 1 true) =
-        g (mkCone3 false false true) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e10 : g (setCell (setCell (mkCone3 false false false) (-1) true) 1 false) =
-        g (mkCone3 true false false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e11 : g (setCell (setCell (mkCone3 false false false) (-1) true) 1 true) =
-        g (mkCone3 true false true) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    rwa [e00, e01, e10, e11] at hs
-  have h23 : xor (xor (g (mkCone3 false false false)) (g (mkCone3 false false true)))
-                 (xor (g (mkCone3 false true false)) (g (mkCone3 false true true))) = false := by
-    have hs := hdeg.2 (mkCone3 false false false) [0, 1] (by decide)
-      (fun v hv => by simp at hv; rcases hv with rfl | rfl <;> omega) (by decide)
-    simp only [subcubeXorSum] at hs
-    have e00 : g (setCell (setCell (mkCone3 false false false) 0 false) 1 false) =
-        g (mkCone3 false false false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e01 : g (setCell (setCell (mkCone3 false false false) 0 false) 1 true) =
-        g (mkCone3 false false true) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e10 : g (setCell (setCell (mkCone3 false false false) 0 true) 1 false) =
-        g (mkCone3 false true false) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    have e11 : g (setCell (setCell (mkCone3 false false false) 0 true) 1 true) =
-        g (mkCone3 false true true) :=
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    rwa [e00, e01, e10, e11] at hs
-  have h123 : xor (xor (xor (g (mkCone3 false false false)) (g (mkCone3 false false true)))
-                       (xor (g (mkCone3 false true false)) (g (mkCone3 false true true))))
-                  (xor (xor (g (mkCone3 true false false)) (g (mkCone3 true false true)))
-                       (xor (g (mkCone3 true true false)) (g (mkCone3 true true true)))) = false := by
-    have hs := hdeg.2 (mkCone3 false false false) [-1, 0, 1] (by decide)
-      (fun v hv => by simp at hv; rcases hv with rfl | rfl | rfl <;> omega) (by decide)
-    simp only [subcubeXorSum] at hs
-    have eq3 : ∀ a b c : Bool,
-        g (setCell (setCell (setCell (mkCone3 false false false) (-1) a) 0 b) 1 c) =
-        g (mkCone3 a b c) := fun a b c =>
-      hloc _ _ (fun j h1 h2 => by have : j = -1 ∨ j = 0 ∨ j = 1 := by omega
-                                  rcases this with rfl | rfl | rfl <;> rfl)
-    rwa [eq3 false false false, eq3 false false true, eq3 false true false, eq3 false true true,
-         eq3 true false false, eq3 true false true, eq3 true true false, eq3 true true true] at hs
-  have hnz_or : (g (mkCone3 false false false) || g (mkCone3 false false true) ||
-                 g (mkCone3 false true false) || g (mkCone3 false true true) ||
-                 g (mkCone3 true false false) || g (mkCone3 true false true) ||
-                 g (mkCone3 true true false) || g (mkCone3 true true true)) = true := by
-    obtain ⟨r, hr⟩ := hnz
-    rw [hmk r] at hr
-    cases h1 : r (-1) <;> cases h2 : r 0 <;> cases h3 : r 1 <;> rw [h1, h2, h3] at hr <;> simp [hr]
-  have hann :
-      ((rule false false false && g (mkCone3 false false false)) = false ∧
-       (rule false false true && g (mkCone3 false false true)) = false ∧
-       (rule false true false && g (mkCone3 false true false)) = false ∧
-       (rule false true true && g (mkCone3 false true true)) = false ∧
-       (rule true false false && g (mkCone3 true false false)) = false ∧
-       (rule true false true && g (mkCone3 true false true)) = false ∧
-       (rule true true false && g (mkCone3 true true false)) = false ∧
-       (rule true true true && g (mkCone3 true true true)) = false) ∨
-      ((!(rule false false false) && g (mkCone3 false false false)) = false ∧
-       (!(rule false false true) && g (mkCone3 false false true)) = false ∧
-       (!(rule false true false) && g (mkCone3 false true false)) = false ∧
-       (!(rule false true true) && g (mkCone3 false true true)) = false ∧
-       (!(rule true false false) && g (mkCone3 true false false)) = false ∧
-       (!(rule true false true) && g (mkCone3 true false true)) = false ∧
-       (!(rule true true false) && g (mkCone3 true true false)) = false ∧
-       (!(rule true true true) && g (mkCone3 true true true)) = false) := by
+  have hderiv0 : HasDegLe N 0 (coneDeriv (-(N : Int)) g) :=
+    ai_hasDegLe_deriv (-(N : Int)) ⟨by omega, by omega⟩ hdeg
+  have hconst : ∀ r : Int → Bool,
+      coneDeriv (-(N : Int)) g r = coneDeriv (-(N : Int)) g (fun _ => false) :=
+    fun r => ai_hasDegLe_zero_const hderiv0 r (fun _ => false)
+  have hflipF : ∀ r : Int → Bool, evol (flipSite (-(N : Int)) r) N 0 = !(evol r N 0) := fun r =>
+    evol_flip_leftmost N 0
+      (fun q h1 _ => by unfold flipSite; rw [ite_eq_right (by omega)])
+      (by unfold flipSite; simp)
+  cases hc : coneDeriv (-(N : Int)) g (fun _ => false)
+  · have hginv : ∀ r : Int → Bool, g (flipSite (-(N : Int)) r) = g r := by
+      intro r
+      have hr := hconst r; rw [hc] at hr; unfold coneDeriv at hr
+      cases hg1 : g r <;> cases hg2 : g (flipSite (-(N : Int)) r) <;> simp [hg1, hg2] at hr ⊢
+    obtain ⟨r0, hr0⟩ := hnz
+    have hr0' : g (flipSite (-(N : Int)) r0) = true := by rw [hginv r0, hr0]
     rcases h with hpos | hneg
-    · left
-      have ha : ∀ a b c : Bool, (rule a b c && g (mkCone3 a b c)) = false := fun a b c => by
-        have h1 := hpos.2.2 (mkCone3 a b c); dsimp only at h1; rwa [hev1] at h1
-      exact ⟨ha false false false, ha false false true, ha false true false, ha false true true,
-             ha true false false, ha true false true, ha true true false, ha true true true⟩
-    · right
-      have ha : ∀ a b c : Bool, (!(rule a b c) && g (mkCone3 a b c)) = false := fun a b c => by
-        have h1 := hneg.2.2 (mkCone3 a b c); dsimp only at h1; rwa [hev1] at h1
-      exact ⟨ha false false false, ha false false true, ha false true false, ha false true true,
-             ha true false false, ha true false true, ha true true false, ha true true true⟩
-  exact no_deg1_annihilator_rule30_bool _ _ _ _ _ _ _ _ h12 h13 h23 h123 hnz_or hann
+    · have ha1 := hpos.2.2 r0
+      have ha2 := hpos.2.2 (flipSite (-(N : Int)) r0)
+      dsimp only at ha1 ha2
+      rw [hr0, Bool.and_true] at ha1
+      rw [hr0', Bool.and_true, hflipF r0, ha1] at ha2
+      cases ha2
+    · have ha1 := hneg.2.2 r0
+      have ha2 := hneg.2.2 (flipSite (-(N : Int)) r0)
+      dsimp only at ha1 ha2
+      rw [hr0, Bool.and_true] at ha1
+      rw [hr0', Bool.and_true, hflipF r0] at ha2
+      cases hf : evol r0 N 0 <;> simp [hf] at ha1 ha2
+  · have hgflip : ∀ r : Int → Bool, g (flipSite (-(N : Int)) r) = !(g r) := by
+      intro r
+      have hr := hconst r; rw [hc] at hr; unfold coneDeriv at hr
+      cases hg1 : g r <;> cases hg2 : g (flipSite (-(N : Int)) r) <;> simp [hg1, hg2] at hr ⊢
+    have hnodup : ([(N : Int) - 1, (N : Int)] : List Int).Nodup := by
+      rw [List.nodup_cons]; refine ⟨by simp; omega, by simp⟩
+    have hin : ∀ v ∈ ([(N : Int) - 1, (N : Int)] : List Int), -(N : Int) ≤ v ∧ v ≤ (N : Int) := by
+      intro v hv; simp at hv; rcases hv with rfl | rfl <;> omega
+    have hg0 : subcubeXorSum (fun _ => false) [(N : Int) - 1, (N : Int)] g = false :=
+      hdeg.2 (fun _ => false) [(N : Int) - 1, (N : Int)] hnodup hin (by simp)
+    have htrue := ai_subcube_right_pair_true N hN
+    rcases h with hpos | hneg
+    · have heq : ∀ r : Int → Bool, evol r N 0 = xor (g r) true := by
+        intro r
+        cases hgr : g r
+        · have ha := hpos.2.2 (flipSite (-(N : Int)) r)
+          dsimp only at ha
+          rw [hgflip r, hgr, Bool.not_false, Bool.and_true, hflipF r] at ha
+          cases hf : evol r N 0 <;> simp [hf] at ha ⊢
+        · have ha := hpos.2.2 r
+          dsimp only at ha
+          rw [hgr, Bool.and_true] at ha
+          rw [ha]; rfl
+      rw [ai_subcubeXorSum_congr _ _ _ _ heq, ai_subcubeXorSum_xor, hg0,
+          ai_subcubeXorSum_const _ _ true (by simp)] at htrue
+      cases htrue
+    · have heq : ∀ r : Int → Bool, evol r N 0 = g r := by
+        intro r
+        cases hgr : g r
+        · have ha := hneg.2.2 (flipSite (-(N : Int)) r)
+          dsimp only at ha
+          rw [hgflip r, hgr, Bool.not_false, Bool.and_true, hflipF r] at ha
+          cases hf : evol r N 0 <;> simp [hf] at ha ⊢
+        · have ha := hneg.2.2 r
+          dsimp only at ha
+          rw [hgr, Bool.and_true] at ha
+          cases hf : evol r N 0 <;> simp [hf] at ha ⊢
+      rw [ai_subcubeXorSum_congr _ _ _ _ heq, hg0] at htrue
+      cases htrue
 
-/-- Exact algebraic immunity calibration at `N = 1`: `evol · 1 0` admits a nonzero degree-2
-annihilator on `[-1 .. 1]` and admits no nonzero degree-1 annihilator of either `evol · 1 0`
-or its negation. -/
-theorem apex_one_exact_ai_two :
-    HasAILe 1 2 (fun r => evol r 1 0) ∧ ¬ HasAILe 1 1 (fun r => evol r 1 0) :=
-  ⟨hasAILe_of_altStripe_collapse 1 1 true (by omega) (stripe_terminal_full 1), not_hasAILe_one_one⟩
+/-- Universal algebraic immunity lower bound `AI >= 2` and sharpness at `N = 1`:
+for every `N ≥ 1`, `¬ HasAILe N 1 (fun r => evol r N 0)`, and at `N = 1`,
+`HasAILe 1 2 (fun r => evol r 1 0)`. -/
+theorem apex_ai_ge_two :
+    (∀ N : Nat, 1 ≤ N → ¬ HasAILe N 1 (fun r => evol r N 0)) ∧
+    HasAILe 1 2 (fun r => evol r 1 0) :=
+  ⟨ai_not_hasAILe_one, hasAILe_of_altStripe_collapse 1 1 true (by omega) (stripe_terminal_full 1)⟩
 
 end Ruliology.CellularAutomata.Rule30ApexSlopeSevenNinths
