@@ -493,8 +493,9 @@ where
 
 def boundLB (k d : Nat) : Nat := boundNA.boundLB k d
 
-/-- Key structural helper: `tauSlice g0 g1 g2 k (N + 1) u (prepend b x) = prepend_w (tauSlice g0 g1 g2 k N u x)`
-on coordinates `≥ 1`! More precisely, `shn 1 (tauSlice g0 g1 g2 k (N + 1) u (prepend b x)) = tauSlice g0 g1 g2 k N u x`! -/
+/-- Prepending a bit to the window commutes with the slice on output coordinates `≥ 1`:
+`shn 1 (tauSlice g0 g1 g2 k (N + 1) u (prepend b x)) = tauSlice g0 g1 g2 k N u x`, where `prepend b x`
+is `b` followed by `x`. -/
 private theorem tauSlice_prepend_shn1 (g0 g1 g2 : Bool) (k N : Nat) (u x : Nat → Bool) (b : Bool) :
     shn 1 (tauSlice g0 g1 g2 k (N + 1) u (fun i => if i = 0 then b else x (i - 1))) = tauSlice g0 g1 g2 k N u x := by
   unfold tauSlice
@@ -604,7 +605,7 @@ private theorem dBit0_cocycleLin (g0 g1 g2 : Bool) (α : Nat → Bool) :
           simp only [haf, ↓reduceIte, Bool.false_eq_true, Bool.false_and, Bool.xor_false]
 
 /-- Helper: if `f` has `HasANFDegLe 0 N f` (constant on `[0 .. N)`), then flipping any coordinate `< N`
-does not change `f`, and by induction `f` agrees on any two inputs agreeing on `≥ N`! -/
+does not change `f`, so `f` agrees on any two inputs that agree on the coordinates `≥ N`. -/
 private theorem hasANFDegLe_zero_eq (N : Nat) (f : (Nat → Bool) → Bool) (hf : HasANFDegLe 0 N f) :
     ∀ x y : Nat → Bool, (∀ i, N ≤ i → x i = y i) → f x = f y := by
   have hstep : ∀ k ≤ N, ∀ x y : Nat → Bool, (∀ i, k ≤ i → x i = y i) → f x = f y := by
