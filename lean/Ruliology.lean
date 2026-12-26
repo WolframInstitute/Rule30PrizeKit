@@ -743,6 +743,7 @@ public import Ruliology.CellularAutomata.Rule30AllDegWalshRigidity
 public import Ruliology.CellularAutomata.Rule30WalshSpectralMixing
 public import Ruliology.CellularAutomata.Rule30ApexSlopeSevenNinths
 public import Ruliology.CellularAutomata.Rule30LightSpeedMaskEngine
+public import Ruliology.CellularAutomata.Rule30PeriodicGowersLowerBounds
 
 /-!
 # Rule 30 Prize: Lean snapshot
