@@ -132,11 +132,11 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30SparseForcing` | 8 s | 3.0 GB |
 | `Rule30Certificates/GateCover` | 18 s | 0.8 GB |
 | `Rule30NonSyncGenerations` | 28 s | 2.7 GB |
-| `Rule30Certificates/LightSpeedMaskCertificates` | 18.547 s (2026-12-26, Windows x64, clean module with built imports) | 0.960 GB (Windows Job Object peak commit) |
+| `Rule30Certificates/LightSpeedMaskCertificates` | 13 s | 0.8 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, and the OneStepWalsh row on 2026-12-26, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, and the OneStepWalsh and LightSpeedMaskCertificates rows on 2026-12-26, each with built imports.
 
 ### Contributed stripe-front modules
 
