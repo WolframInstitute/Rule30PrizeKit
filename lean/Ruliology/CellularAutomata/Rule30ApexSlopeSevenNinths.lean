@@ -1,7 +1,8 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30LightCone
+public import Ruliology.CellularAutomata.Rule30FiniteBlackRuns
 public import Ruliology.CellularAutomata.Rule30CurtisHedlundShift
 public import Ruliology.CellularAutomata.Rule30LinearComplexity
 
@@ -9,31 +10,35 @@ public import Ruliology.CellularAutomata.Rule30LinearComplexity
 # Slope-7/9 upper bound on the algebraic immunity of the Rule 30 light-cone apex
 
 Studies the algebraic immunity of the `(2 * N + 1)`-variable Boolean light-cone apex
-`fun r => evol r N 0` (`Rule30Realization.evol`, which satisfies `evol seed N 0 = center N`
-by `Rule30Realization.evol_seed` and `Rule30Prize.center`). Whereas `Rule30AlgebraicDegree`
-establishes exact algebraic normal form degree `2 * N - 1` for every `N ≥ 2` using the same
-`Rule30LinearComplexity.subcubeXorSum` formalism, this module constructs explicit literal-cube
-annihilators of degree at most `(7 * N) / 9 + 3` for every `N ≥ 1`.
+`fun r => evol r N 0` (`Rule30Realization.evol`, which matches the single-seed center column
+`cell N 0` on `Rule30Realization.seed` by `Rule30Realization.evol_seed`). Whereas
+`Rule30AlgebraicDegree` proves exact algebraic normal form degree `2 * N - 1` for every `N ≥ 2`
+using the same `Rule30LinearComplexity.subcubeXorSum` formalism, this module constructs explicit
+literal-cube annihilators of degree at most `(7 * N) / 9 + 3` for every `N ≥ 1`, improving on
+the generic `N + 1` ceiling from `N ≥ 9` (`AI(F_9) ≤ 8`) for the residue-class bound and from
+`N ≥ 10` for the closed-form bound.
 
-1. `stripe_right_invasion_nine_steps`: any 10-cell alternating block `[0, 1]^5` on
-   `[R - 9 .. R]` invades two cells to the right in 9 Rule 30 steps, producing `[1, 0, 1]` at
-   `[R, R + 1, R + 2]` uniformly over all 2048 exterior bit assignments on `[R + 1 .. R + 11]`.
-2. `altStripe_apex_affine_collapse`: iterating the 9-step invasion cycle with terminal base
-   reductions shows that for every `N ≥ 1`, fixing an alternating stripe `AltStripeEnd1` of
-   length `(7 * N) / 9 + slopeC (N % 9) - 1` immediately right of `-N` collapses `evol r N 0`
-   to an affine function `xor (r (-N)) b` of the leftmost input cell alone.
-3. `rule30_apex_ai_slope_seven_ninths`: multiplying the stripe indicator by the complementary
-   left-tip literal yields a nonzero annihilator on the light cone (`Rule30CurtisHedlundShift.OriginLocal`)
-   showing `HasAILe N ((7 * N) / 9 + slopeC (N % 9)) (fun r => evol r N 0)` for all `N ≥ 1`,
-   where `slopeC 0 = 1`, `slopeC 1..4 = 2`, and `slopeC 5..8 = 3` (hence `≤ (7 * N) / 9 + 3`
-   for all `N ≥ 1`, and `≤ 7 * k + 1` at `N = 9 * k` for `k ≥ 1`).
-4. `apex_one_exact_ai_two`: at `N = 1`, `HasAILe 1 2 (fun r => evol r 1 0)` holds while
+The dynamical step reuses `Rule30FiniteBlackRuns.nine_black` (related to the speed-2/9
+alternating-crystal invasion of `Rule30MultiStrainHealing.evol_altZ_shield_and_two_ninths_invasion`)
+together with `Rule30ZeroBoundaryBarriers.evol_restart`, `Rule30LightCone.evol_window`, and
+`Rule30LightCone.evol_flip_leftmost`, avoiding any exhaustive kernel search for the 9-step
+invasion or terminal base reductions:
+
+1. `altStripe_apex_affine_collapse`: for every `N ≥ 1`, fixing the alternating stripe
+   `AltStripeEnd1 (-N + 1) ((7 * N) / 9 + slopeC (N % 9) - 1)` immediately right of `-N`
+   collapses `evol r N 0` to `xor (r (-N)) (decide (N % 2 = 1))`.
+2. `rule30_apex_ai_slope_seven_ninths`: multiplying the stripe indicator by the complementary
+   left-tip literal produces a nonzero cone-local annihilator (`Rule30CurtisHedlundShift.OriginLocal`)
+   establishing `HasAILe N ((7 * N) / 9 + slopeC (N % 9)) (fun r => evol r N 0)` for all `N ≥ 1`,
+   where `slopeC 0 = 1`, `slopeC 1..4 = 2`, and `slopeC 5..8 = 3`, hence `≤ (7 * N) / 9 + 3` for
+   all `N ≥ 1` and `≤ 7 * k + 1` at `N = 9 * k` for every `k ≥ 1`.
+3. `apex_one_exact_ai_two`: at `N = 1`, `HasAILe 1 2 (fun r => evol r 1 0)` holds while
    `¬ HasAILe 1 1 (fun r => evol r 1 0)`, confirming non-vacuity of the degree and annihilator
    predicates and sharpness of the bound at `N = 1`.
 
 These results concern the `(2 * N + 1)`-variable Boolean map `r ↦ evol r N 0` over arbitrary
-initial rows; Rule 30 Prize Problem 3 (Turing-time complexity of `Rule30Prize.center N`) remains
-open.
+initial rows; Rule 30 Prize Problem 3 (Turing-time complexity of the single-seed center column)
+remains open.
 -/
 
 @[expose] public section
@@ -43,6 +48,9 @@ set_option autoImplicit false
 
 open Ruliology.CellularAutomata.Rule30Jen (rule)
 open Ruliology.CellularAutomata.Rule30Realization (evol)
+open Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers (evol_restart)
+open Ruliology.CellularAutomata.Rule30LightCone (evol_window evol_flip_leftmost)
+open Ruliology.CellularAutomata.Rule30FiniteBlackRuns (nine_black)
 open Ruliology.CellularAutomata.Rule30CurtisHedlundShift (OriginLocal flipSite)
 open Ruliology.CellularAutomata.Rule30LinearComplexity (setCell subcubeXorSum)
 
@@ -70,7 +78,7 @@ def HasAILe (N d : Nat) (f : (Int → Bool) → Bool) : Prop :=
 def AltStripeEnd1 (start : Int) (L : Nat) (r : Int → Bool) : Prop :=
   ∀ j : Nat, j < L → r (start + (j : Int)) = decide ((L - 1 - j) % 2 = 0)
 
-/-- Minimal residue-class additive constant `C_r` for `r = N % 9`:
+/-- Residue-class additive offset `C_r` for `r = N % 9`:
 `1` at `r = 0`, `2` for `1 ≤ r ≤ 4`, and `3` for `r ≥ 5`. -/
 def slopeC (r : Nat) : Nat :=
   if r = 0 then 1 else if r ≤ 4 then 2 else 3
@@ -79,26 +87,6 @@ def slopeC (r : Nat) : Nat :=
 
 private def coneDeriv (v : Int) (f : (Int → Bool) → Bool) (r : Int → Bool) : Bool :=
   xor (f r) (f (flipSite v r))
-
-private theorem ai_evol_add (t1 t2 : Nat) (r : Int → Bool) (i : Int) :
-    evol r (t1 + t2) i = evol (evol r t2) t1 i := by
-  induction t1 generalizing i with
-  | zero => simp [evol]
-  | succ t1 ih =>
-    rw [show t1 + 1 + t2 = (t1 + t2) + 1 by omega]
-    unfold evol
-    rw [ih (i - 1), ih i, ih (i + 1)]
-
-private theorem ai_evol_cone (t : Nat) (r1 r2 : Int → Bool) (i : Int)
-    (h : ∀ j : Int, i - (t : Int) ≤ j → j ≤ i + (t : Int) → r1 j = r2 j) :
-    evol r1 t i = evol r2 t i := by
-  induction t generalizing i with
-  | zero => exact h i (by omega) (by omega)
-  | succ t ih =>
-    unfold evol
-    rw [ih (i - 1) (fun j h1 h2 => h j (by omega) (by omega)),
-        ih i (fun j h1 h2 => h j (by omega) (by omega)),
-        ih (i + 1) (fun j h1 h2 => h j (by omega) (by omega))]
 
 private theorem ai_flipSite_invol (v : Int) (r : Int → Bool) :
     flipSite v (flipSite v r) = r := by
@@ -386,7 +374,7 @@ private theorem ai_hasDegLe_literal (N : Nat) (j : Int) (c : Bool)
     HasDegLe N 1 (fun r : Int → Bool => xor (r j) (!c)) :=
   ai_hasDegLe_xor (ai_hasDegLe_coord N j hj) (ai_hasDegLe_mono (by omega) (ai_hasDegLe_const N (!c)))
 
-/-! ## Section 3: 9-Step Rightward Invasion of Alternating Stripes -/
+/-! ## Section 3: Alternating-Stripe Compression via `Rule30FiniteBlackRuns.nine_black` -/
 
 private theorem stripe_stationarity (c : Bool) : rule (!c) c (!c) = c := by
   cases c <;> rfl
@@ -396,146 +384,6 @@ private theorem stripe_left_tip_transport (a c : Bool) : rule a c (!c) = !a := b
 
 private theorem stripe_right_shrink_one (r1 : Bool) : rule false true r1 = true := by
   cases r1 <;> rfl
-
-private def stripeStepBits (m : Nat) : Nat :=
-  m ^^^ ((m >>> 1) ||| (m >>> 2))
-
-private def stripeIterStepBits : Nat → Nat → Nat
-  | 0, m => m
-  | t + 1, m => stripeIterStepBits t (stripeStepBits m)
-
-private theorem testBit_stripeStepBits (m k : Nat) :
-    (stripeStepBits m).testBit k = rule (m.testBit k) (m.testBit (k + 1)) (m.testBit (k + 2)) := by
-  unfold stripeStepBits
-  simp only [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight, rule]
-  rw [show 1 + k = k + 1 by omega, show 2 + k = k + 2 by omega]
-
-private theorem evol_eq_stripeIterStepBits (t : Nat) (r : Int → Bool) (base : Int) (m k : Nat)
-    (hagree : ∀ j : Nat, j ≤ k + 2 * t → r (base + (j : Int)) = m.testBit j) :
-    evol r t (base + (t : Int) + (k : Int)) = (stripeIterStepBits t m).testBit k := by
-  induction t generalizing r base m k with
-  | zero => simpa [evol, stripeIterStepBits] using hagree k (by omega)
-  | succ t ih =>
-    have hstep_agree : ∀ j : Nat, j ≤ k + 2 * t →
-        evol r 1 (base + 1 + (j : Int)) = (stripeStepBits m).testBit j := by
-      intro j hj
-      simp only [evol]
-      rw [show base + 1 + (j : Int) - 1 = base + (j : Int) by omega,
-          show base + 1 + (j : Int) + 1 = base + ((j + 2 : Nat) : Int) by omega,
-          show base + 1 + (j : Int) = base + ((j + 1 : Nat) : Int) by omega,
-          hagree j (by omega), hagree (j + 1) (by omega), hagree (j + 2) (by omega),
-          testBit_stripeStepBits]
-    have hev : evol r (t + 1) (base + ((t + 1 : Nat) : Int) + (k : Int)) =
-               evol (evol r 1) t ((base + 1) + (t : Int) + (k : Int)) := by
-      rw [show base + ((t + 1 : Nat) : Int) + (k : Int) = (base + 1) + (t : Int) + (k : Int) by omega,
-          ai_evol_add t 1 r]
-    rw [hev, stripeIterStepBits]
-    exact ih (evol r 1) (base + 1) (stripeStepBits m) k hstep_agree
-
-private def inv9PrefixMask : Nat := 682
-
-private def checkInv9All : Bool :=
-  (List.range 2048).all fun ext =>
-    let res := stripeIterStepBits 9 (inv9PrefixMask + ext * 1024)
-    res.testBit 0 && !(res.testBit 1) && res.testBit 2
-
-private theorem checkInv9All_true : checkInv9All = true := by decide +kernel
-
-private def stripeRowMask (r : Int → Bool) (base : Int) : Nat → Nat
-  | 0 => 0
-  | n + 1 => (if r base then 1 else 0) + 2 * stripeRowMask r (base + 1) n
-
-private theorem testBit_stripeRowMask (r : Int → Bool) (base : Int) (n j : Nat) (hj : j < n) :
-    (stripeRowMask r base n).testBit j = r (base + (j : Int)) := by
-  induction n generalizing base j with
-  | zero => omega
-  | succ n ih =>
-    unfold stripeRowMask
-    cases j with
-    | zero =>
-      simp only [Nat.testBit_zero, Int.ofNat_zero, Int.add_zero]
-      cases r base <;> simp
-    | succ j' =>
-      have hdiv : ((if r base then 1 else 0) + 2 * stripeRowMask r (base + 1) n) / 2 =
-          stripeRowMask r (base + 1) n := by
-        cases r base <;> simp <;> omega
-      rw [Nat.testBit_succ, hdiv, ih (base + 1) j' (by omega),
-          show base + 1 + (j' : Int) = base + ((j' + 1 : Nat) : Int) by omega]
-
-private theorem stripeRowMask_lt (r : Int → Bool) (base : Int) (n : Nat) :
-    stripeRowMask r base n < 2 ^ n := by
-  induction n generalizing base with
-  | zero => simp [stripeRowMask]
-  | succ n ih =>
-    unfold stripeRowMask
-    have h1 := ih (base + 1)
-    rw [Nat.pow_succ]
-    cases r base <;> simp <;> omega
-
-/-- Nine-step rightward invasion of an alternating `(01)^5` stripe: if sites `[R - 9 .. R]` equal
-`[0, 1, 0, 1, 0, 1, 0, 1, 0, 1]`, then after 9 Rule 30 steps sites `[R, R + 1, R + 2]` equal
-`[1, 0, 1]` for every exterior configuration on `[R + 1 .. R + 11]`. -/
-theorem stripe_right_invasion_nine_steps (r : Int → Bool) (R : Int)
-    (hstripe : ∀ j : Nat, j < 10 → r (R - 9 + (j : Int)) = decide (j % 2 = 1)) :
-    evol r 9 R = true ∧ evol r 9 (R + 1) = false ∧ evol r 9 (R + 2) = true := by
-  let ext := stripeRowMask r (R + 1) 11
-  have hext_lt : ext < 2048 := by simpa using stripeRowMask_lt r (R + 1) 11
-  let m := inv9PrefixMask + ext * 1024
-  have hagree : ∀ j : Nat, j ≤ 20 → r (R - 9 + (j : Int)) = m.testBit j := by
-    intro j hj
-    dsimp only [m]
-    have hlow : ∀ k < 10, (inv9PrefixMask + ext * 1024).testBit k = inv9PrefixMask.testBit k := by
-      intro k hk
-      have hdiv : (inv9PrefixMask + ext * 1024) / 2 ^ k =
-          inv9PrefixMask / 2 ^ k + ext * 2 ^ (10 - k) := by
-        have h10 : 1024 = 2 ^ k * 2 ^ (10 - k) := by
-          rw [← Nat.pow_add, show k + (10 - k) = 10 by omega]
-        rw [h10, ← Nat.mul_assoc, Nat.mul_comm ext (2 ^ k), Nat.mul_assoc,
-            Nat.add_mul_div_left _ _ (Nat.two_pow_pos k)]
-      simp only [Nat.testBit, Nat.shiftRight_eq_div_pow, hdiv]
-      have hev : (ext * 2 ^ (10 - k)) % 2 = 0 := by
-        rw [show 10 - k = (10 - k - 1) + 1 by omega, Nat.pow_succ, ← Nat.mul_assoc]
-        exact Nat.mul_mod_left _ 2
-      have hmod : (inv9PrefixMask / 2 ^ k + ext * 2 ^ (10 - k)) % 2 =
-          (inv9PrefixMask / 2 ^ k) % 2 := by omega
-      simp [hmod]
-    have hhi : ∀ k : Nat, 10 ≤ k →
-        (inv9PrefixMask + ext * 1024).testBit k = ext.testBit (k - 10) := by
-      intro k hk
-      have hdiv : (inv9PrefixMask + ext * 1024) / 2 ^ k = ext / 2 ^ (k - 10) := by
-        have hk10 : 2 ^ k = 1024 * 2 ^ (k - 10) := by
-          rw [show (1024 : Nat) = 2 ^ 10 by rfl, ← Nat.pow_add, show 10 + (k - 10) = k by omega]
-        rw [hk10, ← Nat.div_div_eq_div_mul]
-        have h1 : (inv9PrefixMask + ext * 1024) / 1024 = ext := by unfold inv9PrefixMask; omega
-        rw [h1]
-      simp only [Nat.testBit, Nat.shiftRight_eq_div_pow, hdiv]
-    by_cases hj10 : j < 10
-    · rw [hstripe j hj10, hlow j hj10]
-      have htab : ∀ k : Fin 10, decide (k.val % 2 = 1) = inv9PrefixMask.testBit k.val := by decide
-      exact htab ⟨j, hj10⟩
-    · rw [hhi j (by omega)]
-      have htb := testBit_stripeRowMask r (R + 1) 11 (j - 10) (by omega)
-      rw [show R + 1 + ((j - 10 : Nat) : Int) = R - 9 + (j : Int) by omega] at htb
-      exact htb.symm
-  have hall := checkInv9All_true
-  unfold checkInv9All at hall
-  rw [List.all_eq_true] at hall
-  have hres := hall ext (List.mem_range.mpr hext_lt)
-  have h0 : (stripeIterStepBits 9 m).testBit 0 = true := by
-    cases hb0 : (stripeIterStepBits 9 m).testBit 0 <;> simp [m, hb0] at hres ⊢
-  have h1 : (stripeIterStepBits 9 m).testBit 1 = false := by
-    cases hb1 : (stripeIterStepBits 9 m).testBit 1 <;> simp [m, h0, hb1] at hres ⊢
-  have h2 : (stripeIterStepBits 9 m).testBit 2 = true := by
-    cases hb2 : (stripeIterStepBits 9 m).testBit 2 <;> simp [m, h0, h1, hb2] at hres ⊢
-  have e0 := evol_eq_stripeIterStepBits 9 r (R - 9) m 0 (fun j hj => hagree j (by omega))
-  have e1 := evol_eq_stripeIterStepBits 9 r (R - 9) m 1 (fun j hj => hagree j (by omega))
-  have e2 := evol_eq_stripeIterStepBits 9 r (R - 9) m 2 (fun j hj => hagree j (by omega))
-  rw [show R - 9 + ((9 : Nat) : Int) + ((0 : Nat) : Int) = R by omega, h0] at e0
-  rw [show R - 9 + ((9 : Nat) : Int) + ((1 : Nat) : Int) = R + 1 by omega, h1] at e1
-  rw [show R - 9 + ((9 : Nat) : Int) + ((2 : Nat) : Int) = R + 2 by omega, h2] at e2
-  exact ⟨e0, e1, e2⟩
-
-/-! ## Section 4: Inductive Compression, Affine Collapse, and Slope-7/9 AI Upper Bound -/
 
 private theorem altStripe_one_step (start : Int) (L : Nat) (hL : 2 ≤ L) (r : Int → Bool)
     (hs : AltStripeEnd1 start L r) :
@@ -602,7 +450,7 @@ private theorem stripe_terminal_full (r_rem : Nat) (r : Int → Bool)
         have := h1.2; rw [hst] at this; exact this
       have hih := ih (evol r 1) h12
       have hap : evol r (r' + 2) 0 = evol (evol r 1) (r' + 1) 0 := by
-        rw [show r' + 2 = (r' + 1) + 1 by omega, ai_evol_add]
+        rw [show r' + 2 = 1 + (r' + 1) by omega]; exact (evol_restart r 1 (r' + 1) 0).symm
       rw [hap, hih]
       have htip : evol r 1 (-((r' + 1 : Nat) : Int)) = !(r (-((r' + 2 : Nat) : Int))) := by
         have h1' := h1.1
@@ -614,123 +462,6 @@ private theorem stripe_terminal_full (r_rem : Nat) (r : Int → Bool)
       · simp [hp, show (r' + 2) % 2 = 1 by omega]; cases r (-((r' + 2 : Nat) : Int)) <;> rfl
       · simp [show (r' + 1) % 2 = 1 by omega, show (r' + 2) % 2 = 0 by omega]
         cases r (-((r' + 2 : Nat) : Int)) <;> rfl
-
-private def term9PrefixMask : Nat := 170
-
-private def checkTerm9All : Bool :=
-  (List.range 2048).all fun ext =>
-    (stripeIterStepBits 9 (term9PrefixMask + ext * 256)).testBit 0
-
-private theorem checkTerm9All_true : checkTerm9All = true := by decide +kernel
-
-private theorem ai_evol_flip_left (t : Nat) (r : Int → Bool) (i : Int) :
-    evol (flipSite (i - (t : Int)) r) t i = !(evol r t i) := by
-  induction t generalizing i with
-  | zero => unfold evol flipSite; simp
-  | succ t ih =>
-    unfold evol
-    have hL : evol (flipSite (i - ((t + 1 : Nat) : Int)) r) t (i - 1) = !(evol r t (i - 1)) := by
-      rw [show i - ((t + 1 : Nat) : Int) = (i - 1) - (t : Int) by omega]; exact ih (i - 1)
-    have hM : evol (flipSite (i - ((t + 1 : Nat) : Int)) r) t i = evol r t i := by
-      apply ai_evol_cone; intro j h1 h2; unfold flipSite
-      have hne : j ≠ i - ((t + 1 : Nat) : Int) := by omega
-      simp only [hne, ↓reduceIte]
-    have hR : evol (flipSite (i - ((t + 1 : Nat) : Int)) r) t (i + 1) = evol r t (i + 1) := by
-      apply ai_evol_cone; intro j h1 h2; unfold flipSite
-      have hne : j ≠ i - ((t + 1 : Nat) : Int) := by omega
-      simp only [hne, ↓reduceIte]
-    rw [hL, hM, hR]; cases evol r t (i - 1) <;> cases evol r t i <;> cases evol r t (i + 1) <;> rfl
-
-private theorem stripe_terminal_r9_r10_r11 :
-    (∀ r : Int → Bool, AltStripeEnd1 (-8) 7 r → evol r 9 0 = !(r (-9))) ∧
-    (∀ r : Int → Bool, AltStripeEnd1 (-9) 8 r → evol r 10 0 = r (-10)) ∧
-    (∀ r : Int → Bool, AltStripeEnd1 (-10) 9 r → evol r 11 0 = !(r (-11))) := by
-  have hr9 : ∀ r : Int → Bool, AltStripeEnd1 (-8) 7 r → evol r 9 0 = !(r (-9)) := by
-    have hr9_false : ∀ r : Int → Bool, r (-9) = false → AltStripeEnd1 (-8) 7 r →
-        evol r 9 0 = true := by
-      intro r hr9f hs
-      let ext := stripeRowMask r (-1) 11
-      have hext_lt : ext < 2048 := by simpa using stripeRowMask_lt r (-1) 11
-      let m := term9PrefixMask + ext * 256
-      have hagree : ∀ j : Nat, j ≤ 18 → r (-9 + (j : Int)) = m.testBit j := by
-        intro j hj
-        dsimp only [m]
-        have hlow : ∀ k < 8, (term9PrefixMask + ext * 256).testBit k =
-            term9PrefixMask.testBit k := by
-          intro k hk
-          have hdiv : (term9PrefixMask + ext * 256) / 2 ^ k =
-              term9PrefixMask / 2 ^ k + ext * 2 ^ (8 - k) := by
-            have h8 : 256 = 2 ^ k * 2 ^ (8 - k) := by
-              rw [← Nat.pow_add, show k + (8 - k) = 8 by omega]
-            rw [h8, ← Nat.mul_assoc, Nat.mul_comm ext (2 ^ k), Nat.mul_assoc,
-                Nat.add_mul_div_left _ _ (Nat.two_pow_pos k)]
-          simp only [Nat.testBit, Nat.shiftRight_eq_div_pow, hdiv]
-          have hev : (ext * 2 ^ (8 - k)) % 2 = 0 := by
-            rw [show 8 - k = (8 - k - 1) + 1 by omega, Nat.pow_succ, ← Nat.mul_assoc]
-            exact Nat.mul_mod_left _ 2
-          have hmod : (term9PrefixMask / 2 ^ k + ext * 2 ^ (8 - k)) % 2 =
-              (term9PrefixMask / 2 ^ k) % 2 := by omega
-          simp [hmod]
-        have hhi : ∀ k : Nat, 8 ≤ k →
-            (term9PrefixMask + ext * 256).testBit k = ext.testBit (k - 8) := by
-          intro k hk
-          have hdiv : (term9PrefixMask + ext * 256) / 2 ^ k = ext / 2 ^ (k - 8) := by
-            have hk8 : 2 ^ k = 256 * 2 ^ (k - 8) := by
-              rw [show (256 : Nat) = 2 ^ 8 by rfl, ← Nat.pow_add, show 8 + (k - 8) = k by omega]
-            rw [hk8, ← Nat.div_div_eq_div_mul]
-            have h1 : (term9PrefixMask + ext * 256) / 256 = ext := by unfold term9PrefixMask; omega
-            rw [h1]
-          simp only [Nat.testBit, Nat.shiftRight_eq_div_pow, hdiv]
-        by_cases hj0 : j = 0
-        · subst hj0; rw [hlow 0 (by omega)]; simp [hr9f, term9PrefixMask]
-        · by_cases hj8 : j < 8
-          · have hst := hs (j - 1) (by omega)
-            rw [show (-8 : Int) + ((j - 1 : Nat) : Int) = -9 + (j : Int) by omega] at hst
-            rw [hst, hlow j hj8]
-            have htab : ∀ k : Fin 7, decide ((7 - 1 - k.val) % 2 = 0) =
-                term9PrefixMask.testBit (k.val + 1) := by decide
-            have := htab ⟨j - 1, by omega⟩
-            rwa [show j - 1 + 1 = j by omega] at this
-          · rw [hhi j (by omega)]
-            have htb := testBit_stripeRowMask r (-1) 11 (j - 8) (by omega)
-            rw [show (-1 : Int) + ((j - 8 : Nat) : Int) = -9 + (j : Int) by omega] at htb
-            exact htb.symm
-      have hall := checkTerm9All_true
-      unfold checkTerm9All at hall
-      rw [List.all_eq_true] at hall
-      have hres := hall ext (List.mem_range.mpr hext_lt)
-      have ev := evol_eq_stripeIterStepBits 9 r (-9) m 0 (fun j hj => hagree j (by omega))
-      rw [show (-9 : Int) + ((9 : Nat) : Int) + ((0 : Nat) : Int) = 0 by omega] at ev
-      exact ev.trans hres
-    intro r hs
-    cases h9 : r (-9)
-    · exact hr9_false r h9 hs
-    · have hfl := ai_evol_flip_left 9 r 0
-      rw [show (0 : Int) - ((9 : Nat) : Int) = -9 by omega] at hfl
-      have hst' : AltStripeEnd1 (-8) 7 (flipSite (-9) r) := fun j hj => by
-        unfold flipSite
-        have hne : (-8 : Int) + (j : Int) ≠ -9 := by omega
-        simp only [hne, ↓reduceIte]; exact hs j hj
-      have hrf : flipSite (-9) r (-9) = false := by unfold flipSite; simp [h9]
-      have ht := hr9_false (flipSite (-9) r) hrf hst'
-      rw [hfl] at ht
-      cases hv : evol r 9 0 <;> simp [hv] at ht ⊢
-  have hr10 : ∀ r : Int → Bool, AltStripeEnd1 (-9) 8 r → evol r 10 0 = r (-10) := by
-    intro r hs
-    have h1 := altStripe_one_step (-9) 8 (by omega) r hs
-    have hap : evol r 10 0 = evol (evol r 1) 9 0 := by
-      rw [show (10 : Nat) = 9 + 1 by rfl, ai_evol_add]
-    rw [hap, hr9 (evol r 1) (by simpa using h1.2)]
-    have htip : evol r 1 (-9) = !(r (-10)) := by simpa using h1.1
-    rw [htip]; cases r (-10) <;> rfl
-  have hr11 : ∀ r : Int → Bool, AltStripeEnd1 (-10) 9 r → evol r 11 0 = !(r (-11)) := by
-    intro r hs
-    have h1 := altStripe_one_step (-10) 9 (by omega) r hs
-    have hap : evol r 11 0 = evol (evol r 1) 10 0 := by
-      rw [show (11 : Nat) = 10 + 1 by rfl, ai_evol_add]
-    rw [hap, hr10 (evol r 1) (by simpa using h1.2)]
-    simpa using h1.1
-  exact ⟨hr9, hr10, hr11⟩
 
 private theorem altStripe_nine_step (start : Int) (L : Nat) (hL : 10 ≤ L) (r : Int → Bool)
     (hs : AltStripeEnd1 start L r) :
@@ -745,7 +476,7 @@ private theorem altStripe_nine_step (start : Int) (L : Nat) (hL : 10 ≤ L) (r :
       obtain ⟨ihtip, ihs⟩ := ih (by omega)
       have h1 := altStripe_one_step (start + (t : Int)) (L - t) (by omega) (evol r t) ihs
       have hev1 : evol r (t + 1) = evol (evol r t) 1 :=
-        funext (fun i => by rw [show t + 1 = 1 + t by omega, ai_evol_add])
+        funext (fun i => (evol_restart r t 1 i).symm)
       rw [hev1]
       refine ⟨?_, ?_⟩
       · have htip := h1.1
@@ -763,13 +494,13 @@ private theorem altStripe_nine_step (start : Int) (L : Nat) (hL : 10 ≤ L) (r :
     rw [show start - 1 + ((9 : Nat) : Int) = start + 8 by omega] at htip9
     simpa using htip9
   let R : Int := start + (L : Int) - 1
-  have hinv := stripe_right_invasion_nine_steps r R (fun j hj => by
-    have hst := hs (L - 10 + j) (by omega)
-    rw [show start + ((L - 10 + j : Nat) : Int) = R - 9 + (j : Int) by dsimp only [R]; omega] at hst
-    rw [hst]
-    by_cases hp : j % 2 = 0
-    · simp [hp, show (L - 1 - (L - 10 + j)) % 2 = 1 by omega]
-    · simp [show j % 2 = 1 by omega, show (L - 1 - (L - 10 + j)) % 2 = 0 by omega])
+  have hcolR : ∀ s : Nat, s < 9 → evol r (0 + s) R = true := by
+    intro s hs9lt
+    have hst := (hsteps s (by omega)).2 (L - s - 1) (by omega)
+    rw [show start + (s : Int) + ((L - s - 1 : Nat) : Int) = R by dsimp only [R]; omega,
+        show L - s - 1 - (L - s - 1) = 0 by omega] at hst
+    simpa using hst
+  have hinv := nine_black r 0 R hcolR
   refine ⟨htip, fun j hj => ?_⟩
   by_cases hj_int : j < L - 9
   · have h := hs9 j hj_int
@@ -779,12 +510,73 @@ private theorem altStripe_nine_step (start : Int) (L : Nat) (hL : 10 ≤ L) (r :
     · simp [show (L - 9 - 1 - j) % 2 = 1 by omega, show (L - 7 - 1 - j) % 2 = 1 by omega]
   · by_cases hj1 : j = L - 9
     · subst hj1
-      rw [show start + 9 + ((L - 9 : Nat) : Int) = R + 1 by dsimp only [R]; omega, hinv.2.1]
-      simp [show (L - 7 - 1 - (L - 9)) % 2 = 1 by omega]
+      rw [show start + 9 + ((L - 9 : Nat) : Int) = R + 1 by dsimp only [R]; omega]
+      simpa [show (L - 7 - 1 - (L - 9)) % 2 = 1 by omega] using hinv.1
     · have hj2 : j = L - 8 := by omega
       subst hj2
-      rw [show start + 9 + ((L - 8 : Nat) : Int) = R + 2 by dsimp only [R]; omega, hinv.2.2]
-      simp [show (L - 7 - 1 - (L - 8)) % 2 = 0 by omega]
+      rw [show start + 9 + ((L - 8 : Nat) : Int) = R + 2 by dsimp only [R]; omega]
+      simpa [show (L - 7 - 1 - (L - 8)) % 2 = 0 by omega] using hinv.2
+
+private theorem stripe_terminal_r9_r10_r11 :
+    (∀ r : Int → Bool, AltStripeEnd1 (-8) 7 r → evol r 9 0 = !(r (-9))) ∧
+    (∀ r : Int → Bool, AltStripeEnd1 (-9) 8 r → evol r 10 0 = r (-10)) ∧
+    (∀ r : Int → Bool, AltStripeEnd1 (-10) 9 r → evol r 11 0 = !(r (-11))) := by
+  have hr9 : ∀ r : Int → Bool, AltStripeEnd1 (-8) 7 r → evol r 9 0 = !(r (-9)) := by
+    have hr9_false : ∀ r : Int → Bool, r (-9) = false → AltStripeEnd1 (-8) 7 r →
+        evol r 9 0 = true := by
+      intro r hr9f hs
+      let r' : Int → Bool := fun i => if i = -11 then false else if i = -10 then true else r i
+      have hwin : evol r' 9 0 = evol r 9 0 :=
+        evol_window (fun q h1 h2 => by dsimp only [r']; rw [ite_eq_right (by omega), ite_eq_right (by omega)])
+      have hs10 : AltStripeEnd1 (-11) 10 r' := by
+        intro j hj
+        dsimp only [r']
+        by_cases hj0 : j = 0
+        · subst hj0; simp
+        · by_cases hj1 : j = 1
+          · subst hj1; simp
+          · by_cases hj2 : j = 2
+            · subst hj2; simp [hr9f]
+            · have hne11 : (-11 : Int) + (j : Int) ≠ -11 := by omega
+              have hne10 : (-11 : Int) + (j : Int) ≠ -10 := by omega
+              rw [ite_eq_right hne11, ite_eq_right hne10]
+              have hst := hs (j - 3) (by omega)
+              rw [show (-8 : Int) + ((j - 3 : Nat) : Int) = -11 + (j : Int) by omega] at hst
+              rw [hst]
+              rw [show 7 - 1 - (j - 3) = 10 - 1 - j by omega]
+      have hstep9 := (altStripe_nine_step (-11) 10 (by omega) r' hs10).2 2 (by omega)
+      rw [show (-11 : Int) + 9 + ((2 : Nat) : Int) = 0 by omega] at hstep9
+      rw [← hwin]
+      simpa using hstep9
+    intro r hs
+    cases h9 : r (-9)
+    · exact hr9_false r h9 hs
+    · have hfl : evol (flipSite (-9) r) 9 0 = !(evol r 9 0) :=
+        evol_flip_leftmost 9 0
+          (fun q h1 _ => by unfold flipSite; rw [ite_eq_right (by omega)])
+          (by unfold flipSite; simp)
+      have hst' : AltStripeEnd1 (-8) 7 (flipSite (-9) r) := fun j hj => by
+        unfold flipSite
+        have hne : (-8 : Int) + (j : Int) ≠ -9 := by omega
+        simp only [hne, ↓reduceIte]; exact hs j hj
+      have hrf : flipSite (-9) r (-9) = false := by unfold flipSite; simp [h9]
+      have ht := hr9_false (flipSite (-9) r) hrf hst'
+      rw [hfl] at ht
+      cases hv : evol r 9 0 <;> simp [hv] at ht ⊢
+  have hr10 : ∀ r : Int → Bool, AltStripeEnd1 (-9) 8 r → evol r 10 0 = r (-10) := by
+    intro r hs
+    have h1 := altStripe_one_step (-9) 8 (by omega) r hs
+    have hap : evol r 10 0 = evol (evol r 1) 9 0 := (evol_restart r 1 9 0).symm
+    rw [hap, hr9 (evol r 1) (by simpa using h1.2)]
+    have htip : evol r 1 (-9) = !(r (-10)) := by simpa using h1.1
+    rw [htip]; cases r (-10) <;> rfl
+  have hr11 : ∀ r : Int → Bool, AltStripeEnd1 (-10) 9 r → evol r 11 0 = !(r (-11)) := by
+    intro r hs
+    have h1 := altStripe_one_step (-10) 9 (by omega) r hs
+    have hap : evol r 11 0 = evol (evol r 1) 10 0 := (evol_restart r 1 10 0).symm
+    rw [hap, hr10 (evol r 1) (by simpa using h1.2)]
+    simpa using h1.1
+  exact ⟨hr9, hr10, hr11⟩
 
 private theorem altStripe_k_cycles (k r_rem L_end : Nat) (hLend : 3 ≤ L_end) (r : Int → Bool)
     (hs : AltStripeEnd1 (-((9 * k + r_rem : Nat) : Int) + 1) (7 * k + L_end) r) :
@@ -803,7 +595,7 @@ private theorem altStripe_k_cycles (k r_rem L_end : Nat) (hLend : 3 ≤ L_end) (
       exact h1
     obtain ⟨ihtip, ihs⟩ := ih (evol r 9) hs'
     have hev : evol r (9 * (k + 1)) = evol (evol r 9) (9 * k) :=
-      funext (fun i => by rw [show 9 * (k + 1) = 9 * k + 9 by omega, ai_evol_add])
+      funext (fun i => by rw [show 9 * (k + 1) = 9 + 9 * k by omega]; exact (evol_restart r 9 (9 * k) i).symm)
     rw [hev]
     refine ⟨?_, ihs⟩
     rw [ihtip]
@@ -907,19 +699,20 @@ private theorem hasAILe_of_altStripe_collapse (N L0 : Nat) (b : Bool) (hL0 : L0 
       rw [hcol r hst]
       cases hr : r (-(N : Int)) <;> cases b <;> simp [hr] at hp ⊢
 
-/-- Alternating-stripe affine collapse of the Rule 30 light-cone apex: for every `N ≥ 1`, there
-exists a Boolean bias `b` such that fixing the alternating stripe `AltStripeEnd1 (-N + 1)` of
-length `(7 * N) / 9 + slopeC (N % 9) - 1` collapses `evol r N 0` to `xor (r (-N)) b`. -/
-theorem altStripe_apex_affine_collapse (N : Nat) (hN : 1 ≤ N) :
-    ∃ b : Bool, ∀ r : Int → Bool,
-      AltStripeEnd1 (-(N : Int) + 1) ((7 * N) / 9 + slopeC (N % 9) - 1) r →
-      evol r N 0 = xor (r (-(N : Int))) b := by
+/-! ## Section 4: Affine Collapse and Slope-7/9 Algebraic Immunity Upper Bound -/
+
+/-- Alternating-stripe affine collapse of the Rule 30 light-cone apex: for every `N ≥ 1` and
+every configuration `r` satisfying `AltStripeEnd1 (-N + 1) ((7 * N) / 9 + slopeC (N % 9) - 1) r`,
+`evol r N 0 = xor (r (-N)) (decide (N % 2 = 1))`. -/
+theorem altStripe_apex_affine_collapse (N : Nat) (hN : 1 ≤ N) (r : Int → Bool)
+    (hs : AltStripeEnd1 (-(N : Int) + 1) ((7 * N) / 9 + slopeC (N % 9) - 1) r) :
+    evol r N 0 = xor (r (-(N : Int))) (decide (N % 2 = 1)) := by
   by_cases hlt9 : N < 9
   · have hlen : (7 * N) / 9 + slopeC (N % 9) - 1 = N := by
       have hcases : N = 1 ∨ N = 2 ∨ N = 3 ∨ N = 4 ∨ N = 5 ∨ N = 6 ∨ N = 7 ∨ N = 8 := by omega
       rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    rw [hlen]
-    exact ⟨decide (N % 2 = 1), stripe_terminal_full N⟩
+    rw [hlen] at hs
+    exact stripe_terminal_full N r hs
   · by_cases hr012 : N % 9 ≤ 2
     · let k := N / 9 - 1
       let r_rem := N % 9 + 9
@@ -929,30 +722,35 @@ theorem altStripe_apex_affine_collapse (N : Nat) (hN : 1 ≤ N) :
       have hlen : (7 * N) / 9 + slopeC (N % 9) - 1 = L0 := by
         dsimp only [L0, k, L_end]; unfold slopeC
         by_cases h0 : N % 9 = 0 <;> by_cases h4 : N % 9 ≤ 4 <;> simp [h0, h4] <;> omega
-      rw [hlen]
-      refine ⟨xor (decide (L_end % 2 = 1)) (decide (k % 2 = 1)), fun r hs => ?_⟩
+      rw [hlen] at hs
       have hcyc := altStripe_k_cycles k r_rem L_end (by dsimp only [L_end]; omega) r
         (by rwa [← hN_eq])
       have hap : evol r N 0 = evol (evol r (9 * k)) r_rem 0 := by
-        rw [show N = r_rem + 9 * k by omega, ai_evol_add]
+        rw [show N = 9 * k + r_rem by omega]; exact (evol_restart r (9 * k) r_rem 0).symm
       rw [hap]
       have hrem_cases : N % 9 = 0 ∨ N % 9 = 1 ∨ N % 9 = 2 := by omega
       rcases hrem_cases with hr0 | hr1 | hr2
       · have hr9 : r_rem = 9 := by dsimp only [r_rem]; omega
         have hL7 : L_end = 7 := by dsimp only [L_end]; omega
         have ht := stripe_terminal_r9_r10_r11.1 (evol r (9 * k)) (by simpa [hr9, hL7] using hcyc.2)
-        rw [hr9, ht, show (-(9 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq, hL7]
-        cases r (-(N : Int)) <;> cases decide (k % 2 = 1) <;> rfl
+        rw [hr9, ht, show (-(9 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq]
+        by_cases hk : k % 2 = 0
+        · simp [hk, show N % 2 = 1 by omega]
+        · simp [show k % 2 = 1 by omega, show N % 2 = 0 by omega]
       · have hr10 : r_rem = 10 := by dsimp only [r_rem]; omega
         have hL8 : L_end = 8 := by dsimp only [L_end]; omega
         have ht := stripe_terminal_r9_r10_r11.2.1 (evol r (9 * k)) (by simpa [hr10, hL8] using hcyc.2)
-        rw [hr10, ht, show (-(10 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq, hL8]
-        cases r (-(N : Int)) <;> cases decide (k % 2 = 1) <;> rfl
+        rw [hr10, ht, show (-(10 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq]
+        by_cases hk : k % 2 = 0
+        · simp [hk, show N % 2 = 0 by omega]
+        · simp [show k % 2 = 1 by omega, show N % 2 = 1 by omega]
       · have hr11 : r_rem = 11 := by dsimp only [r_rem]; omega
         have hL9 : L_end = 9 := by dsimp only [L_end]; omega
         have ht := stripe_terminal_r9_r10_r11.2.2 (evol r (9 * k)) (by simpa [hr11, hL9] using hcyc.2)
-        rw [hr11, ht, show (-(11 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq, hL9]
-        cases r (-(N : Int)) <;> cases decide (k % 2 = 1) <;> rfl
+        rw [hr11, ht, show (-(11 : Int)) = -(r_rem : Int) by omega, hcyc.1, ← hN_eq]
+        by_cases hk : k % 2 = 0
+        · simp [hk, show N % 2 = 1 by omega]
+        · simp [show k % 2 = 1 by omega, show N % 2 = 0 by omega]
     · let k := N / 9
       let r_rem := N % 9
       have hN_eq : N = 9 * k + r_rem := by dsimp only [k, r_rem]; omega
@@ -960,14 +758,17 @@ theorem altStripe_apex_affine_collapse (N : Nat) (hN : 1 ≤ N) :
       have hlen : (7 * N) / 9 + slopeC (N % 9) - 1 = L0 := by
         dsimp only [L0, k, r_rem]; unfold slopeC
         by_cases h0 : N % 9 = 0 <;> by_cases h4 : N % 9 ≤ 4 <;> simp [h0, h4] <;> omega
-      rw [hlen]
-      refine ⟨xor (decide (r_rem % 2 = 1)) (decide (k % 2 = 1)), fun r hs => ?_⟩
+      rw [hlen] at hs
       have hcyc := altStripe_k_cycles k r_rem r_rem (by dsimp only [r_rem]; omega) r
         (by rwa [← hN_eq])
       have hap : evol r N 0 = evol (evol r (9 * k)) r_rem 0 := by
-        rw [show N = r_rem + 9 * k by omega, ai_evol_add]
+        rw [show N = 9 * k + r_rem by omega]; exact (evol_restart r (9 * k) r_rem 0).symm
       rw [hap, stripe_terminal_full r_rem (evol r (9 * k)) hcyc.2, hcyc.1, ← hN_eq]
-      cases r (-(N : Int)) <;> cases decide (r_rem % 2 = 1) <;> cases decide (k % 2 = 1) <;> rfl
+      by_cases hk : k % 2 = 0 <;> by_cases hr : r_rem % 2 = 0
+      · simp [hk, hr, show N % 2 = 0 by omega]
+      · simp [hk, show r_rem % 2 = 1 by omega, show N % 2 = 1 by omega]
+      · simp [show k % 2 = 1 by omega, hr, show N % 2 = 1 by omega]
+      · simp [show k % 2 = 1 by omega, show r_rem % 2 = 1 by omega, show N % 2 = 0 by omega]
 
 /-- Slope-7/9 upper bound on the algebraic immunity of the Rule 30 light-cone apex `evol · N 0`:
 for every `N ≥ 1`, `HasAILe N ((7 * N) / 9 + slopeC (N % 9)) (fun r => evol r N 0)` and
@@ -980,7 +781,6 @@ theorem rule30_apex_ai_slope_seven_ninths :
   have hmain : ∀ N : Nat, 1 ≤ N →
       HasAILe N ((7 * N) / 9 + slopeC (N % 9)) (fun r => evol r N 0) := by
     intro N hN
-    obtain ⟨b, hcol⟩ := altStripe_apex_affine_collapse N hN
     let L0 := (7 * N) / 9 + slopeC (N % 9) - 1
     have hpos : 1 ≤ (7 * N) / 9 + slopeC (N % 9) := by
       unfold slopeC; by_cases h0 : N % 9 = 0 <;> by_cases h4 : N % 9 ≤ 4 <;> simp [h0, h4] <;> omega
@@ -989,7 +789,8 @@ theorem rule30_apex_ai_slope_seven_ninths :
       by_cases h0 : N % 9 = 0 <;> by_cases h4 : N % 9 ≤ 4 <;> simp [h0, h4] <;> omega
     have hdeg_eq : 1 + L0 = (7 * N) / 9 + slopeC (N % 9) := by dsimp only [L0]; omega
     rw [← hdeg_eq]
-    exact hasAILe_of_altStripe_collapse N L0 b hL0_le hcol
+    exact hasAILe_of_altStripe_collapse N L0 (decide (N % 2 = 1)) hL0_le
+      (altStripe_apex_affine_collapse N hN)
   refine ⟨hmain, fun N hN => ?_, fun k hk => ?_⟩
   · have hle3 : (7 * N) / 9 + slopeC (N % 9) ≤ (7 * N) / 9 + 3 := by
       unfold slopeC; by_cases h0 : N % 9 = 0 <;> by_cases h4 : N % 9 ≤ 4 <;> simp [h0, h4]
