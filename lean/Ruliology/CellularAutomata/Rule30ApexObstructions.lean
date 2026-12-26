@@ -37,16 +37,9 @@ namespace Ruliology.CellularAutomata.Rule30ApexObstructions
 open Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30CoarseGraining
 open Ruliology.CellularAutomata.Rule30ApexModels
+open Ruliology.CellularAutomata.Rule30LightCone (list_eq_of_length_eq_of_getD)
 
 /-! ## 0. Private List and Bitwise Helpers -/
-
-private theorem list_eq_of_length_eq_of_getD {u v : List Bool} {b : Nat}
-    (hu : u.length = b) (hv : v.length = b)
-    (hget : ∀ i : Nat, i < b → u.getD i false = v.getD i false) : u = v := by
-  apply List.ext_getElem (by omega)
-  intro i hi1 hi2
-  have h := hget i (by omega)
-  simpa [List.getD_eq_getElem?_getD, hi1, hi2] using h
 
 private theorem list_length_filter_eq_countP {α : Type} (l : List α) (p : α → Bool) :
     (l.filter p).length = l.countP p := by
@@ -419,24 +412,6 @@ private theorem natToBits_bitsToNat (L : List Bool) : natToBits L.length (bitsTo
   rw [h, testBit_bitsToNat]
   simp [show L.length - 1 - j < L.length by omega,
         show L.length - 1 - (L.length - 1 - j) = j by omega]
-
-private theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
-    (∀ i, f i = g i) → finXor n f = finXor n g
-  | 0, _, _, _ => rfl
-  | n + 1, f, g, h => by
-    simp only [finXor, h ⟨0, by omega⟩]
-    rw [finXor_congr (fun i => h ⟨i.val + 1, by omega⟩)]
-
-private theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
-    finXor n (fun i => c && f i) = (c && finXor n f)
-  | 0, c, _ => by cases c <;> rfl
-  | n + 1, c, f => by
-    simp only [finXor, finXor_and_left n]
-    cases c <;> cases f ⟨0, by omega⟩ <;> cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;> rfl
-
-private theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
-    finXor n1 f = finXor n2 (fun i => f ⟨i.val, by omega⟩) := by
-  subst h; rfl
 
 private theorem four_pow_add_two_mod_three : ∀ r : Nat, (4 ^ r + 2) % 3 = 0
   | 0 => rfl

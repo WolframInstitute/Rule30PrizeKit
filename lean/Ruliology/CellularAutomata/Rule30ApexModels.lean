@@ -569,7 +569,7 @@ def finXor : ∀ (n : Nat), (Fin n → Bool) → Bool
   | 0, _ => false
   | n + 1, f => xor (f ⟨0, by omega⟩) (finXor n (fun i => f ⟨i.val + 1, by omega⟩))
 
-private theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
+theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
     (∀ i, f i = g i) → finXor n f = finXor n g
   | 0, _, _, _ => rfl
   | n + 1, f, g, h => by
@@ -589,7 +589,7 @@ private theorem finXor_xor : ∀ (n : Nat) (f g : Fin n → Bool),
       cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;>
       cases finXor n (fun i => g ⟨i.val + 1, by omega⟩) <;> rfl
 
-private theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
+theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
     finXor n (fun i => c && f i) = (c && finXor n f)
   | 0, c, _ => by cases c <;> rfl
   | n + 1, c, f => by
@@ -1408,7 +1408,7 @@ private theorem CommTree.leaves_le_two_pow_depth {α β : Type} : ∀ (T : CommT
       Nat.le_trans t1.leaves_le_two_pow_depth (Nat.pow_le_pow_right (by decide) (Nat.le_max_right t0.depth t1.depth))
     omega
 
-private theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
+theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
     finXor n1 f = finXor n2 (fun i => f ⟨i.val, by omega⟩) := by
   subst h; rfl
 
