@@ -137,10 +137,11 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30Certificates/ApexNonlinearityW3` | 10 s | 0.7 GB |
 | `Rule30ApexNonlinearityLadder` | 9 s | 0.8 GB |
 | `Rule30Certificates/TwoColumnEntropyEight` | 67 s | 4.4 GB |
+| `Rule30AllDegWalshRigidity` | 8 s | 0.7 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, and the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity and TwoColumnEntropyEight rows on 2026-12-26, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, and the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, each with built imports.
 
 ### Contributed stripe-front modules
 
