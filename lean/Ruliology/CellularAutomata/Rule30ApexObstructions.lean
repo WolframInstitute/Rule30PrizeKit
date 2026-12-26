@@ -420,28 +420,12 @@ private theorem natToBits_bitsToNat (L : List Bool) : natToBits L.length (bitsTo
   simp [show L.length - 1 - j < L.length by omega,
         show L.length - 1 - (L.length - 1 - j) = j by omega]
 
-private theorem xor_eq_false_iff_eq (a b : Bool) : xor a b = false ↔ b = a := by
-  cases a <;> cases b <;> decide
-
 private theorem finXor_congr : ∀ {n : Nat} {f g : Fin n → Bool},
     (∀ i, f i = g i) → finXor n f = finXor n g
   | 0, _, _, _ => rfl
   | n + 1, f, g, h => by
     simp only [finXor, h ⟨0, by omega⟩]
     rw [finXor_congr (fun i => h ⟨i.val + 1, by omega⟩)]
-
-private theorem finXor_false : ∀ (n : Nat), finXor n (fun _ => false) = false
-  | 0 => rfl
-  | n + 1 => by simp only [finXor, finXor_false n]; rfl
-
-private theorem finXor_xor : ∀ (n : Nat) (f g : Fin n → Bool),
-    finXor n (fun i => xor (f i) (g i)) = xor (finXor n f) (finXor n g)
-  | 0, _, _ => rfl
-  | n + 1, f, g => by
-    simp only [finXor, finXor_xor n]
-    cases f ⟨0, by omega⟩ <;> cases g ⟨0, by omega⟩ <;>
-      cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;>
-      cases finXor n (fun i => g ⟨i.val + 1, by omega⟩) <;> rfl
 
 private theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
     finXor n (fun i => c && f i) = (c && finXor n f)
@@ -453,132 +437,6 @@ private theorem finXor_and_left : ∀ (n : Nat) (c : Bool) (f : Fin n → Bool),
 private theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
     finXor n1 f = finXor n2 (fun i => f ⟨i.val, by omega⟩) := by
   subst h; rfl
-
-private theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
-    finXor (n + m) f = xor (finXor n (fun i => f ⟨i.val, by omega⟩))
-                           (finXor m (fun j => f ⟨n + j.val, by omega⟩)) := by
-  induction n with
-  | zero =>
-    simp only [finXor, Bool.false_xor]
-    rw [finXor_cast (Nat.zero_add m) f]
-    apply finXor_congr; intro j; congr 1; exact Fin.ext (by dsimp only; omega)
-  | succ n ih =>
-    have heq : n + 1 + m = (n + m) + 1 := by omega
-    rw [finXor_cast heq f]
-    simp only [finXor]
-    rw [ih (fun i => f ⟨i.val + 1, by omega⟩)]
-    have hR : finXor m (fun j => f ⟨n + j.val + 1, by omega⟩) =
-              finXor m (fun j => f ⟨n + 1 + j.val, by omega⟩) := by
-      apply finXor_congr; intro j; congr 1; exact Fin.ext (by dsimp only; omega)
-    rw [hR]
-    cases f ⟨0, by omega⟩ <;>
-      cases finXor n (fun i => f ⟨i.val + 1, by omega⟩) <;>
-      cases finXor m (fun j => f ⟨n + 1 + j.val, by omega⟩) <;> rfl
-
-private theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
-    finXor n f = true → ∃ i : Fin n, f i = true
-  | 0, _, h => by simp [finXor] at h
-  | n + 1, f, h => by
-    simp only [finXor] at h
-    cases hf0 : f ⟨0, by omega⟩ with
-    | true => exact ⟨⟨0, by omega⟩, hf0⟩
-    | false =>
-      rw [hf0, Bool.false_xor] at h
-      obtain ⟨i, hi⟩ := finXor_exists_true h
-      exact ⟨⟨i.val + 1, by omega⟩, hi⟩
-
-private def finSkip {n : Nat} (p : Fin (n + 1)) (i : Fin n) : Fin (n + 1) :=
-  if i.val < p.val then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩
-
-private theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool),
-    finXor (n + 1) f = xor (f p) (finXor n (fun i => f (finSkip p i)))
-  | 0, p, f => by
-    have hp : p = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by omega)
-    subst hp; simp [finXor]
-  | n + 1, p, f => by
-    by_cases hp0 : p.val = 0
-    · have hp : p = ⟨0, Nat.zero_lt_succ (n + 1)⟩ := Fin.ext hp0
-      subst hp; simp only [finXor]; congr 1
-    · let p' : Fin (n + 1) := ⟨p.val - 1, by omega⟩
-      have ih := finXor_split p' (fun j : Fin (n + 1) => f ⟨j.val + 1, by omega⟩)
-      have hhead : f p = f ⟨p'.val + 1, by omega⟩ := by
-        congr 1; exact Fin.ext (by simp [p']; omega)
-      have hskip : ∀ i : Fin n,
-          f (finSkip p ⟨i.val + 1, by omega⟩) = f ⟨(finSkip p' i).val + 1, by omega⟩ := by
-        intro i; congr 1; unfold finSkip
-        by_cases hlt : i.val < p'.val
-        · have : i.val + 1 < p.val := by simp [p'] at hlt; omega
-          simp [hlt, this]
-        · have : ¬ (i.val + 1 < p.val) := by simp [p'] at hlt; omega
-          simp [hlt, this]
-      have hskip0 : finSkip p ⟨0, by omega⟩ = ⟨0, by omega⟩ := by
-        unfold finSkip; simp [show 0 < p.val by omega]
-      calc finXor (n + 2) f
-          = xor (f ⟨0, by omega⟩) (finXor (n + 1) (fun j => f ⟨j.val + 1, by omega⟩)) := rfl
-        _ = xor (f ⟨0, by omega⟩)
-                (xor (f p) (finXor n (fun i => f ⟨(finSkip p' i).val + 1, by omega⟩))) := by
-            rw [ih, ← hhead]
-        _ = xor (f p)
-                (xor (f ⟨0, by omega⟩) (finXor n (fun i => f (finSkip p ⟨i.val + 1, by omega⟩)))) := by
-            rw [← finXor_congr hskip]
-            cases f ⟨0, by omega⟩ <;> cases f p <;>
-              cases finXor n (fun i => f (finSkip p ⟨i.val + 1, by omega⟩)) <;> rfl
-        _ = xor (f p) (finXor (n + 1) (fun i => f (finSkip p i))) := by
-            simp only [finXor, hskip0]
-
-private theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
-    finXor (n + 1) (fun i => f i && decide (i = p)) = f p := by
-  rw [finXor_split p]
-  have hzero : finXor n (fun i => f (finSkip p i) && decide (finSkip p i = p)) = false := by
-    rw [← finXor_false n]; apply finXor_congr; intro i
-    have hne : finSkip p i ≠ p := by
-      unfold finSkip; intro heq; have hv := congrArg Fin.val heq
-      split at hv <;> dsimp only at hv <;> have := i.isLt <;> omega
-    simp [hne]
-  rw [hzero]; simp
-
-private theorem f2_factor_triangular_le : ∀ {M S : Nat}
-    (P : Fin M → Fin S → Bool) (Q : Fin S → Fin M → Bool),
-    (∀ i : Fin M, finXor S (fun s => P i s && Q s i) = true) →
-    (∀ i j : Fin M, i.val < j.val → finXor S (fun s => P i s && Q s j) = false) →
-    M ≤ S
-  | 0, _, _, _, _, _ => Nat.zero_le _
-  | _ + 1, 0, _, _, hdiag, _ => by
-    have h0 := hdiag ⟨0, by omega⟩; simp [finXor] at h0
-  | M + 1, S + 1, P, Q, hdiag, habove => by
-    obtain ⟨sStar, hsTrue⟩ := finXor_exists_true (hdiag ⟨0, by omega⟩)
-    rw [Bool.and_eq_true] at hsTrue
-    obtain ⟨hP0, _⟩ := hsTrue
-    have hQelim : ∀ j : Fin M,
-        Q sStar ⟨j.val + 1, by omega⟩ =
-          finXor S (fun s => P ⟨0, by omega⟩ (finSkip sStar s) &&
-            Q (finSkip sStar s) ⟨j.val + 1, by omega⟩) := by
-      intro j
-      have h0 := habove ⟨0, Nat.zero_lt_succ M⟩ ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩
-        (Nat.zero_lt_succ j.val)
-      rw [finXor_split sStar, hP0, Bool.true_and] at h0
-      exact ((xor_eq_false_iff_eq _ _).mp h0).symm
-    let P' : Fin M → Fin S → Bool := fun i s =>
-      xor (P ⟨i.val + 1, by omega⟩ (finSkip sStar s))
-          (P ⟨i.val + 1, by omega⟩ sStar && P ⟨0, by omega⟩ (finSkip sStar s))
-    let Q' : Fin S → Fin M → Bool := fun s j => Q (finSkip sStar s) ⟨j.val + 1, by omega⟩
-    have hfactor : ∀ i j : Fin M,
-        finXor S (fun s => P' i s && Q' s j) =
-          finXor (S + 1) (fun s => P ⟨i.val + 1, by omega⟩ s && Q s ⟨j.val + 1, by omega⟩) := by
-      intro i j
-      rw [finXor_split sStar, hQelim j,
-          ← finXor_and_left S (P ⟨i.val + 1, by omega⟩ sStar), ← finXor_xor]
-      apply finXor_congr; intro s; simp only [P', Q']
-      cases P ⟨i.val + 1, by omega⟩ (finSkip sStar s) <;>
-        cases P ⟨i.val + 1, by omega⟩ sStar <;>
-        cases P ⟨0, by omega⟩ (finSkip sStar s) <;>
-        cases Q (finSkip sStar s) ⟨j.val + 1, by omega⟩ <;> rfl
-    exact Nat.succ_le_succ (f2_factor_triangular_le P' Q'
-      (fun i => by rw [hfactor]; exact hdiag ⟨i.val + 1, by omega⟩)
-      (fun i j hij => by
-        rw [hfactor]
-        exact habove ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
-          ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩ (Nat.succ_lt_succ hij)))
 
 private theorem four_pow_add_two_mod_three : ∀ r : Nat, (4 ^ r + 2) % 3 = 0
   | 0 => rfl

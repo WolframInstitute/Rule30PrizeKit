@@ -611,7 +611,7 @@ private theorem finXor_swap : ∀ (m n : Nat) (f : Fin m → Fin n → Bool),
     simp only [finXor, finXor_swap m n]
     exact (finXor_xor n _ _).symm
 
-private theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
+theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
     finXor n f = true → ∃ i : Fin n, f i = true
   | 0, _, h => by simp [finXor] at h
   | n + 1, f, h => by
@@ -624,10 +624,10 @@ private theorem finXor_exists_true : ∀ {n : Nat} {f : Fin n → Bool},
       exact ⟨⟨i.val + 1, by omega⟩, hi⟩
 
 /-- Skipping index `p` inside `Fin (n + 1)`. -/
-private def finSkip {n : Nat} (p : Fin (n + 1)) (i : Fin n) : Fin (n + 1) :=
+def finSkip {n : Nat} (p : Fin (n + 1)) (i : Fin n) : Fin (n + 1) :=
   if i.val < p.val then ⟨i.val, by omega⟩ else ⟨i.val + 1, by omega⟩
 
-private theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool),
+theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool),
     finXor (n + 1) f = xor (f p) (finXor n (fun i => f (finSkip p i)))
   | 0, p, f => by
     have hp : p = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by omega)
@@ -671,7 +671,7 @@ private theorem finXor_split : ∀ {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) 
         _ = xor (f p) (finXor (n + 1) (fun i => f (finSkip p i))) := by
             simp only [finXor, hskip0]
 
-private theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
+theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → Bool) :
     finXor (n + 1) (fun i => f i && decide (i = p)) = f p := by
   rw [finXor_split p]
   have hzero : finXor n (fun i => f (finSkip p i) && decide (finSkip p i = p)) = false := by
@@ -689,7 +689,7 @@ private theorem finXor_pick_eq {n : Nat} (p : Fin (n + 1)) (f : Fin (n + 1) → 
 
 /-- If an `M × M` lower-triangular Boolean matrix with `true` diagonal factors over `F2` through
 dimension `S`, then `M ≤ S`. -/
-private theorem f2_factor_triangular_le : ∀ {M S : Nat}
+theorem f2_factor_triangular_le : ∀ {M S : Nat}
     (P : Fin M → Fin S → Bool) (Q : Fin S → Fin M → Bool),
     (∀ i : Fin M, finXor S (fun s => P i s && Q s i) = true) →
     (∀ i j : Fin M, i.val < j.val → finXor S (fun s => P i s && Q s j) = false) →
@@ -1412,7 +1412,7 @@ private theorem finXor_cast {n1 n2 : Nat} (h : n1 = n2) (f : Fin n1 → Bool) :
     finXor n1 f = finXor n2 (fun i => f ⟨i.val, by omega⟩) := by
   subst h; rfl
 
-private theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
+theorem finXor_add (n m : Nat) (f : Fin (n + m) → Bool) :
     finXor (n + m) f = xor (finXor n (fun i => f ⟨i.val, by omega⟩))
                            (finXor m (fun j => f ⟨n + j.val, by omega⟩)) := by
   induction n with
