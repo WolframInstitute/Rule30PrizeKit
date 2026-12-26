@@ -741,6 +741,7 @@ public import Ruliology.CellularAutomata.Rule30OneStepWalshBarriers
 public import Ruliology.CellularAutomata.Rule30CubicFactors
 public import Ruliology.CellularAutomata.Rule30AllDegWalshRigidity
 public import Ruliology.CellularAutomata.Rule30WalshSpectralMixing
+public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
 
 /-!
 # Rule 30 Prize: Lean snapshot
