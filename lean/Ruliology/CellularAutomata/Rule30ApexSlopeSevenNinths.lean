@@ -5,6 +5,7 @@ public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30FiniteBlackRuns
 public import Ruliology.CellularAutomata.Rule30CurtisHedlundShift
 public import Ruliology.CellularAutomata.Rule30LinearComplexity
+public import Ruliology.CellularAutomata.Rule30EdgeFlips
 
 /-!
 # Slope-7/9 upper bound on the algebraic immunity of the Rule 30 light-cone apex
@@ -55,7 +56,8 @@ open Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers (evol_restart)
 open Ruliology.CellularAutomata.Rule30LightCone (evol_window evol_flip_leftmost)
 open Ruliology.CellularAutomata.Rule30FiniteBlackRuns (nine_black)
 open Ruliology.CellularAutomata.Rule30CurtisHedlundShift (OriginLocal flipSite)
-open Ruliology.CellularAutomata.Rule30LinearComplexity (setCell subcubeXorSum)
+open Ruliology.CellularAutomata.Rule30LinearComplexity (setCell subcubeXorSum subcubeXorSum_congr)
+open Ruliology.CellularAutomata.Rule30EdgeFlips (flipSite_comm subcubeXorSum_cons_flip)
 
 /-! ## Section 1: Cone ANF Degree, Algebraic Immunity, and Alternating Stripes -/
 
@@ -96,50 +98,6 @@ private theorem ai_flipSite_invol (v : Int) (r : Int → Bool) :
     flipSite v (flipSite v r) = r := by
   funext i; unfold flipSite; by_cases h : i = v <;> simp [h]
 
-private theorem ai_flipSite_comm (u v : Int) (r : Int → Bool) :
-    flipSite v (flipSite u r) = flipSite u (flipSite v r) := by
-  funext i; unfold flipSite
-  by_cases h1 : i = u
-  · by_cases h2 : i = v
-    · subst h1; subst h2; simp
-    · subst h1; simp [h2]
-  · by_cases h2 : i = v
-    · subst h2; simp [h1]
-    · simp [h1, h2]
-
-private theorem ai_setCell_self (base : Int → Bool) (v : Int) :
-    setCell base v (base v) = base := by
-  funext i; unfold setCell; by_cases h : i = v <;> simp [h]
-
-private theorem ai_setCell_not_self (base : Int → Bool) (v : Int) :
-    setCell base v (!(base v)) = flipSite v base := by
-  funext i; unfold setCell flipSite; by_cases h : i = v <;> simp [h]
-
-private theorem ai_subcubeXorSum_cons_flip (base : Int → Bool) (v : Int) (vs : List Int)
-    (f : (Int → Bool) → Bool) :
-    subcubeXorSum base (v :: vs) f =
-      xor (subcubeXorSum base vs f) (subcubeXorSum (flipSite v base) vs f) := by
-  change xor (subcubeXorSum (setCell base v false) vs f)
-             (subcubeXorSum (setCell base v true) vs f) = _
-  cases hbv : base v
-  · have h0 : setCell base v false = base := by rw [← hbv]; exact ai_setCell_self base v
-    have h1 : setCell base v true = flipSite v base := by
-      have : true = !(base v) := by simp [hbv]
-      rw [this]; exact ai_setCell_not_self base v
-    rw [h0, h1]
-  · have h1 : setCell base v true = base := by rw [← hbv]; exact ai_setCell_self base v
-    have h0 : setCell base v false = flipSite v base := by
-      have : false = !(base v) := by simp [hbv]
-      rw [this]; exact ai_setCell_not_self base v
-    rw [h0, h1, Bool.xor_comm]
-
-private theorem ai_subcubeXorSum_congr (base : Int → Bool) (vars : List Int)
-    (f g : (Int → Bool) → Bool) (h : ∀ r, f r = g r) :
-    subcubeXorSum base vars f = subcubeXorSum base vars g := by
-  induction vars generalizing base with
-  | nil => exact h base
-  | cons v vs ih => simp only [ai_subcubeXorSum_cons_flip, ih]
-
 private theorem ai_subcubeXorSum_xor (base : Int → Bool) (vars : List Int)
     (f g : (Int → Bool) → Bool) :
     subcubeXorSum base vars (fun r => xor (f r) (g r)) =
@@ -147,7 +105,7 @@ private theorem ai_subcubeXorSum_xor (base : Int → Bool) (vars : List Int)
   induction vars generalizing base with
   | nil => rfl
   | cons v vs ih =>
-    simp only [ai_subcubeXorSum_cons_flip, ih]
+    simp only [subcubeXorSum_cons_flip, ih]
     cases subcubeXorSum base vs f <;> cases subcubeXorSum base vs g <;>
     cases subcubeXorSum (flipSite v base) vs f <;> cases subcubeXorSum (flipSite v base) vs g <;> rfl
 
@@ -155,7 +113,7 @@ private theorem ai_subcubeXorSum_false (base : Int → Bool) (vars : List Int) :
     subcubeXorSum base vars (fun _ => false) = false := by
   induction vars generalizing base with
   | nil => rfl
-  | cons w ws ih => simp only [ai_subcubeXorSum_cons_flip, ih]; rfl
+  | cons w ws ih => simp only [subcubeXorSum_cons_flip, ih]; rfl
 
 private theorem ai_subcubeXorSum_const (base : Int → Bool) (vars : List Int) (c : Bool)
     (h : 0 < vars.length) : subcubeXorSum base vars (fun _ => c) = false := by
@@ -169,8 +127,8 @@ private theorem ai_subcubeXorSum_const (base : Int → Bool) (vars : List Int) (
       | nil => intro _ _; rfl
       | cons w ws ih =>
         intro b1 b2
-        simp only [ai_subcubeXorSum_cons_flip, ih b1 b2, ih (flipSite w b1) (flipSite w b2)]
-    simp only [ai_subcubeXorSum_cons_flip, h1 (flipSite v base) base]
+        simp only [subcubeXorSum_cons_flip, ih b1 b2, ih (flipSite w b1) (flipSite w b2)]
+    simp only [subcubeXorSum_cons_flip, h1 (flipSite v base) base]
     cases subcubeXorSum base vs (fun _ => c) <;> rfl
 
 private theorem ai_subcubeXorSum_flip (base : Int → Bool) (v : Int) (vs : List Int)
@@ -178,17 +136,17 @@ private theorem ai_subcubeXorSum_flip (base : Int → Bool) (v : Int) (vs : List
     subcubeXorSum (flipSite v base) vs f = subcubeXorSum base vs (fun r => f (flipSite v r)) := by
   induction vs generalizing base with
   | nil => rfl
-  | cons w ws ih => simp only [ai_subcubeXorSum_cons_flip, ih, ai_flipSite_comm v w base]
+  | cons w ws ih => simp only [subcubeXorSum_cons_flip, ih, flipSite_comm base w v]
 
 private theorem ai_subcubeXorSum_deriv (base : Int → Bool) (v : Int) (vs : List Int)
     (f : (Int → Bool) → Bool) :
     subcubeXorSum base (v :: vs) f = subcubeXorSum base vs (coneDeriv v f) := by
-  rw [ai_subcubeXorSum_cons_flip, ai_subcubeXorSum_flip, ← ai_subcubeXorSum_xor]; rfl
+  rw [subcubeXorSum_cons_flip, ai_subcubeXorSum_flip, ← ai_subcubeXorSum_xor]; rfl
 
 private theorem ai_subcubeXorSum_swap (base : Int → Bool) (u v : Int) (vs : List Int)
     (f : (Int → Bool) → Bool) :
     subcubeXorSum base (u :: v :: vs) f = subcubeXorSum base (v :: u :: vs) f := by
-  simp only [ai_subcubeXorSum_cons_flip, ai_flipSite_comm u v base]
+  simp only [subcubeXorSum_cons_flip, flipSite_comm base v u]
   cases subcubeXorSum base vs f <;> cases subcubeXorSum (flipSite v base) vs f <;>
   cases subcubeXorSum (flipSite u base) vs f <;>
   cases subcubeXorSum (flipSite u (flipSite v base)) vs f <;> rfl
@@ -215,8 +173,8 @@ private theorem ai_subcubeXorSum_mem_pull (v : Int) (vars : List Int)
       · rcases List.mem_cons.mp hw with rfl | h
         · exact ⟨List.mem_cons_self .., huv⟩
         · exact ⟨List.mem_cons_of_mem u (hsub w h).1, (hsub w h).2⟩
-      · rw [ai_subcubeXorSum_cons_flip, hsum base, hsum (flipSite u base),
-            ← ai_subcubeXorSum_cons_flip, ai_subcubeXorSum_swap base u v rest f]
+      · rw [subcubeXorSum_cons_flip, hsum base, hsum (flipSite u base),
+            ← subcubeXorSum_cons_flip, ai_subcubeXorSum_swap base u v rest f]
 
 private theorem ai_subcubeXorSum_indep (base : Int → Bool) (v : Int) (vs : List Int)
     (f : (Int → Bool) → Bool) (hind : ∀ r, f (flipSite v r) = f r) :
@@ -224,7 +182,7 @@ private theorem ai_subcubeXorSum_indep (base : Int → Bool) (v : Int) (vs : Lis
   rw [ai_subcubeXorSum_deriv]
   have hz : ∀ r, coneDeriv v f r = false := fun r => by
     unfold coneDeriv; rw [hind r]; cases f r <;> rfl
-  rw [ai_subcubeXorSum_congr base vs _ _ hz]
+  rw [subcubeXorSum_congr base vs _ _ (fun r _ => hz r)]
   exact ai_subcubeXorSum_false base vs
 
 private theorem ai_hasDegLe_mono {N d1 d2 : Nat} {f : (Int → Bool) → Bool}
@@ -272,7 +230,7 @@ private theorem ai_hasDegLe_zero_const {N : Nat} {f : (Int → Bool) → Bool} (
       f (flipSite v r) = f r := by
     intro r v hv
     have h0 := hf.2 r [v] (by simp) (fun w hw => by simp at hw; subst hw; exact hv) (by simp)
-    rw [ai_subcubeXorSum_cons_flip] at h0
+    rw [subcubeXorSum_cons_flip] at h0
     simp only [subcubeXorSum] at h0
     cases h1 : f r <;> cases h2 : f (flipSite v r) <;> simp [h1, h2] at h0 ⊢
   have hstep : ∀ (k : Nat) (r1 r2 : Int → Bool),
@@ -315,7 +273,7 @@ private theorem ai_hasDegLe_mul {N d1 d2 : Nat} {f g : (Int → Bool) → Bool}
       subst hd1; subst hd2
       have hconst : ∀ r, (f r && g r) = (f base && g base) :=
         fun r => by rw [ai_hasDegLe_zero_const hf r base, ai_hasDegLe_zero_const hg r base]
-      rw [ai_subcubeXorSum_congr base vars _ _ hconst]
+      rw [subcubeXorSum_congr base vars _ _ (fun r _ => hconst r)]
       exact ai_subcubeXorSum_const base vars (f base && g base) hlen
     | succ s ih =>
       intro d1 d2 f g hs hf hg base vars hnd hin hlen
@@ -331,13 +289,13 @@ private theorem ai_hasDegLe_mul {N d1 d2 : Nat} {f g : (Int → Bool) → Bool}
             xor (coneDeriv v f r && g r) (f (flipSite v r) && coneDeriv v g r) := by
           intro r; unfold coneDeriv; dsimp only
           cases f r <;> cases g r <;> cases f (flipSite v r) <;> cases g (flipSite v r) <;> rfl
-        rw [ai_subcubeXorSum_congr base vs _ _ hleib, ai_subcubeXorSum_xor]
+        rw [subcubeXorSum_congr base vs _ _ (fun r _ => hleib r), ai_subcubeXorSum_xor]
         have ht1 : subcubeXorSum base vs (fun r => coneDeriv v f r && g r) = false := by
           cases d1 with
           | zero =>
             have h0 : ∀ r, (coneDeriv v f r && g r) = false := fun r => by
               unfold coneDeriv; rw [ai_hasDegLe_zero_const hf (flipSite v r) r]; cases f r <;> rfl
-            rw [ai_subcubeXorSum_congr base vs _ _ h0]; exact ai_subcubeXorSum_false base vs
+            rw [subcubeXorSum_congr base vs _ _ (fun r _ => h0 r)]; exact ai_subcubeXorSum_false base vs
           | succ d1' =>
             exact ih d1' d2 (coneDeriv v f) g (by omega) (ai_hasDegLe_deriv v hv hf) hg base vs hnd.2 hvs
               (by simp at hlen; omega)
@@ -346,7 +304,7 @@ private theorem ai_hasDegLe_mul {N d1 d2 : Nat} {f g : (Int → Bool) → Bool}
           | zero =>
             have h0 : ∀ r, (f (flipSite v r) && coneDeriv v g r) = false := fun r => by
               unfold coneDeriv; rw [ai_hasDegLe_zero_const hg (flipSite v r) r]; cases g r <;> simp
-            rw [ai_subcubeXorSum_congr base vs _ _ h0]; exact ai_subcubeXorSum_false base vs
+            rw [subcubeXorSum_congr base vs _ _ (fun r _ => h0 r)]; exact ai_subcubeXorSum_false base vs
           | succ d2' =>
             exact ih d1 d2' (fun r => f (flipSite v r)) (coneDeriv v g) (by omega)
               (ai_hasDegLe_flip v hf) (ai_hasDegLe_deriv v hv hg) base vs hnd.2 hvs
@@ -925,7 +883,7 @@ private theorem ai_not_hasAILe_one (N : Nat) (hN : 1 ≤ N) :
           dsimp only at ha
           rw [hgr, Bool.and_true] at ha
           rw [ha]; rfl
-      rw [ai_subcubeXorSum_congr _ _ _ _ heq, ai_subcubeXorSum_xor, hg0,
+      rw [subcubeXorSum_congr _ _ _ _ (fun r _ => heq r), ai_subcubeXorSum_xor, hg0,
           ai_subcubeXorSum_const _ _ true (by simp)] at htrue
       cases htrue
     · have heq : ∀ r : Int → Bool, evol r N 0 = g r := by
@@ -939,7 +897,7 @@ private theorem ai_not_hasAILe_one (N : Nat) (hN : 1 ≤ N) :
           dsimp only at ha
           rw [hgr, Bool.and_true] at ha
           cases hf : evol r N 0 <;> simp [hf] at ha ⊢
-      rw [ai_subcubeXorSum_congr _ _ _ _ heq, hg0] at htrue
+      rw [subcubeXorSum_congr _ _ _ _ (fun r _ => heq r), hg0] at htrue
       cases htrue
 
 /-- Universal algebraic immunity lower bound `AI >= 2` and sharpness at `N = 1`:
