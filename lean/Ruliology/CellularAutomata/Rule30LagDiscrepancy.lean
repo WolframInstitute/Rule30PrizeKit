@@ -339,7 +339,7 @@ def packBits : Nat → (Nat → Bool) → Nat
   | 0, _ => 0
   | n + 1, E => packBits n E + (if E n then 2 ^ n else 0)
 
-private theorem testBit_add_mul_pow2 (low z m i : Nat) (hlow : low < 2 ^ m) :
+theorem testBit_add_mul_pow2 (low z m i : Nat) (hlow : low < 2 ^ m) :
     (low + 2 ^ m * z).testBit i = if i < m then low.testBit i else z.testBit (i - m) := by
   simp only [Nat.testBit, Nat.shiftRight_eq_div_pow]
   by_cases hi : i < m
