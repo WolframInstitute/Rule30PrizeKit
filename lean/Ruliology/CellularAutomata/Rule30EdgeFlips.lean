@@ -68,12 +68,12 @@ open Ruliology.CellularAutomata.Rule30EvasivenessCertificate (evol_cone evol_suc
 
 /-! ## Left edge: the second-order derivative -/
 
-private theorem flipSite_comm (z : Int → Bool) (p q : Int) :
+theorem flipSite_comm (z : Int → Bool) (p q : Int) :
     flipSite p (flipSite q z) = flipSite q (flipSite p z) := by
   funext y; unfold flipSite
   by_cases h1 : y = p <;> by_cases h2 : y = q <;> simp_all
 
-private theorem subcubeXorSum_cons_flip (z : Int → Bool) (v : Int) (vs : List Int)
+theorem subcubeXorSum_cons_flip (z : Int → Bool) (v : Int) (vs : List Int)
     (f : (Int → Bool) → Bool) :
     subcubeXorSum z (v :: vs) f =
       xor (subcubeXorSum z vs f) (subcubeXorSum (flipSite v z) vs f) := by

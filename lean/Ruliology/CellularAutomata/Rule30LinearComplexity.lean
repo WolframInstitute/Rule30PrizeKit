@@ -82,7 +82,7 @@ def subcubeXorSum (base : Int -> Bool) : List Int -> ((Int -> Bool) -> Bool) -> 
       xor (subcubeXorSum (setCell base v false) vs f)
           (subcubeXorSum (setCell base v true) vs f)
 
-private theorem subcubeXorSum_congr (base : Int -> Bool) (vars : List Int)
+theorem subcubeXorSum_congr (base : Int -> Bool) (vars : List Int)
     (f g : (Int -> Bool) -> Bool)
     (hfg : forall x, (forall q, q ∉ vars -> x q = base q) -> f x = g x) :
     subcubeXorSum base vars f = subcubeXorSum base vars g := by
