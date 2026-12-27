@@ -187,7 +187,8 @@ private theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
     rw [← hneg]
     exact Int.mul_nonneg (by omega) (by omega)
 
-private theorem shiftedCone_congr (z1 z2 : Nat → Bool) (s j : Nat)
+/-- `shiftedCone z s j` depends only on the cells `j, …, j + 2 * s` of `z`. -/
+theorem shiftedCone_congr (z1 z2 : Nat → Bool) (s j : Nat)
     (h : ∀ k, j ≤ k → k ≤ j + 2 * s → z1 k = z2 k) :
     shiftedCone z1 s j = shiftedCone z2 s j := by
   induction s generalizing j with
