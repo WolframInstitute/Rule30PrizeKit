@@ -1155,7 +1155,7 @@ def strip7 (x : Int → Bool) (t : Nat) : Nat :=
 private theorem strip7_lt (x : Int → Bool) (t : Nat) : strip7 x t < 128 :=
   code7_lt ..
 
-private theorem strip7_step (x : Int → Bool) (t : Nat) :
+theorem strip7_step (x : Int → Bool) (t : Nat) :
     strip7 x (t + 1) = nextStrip7 (evol x t 0) (strip7 x t) (evol x t 8) := by
   unfold strip7
   rw [nextStrip7_code7]

@@ -753,6 +753,7 @@ public import Ruliology.CellularAutomata.Rule30AllEightBitsNecessity
 public import Ruliology.CellularAutomata.Rule30SlantedFluxSubFifth
 public import Ruliology.CellularAutomata.Rule30BiasContractionAndLyapunov
 
+public import Ruliology.CellularAutomata.Rule30EntropyRecordsCore
 /-!
 # Rule 30 Prize: Lean snapshot
 
