@@ -762,6 +762,7 @@ public import Ruliology.CellularAutomata.Rule30BulkLowerDensity
 public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
 public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
+public import Ruliology.CellularAutomata.Rule30NoGroupCover
 
 /-!
 # Rule 30 Prize: Lean snapshot
