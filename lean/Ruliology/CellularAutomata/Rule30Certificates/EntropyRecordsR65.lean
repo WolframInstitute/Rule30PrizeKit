@@ -14,45 +14,10 @@ Bit-packed binary-tree table and kernel-checked bit-parallel transition verifica
 namespace Ruliology.CellularAutomata.Rule30Certificates.EntropyRecordsR65
 
 open Ruliology.CellularAutomata.Rule30LeftRichnessStripCert (S1 S2 S3 S4 g4)
-open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight (odd128)
-open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight renaming
-  all128 → maskFull128, lo64 → maskFull64,
-  loSw0 → ctrl0, hiSw0 → ctrl1_0, keep0 → stay0,
-  loSw1 → ctrl1, hiSw1 → ctrl1_1, keep1 → stay1,
-  loSw2 → ctrl2, hiSw2 → ctrl1_2, keep2 → stay2,
-  loSw3 → ctrl3, hiSw3 → ctrl1_3, keep3 → stay3,
-  loSw4 → ctrl4, hiSw4 → ctrl1_4, keep4 → stay4,
-  loSw5 → ctrl5, hiSw5 → ctrl1_5, keep5 → stay5
-
-def allRangeAux : Nat → Nat → (Nat → Bool) → Bool
-  | 0, lo, f => f lo
-  | d + 1, lo, f =>
-    match allRangeAux d lo f with
-    | true => allRangeAux d (Nat.add lo (Nat.shiftLeft 1 d)) f
-    | false => false
-
-theorem allRangeAux_sound : ∀ d lo (f : Nat → Bool),
-    allRangeAux d lo f = true → ∀ i, lo ≤ i → i < lo + (1 <<< d) → f i = true := by
-  intro d
-  induction d with
-  | zero =>
-    intro lo f h i hlo hhi
-    have heq : i = lo := by
-      have : (1 <<< 0) = 1 := rfl
-      omega
-    rw [heq]; exact h
-  | succ d ih =>
-    intro lo f h i hlo hhi
-    simp only [allRangeAux] at h
-    cases h1 : allRangeAux d lo f with
-    | false => rw [h1] at h; exact Bool.noConfusion h
-    | true =>
-      rw [h1] at h
-      have hpow : (1 <<< (d + 1)) = (1 <<< d) + (1 <<< d) := by
-        rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.pow_succ]; omega
-      by_cases hlt : i < lo + (1 <<< d)
-      · exact ih lo f h1 i hlo hlt
-      · exact ih (lo + (1 <<< d)) f h i (by omega) (by omega)
+open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight
+  (all128 lo64 odd128
+   loSw0 hiSw0 keep0 loSw1 hiSw1 keep1 loSw2 hiSw2 keep2
+   loSw3 hiSw3 keep3 loSw4 hiSw4 keep4 loSw5 hiSw5 keep5)
 
 def r65N : Nat := 3965
 def wMin65 : Nat := 2000
@@ -76,14 +41,14 @@ def core64 (qs : Nat) : Nat :=
   | 0 => 0
   | _ =>
     let m := Nat.lor qs (Nat.shiftLeft qs 128)
-    let m := bfly m ctrl0 ctrl1_0 stay0 1
-    let m := bfly m ctrl1 ctrl1_1 stay1 2
-    let m := bfly m ctrl2 ctrl1_2 stay2 4
-    let m := bfly m ctrl3 ctrl1_3 stay3 8
-    let m := bfly m ctrl4 ctrl1_4 stay4 16
-    let m := bfly m ctrl5 ctrl1_5 stay5 32
-    let m := Nat.lor (Nat.land m maskFull128) (Nat.shiftRight m 128)
-    let m := Nat.lor (Nat.land m maskFull64) (Nat.shiftRight m 64)
+    let m := bfly m loSw0 hiSw0 keep0 1
+    let m := bfly m loSw1 hiSw1 keep1 2
+    let m := bfly m loSw2 hiSw2 keep2 4
+    let m := bfly m loSw3 hiSw3 keep3 8
+    let m := bfly m loSw4 hiSw4 keep4 16
+    let m := bfly m loSw5 hiSw5 keep5 32
+    let m := Nat.lor (Nat.land m all128) (Nat.shiftRight m 128)
+    let m := Nat.lor (Nat.land m lo64) (Nat.shiftRight m 64)
     spread64 m
 
 def stepE0 (q : Nat) : Nat :=
@@ -141,7 +106,7 @@ noncomputable def checkR65State (s : Nat) : Bool :=
     let okM2 := match e2 with | 0 => Nat.beq q2 0 | _ + 1 => Nat.beq (Nat.land q2 (Nat.shiftRight v2 52)) q2
     okCl && Nat.ble wMin65 ps && Nat.ble (Nat.mul 40 sumP) (Nat.mul 91 ps) && okM0 && okM1 && okM2
 
-theorem mask65_zero : mask65 0 = maskFull128 := by decide +kernel
+theorem mask65_zero : mask65 0 = all128 := by decide +kernel
 theorem p65_zero : p65 0 = 30870 := by decide +kernel
 
 end Ruliology.CellularAutomata.Rule30Certificates.EntropyRecordsR65

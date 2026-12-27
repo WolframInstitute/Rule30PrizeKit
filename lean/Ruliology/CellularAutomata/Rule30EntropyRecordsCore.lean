@@ -30,14 +30,10 @@ namespace Ruliology.CellularAutomata.Rule30EntropyRecordsCore
 open Ruliology.CellularAutomata
 open Rule30Jen Rule30Realization Rule30LeftRichness Rule30LeftRichnessStripCert Rule30TwoColumnEntropy
 open Rule30Certificates.EntropyRecordsR65
-open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight renaming
-  all128 → maskFull128, lo64 → maskFull64,
-  loSw0 → ctrl0, hiSw0 → ctrl1_0, keep0 → stay0,
-  loSw1 → ctrl1, hiSw1 → ctrl1_1, keep1 → stay1,
-  loSw2 → ctrl2, hiSw2 → ctrl1_2, keep2 → stay2,
-  loSw3 → ctrl3, hiSw3 → ctrl1_3, keep3 → stay3,
-  loSw4 → ctrl4, hiSw4 → ctrl1_4, keep4 → stay4,
-  loSw5 → ctrl5, hiSw5 → ctrl1_5, keep5 → stay5
+open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight
+  (all128 lo64
+   loSw0 hiSw0 keep0 loSw1 hiSw1 keep1 loSw2 hiSw2 keep2
+   loSw3 hiSw3 keep3 loSw4 hiSw4 keep4 loSw5 hiSw5 keep5)
 
 /-! ### 1. General 3-symbol DFA word count and integer Perron-Frobenius bound -/
 
@@ -174,34 +170,34 @@ theorem perron_dfa_word_count_bound
 
 /-! ### 2. 7-cell Rule 30 strip soundness and bit-parallel butterfly monotonicity -/
 
-open Ruliology.CellularAutomata.Rule30SevenCellChannel (nextStrip7 nextStrip7_code7 subMask_land_left subMask_shiftLeft subMask_shiftRight)
-open Ruliology.CellularAutomata.Rule30SevenCellChannel renaming SubMask → bitSubset, subMask_of_land_eq → bitSubset_of_land_eq,
-  subMask_lor → bitSubset_lor, code7 → pack7, code7_lt → pack7_lt, strip7 → eastStrip7
+open Ruliology.CellularAutomata.Rule30SevenCellChannel
+  (nextStrip7 SubMask subMask_of_land_eq subMask_land_left subMask_lor
+   subMask_shiftLeft subMask_shiftRight code7 code7_lt strip7 strip7_step)
 
-private theorem bfly_mono {a b c0 c1 stay sh : Nat} (h : bitSubset a b) :
-    bitSubset (bfly a c0 c1 stay sh) (bfly b c0 c1 stay sh) :=
-  bitSubset_lor
-    (bitSubset_lor (subMask_land_left _ _ h) (subMask_shiftLeft _ (subMask_land_left _ _ h)))
+private theorem bfly_mono {a b c0 c1 stay sh : Nat} (h : SubMask a b) :
+    SubMask (bfly a c0 c1 stay sh) (bfly b c0 c1 stay sh) :=
+  subMask_lor
+    (subMask_lor (subMask_land_left _ _ h) (subMask_shiftLeft _ (subMask_land_left _ _ h)))
     (subMask_shiftRight _ (subMask_land_left _ _ h))
 
-private theorem spread64_mono {a b : Nat} (h : bitSubset a b) :
-    bitSubset (spread64 a) (spread64 b) := by
+private theorem spread64_mono {a b : Nat} (h : SubMask a b) :
+    SubMask (spread64 a) (spread64 b) := by
   unfold spread64
-  apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+  apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
   all_goals
-    apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+    apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
     all_goals
-      apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+      apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
       all_goals
-        apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+        apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
         all_goals
-          apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+          apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
           all_goals
-            apply subMask_land_left; apply bitSubset_lor _ (subMask_shiftLeft _ _)
+            apply subMask_land_left; apply subMask_lor _ (subMask_shiftLeft _ _)
             all_goals exact h
 
-private theorem core64_mono {a b : Nat} (h : bitSubset a b) :
-    bitSubset (core64 a) (core64 b) := by
+private theorem core64_mono {a b : Nat} (h : SubMask a b) :
+    SubMask (core64 a) (core64 b) := by
   unfold core64
   cases a with
   | zero => intro k hk; simp at hk
@@ -217,31 +213,31 @@ private theorem core64_mono {a b : Nat} (h : bitSubset a b) :
     | succ b' =>
       dsimp only
       apply spread64_mono
-      have h0 : bitSubset ((a' + 1) ||| ((a' + 1) <<< 128)) ((b' + 1) ||| ((b' + 1) <<< 128)) :=
-        bitSubset_lor h (subMask_shiftLeft _ h)
-      have h1 := bfly_mono (c0 := ctrl0) (c1 := ctrl1_0) (stay := stay0) (sh := 1) h0
-      have h2 := bfly_mono (c0 := ctrl1) (c1 := ctrl1_1) (stay := stay1) (sh := 2) h1
-      have h3 := bfly_mono (c0 := ctrl2) (c1 := ctrl1_2) (stay := stay2) (sh := 4) h2
-      have h4 := bfly_mono (c0 := ctrl3) (c1 := ctrl1_3) (stay := stay3) (sh := 8) h3
-      have h5 := bfly_mono (c0 := ctrl4) (c1 := ctrl1_4) (stay := stay4) (sh := 16) h4
-      have h6 := bfly_mono (c0 := ctrl5) (c1 := ctrl1_5) (stay := stay5) (sh := 32) h5
-      have h7 := bitSubset_lor (subMask_land_left _ maskFull128 h6) (subMask_shiftRight 128 h6)
-      exact bitSubset_lor (subMask_land_left _ maskFull64 h7) (subMask_shiftRight 64 h7)
+      have h0 : SubMask ((a' + 1) ||| ((a' + 1) <<< 128)) ((b' + 1) ||| ((b' + 1) <<< 128)) :=
+        subMask_lor h (subMask_shiftLeft _ h)
+      have h1 := bfly_mono (c0 := loSw0) (c1 := hiSw0) (stay := keep0) (sh := 1) h0
+      have h2 := bfly_mono (c0 := loSw1) (c1 := hiSw1) (stay := keep1) (sh := 2) h1
+      have h3 := bfly_mono (c0 := loSw2) (c1 := hiSw2) (stay := keep2) (sh := 4) h2
+      have h4 := bfly_mono (c0 := loSw3) (c1 := hiSw3) (stay := keep3) (sh := 8) h3
+      have h5 := bfly_mono (c0 := loSw4) (c1 := hiSw4) (stay := keep4) (sh := 16) h4
+      have h6 := bfly_mono (c0 := loSw5) (c1 := hiSw5) (stay := keep5) (sh := 32) h5
+      have h7 := subMask_lor (subMask_land_left _ all128 h6) (subMask_shiftRight 128 h6)
+      exact subMask_lor (subMask_land_left _ lo64 h7) (subMask_shiftRight 64 h7)
 
-private theorem stepE0_mono {a b : Nat} (h : bitSubset a b) : bitSubset (stepE0 a) (stepE0 b) :=
-  bitSubset_lor (core64_mono (subMask_land_left _ _ h)) (subMask_shiftLeft _ (core64_mono (subMask_land_left _ _ h)))
+private theorem stepE0_mono {a b : Nat} (h : SubMask a b) : SubMask (stepE0 a) (stepE0 b) :=
+  subMask_lor (core64_mono (subMask_land_left _ _ h)) (subMask_shiftLeft _ (core64_mono (subMask_land_left _ _ h)))
 
-private theorem stepE1_mono {a b : Nat} (h : bitSubset a b) : bitSubset (stepE1 a) (stepE1 b) :=
+private theorem stepE1_mono {a b : Nat} (h : SubMask a b) : SubMask (stepE1 a) (stepE1 b) :=
   subMask_shiftLeft _ (core64_mono (subMask_land_left _ _ h))
 
-private theorem stepE2_mono {a b : Nat} (h : bitSubset a b) : bitSubset (stepE2 a) (stepE2 b) :=
-  bitSubset_lor
-    (bitSubset_lor (subMask_shiftLeft _ (core64_mono (subMask_land_left _ _ h)))
+private theorem stepE2_mono {a b : Nat} (h : SubMask a b) : SubMask (stepE2 a) (stepE2 b) :=
+  subMask_lor
+    (subMask_lor (subMask_shiftLeft _ (core64_mono (subMask_land_left _ _ h)))
       (core64_mono (subMask_land_left _ _ h)))
     (core64_mono (subMask_land_left _ _ h))
 
-private theorem singleton_bitSubset {q v : Nat} (hv : q.testBit v = true) :
-    bitSubset (1 <<< v) q := by
+private theorem singleton_subMask {q v : Nat} (hv : q.testBit v = true) :
+    SubMask (1 <<< v) q := by
   intro k hk
   rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at hk
   have h0 : k - v = 0 := by
@@ -251,58 +247,52 @@ private theorem singleton_bitSubset {q v : Nat} (hv : q.testBit v = true) :
   have heq : k = v := by omega
   rw [heq]; exact hv
 
-private theorem pack7_bit0 (b0 b1 b2 b3 b4 b5 b6 : Bool) :
-    (pack7 b0 b1 b2 b3 b4 b5 b6 &&& 1 == 0) = (!b0) := by
+private theorem code7_bit0 (b0 b1 b2 b3 b4 b5 b6 : Bool) :
+    (code7 b0 b1 b2 b3 b4 b5 b6 &&& 1 == 0) = (!b0) := by
   cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> cases b6 <;> rfl
 
-private theorem eastStrip7_succ (y : Int → Bool) (t : Nat) :
-    eastStrip7 y (t + 1) = nextStrip7 (evol y t 0) (eastStrip7 y t) (evol y t 8) := by
-  unfold eastStrip7
-  rw [nextStrip7_code7]
-  rfl
-
 private theorem stepE0_singleton_all :
-    allRangeAux 7 0 (fun v =>
+    allPow2 (fun v =>
       if (v &&& 1) == 0 then
         (stepE0 (1 <<< v)).testBit (nextStrip7 false v false) &&
         (stepE0 (1 <<< v)).testBit (nextStrip7 false v true)
-      else true) = true := by decide
+      else true) 7 0 = true := by decide +kernel
 
 private theorem stepE1_singleton_all :
-    allRangeAux 7 0 (fun v =>
+    allPow2 (fun v =>
       if (v &&& 1) == 1 then
         (stepE1 (1 <<< v)).testBit (nextStrip7 false v false) &&
         (stepE1 (1 <<< v)).testBit (nextStrip7 false v true)
-      else true) = true := by decide
+      else true) 7 0 = true := by decide +kernel
 
 private theorem stepE2_singleton_all :
-    allRangeAux 7 0 (fun v =>
+    allPow2 (fun v =>
       (stepE2 (1 <<< v)).testBit (nextStrip7 true v false) &&
-      (stepE2 (1 <<< v)).testBit (nextStrip7 true v true)) = true := by decide
+      (stepE2 (1 <<< v)).testBit (nextStrip7 true v true)) 7 0 = true := by decide +kernel
 
-private theorem maskFull128_all :
-    allRangeAux 7 0 (fun v => maskFull128.testBit v) = true := by decide
+private theorem all128_all :
+    allPow2 (fun v => all128.testBit v) 7 0 = true := by decide +kernel
 
 private theorem stepE0_singleton {v : Nat} (hv : v < 128) (h0 : (v &&& 1) == 0) (b : Bool) :
     (stepE0 (1 <<< v)).testBit (nextStrip7 false v b) = true := by
-  have h := allRangeAux_sound 7 0 _ stepE0_singleton_all v (Nat.zero_le _) hv
-  simp only [h0, ↓reduceIte, Bool.and_eq_true] at h
+  have h := allPow2_spec _ 7 0 v hv stepE0_singleton_all
+  simp only [Nat.zero_add, h0, ↓reduceIte, Bool.and_eq_true] at h
   cases b
   · exact h.1
   · exact h.2
 
 private theorem stepE1_singleton {v : Nat} (hv : v < 128) (h1 : (v &&& 1) == 1) (b : Bool) :
     (stepE1 (1 <<< v)).testBit (nextStrip7 false v b) = true := by
-  have h := allRangeAux_sound 7 0 _ stepE1_singleton_all v (Nat.zero_le _) hv
-  simp only [h1, ↓reduceIte, Bool.and_eq_true] at h
+  have h := allPow2_spec _ 7 0 v hv stepE1_singleton_all
+  simp only [Nat.zero_add, h1, ↓reduceIte, Bool.and_eq_true] at h
   cases b
   · exact h.1
   · exact h.2
 
 private theorem stepE2_singleton {v : Nat} (hv : v < 128) (b : Bool) :
     (stepE2 (1 <<< v)).testBit (nextStrip7 true v b) = true := by
-  have h := allRangeAux_sound 7 0 _ stepE2_singleton_all v (Nat.zero_le _) hv
-  rw [Bool.and_eq_true] at h
+  have h := allPow2_spec _ 7 0 v hv stepE2_singleton_all
+  simp only [Nat.zero_add, Bool.and_eq_true] at h
   cases b
   · exact h.1
   · exact h.2
@@ -319,7 +309,7 @@ private theorem strip7_mem_dfaPairList3
       (if e1 == 0 then stepE1 q = 0 else (stepE1 q &&& mask (e1 - 1)) = stepE1 q) ∧
       (if e2 == 0 then stepE2 q = 0 else (stepE2 q &&& mask (e2 - 1)) = stepE2 q))
     (y : Int → Bool) :
-    ∀ m t s, s < N → (mask s).testBit (eastStrip7 y t) = true →
+    ∀ m t s, s < N → (mask s).testBit (strip7 y t) = true →
       (segment (fun i => evol y i 0) t m,
        segment (fun i => evol y i 0 || evol y i 1) t m) ∈ dfaPairList3 adj m s := by
   intro m
@@ -333,17 +323,17 @@ private theorem strip7_mem_dfaPairList3
     have hmk := hmask s hs
     rcases hadj : adj s with ⟨e0, e1, e2⟩
     rw [hadj] at hcl hmk
-    have hvlt : eastStrip7 y t < 128 := pack7_lt _ _ _ _ _ _ _
-    have hsub : bitSubset (1 <<< eastStrip7 y t) (mask s) := singleton_bitSubset hbit
-    have hsucc : eastStrip7 y (t + 1) = nextStrip7 (evol y t 0) (eastStrip7 y t) (evol y t 8) :=
-      eastStrip7_succ y t
+    have hvlt : strip7 y t < 128 := code7_lt _ _ _ _ _ _ _
+    have hsub : SubMask (1 <<< strip7 y t) (mask s) := singleton_subMask hbit
+    have hsucc : strip7 y (t + 1) = nextStrip7 (evol y t 0) (strip7 y t) (evol y t 8) :=
+      strip7_step y t
     simp only [segment, dfaPairList3, hadj]
     cases hc : evol y t 0
     · cases hr : evol y t 1
       · -- (false, false) -> edge e0
-        have hb0 : (eastStrip7 y t &&& 1) == 0 := by
-          unfold eastStrip7; rw [pack7_bit0, hr]; rfl
-        have hstep : (stepE0 (mask s)).testBit (eastStrip7 y (t + 1)) = true := by
+        have hb0 : (strip7 y t &&& 1) == 0 := by
+          unfold strip7; rw [code7_bit0, hr]; rfl
+        have hstep : (stepE0 (mask s)).testBit (strip7 y (t + 1)) = true := by
           rw [hsucc, hc]
           exact stepE0_mono hsub _ (stepE0_singleton hvlt hb0 (evol y t 8))
         cases he0 : (e0 == 0)
@@ -351,8 +341,8 @@ private theorem strip7_mem_dfaPairList3
           have hlt' : e0 - 1 < N := by rcases hcl.1 with h | h; exact absurd h hne; exact h
           have hincl := hmk.1
           simp only [he0, Bool.false_eq_true, ↓reduceIte] at hincl
-          have hbit' : (mask (e0 - 1)).testBit (eastStrip7 y (t + 1)) = true :=
-            bitSubset_of_land_eq hincl _ hstep
+          have hbit' : (mask (e0 - 1)).testBit (strip7 y (t + 1)) = true :=
+            subMask_of_land_eq hincl _ hstep
           have hmem := ih (t + 1) (e0 - 1) hlt' hbit'
           simp only [Bool.false_or, Bool.false_eq_true, ↓reduceIte]
           exact List.mem_append_left _ (List.mem_append_left _
@@ -362,18 +352,18 @@ private theorem strip7_mem_dfaPairList3
           simp only [he0, ↓reduceIte] at hdead
           rw [hdead] at hstep; simp at hstep
       · -- (false, true) -> edge e1
-        have hb1 : (eastStrip7 y t &&& 1) == 1 := by
-          have hb0 := pack7_bit0 (evol y t 1) (evol y t 2) (evol y t 3) (evol y t 4)
+        have hb1 : (strip7 y t &&& 1) == 1 := by
+          have hb0 := code7_bit0 (evol y t 1) (evol y t 2) (evol y t 3) (evol y t 4)
             (evol y t 5) (evol y t 6) (evol y t 7)
           rw [hr] at hb0
-          have hlt2 : (eastStrip7 y t &&& 1) < 2 := by
-            have : (eastStrip7 y t &&& 1) = eastStrip7 y t % 2 := Nat.and_one_is_mod _
+          have hlt2 : (strip7 y t &&& 1) < 2 := by
+            have : (strip7 y t &&& 1) = strip7 y t % 2 := Nat.and_one_is_mod _
             omega
-          have hne0 : (eastStrip7 y t &&& 1) ≠ 0 := by
-            intro h; unfold eastStrip7 at h; rw [hr] at h; rw [h] at hb0; exact Bool.noConfusion hb0
-          have heq1 : (eastStrip7 y t &&& 1) = 1 := by omega
+          have hne0 : (strip7 y t &&& 1) ≠ 0 := by
+            intro h; unfold strip7 at h; rw [hr] at h; rw [h] at hb0; exact Bool.noConfusion hb0
+          have heq1 : (strip7 y t &&& 1) = 1 := by omega
           exact beq_iff_eq.mpr heq1
-        have hstep : (stepE1 (mask s)).testBit (eastStrip7 y (t + 1)) = true := by
+        have hstep : (stepE1 (mask s)).testBit (strip7 y (t + 1)) = true := by
           rw [hsucc, hc]
           exact stepE1_mono hsub _ (stepE1_singleton hvlt hb1 (evol y t 8))
         cases he1 : (e1 == 0)
@@ -381,8 +371,8 @@ private theorem strip7_mem_dfaPairList3
           have hlt' : e1 - 1 < N := by rcases hcl.2.1 with h | h; exact absurd h hne; exact h
           have hincl := hmk.2.1
           simp only [he1, Bool.false_eq_true, ↓reduceIte] at hincl
-          have hbit' : (mask (e1 - 1)).testBit (eastStrip7 y (t + 1)) = true :=
-            bitSubset_of_land_eq hincl _ hstep
+          have hbit' : (mask (e1 - 1)).testBit (strip7 y (t + 1)) = true :=
+            subMask_of_land_eq hincl _ hstep
           have hmem := ih (t + 1) (e1 - 1) hlt' hbit'
           simp only [Bool.false_or, Bool.false_eq_true, ↓reduceIte]
           exact List.mem_append_left _ (List.mem_append_right _
@@ -392,7 +382,7 @@ private theorem strip7_mem_dfaPairList3
           simp only [he1, ↓reduceIte] at hdead
           rw [hdead] at hstep; simp at hstep
     · -- (true, true) -> edge e2
-      have hstep : (stepE2 (mask s)).testBit (eastStrip7 y (t + 1)) = true := by
+      have hstep : (stepE2 (mask s)).testBit (strip7 y (t + 1)) = true := by
         rw [hsucc, hc]
         exact stepE2_mono hsub _ (stepE2_singleton hvlt (evol y t 8))
       cases he2 : (e2 == 0)
@@ -400,8 +390,8 @@ private theorem strip7_mem_dfaPairList3
         have hlt' : e2 - 1 < N := by rcases hcl.2.2 with h | h; exact absurd h hne; exact h
         have hincl := hmk.2.2
         simp only [he2, Bool.false_eq_true, ↓reduceIte] at hincl
-        have hbit' : (mask (e2 - 1)).testBit (eastStrip7 y (t + 1)) = true :=
-          bitSubset_of_land_eq hincl _ hstep
+        have hbit' : (mask (e2 - 1)).testBit (strip7 y (t + 1)) = true :=
+          subMask_of_land_eq hincl _ hstep
         have hmem := ih (t + 1) (e2 - 1) hlt' hbit'
         simp only [Bool.true_or, Bool.false_eq_true, ↓reduceIte]
         exact List.mem_append_right _ (List.mem_map.mpr ⟨_, hmem, rfl⟩)
@@ -419,13 +409,13 @@ private def twoColCover3 (adj : Nat → Nat × Nat × Nat) (m : Nat) : List (Lis
 
 /-- Reusable 7-cell strip subset-DFA soundness and integer Perron-Frobenius cover bound on
     `Rule30TwoColumnEntropy.twoColCount`: any closed 3-symbol DFA with 128-bit sound strip masks
-    starting from `maskFull128` and integer Perron weights `wMin ≤ p s` with
+    starting from `all128` and integer Perron weights `wMin ≤ p s` with
     `den * ∑_{c ∈ adj s} p c ≤ num * p s` yields
     `wMin * den ^ m * twoColCount a (m + 1) ≤ 4 * num ^ m * p 0` for every column `a` and `m`. -/
 theorem strip7_perron_twoColCount_bound
     (N : Nat) (adj : Nat → Nat × Nat × Nat) (mask p : Nat → Nat) (wMin num den : Nat)
     (hN : 0 < N)
-    (hinit : mask 0 = maskFull128)
+    (hinit : mask 0 = all128)
     (hclosed : ∀ s, s < N →
       let (e0, e1, e2) := adj s
       (e0 = 0 ∨ e0 - 1 < N) ∧ (e1 = 0 ∨ e1 - 1 < N) ∧ (e2 = 0 ∨ e2 - 1 < N))
@@ -447,9 +437,10 @@ theorem strip7_perron_twoColCount_bound
     apply twoColCount_le_cover
     intro x
     let y : Int → Bool := fun q => x (q + (a + 1))
-    have hbit0 : (mask 0).testBit (eastStrip7 y 0) = true := by
+    have hbit0 : (mask 0).testBit (strip7 y 0) = true := by
       rw [hinit]
-      exact allRangeAux_sound 7 0 _ maskFull128_all (eastStrip7 y 0) (Nat.zero_le _) (pack7_lt _ _ _ _ _ _ _)
+      simpa only [Nat.zero_add] using
+        allPow2_spec (fun v => all128.testBit v) 7 0 (strip7 y 0) (code7_lt _ _ _ _ _ _ _) all128_all
     have hp : (segment (fun i => evol y i 0) 0 m,
                segment (fun i => evol y i 0 || evol y i 1) 0 m) ∈ dfaPairList3 adj m 0 :=
       strip7_mem_dfaPairList3 N adj mask hclosed hmask y m 0 0 hN hbit0
@@ -479,20 +470,19 @@ theorem strip7_perron_twoColCount_bound
 
 /-! ### 3. Concrete 3,965-state 7-cell hybrid strip bound (`91 / 40 < 148 / 65`) -/
 
-private theorem allRangeAux_step {d lo : Nat} {f : Nat → Bool}
-    (h1 : allRangeAux d lo f = true)
-    (h2 : allRangeAux d (lo + (1 <<< d)) f = true) :
-    allRangeAux (d + 1) lo f = true := by
-  unfold allRangeAux; rw [h1]; exact h2
-
-private theorem r65_all_states_ok : allRangeAux 12 0 checkR65State = true :=
-  allRangeAux_step
-    (allRangeAux_step Rule30Certificates.EntropyRecordsR65P0.page_ok Rule30Certificates.EntropyRecordsR65P1.page_ok)
-    (allRangeAux_step Rule30Certificates.EntropyRecordsR65P2.page_ok Rule30Certificates.EntropyRecordsR65P3.page_ok)
+private theorem r65_all_states_ok : allPow2 checkR65State 12 0 = true := by
+  have step : ∀ d lo, allPow2 checkR65State d lo = true →
+      allPow2 checkR65State d (lo + 2 ^ d) = true → allPow2 checkR65State (d + 1) lo = true := by
+    intro d lo h1 h2; unfold allPow2; rw [h1]; exact h2
+  exact step 11 0
+    (step 10 0 Rule30Certificates.EntropyRecordsR65P0.page_ok Rule30Certificates.EntropyRecordsR65P1.page_ok)
+    (step 10 2048 Rule30Certificates.EntropyRecordsR65P2.page_ok Rule30Certificates.EntropyRecordsR65P3.page_ok)
 
 private theorem r65_count_raw (a : Int) (m : Nat) :
     2000 * 40 ^ m * twoColCount a (m + 1) ≤ 4 * 91 ^ m * 30870 := by
-  have hall := allRangeAux_sound 12 0 checkR65State r65_all_states_ok
+  have hall : ∀ s, s < r65N → checkR65State s = true := fun s hs => by
+    have hlt : s < 2 ^ 12 := by unfold r65N at hs; omega
+    simpa only [Nat.zero_add] using allPow2_spec checkR65State 12 0 s hlt r65_all_states_ok
   have hble_false : ∀ s, s < r65N → Nat.ble r65N s = false := fun s hs => by
     cases h' : Nat.ble r65N s
     · rfl
@@ -500,7 +490,7 @@ private theorem r65_count_raw (a : Int) (m : Nat) :
   have hraw := strip7_perron_twoColCount_bound r65N adj65 mask65 p65 wMin65 91 40
     (by decide) mask65_zero
     (fun s hs => by
-      have h := hall s (Nat.zero_le _) (by have : (1 <<< 12) = 4096 := rfl; unfold r65N at hs; omega)
+      have h := hall s hs
       unfold checkR65State at h
       rw [hble_false s hs] at h
       simp only [Bool.and_eq_true] at h
@@ -528,7 +518,7 @@ private theorem r65_count_raw (a : Int) (m : Nat) :
           have hle : e2' + 1 ≤ r65N := Nat.le_of_ble_eq_true h2
           exact Or.inr (by omega))
     (fun s hs => by
-      have h := hall s (Nat.zero_le _) (by have : (1 <<< 12) = 4096 := rfl; unfold r65N at hs; omega)
+      have h := hall s hs
       unfold checkR65State at h
       rw [hble_false s hs] at h
       simp only [Bool.and_eq_true] at h
@@ -547,13 +537,13 @@ private theorem r65_count_raw (a : Int) (m : Nat) :
         | zero => rw [he2] at hM2; exact Nat.eq_of_beq_eq_true hM2
         | succ e2' => rw [he2] at hM2; exact Nat.eq_of_beq_eq_true hM2)
     (fun s hs => by
-      have h := hall s (Nat.zero_le _) (by have : (1 <<< 12) = 4096 := rfl; unfold r65N at hs; omega)
+      have h := hall s hs
       unfold checkR65State at h
       rw [hble_false s hs] at h
       simp only [Bool.and_eq_true] at h
       exact Nat.le_of_ble_eq_true h.1.1.1.1.2)
     (fun s hs => by
-      have h := hall s (Nat.zero_le _) (by have : (1 <<< 12) = 4096 := rfl; unfold r65N at hs; omega)
+      have h := hall s hs
       unfold checkR65State at h
       rw [hble_false s hs] at h
       simp only [Bool.and_eq_true] at h
