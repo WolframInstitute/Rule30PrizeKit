@@ -754,6 +754,8 @@ public import Ruliology.CellularAutomata.Rule30SlantedFluxSubFifth
 public import Ruliology.CellularAutomata.Rule30BiasContractionAndLyapunov
 public import Ruliology.CellularAutomata.Rule30EntropyRecordsCore
 public import Ruliology.CellularAutomata.Rule30OddBlackMetallicCapacity
+public import Ruliology.CellularAutomata.Rule30PeriodFourNearWallFlushing
+public import Ruliology.CellularAutomata.Rule30PeriodFourTwoBoundarySandwich
 
 /-!
 # Rule 30 Prize: Lean snapshot
