@@ -25,7 +25,7 @@ Studies driven eastern half-lines `drv (wordAt w) R` across the six canonical al
      `init7ResPlanesP4`, `checkAlign10BitAllP4`, `checkAlign10BitAllP4_sound`).
 
 2. Backward preimage uniqueness and `670`-column all-tail near-wall flushing (`K ≤ 8`):
-   - `drv_add`, `drv_mul4_add`, `drv_unique_of_east_tail`, `nearWall_non_ether_never_pure_ether`:
+   - `drv_mul4_add`, `drv_unique_of_east_tail`, `nearWall_non_ether_never_pure_ether`:
      left-permutivity of `rule` gives backward uniqueness from any eastern agreement boundary
      `p ≥ K + 1`, so no non-ether prefix on `1 .. K` paired with eastern `(j0, s)` ether returns
      to pure `(j0, s)` ether at any tick.
@@ -60,7 +60,9 @@ open Rule30Ether (ether ether_congr ether_rule wallStates rowOf drv drv_col0 drv
 open Rule30PeriodFourSkeleton (seg_getD)
 open Rule30PeriodFourLockTower (baseOffset depthAt widthAt j0Of shiftOf widthP4
   aligned_canonical winDrv brickAt frameAt frameAt_ether InEtherWallAt InEtherWallP4
-  step1 winDrv_step1 brick_junction_fin etherRow_congr seg_join col1_white_locked_at)
+  step1 winDrv_step1 brick_junction_fin etherRow_congr seg_join seg_take col1_white_locked_at)
+open Rule30LeftUnbounded (code code_lt)
+open Rule30PeriodTwoSideways (drv_shift)
 open Rule30SingletonTowerAvoidance (eastRow cell_eq_drv_of_center_tail
   singleton_never_locks_white_col1_period_four
   singleton_least_period_four_never_enters_tower_all_d)
@@ -540,14 +542,6 @@ private theorem brickPrefix_phase_congr (j0 : Nat) :
     have hbr : etherRow j0 (f₁ % 4) 7 = etherRow j0 (f₂ % 4) 7 := by
       rw [hf]
     rw [hbr, brickPrefix_phase_congr j0 d f₁ f₂ hf]
-
-/-- Prefix truncation identity on driven eastern windows (`winDrv`). -/
-theorem winDrv_take_le (w : List Bool) (R : Nat → Bool) (t : Nat) {W₀ W₁ : Nat}
-    (hle : W₀ ≤ W₁) :
-    (winDrv w W₁ R t).take W₀ = winDrv w W₀ R t := by
-  unfold winDrv rowOf
-  rw [show W₁ = W₀ + (W₁ - W₀) by omega, seg_join _ W₀ (W₁ - W₀)]
-  exact take_prefix_eq _ _ W₀ (length_seg W₀ _)
 
 private theorem frameAt_add_bricks (j0 : Nat) :
     ∀ (d delta f : Nat) (v : List Bool),
@@ -1634,7 +1628,12 @@ private theorem lift_lane_wall_all_d {w : List Bool} {j0 s : Nat} (L0 K mask tH 
   refine ⟨delta, hd_lo, hd_hi, v, hv_mem, ?_⟩
   have hle_W : widthAt j0 (d + delta) ≤ 7 * d + widthAt j0 dMax := by
     unfold widthAt; omega
-  rw [← winDrv_take_le w (etherPerturbed j0 s (7 * d + L0) K mask) tH hle_W]
+  have htake_W :
+      (winDrv w (7 * d + widthAt j0 dMax) (etherPerturbed j0 s (7 * d + L0) K mask) tH).take
+        (widthAt j0 (d + delta)) =
+      winDrv w (widthAt j0 (d + delta)) (etherPerturbed j0 s (7 * d + L0) K mask) tH :=
+    seg_take _ _ _ hle_W
+  rw [← htake_W]
   have hcone := winDrv_add_cone w (etherPerturbed j0 s (7 * d + L0) K mask)
     tH (7 * d + widthAt j0 dMax) 0
   rw [Nat.zero_add,
@@ -1753,50 +1752,24 @@ theorem checkAlign10BitAllP4_sound {w : List Bool} {j0 s : Nat}
 
 /-! ### Section 1: Near-Wall Prefix Masks, Backward Uniqueness, and All-Tail Window Agreement -/
 
-/-- Packs `f 1 .. f K` into the low `K` bits of a natural number (`< 2 ^ K`). -/
-def packPrefix (f : Nat → Bool) : Nat → Nat
-  | 0 => 0
-  | k + 1 => packPrefix f k + if f (k + 1) then 2 ^ k else 0
-
-/-- Packed `K`-bit mask of `ether (j0 + p) s` on columns `1 ≤ p ≤ K`. -/
-def etherMask (j0 s K : Nat) : Nat :=
-  packPrefix (fun p => ether (j0 + p) s) K
-
-/-- Packed `K`-bit mask of `R p` on columns `1 ≤ p ≤ K`. -/
-def prefixMask (R : Nat → Bool) (K : Nat) : Nat :=
-  packPrefix R K
-
-theorem packPrefix_lt (f : Nat → Bool) : ∀ K : Nat, packPrefix f K < 2 ^ K
-  | 0 => Nat.zero_lt_one
-  | k + 1 => by
-    have ih := packPrefix_lt f k
-    unfold packPrefix
-    rw [Nat.pow_succ]
-    cases f (k + 1) <;> simp <;> omega
-
-theorem etherMask_lt (j0 s K : Nat) : etherMask j0 s K < 2 ^ K :=
-  packPrefix_lt _ K
-
-theorem prefixMask_lt (R : Nat → Bool) (K : Nat) : prefixMask R K < 2 ^ K :=
-  packPrefix_lt R K
-
-theorem packPrefix_testBit (f : Nat → Bool) :
-    ∀ (K i : Nat), (packPrefix f K).testBit i = (decide (i < K) && f (i + 1))
-  | 0, _ => by simp [packPrefix]
+/-- Bit `i` of `Rule30LeftUnbounded.code f K` equals `decide (i < K) && f i`. -/
+theorem code_testBit (f : Nat → Bool) :
+    ∀ (K i : Nat), (code f K).testBit i = (decide (i < K) && f i)
+  | 0, _ => by simp [code]
   | k + 1, i => by
-    have hlt : packPrefix f k < 2 ^ k := packPrefix_lt f k
-    unfold packPrefix
-    cases hf : f (k + 1)
+    have hlt : code f k < 2 ^ k := code_lt f k
+    unfold code
+    cases hf : f k
     · simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-      rw [packPrefix_testBit f k i]
+      rw [code_testBit f k i]
       by_cases hi : i < k
       · simp [hi, show i < k + 1 by omega]
       · by_cases heq : i = k
         · subst heq; simp [hi, hf]
         · simp [hi, show ¬ (i < k + 1) by omega]
     · simp only [↓reduceIte]
-      have hdiv_mod : ∀ j : Nat, (packPrefix f k + 2 ^ k).testBit j =
-          if j = k then true else (packPrefix f k).testBit j := by
+      have hdiv_mod : ∀ j : Nat, (code f k + 2 ^ k).testBit j =
+          if j = k then true else (code f k).testBit j := by
         intro j
         by_cases hj : j < k
         · rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
@@ -1809,34 +1782,48 @@ theorem packPrefix_testBit (f : Nat → Bool) :
         · by_cases heq : j = k
           · subst heq
             rw [Nat.testBit_eq_decide_div_mod_eq]
-            have hdiv1 : (packPrefix f j + 2 ^ j) / 2 ^ j = 1 := by
-              rw [show packPrefix f j + 2 ^ j = packPrefix f j + 1 * 2 ^ j by omega,
+            have hdiv1 : (code f j + 2 ^ j) / 2 ^ j = 1 := by
+              rw [show code f j + 2 ^ j = code f j + 1 * 2 ^ j by omega,
                   Nat.add_mul_div_right _ _ (Nat.two_pow_pos j),
                   Nat.div_eq_of_lt hlt]
             simp [hdiv1]
           · have hgt : k + 1 ≤ j := by omega
-            have hsum_lt : packPrefix f k + 2 ^ k < 2 ^ j := by
-              calc packPrefix f k + 2 ^ k < 2 ^ (k + 1) := by rw [Nat.pow_succ]; omega
+            have hsum_lt : code f k + 2 ^ k < 2 ^ j := by
+              calc code f k + 2 ^ k < 2 ^ (k + 1) := by rw [Nat.pow_succ]; omega
                 _ ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) hgt
             rw [Nat.testBit_lt_two_pow hsum_lt,
                 Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))]
             simp [heq]
-      rw [hdiv_mod i, packPrefix_testBit f k i]
+      rw [hdiv_mod i, code_testBit f k i]
       by_cases heq : i = k
       · subst heq; simp [hf]
       · by_cases hi : i < k
         · simp [heq, hi, show i < k + 1 by omega]
         · simp [heq, hi, show ¬ (i < k + 1) by omega]
 
+/-- Packed `K`-bit mask of `ether (j0 + p) s` on columns `1 ≤ p ≤ K`. -/
+def etherMask (j0 s K : Nat) : Nat :=
+  code (fun i => ether (j0 + (i + 1)) s) K
+
+/-- Packed `K`-bit mask of `R p` on columns `1 ≤ p ≤ K`. -/
+def prefixMask (R : Nat → Bool) (K : Nat) : Nat :=
+  code (fun i => R (i + 1)) K
+
+theorem etherMask_lt (j0 s K : Nat) : etherMask j0 s K < 2 ^ K :=
+  code_lt _ K
+
+theorem prefixMask_lt (R : Nat → Bool) (K : Nat) : prefixMask R K < 2 ^ K :=
+  code_lt _ K
+
 theorem etherMask_testBit (j0 s K i : Nat) (hi : i < K) :
     (etherMask j0 s K).testBit i = ether (j0 + (i + 1)) s := by
   unfold etherMask
-  rw [packPrefix_testBit]; simp [hi]
+  rw [code_testBit]; simp [hi]
 
 theorem prefixMask_testBit (R : Nat → Bool) (K i : Nat) (hi : i < K) :
     (prefixMask R K).testBit i = R (i + 1) := by
   unfold prefixMask
-  rw [packPrefix_testBit]; simp [hi]
+  rw [code_testBit]; simp [hi]
 
 /-- `prefixMask R K = etherMask j0 s K` holds if and only if `R` matches `ether (j0 + p) s` across
 all near-wall columns `1 ≤ p ≤ K`. -/
@@ -1853,7 +1840,7 @@ theorem prefixMask_eq_etherMask_iff (R : Nat → Bool) (j0 s K : Nat) :
   · intro hall
     apply Nat.eq_of_testBit_eq; intro i
     unfold prefixMask etherMask
-    rw [packPrefix_testBit, packPrefix_testBit]
+    rw [code_testBit, code_testBit]
     by_cases hi : i < K
     · simp [hi, hall (i + 1) (by omega) (by omega)]
     · simp [hi]
@@ -1865,19 +1852,6 @@ def nearWallModel (j0 s K mask p : Nat) : Bool :=
   else if p ≤ K then mask.testBit (p - 1)
   else ether (j0 + p) s
 
-/-- Exact semigroup time-shift law for `drv` under any center stream `c`. -/
-theorem drv_add (c R : Nat → Bool) (s : Nat) :
-    ∀ (t p : Nat),
-      drv c R (s + t) p = drv (fun u => c (s + u)) (drv c R s) t p
-  | 0, 0 => by simp [drv, drv_col0]
-  | 0, p + 1 => by simp [drv]
-  | t + 1, 0 => by rw [← Nat.add_assoc]; rfl
-  | t + 1, p + 1 => by
-    rw [← Nat.add_assoc]
-    show rule (drv c R (s + t) p) (drv c R (s + t) (p + 1)) (drv c R (s + t) (p + 2)) = _
-    rw [drv_add c R s t p, drv_add c R s t (p + 1), drv_add c R s t (p + 2)]
-    rfl
-
 /-- Period-`4` block time-shift identity for `drv (wordAt w)` (`∀ m, t, p ∈ ℕ`). -/
 theorem drv_mul4_add (w : List Bool) (R : Nat → Bool) (m t p : Nat) :
     drv (wordAt w) R (4 * m + t) p = drv (wordAt w) (drv (wordAt w) R (4 * m)) t p := by
@@ -1885,7 +1859,7 @@ theorem drv_mul4_add (w : List Bool) (R : Nat → Bool) (m t p : Nat) :
     funext u
     unfold wordAt
     rw [show (4 * m + u) % 4 = u % 4 by omega]
-  rw [drv_add, hsh]
+  simpa [hsh] using drv_shift (wordAt w) R (4 * m) t p
 
 private theorem rule_left_cancel {a₁ a₂ b d : Bool} (h : rule a₁ b d = rule a₂ b d) : a₁ = a₂ := by
   cases a₁ <;> cases a₂ <;> cases b <;> cases d <;> simp [rule] at h ⊢
@@ -1937,7 +1911,11 @@ theorem drv_unique_of_east_tail (c : Nat → Bool) (t K : Nat) {R₁ R₂ : Nat 
         drv (fun u => c (1 + u)) (drv c R₁ 1) t p =
         drv (fun u => c (1 + u)) (drv c R₂ 1) t p := by
       intro p hp
-      rw [← drv_add c R₁ 1 t p, ← drv_add c R₂ 1 t p, show 1 + t = t + 1 by omega]
+      have h1 := drv_shift c R₁ 1 t p
+      have h2 := drv_shift c R₂ 1 t p
+      change drv c R₁ (1 + t) p = drv (fun u => c (1 + u)) (drv c R₁ 1) t p at h1
+      change drv c R₂ (1 + t) p = drv (fun u => c (1 + u)) (drv c R₂ 1) t p at h2
+      rw [← h1, ← h2, show 1 + t = t + 1 by omega]
       exact ht p hp
     have h1_all : ∀ p : Nat, 1 ≤ p → drv c R₁ 1 p = drv c R₂ 1 p :=
       ih (fun u => c (1 + u)) (K + 1) he1 ht_shift
@@ -2682,8 +2660,8 @@ private theorem w0011_00_col670_flushes_all_tails
     obtain ⟨hok253, hok6_114⟩ := bandP4_true hok
     obtain ⟨hok6, hok114⟩ := bandP4_true hok6_114
     by_cases heq6 : prefixMask R 8 = 6
-    · let tail8 := packPrefix (fun q => R (670 + q)) 8
-      have ht8 : tail8 < 256 := packPrefix_lt _ 8
+    · let tail8 := code (fun q => R (671 + q)) 8
+      have ht8 : tail8 < 256 := code_lt _ 8
       have hbit : (matchRungBoundedNW 256 (onesMaskP4 256) 1 3 664 14
           (stepIterPlanesNat 256 (onesMaskP4 256) 1 664 0 (initTail8ShieldPlanesP4 0 0 6))
           0 0).testBit tail8 = true := by
@@ -2716,17 +2694,17 @@ private theorem w0011_00_col670_flushes_all_tails
             · simp only [hle8, hle670, ↓reduceIte]
               exact hbuf (i + 1) (by omega) hle670
             · simp only [hle8, hle670, show i + 1 ≤ 678 by omega, ↓reduceIte]
-              have hb := packPrefix_testBit (fun q => R (670 + q)) 8 (i + 1 - 671)
+              have hb := code_testBit (fun q => R (671 + q)) 8 (i + 1 - 671)
               simp only [show i + 1 - 671 < 8 by omega, decide_true, Bool.true_and,
-                         show 670 + (i + 1 - 671 + 1) = i + 1 by omega] at hb
+                         show 671 + (i + 1 - 671) = i + 1 by omega] at hb
               exact hb.symm
         have hcone := winDrv_add_cone w0011 R 664 (widthAt 1 0) 0
         rw [Nat.zero_add, hwin_eq] at hcone
         rw [← hcone] at hwall
         exact ⟨1, 3, 0, 664, by decide, by decide, by decide, hwall⟩
     · by_cases heq114 : prefixMask R 8 = 114
-      · let tail8 := packPrefix (fun q => R (670 + q)) 8
-        have ht8 : tail8 < 256 := packPrefix_lt _ 8
+      · let tail8 := code (fun q => R (671 + q)) 8
+        have ht8 : tail8 < 256 := code_lt _ 8
         have hbit : (matchRungBoundedNW 256 (onesMaskP4 256) 1 3 664 14
             (stepIterPlanesNat 256 (onesMaskP4 256) 1 664 0 (initTail8ShieldPlanesP4 0 0 114))
             0 0).testBit tail8 = true := by
@@ -2759,9 +2737,9 @@ private theorem w0011_00_col670_flushes_all_tails
               · simp only [hle8, hle670, ↓reduceIte]
                 exact hbuf (i + 1) (by omega) hle670
               · simp only [hle8, hle670, show i + 1 ≤ 678 by omega, ↓reduceIte]
-                have hb := packPrefix_testBit (fun q => R (670 + q)) 8 (i + 1 - 671)
+                have hb := code_testBit (fun q => R (671 + q)) 8 (i + 1 - 671)
                 simp only [show i + 1 - 671 < 8 by omega, decide_true, Bool.true_and,
-                           show 670 + (i + 1 - 671 + 1) = i + 1 by omega] at hb
+                           show 671 + (i + 1 - 671) = i + 1 by omega] at hb
                 exact hb.symm
           have hcone := winDrv_add_cone w0011 R 664 (widthAt 1 0) 0
           rw [Nat.zero_add, hwin_eq] at hcone
