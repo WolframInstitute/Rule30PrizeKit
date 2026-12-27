@@ -111,7 +111,8 @@ private theorem eval_padLeft {w : Nat} (v : Vec w) (row : Int → Bool) (off : I
   simp only [padLeft, Vec.eval]
   cases row off <;> rfl
 
-private theorem eval_constVec : (w : Nat) → (c : Int) → (row : Int → Bool) → (off : Int) →
+/-- A constant vector tree evaluates to `c` on every configuration and offset. -/
+theorem eval_constVec : (w : Nat) → (c : Int) → (row : Int → Bool) → (off : Int) →
     Vec.eval (constVec w c) row off = c
   | 0, _, _, _ => rfl
   | w + 1, c, row, off => by
@@ -186,7 +187,8 @@ def walshInner : {w : Nat} → Vec w → (Int → Bool) → Int → Int
     walshInner l mask (off + 1) +
       (if mask off then -1 else 1) * walshInner r mask (off + 1)
 
-private theorem eval_fwht_eq_walshInner :
+/-- Evaluating the fast Walsh–Hadamard transform matches `walshInner`. -/
+theorem eval_fwht_eq_walshInner :
     {w : Nat} → (v : Vec w) → (mask : Int → Bool) → (off : Int) →
     Vec.eval (Vec.fwht v) mask off = walshInner v mask off
   | 0, .leaf _, _, _ => rfl
@@ -235,7 +237,8 @@ abbrev WalshPoly := List (Int × List Int)
 def WalshPoly.eval (P : WalshPoly) (row : Int → Bool) : Int :=
   P.foldr (fun t acc => t.1 * spinProd t.2 row + acc) 0
 
-private theorem eval_walshPoly_append (P Q : WalshPoly) (row : Int → Bool) :
+/-- Evaluation of a concatenated `WalshPoly` equals the sum of evaluations. -/
+theorem eval_walshPoly_append (P Q : WalshPoly) (row : Int → Bool) :
     WalshPoly.eval (P ++ Q) row = WalshPoly.eval P row + WalshPoly.eval Q row := by
   induction P with
   | nil => simp [WalshPoly.eval]
@@ -687,7 +690,8 @@ theorem problem2_of_order_five_correlations_littleO
 
 /-! ## 5. Single-layer no-go theorem (all widths, order >= 4) -/
 
-private theorem walshInner_add {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
+/-- `walshInner` distributes over pointwise vector addition. -/
+theorem walshInner_add {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
     walshInner (Vec.add u v) mask off = walshInner u mask off + walshInner v mask off := by
   induction w generalizing off with
   | zero => cases u; cases v; rfl
@@ -697,7 +701,8 @@ private theorem walshInner_add {w : Nat} (u v : Vec w) (mask : Int → Bool) (of
     simp only [Vec.add, walshInner, ih]
     cases mask off <;> grind
 
-private theorem walshInner_sub {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
+/-- `walshInner` distributes over pointwise vector subtraction. -/
+theorem walshInner_sub {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
     walshInner (Vec.sub u v) mask off = walshInner u mask off - walshInner v mask off := by
   induction w generalizing off with
   | zero => cases u; cases v; rfl
@@ -729,7 +734,8 @@ private theorem walshInner_padLeft_true {w : Nat} (v : Vec w) (mask : Int → Bo
     walshInner (padLeft v) mask off = 0 := by
   simp only [padLeft, walshInner, h, ↓reduceIte]; omega
 
-private theorem walshInner_padRight {w : Nat} (v : Vec w) (mask : Int → Bool) (off : Int)
+/-- Padding on the right doubles `walshInner` when the new site mask bit is `false`. -/
+theorem walshInner_padRight {w : Nat} (v : Vec w) (mask : Int → Bool) (off : Int)
     (h : mask (off + w) = false) :
     walshInner (padRight v) mask off = 2 * walshInner v mask off := by
   induction w generalizing off with
@@ -1059,7 +1065,8 @@ private theorem eval_baseLiftPoly (p : Int) (row : Int → Bool) :
 def mulPoly (P Q : WalshPoly) : WalshPoly :=
   P.flatMap (fun a => Q.map (fun b => (a.1 * b.1, a.2 ++ b.2)))
 
-private theorem eval_mulPoly (P Q : WalshPoly) (row : Int → Bool) :
+/-- Evaluation of `mulPoly P Q` equals the product of evaluations. -/
+theorem eval_mulPoly (P Q : WalshPoly) (row : Int → Bool) :
     WalshPoly.eval (mulPoly P Q) row = WalshPoly.eval P row * WalshPoly.eval Q row := by
   have hprod : ∀ (s t : List Int), spinProd (s ++ t) row = spinProd s row * spinProd t row := by
     intro s t
