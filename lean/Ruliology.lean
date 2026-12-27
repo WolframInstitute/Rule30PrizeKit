@@ -749,8 +749,8 @@ public import Ruliology.CellularAutomata.Rule30PeriodicGowersLowerBounds
 public import Ruliology.CellularAutomata.Rule30ApexNonlinearityLadder
 public import Ruliology.CellularAutomata.Rule30TwoColumnEntropyEight
 public import Ruliology.CellularAutomata.Rule30TipPast
-
 public import Ruliology.CellularAutomata.Rule30AllEightBitsNecessity
+
 /-!
 # Rule 30 Prize: Lean snapshot
 
