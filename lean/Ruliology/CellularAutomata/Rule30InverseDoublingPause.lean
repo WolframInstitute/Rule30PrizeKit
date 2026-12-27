@@ -60,7 +60,7 @@ private theorem noIsolated_of_not {x : Int → Bool} {i : Int}
   cases a : x (i-1) <;> cases b : x i <;> cases c : x (i+1) <;>
     simp_all [noIsolated]
 
-private theorem adjacent_earlier {x z : Int → Bool} (same : evol x 1 = evol z 1)
+theorem adjacent_earlier {x z : Int → Bool} (same : evol x 1 = evol z 1)
     (j : Int) (a : x j = z j) (b : x (j+1) = z (j+1)) :
     ∀ n : Nat, x (j-(n:Int)) = z (j-(n:Int)) ∧ x (j-(n:Int)+1) = z (j-(n:Int)+1) := by
   intro n

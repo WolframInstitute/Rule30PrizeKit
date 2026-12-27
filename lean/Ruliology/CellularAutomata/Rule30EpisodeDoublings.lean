@@ -38,79 +38,14 @@ These lemmas are private in `Rule30NineStepQuadruple`. -/
 section
 open Rule30Realization (evol)
 open Rule30Jen (rule)
-open Rule30NineStepQuadruple (packBits evolBits)
-
-private theorem packBits_lt (x : Int → Bool) (i : Int) (L : Nat) :
-    packBits x i L < 2 ^ L := by
-  induction L with
-  | zero => unfold packBits; decide
-  | succ L ih =>
-    unfold packBits
-    rw [Nat.pow_succ]
-    cases x (i + (L : Int)) <;> simp <;> omega
-
-private theorem testBit_packBits_ge (x : Int → Bool) (i : Int) (L j : Nat) (hj : L ≤ j) :
-    (packBits x i L).testBit j = false := by
-  apply Nat.testBit_lt_two_pow
-  exact Nat.lt_of_lt_of_le (packBits_lt x i L) (Nat.pow_le_pow_right (by decide) hj)
-
-private theorem testBit_packBits (x : Int → Bool) (i : Int) (L j : Nat) (hj : j < L) :
-    (packBits x i L).testBit j = x (i + (j : Int)) := by
-  induction L with
-  | zero => omega
-  | succ L ih =>
-    unfold packBits
-    have hlt := packBits_lt x i L
-    by_cases hjL : j = L
-    · subst j
-      cases hx : x (i + (L : Int))
-      · simp [testBit_packBits_ge x i L L (Nat.le_refl L)]
-      · simp only [↓reduceIte]
-        rw [Nat.testBit, Nat.shiftRight_eq_div_pow,
-            Nat.add_div_right _ (Nat.two_pow_pos L), Nat.div_eq_of_lt hlt]
-        rfl
-    · have hjlt : j < L := by omega
-      cases hx : x (i + (L : Int))
-      · simp [ih hjlt]
-      · simp only [↓reduceIte]
-        have hpow_L : 2 ^ L = 2 ^ (L - j) * 2 ^ j := by
-          rw [← Nat.pow_add, show L - j + j = L by omega]
-        have hdiv : (packBits x i L + 2 ^ L) / 2 ^ j =
-            packBits x i L / 2 ^ j + 2 ^ (L - j) := by
-          rw [hpow_L, Nat.add_mul_div_right _ _ (Nat.two_pow_pos j)]
-        have heven : 2 ^ (L - j) % 2 = 0 := by
-          obtain ⟨q, hq⟩ := Nat.exists_eq_succ_of_ne_zero (show L - j ≠ 0 by omega)
-          rw [hq, Nat.pow_succ]; omega
-        have hmod : (packBits x i L / 2 ^ j + 2 ^ (L - j)) % 2 =
-            (packBits x i L / 2 ^ j) % 2 := by omega
-        have htb : (packBits x i L + 2 ^ L).testBit j = (packBits x i L).testBit j := by
-          rw [Nat.testBit, Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow,
-              hdiv, Nat.and_comm 1, Nat.and_comm 1, Nat.and_one_is_mod, Nat.and_one_is_mod, hmod]
-        rw [htb, ih hjlt]
-
-private theorem packBits_evol_one (x : Int → Bool) (i : Int) (L : Nat) :
-    (evolBits (packBits x i (L + 2))) &&& (2 ^ L - 1) = packBits (evol x 1) (i + 1) L := by
-  apply Nat.eq_of_testBit_eq
-  intro j
-  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.testBit_mod_two_pow]
-  by_cases hj : j < L
-  · rw [decide_eq_true hj, Bool.true_and, testBit_packBits (evol x 1) (i + 1) L j hj]
-    unfold evolBits
-    rw [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight, Nat.testBit_shiftRight]
-    rw [testBit_packBits x i (L + 2) j (by omega),
-        testBit_packBits x i (L + 2) (1 + j) (by omega),
-        testBit_packBits x i (L + 2) (2 + j) (by omega)]
-    change xor (x (i + (j : Int))) (x (i + ((1 + j : Nat) : Int)) || x (i + ((2 + j : Nat) : Int))) =
-           rule (x (i + 1 + (j : Int) - 1)) (x (i + 1 + (j : Int))) (x (i + 1 + (j : Int) + 1))
-    rw [show i + 1 + (j : Int) - 1 = i + (j : Int) by omega,
-        show i + 1 + (j : Int) = i + ((1 + j : Nat) : Int) by omega,
-        show i + ((1 + j : Nat) : Int) + 1 = i + ((2 + j : Nat) : Int) by omega]
-    rfl
-  · rw [decide_eq_false hj, Bool.false_and, testBit_packBits_ge (evol x 1) (i + 1) L j (by omega)]
+open Rule30NineStepQuadruple (packBits evolBits packBits_lt testBit_packBits_ge testBit_packBits packBits_evol_one)
 
 end
 
-open Rule30MarkedPeriods (visits trace)
+open Rule30MarkedPeriods (visits trace visits_step visits_mono visits_clear visits_suffix reaches
+  has_black has_white constant_bound three last_period lift_black lift_mixed)
+open Rule30MarkedPeriods.Rule30WhiteEpisode (first_east cut cut_off cut_agrees arrive packed clamp
+  leftBit clamp_step)
 open Rule30Realization (evol)
 open Rule30InverseSpatialPeriod (Period period_predecessor)
 open Rule30InverseDoublingPause (IsolatedBlack marker_preserves_period)
@@ -121,71 +56,9 @@ open Rule30PeriodicPreimageDepth (modulo_read whites_forever)
 open Rule30MarkedPeriods.Rule30WhiteEpisode (white_bound)
 open Rule30ZeroBoundaryBarriers (evol_shift_all)
 
-theorem visits_step (f : Nat → Bool) (n : Nat) :
-    visits f (n+1) = visits f n + if f n then 1 else 0 := by
-  simp [visits, List.range_succ, List.countP_append]
-
-theorem visits_mono (f : Nat → Bool) {a b : Nat} (le : a ≤ b) :
-    visits f a ≤ visits f b := by
-  obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le le
-  induction d with
-  | zero => exact Nat.le_refl _
-  | succ d ih =>
-    rw [← Nat.add_assoc, visits_step]
-    omega
-
-theorem visits_clear (f : Nat → Bool) {a b : Nat}
-    (le : visits f b ≤ visits f a) : ∀ i, a ≤ i → i < b → f i = false := by
-  intro i lo hi
-  have low := visits_mono f lo
-  have high := visits_mono f (show i+1 ≤ b by omega)
-  rw [visits_step] at high
-  cases bit : f i with
-  | false => rfl
-  | true => simp [bit] at high; omega
-
-theorem visits_suffix (f g : Nat → Bool) (a h : Nat)
-    (same : ∀ s, s < h → f (a+s) = g s) : visits g h ≤ visits f (a+h) := by
-  induction h with
-  | zero => exact Nat.zero_le _
-  | succ h ih =>
-    have small := ih (fun s hs => same s (by omega))
-    rw [← Nat.add_assoc, visits_step, visits_step, same h (by omega)]
-    omega
-
 /-- Every change of `f` before `h` carries a mark. -/
 def Covers (f g : Nat → Bool) (h : Nat) : Prop :=
   ∀ u, u+1 < h → g u = false → f u = f (u+1)
-
-theorem reaches {x : Int → Bool} {h s : Nat}
-    (black : evol x h = fun _ => true) (hs : s ≤ h) :
-    evol (evol x s) (h-s) = fun _ => true := by
-  rw [evol_add, show s+(h-s)=h by omega, black]
-
-theorem has_black {x : Int → Bool} {h : Nat}
-    (black : evol x h = fun _ => true) : ∃ i, x i = true := by
-  apply Classical.byContradiction
-  intro no
-  have eq : x = fun _ => false :=
-    funext fun i => Bool.eq_false_iff.mpr (fun hi => no ⟨i,hi⟩)
-  have last := congrFun black 0
-  rw [eq, Rule30PeriodicPreimageDepth.whites_forever] at last
-  contradiction
-
-theorem has_white {x : Int → Bool} {h : Nat} (pos : 0 < h)
-    (black : evol x h = fun _ => true) : ∃ i, x i = false := by
-  apply Classical.byContradiction
-  intro no
-  have eq : x = fun _ => true :=
-    funext fun i => by cases e : x i with
-    | true => rfl
-    | false => exact (no ⟨i,e⟩).elim
-  have last := congrFun black 0
-  obtain ⟨a,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : h ≠ 0)
-  rw [eq, show a.succ = 1+a by omega, ← evol_add] at last
-  change evol (fun _ => false) a 0 = true at last
-  rw [Rule30PeriodicPreimageDepth.whites_forever] at last
-  contradiction
 
 theorem quiet {f g : Nat → Bool} {h a n : Nat} (cover : Covers f g h)
     (fit : a+n ≤ h) (clear : ∀ u, u < n → g (a+u) = false) :
@@ -196,33 +69,6 @@ theorem quiet {f g : Nat → Bool} {h a n : Nat} (cover : Covers f g h)
   | succ u ih =>
     rw [← Nat.add_assoc, ← cover (a+u) (by omega) (clear u (by omega))]
     exact ih (by omega)
-
-theorem constant_bound {x : Int → Bool} {p L h : Nat} {b : Bool}
-    (pos : 0 < p) (per : Period x p) (fit : L ≤ h) (black : evol x h = fun _ => true)
-    (still : ∀ u, u < L → evol x u 0 = b) : L ≤ 10*p+29 := by
-  cases b with
-  | false =>
-    have lim := white_bound x p L h pos per fit (fun j => congrFun black j) still
-    omega
-  | true =>
-    by_cases short : L ≤ 9
-    · omega
-    let z := fun i => evol x 9 (i+1)
-    have id (s : Nat) (j : Int) : evol z s j = evol x (9+s) (j+1) := by
-      rw [← evol_add]
-      exact (evol_shift_all (x':=evol x 9) (x:=z) (d:=1) (fun _ => rfl) s j).symm
-    have perp : Period z p := by
-      intro j
-      unfold z
-      rw [show j + (p:Int) + 1 = j + 1 + (p:Int) by omega]
-      exact evol_shift_all per 9 (j+1)
-    have final (j : Int) : evol z (h-9) j = true := by
-      rw [id, show 9+(h-9)=h by omega, black]
-    have off (s : Nat) (hs : s < L-9) : evol z s 0 = false := by
-      rw [id, Nat.add_comm 9 s]
-      exact (nine_black x s 0 (fun i hi => still _ (by omega))).1
-    have lim := white_bound z p (L-9) (h-9) pos perp (by omega) final off
-    omega
 
 open Rule30InverseSpatialPeriod (Nonconstant)
 
@@ -309,20 +155,6 @@ theorem pin (x : Int → Bool) (i : Int) (h0 : evol x 1 i = false)
       rule c d e = true → rule d e f = true → rule e f g = true → rule f g k = false →
       a = true) _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5
 
-theorem west_agrees {x z : Int → Bool} (same : evol x 1 = evol z 1) (j : Int)
-    (a : x j = z j) (b : x (j+1) = z (j+1)) :
-    ∀ n : Nat, x (j-(n:Int)) = z (j-(n:Int)) ∧ x (j-(n:Int)+1) = z (j-(n:Int)+1) := by
-  intro n
-  induction n with
-  | zero => simpa using And.intro a b
-  | succ n ih =>
-    have e := congrFun same (j-n)
-    change rule (x (j-n-1)) (x (j-n)) (x (j-n+1)) = rule (z (j-n-1)) (z (j-n)) (z (j-n+1)) at e
-    rw [ih.1, ih.2] at e
-    have w := (by decide : ∀ a b c d : Bool, rule a c d = rule b c d → a = b) _ _ _ _ e
-    rw [show j-((n+1:Nat):Int) = j-n-1 by omega, show j-(n:Int)-1+1 = j-n by omega]
-    exact ⟨w, ih.1⟩
-
 /-- **A reset in the image keeps the spatial period.** -/
 theorem reset_keeps {x : Int → Bool} {p : Nat} (pos : 0 < p) (per : Period (evol x 1) p)
     (r : Reset (evol x 1)) : Period x p := by
@@ -352,93 +184,11 @@ theorem reset_keeps {x : Int → Bool} {p : Nat} (pos : 0 < p) (per : Period (ev
   let n := (j-i).toNat + 2
   have move : (n:Int)*1 ≤ (n:Int)*(p:Int) := Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
   obtain ⟨a, b⟩ := two n
-  have far := (west_agrees same (i+(n:Int)*(p:Int)-2) a
+  have far := (Rule30InverseDoublingPause.adjacent_earlier same (i+(n:Int)*(p:Int)-2) a
     (by rw [show i+(n:Int)*(p:Int)-2+1 = i+(n:Int)*(p:Int)-1 by omega]; exact b)
     (i+(n:Int)*(p:Int)-2-j).toNat).1
   rw [show i+(n:Int)*(p:Int)-2-((i+(n:Int)*(p:Int)-2-j).toNat:Int) = j by dsimp [n] at *; omega] at far
   exact far.symm
-
-theorem first_east {x : Int → Bool} {p : Nat} (hp : 0 < p)
-    (per : Period x p) (on : ∃ j, x j = true) (off : x 0 = false) :
-    ∃ b : Nat, 1 ≤ b ∧ b ≤ p ∧ x b = true ∧ ∀ j : Int, 0 < j → j < b → x j = false := by
-  obtain ⟨j, hj⟩ := on
-  rw [modulo_read per j] at hj
-  have lo := Int.emod_nonneg j (show (p : Int) ≠ 0 by omega)
-  have hi := Int.emod_lt_of_pos j (show 0 < (p : Int) by omega)
-  have witness : ∃ n : Nat, n ≤ p ∧ x n = true := by
-    refine ⟨(j % (p : Int)).toNat, by omega, ?_⟩
-    rwa [Int.toNat_of_nonneg lo]
-  obtain ⟨n, hn, hit⟩ := witness
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    by_cases earlier : ∃ m : Nat, m < n ∧ x m = true
-    · obtain ⟨m, hmn, hm⟩ := earlier
-      exact ih m hmn (by omega) hm
-    · have pos : 1 ≤ n := by
-        by_cases zero : n = 0
-        · subst n
-          simp [off] at hit
-        · omega
-      refine ⟨n, pos, hn, hit, fun i hi lt => Bool.eq_false_iff.mpr fun h => ?_⟩
-      exact earlier ⟨i.toNat, by omega, by rwa [Int.toNat_of_nonneg (by omega)]⟩
-
-def cut (x : Int → Bool) (b : Nat) (i : Int) : Bool :=
-  if i < b then false else x i
-
-theorem cut_off (x : Int → Bool) (b : Nat) : ∀ i < (b : Int), cut x b i = false :=
-  fun i hi => by simp [cut, hi]
-
-/-- A white boundary agrees with the free left edge until its first arrival. -/
-theorem cut_agrees {x : Int → Bool} {b t : Nat}
-    (first : ∀ i : Int, 0 < i → i < b → x i = false)
-    (quiet : ∀ s, s < t → evol x s 0 = false) (pre : t < b) :
-    ∀ i : Int, 0 < i → evol x t i = evol (cut x b) t i := by
-  induction t with
-  | zero =>
-    intro i hi
-    change x i = cut x b i
-    unfold cut
-    split
-    · exact first _ hi ‹_›
-    · rfl
-  | succ t ih =>
-    have same := ih (fun s hs => quiet s (by omega)) (by omega)
-    have zero : evol x t 0 = evol (cut x b) t 0 := by
-      rw [quiet _ (by omega), evol_left_zero _ _ (cut_off x b) _ _ (by omega)]
-    intro i hi
-    have west : evol x t (i-1) = evol (cut x b) t (i-1) := by
-      by_cases h : i-1=0
-      · rwa [h]
-      · exact same _ (by omega)
-    rw [evol, evol, west, same i hi, same (i+1) (by omega)]
-
-theorem arrive {x : Int → Bool} {b : Nat}
-    (hb : 1 ≤ b) (hit : x b = true) (first : ∀ i : Int, 0 < i → i < b → x i = false)
-    (quiet : ∀ s, s < b-1 → evol x s 0 = false) : evol x (b-1) 1 = true := by
-  have edge := evol_left_edge (cut x b) b (by simp [cut, hit]) (cut_off x b) (b-1)
-  rw [show (b : Int) - ((b-1 : Nat) : Int) = 1 by omega] at edge
-  exact (cut_agrees first quiet (by omega) 1 (by decide)).trans edge
-
-theorem packed (y : Int → Bool) (a : Int) (n : Nat) :
-    packCollar y a n < 2^n ∧
-    ∀ j, j < n → (packCollar y a n).testBit j = y (a + (j : Int)) := by
-  induction n with
-  | zero => exact ⟨by simp [packCollar], fun _ h => by omega⟩
-  | succ n ih =>
-    have low := ih.1
-    rw [packCollar]
-    constructor
-    · rw [Nat.pow_succ, Nat.mul_two]
-      split <;> omega
-    · intro j hj
-      have htop := Nat.testBit_lt_two_pow low
-      by_cases e : j = n
-      · subst j
-        cases b : y (a + (n : Int)) <;> simp [Nat.add_comm, Nat.testBit_two_pow_add_eq, htop]
-      · cases b : y (a + (n : Int))
-        · simpa using ih.2 j (by omega)
-        · simp only [↓reduceIte, Nat.add_comm (packCollar y a n), Nat.testBit_two_pow_add_gt (show j < n by omega)]
-          exact ih.2 j (by omega)
 
 /-! ### The collar behind the free edge: ten cells, 27 words -/
 
@@ -467,12 +217,6 @@ theorem aged (x n : Nat) (odd : x % 2 = 1) (hn : 4 ≤ n) : iterQ 10 n x ∈ age
     rw [show 4+(m+1) = 4+m+1 by omega, iterQ]
     simpa using h
 
-def clamp (c : Nat) : Nat → Nat
-  | 0 => c
-  | r+1 => let v := clamp c r; (v <<< 1) ^^^ (v ||| (v >>> 1))
-
-def leftBit (z j : Nat) : Bool := if j = 0 then false else z.testBit (j-1)
-
 def look (z n : Nat) : Bool := (List.range n).any fun j =>
   !leftBit z j && z.testBit j && ((decide (j+1 < n) && !z.testBit (j+1)) ||
     (decide (j+4 < n) && z.testBit (j+1) && z.testBit (j+2) && z.testBit (j+3) && !z.testBit (j+4)))
@@ -491,13 +235,6 @@ theorem iterQ_add (s t x : Nat) : iterQ 10 (t+s) x = iterQ 10 s (iterQ 10 t x) :
     | zero => simp [iterQ]
     | succ t => simp [iterQ, Q]
   | succ s ih => rw [← Nat.add_assoc, iterQ, ih]; rfl
-
-theorem clamp_step (c r j : Nat) :
-    (clamp c (r+1)).testBit j = rule (leftBit (clamp c r) j)
-      ((clamp c r).testBit j) ((clamp c r).testBit (j+1)) := by
-  simp only [clamp, Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_or,
-    Nat.testBit_shiftRight, Nat.add_comm 1 j, rule, leftBit]
-  cases j <;> simp
 
 theorem clamp_agrees {x : Int → Bool} {t c r : Nat}
     (bits : ∀ j, j < 10 → c.testBit j = evol x t (1 + (j : Int)))
@@ -1100,13 +837,16 @@ end GapThree
 
 namespace GapThree
 
-open Rule30MarkedPeriods (visits trace)
+open Rule30MarkedPeriods (visits trace visits_step visits_mono visits_clear visits_suffix reaches
+  has_black has_white constant_bound three last_period lift_black lift_mixed)
+open Rule30MarkedPeriods.Rule30WhiteEpisode (first_east cut cut_off cut_agrees arrive packed clamp
+  leftBit clamp_step)
 open Rule30Realization (evol)
 open Rule30InverseSpatialPeriod (Period)
 open Rule30Jen (rule)
 open Rule30ZeroBoundaryBarriers (evol_shift_all)
 open Rule30FiniteBlackRuns (black_stays)
-open Rule30NineStepQuadruple (packBits evolBits)
+open Rule30NineStepQuadruple (packBits evolBits packBits_lt testBit_packBits_ge testBit_packBits packBits_evol_one)
 
 /-! ### The account
 
@@ -1526,7 +1266,10 @@ theorem account {g : Nat → Bool} (cover : Covers (trace y) g h) (pos : 0 < q) 
 end
 end GapThree
 
-open Rule30MarkedPeriods (visits trace)
+open Rule30MarkedPeriods (visits trace visits_step visits_mono visits_clear visits_suffix reaches
+  has_black has_white constant_bound three last_period lift_black lift_mixed)
+open Rule30MarkedPeriods.Rule30WhiteEpisode (first_east cut cut_off cut_agrees arrive packed clamp
+  leftBit clamp_step)
 open Rule30Realization (evol)
 open Rule30InverseSpatialPeriod (Period period_predecessor)
 open Rule30InverseDoublingPause (IsolatedBlack marker_preserves_period)
@@ -1602,94 +1345,6 @@ We only need the west endpoint at zero. Direct use of the inverse-window
 lemma keeps the dependency list small. -/
 
 open Rule30InverseSpatialPeriod (period_predecessor_window)
-
-theorem three (x : Int → Bool) (j : Int)
-    (out : ∀ i : Int, j+1 ≤ i → i ≤ j+3 → evol x 1 i = true) : x (j+3) = x j := by
-  have a := out (j+1) (by omega) (by omega)
-  have b := out (j+2) (by omega) (by omega)
-  have c := out (j+3) (by omega) (by omega)
-  rw [evol, show j+1-1 = j by omega, show j+1+1 = j+2 by omega] at a
-  rw [evol, show j+2-1 = j+1 by omega, show j+2+1 = j+3 by omega] at b
-  rw [evol, show j+3-1 = j+2 by omega, show j+3+1 = j+4 by omega] at c
-  exact (by decide : ∀ u v w s t : Bool, Rule30Jen.rule u v w = true →
-    Rule30Jen.rule v w s = true → Rule30Jen.rule w s t = true → s = u) _ _ _ _ _ a b c
-
-theorem last_period {x : Int → Bool} {h : Nat} (age : 0 < h)
-    (black : evol x h = fun _ => true) : Period (evol x (h-1)) 3 := by
-  intro j
-  exact three _ j (fun i _ _ => by rw [evol_add, show h-1+1=h by omega, black])
-
-theorem extend_row (x y : Int → Bool) {r : Int} {p : Nat} (pos : 0 < p)
-    (room : (p:Int) ≤ r) (per : Period y p)
-    (same : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = y j)
-    (pre : ∀ j : Int, -1 ≤ j → j + p ≤ r → x (j+p) = x j) :
-    ∃ z : Int → Bool, Period z p ∧ evol z 1 = y ∧
-        ∀ j : Int, 0 ≤ j → j ≤ r → x j = z j := by
-  let z := fun i : Int => x ((i+1) % p - 1)
-  have pz : Period z p := by
-    intro i
-    dsimp [z]
-    rw [show i+(p:Int)+1 = i+1+(p:Int) by omega, Int.add_emod_right]
-  have matchAll : ∀ n : Nat, ∀ i : Int, i+1 = n → i ≤ r → x i = z i := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro i val hi
-      by_cases low : i+1 < p
-      · dsimp [z]
-        rw [Int.emod_eq_of_lt (by omega) low, Int.add_sub_cancel]
-      · have e := pre (i-p) (by omega) (by omega)
-        have v := pz (i-p)
-        rw [Int.sub_add_cancel] at e v
-        rw [e, v]
-        exact ih (n-p) (by omega) _ (by omega) (by omega)
-  have agree (i : Int) (lo : -1 ≤ i) (hi : i ≤ r) : x i = z i :=
-    matchAll (i+1).toNat _ (by omega) hi
-  refine ⟨z, pz, ?_, fun j lo hi => agree _ (by omega) hi⟩
-  have pe : Period (evol z 1) p := evol_shift_all pz 1
-  funext j
-  have lo := Int.emod_nonneg j (by omega : (p:Int) ≠ 0)
-  have hi := Int.emod_lt_of_pos j (by omega : 0 < (p:Int))
-  rw [modulo_read pe j, modulo_read per j, ← same _ lo (by omega)]
-  simp only [evol]
-  rw [agree (_-1) (by omega) (by omega), agree _ (by omega) (by omega),
-    agree (_+1) (by omega) (by omega)]
-
-theorem lift_black (x : Int → Bool) {r : Int} (room : 3 ≤ r)
-    (black : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = true) :
-    ∃ z : Int → Bool, Period z 3 ∧ evol z 1 = (fun _ => true) ∧
-        ∀ j : Int, 0 ≤ j → j ≤ r → x j = z j :=
-  extend_row x _ (by decide) room (fun _ => rfl) black
-    (fun j lo hi => three x j (fun i a b => black _ (by omega) (by omega)))
-
-theorem lift_mixed (x y : Int → Bool) {r : Int} {p : Nat}
-    (pos : 0 < p) (room : 4*(p:Int) ≤ r) (per : Period y p) (white : ∃ i, y i = false)
-    (same : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = y j) :
-    ∃ z : Int → Bool, Period z (2*p) ∧ evol z 1 = y ∧
-        ∀ j : Int, 0 ≤ j → j ≤ r-2*(p:Int) → x j = z j := by
-  obtain ⟨i,hi⟩ := white
-  let m := r-2*(p:Int) - ((r-2*(p:Int)-i) % (p:Int))
-  have bound : r-3*(p:Int) < m ∧ m ≤ r-2*(p:Int) := by
-    have lo := Int.emod_nonneg (r-2*(p:Int)-i) (by omega : (p:Int) ≠ 0)
-    have up := Int.emod_lt_of_pos (r-2*(p:Int)-i) (by omega : 0 < (p:Int))
-    dsimp [m]
-    omega
-  have atM : evol x 1 m = false := by
-    have id : m = i + ((r-2*(p:Int)-i) / (p:Int)) * (p:Int) := by
-      have eq := Int.emod_add_ediv_mul (r-2*(p:Int)-i) (p:Int)
-      dsimp [m]
-      omega
-    rw [same _ (by omega) (by omega), id, Rule30PeriodicPreimageDepth.shift_int per, hi]
-  have equal (j : Int) (lo : -1 < j) (hi : j ≤ m+p) :
-      evol x 1 (j+p) = evol x 1 j := by
-    rw [same _ (by omega) (by omega), same _ (by omega) (by omega), per]
-  have doubled : Period y (2*p) := by
-    intro j
-    rw [show j + ((2*p:Nat):Int) = j + (p:Int) + (p:Int) by omega, per, per]
-  apply extend_row x y (by omega) (by omega) doubled (fun j a b => same _ a (by omega))
-  intro j a b
-  rw [show j + ((2*p:Nat):Int) = j + 2*(p:Int) by omega]
-  exact period_predecessor_window pos equal atM _ a (by omega)
 
 theorem inherit_cover {f v g : Nat → Bool} {a h : Nat}
     (cover : Covers f g (a+h)) (same : ∀ u, u < h → f (a+u) = v u) :

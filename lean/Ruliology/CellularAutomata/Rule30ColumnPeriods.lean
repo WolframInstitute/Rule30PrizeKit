@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
 public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
 public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
+public import Ruliology.CellularAutomata.Rule30PulseRelay
 
 /-!
 # Rule 30: few color changes force a short period, in every column
@@ -20,7 +21,8 @@ runs (`Rule30EpisodeDoublings`). And the walk back over one period pays for each
 `j` changes has `j` changes shortly before it, and the walk jumps over them.
 
 `SelfShielded` and `Capture` restate lemmas of `Rule30BlackRuns` and `Rule30ArbitraryWhitePadding` for an
-arbitrary configuration `x` in place of the single black cell.
+arbitrary configuration `x` in place of the single black cell. The moving wall itself is
+`Rule30PulseRelay.EchoGeometry`.
 
 Contributed by Mateus Felipe da Silveira Vieira with Claude (Anthropic) as Rule 30 Prize submission R30-20261227-f17e26.
 -/
@@ -32,6 +34,8 @@ namespace Rule30ColumnPeriods
 
 open Rule30Jen (rule)
 open Rule30Realization (evol)
+open Rule30MarkedPeriods.Rule30RunBound (change flips flips_append flips_succ flips_cons
+  flips_period flips_mono)
 
 variable {x : Int → Bool}
 
@@ -50,17 +54,10 @@ theorem black_shield (m : Int) (j t : Nat) (h : ∀ s, s < 9 * j → cell (t + s
 
 theorem cone_agree (t0 t1 n : Nat) (hdrv : ∀ s, cell (t0 + s) 0 = cell (t1 + s) 0)
     (hrow : ∀ p : Int, 1 ≤ p → p ≤ n → cell t0 p = cell t1 p) :
-    ∀ s : Nat, ∀ p : Int, 1 ≤ p → p + s ≤ n → cell (t0 + s) p = cell (t1 + s) p
-  | 0, p, h1, h2 => by simpa using hrow p h1 (by omega)
-  | s + 1, p, h1, h2 => by
-    show rule (cell (t0 + s) (p - 1)) (cell (t0 + s) p) (cell (t0 + s) (p + 1)) =
-      rule (cell (t1 + s) (p - 1)) (cell (t1 + s) p) (cell (t1 + s) (p + 1))
-    have hl : cell (t0 + s) (p - 1) = cell (t1 + s) (p - 1) := by
-      by_cases hp : p = 1
-      · rw [show p - 1 = 0 by omega]; exact hdrv s
-      · exact cone_agree t0 t1 n hdrv hrow s (p - 1) (by omega) (by omega)
-    rw [hl, cone_agree t0 t1 n hdrv hrow s p h1 (by omega),
-      cone_agree t0 t1 n hdrv hrow s (p + 1) (by omega) (by omega)]
+    ∀ s : Nat, ∀ p : Int, 1 ≤ p → p + s ≤ n → cell (t0 + s) p = cell (t1 + s) p := by
+  intro s p h1 h2
+  exact Rule30PulseRelay.EchoGeometry.cone_agree_gen t0 t1 0 n hdrv
+    (fun q hq1 hq2 => hrow q (by omega) (by omega)) s p (by omega) (by omega)
 
 /-- During a white run of the center column, a black cell in column 1 stays black. -/
 theorem black_stays (a n : Nat) (hc : ∀ i, i < n → cell (a + i) 0 = false) (h1 : cell a 1 = true) :
@@ -76,166 +73,16 @@ theorem black_stays (a n : Nat) (hc : ∀ i, i < n → cell (a + i) 0 = false) (
 
 namespace SelfShielded
 
-variable (x) in
-/-- Columns `m + 1, …, m + 2 j` read `(white black)^j` at time `t`. -/
-def WBAtX (t : Nat) (m : Int) (j : Nat) : Prop :=
-  ∀ i : Nat, 1 ≤ i → i ≤ j →
-    cell t (m + 2 * (i : Int) - 1) = false ∧ cell t (m + 2 * (i : Int)) = true
+open Rule30PulseRelay.EchoGeometry (wbAt_right_wall box_agree cone_agree_gen)
 
-local notation "WBAt" => WBAtX x
+local notation "WBAt" => Rule30PulseRelay.EchoGeometry.WBAt x
 
 /-- Lemma A* (`black_shield`) in the form of `WBAt`. -/
 theorem wbAt_of_black_shield (m : Int) (j t : Nat) (h : ∀ s, s < 9 * j → cell (t + s) m = true) :
     WBAt (t + 9 * j) m j :=
   black_shield m j t h
 
-/-- One step from `WBAt t m (j + 1)` with `cell t m = false`: columns `m + 1` and `m + 2` become
-`true`, while columns `m + 3, …, m + 2 (j + 1)` still read `(white black)^j`. -/
-theorem wbAt_step1 (t : Nat) (m : Int) (j : Nat) (hm : cell t m = false)
-    (h : WBAt t m (j + 1)) :
-    cell (t + 1) (m + 1) = true ∧
-    cell (t + 1) (m + 2) = true ∧
-    WBAt (t + 1) (m + 2) j := by
-  have h1 := h 1 (by omega) (by omega)
-  have hm1 : cell t (m + 1) = false := by
-    rw [show m + 1 = m + 2 * ((1 : Nat) : Int) - 1 by omega]; exact h1.1
-  have hm2 : cell t (m + 2) = true := by
-    rw [show m + 2 = m + 2 * ((1 : Nat) : Int) by omega]; exact h1.2
-  refine ⟨?_, ?_, fun i hi1 hij => ⟨?_, ?_⟩⟩
-  · show rule (cell t (m + 1 - 1)) (cell t (m + 1)) (cell t (m + 1 + 1)) = true
-    rw [show m + 1 - 1 = m by omega, show m + 1 + 1 = m + 2 by omega, hm, hm1, hm2]
-    rfl
-  · show rule (cell t (m + 2 - 1)) (cell t (m + 2)) (cell t (m + 2 + 1)) = true
-    rw [show m + 2 - 1 = m + 1 by omega, hm1, hm2]
-    rfl
-  · have hi := h i hi1 (by omega)
-    have hi' := h (i + 1) (by omega) (by omega)
-    show rule (cell t (m + 2 + 2 * (i : Int) - 1 - 1))
-        (cell t (m + 2 + 2 * (i : Int) - 1))
-        (cell t (m + 2 + 2 * (i : Int) - 1 + 1)) = false
-    rw [show m + 2 + 2 * (i : Int) - 1 - 1 = m + 2 * (i : Int) by omega,
-      show m + 2 + 2 * (i : Int) - 1 = m + 2 * ((i + 1 : Nat) : Int) - 1 by omega,
-      show m + 2 * ((i + 1 : Nat) : Int) - 1 + 1 = m + 2 * ((i + 1 : Nat) : Int) by omega,
-      hi.2, hi'.1, hi'.2]
-    rfl
-  · have hi' := h (i + 1) (by omega) (by omega)
-    show rule (cell t (m + 2 + 2 * (i : Int) - 1))
-        (cell t (m + 2 + 2 * (i : Int)))
-        (cell t (m + 2 + 2 * (i : Int) + 1)) = true
-    rw [show m + 2 + 2 * (i : Int) - 1 = m + 2 * ((i + 1 : Nat) : Int) - 1 by omega,
-      show m + 2 + 2 * (i : Int) = m + 2 * ((i + 1 : Nat) : Int) by omega,
-      hi'.1, hi'.2]
-    rfl
-
-/-- **Two-step self-shielding shift.** If `cell t m = false` and `WBAt t m (j + 1)`, then two steps
-later at column `m + 2` we have `cell (t + 2) (m + 2) = false` and `WBAt (t + 2) (m + 2) j`. -/
-theorem wbAt_step2 (t : Nat) (m : Int) (j : Nat) (hm : cell t m = false)
-    (h : WBAt t m (j + 1)) :
-    cell (t + 2) (m + 2) = false ∧ WBAt (t + 2) (m + 2) j := by
-  obtain ⟨c1, c2, hwb1⟩ := wbAt_step1 t m j hm h
-  refine ⟨?_, fun i hi1 hij => ⟨?_, ?_⟩⟩
-  · show rule (cell (t + 1) (m + 2 - 1)) (cell (t + 1) (m + 2)) (cell (t + 1) (m + 2 + 1)) = false
-    rw [show m + 2 - 1 = m + 1 by omega, c1, c2]
-    rfl
-  · have hi := hwb1 i hi1 hij
-    have hleft : cell (t + 1) (m + 2 + 2 * (i : Int) - 1 - 1) = true := by
-      by_cases hi0 : i = 1
-      · subst hi0
-        rw [show m + 2 + 2 * ((1 : Nat) : Int) - 1 - 1 = m + 2 by omega]
-        exact c2
-      · have hprev := hwb1 (i - 1) (by omega) (by omega)
-        rw [show m + 2 + 2 * (i : Int) - 1 - 1 = m + 2 + 2 * ((i - 1 : Nat) : Int) by omega]
-        exact hprev.2
-    show rule (cell (t + 1) (m + 2 + 2 * (i : Int) - 1 - 1))
-        (cell (t + 1) (m + 2 + 2 * (i : Int) - 1))
-        (cell (t + 1) (m + 2 + 2 * (i : Int) - 1 + 1)) = false
-    rw [hleft, hi.1, show m + 2 + 2 * (i : Int) - 1 + 1 = m + 2 + 2 * (i : Int) by omega, hi.2]
-    rfl
-  · have hi := hwb1 i hi1 hij
-    show rule (cell (t + 1) (m + 2 + 2 * (i : Int) - 1))
-        (cell (t + 1) (m + 2 + 2 * (i : Int)))
-        (cell (t + 1) (m + 2 + 2 * (i : Int) + 1)) = true
-    rw [hi.1, hi.2]
-    rfl
-
-/-- **Rightmost column of `(white black)^j` stays black for `2 j` steps, then turns white.** -/
-theorem wbAt_right_wall : ∀ (j t : Nat) (m : Int), cell t m = false → WBAt t m j →
-    (∀ s, s < 2 * j → cell (t + s) (m + 2 * (j : Int)) = true) ∧
-    cell (t + 2 * j) (m + 2 * (j : Int)) = false
-  | 0, t, m, hm, _ => ⟨fun _ hs => by omega, by simpa using hm⟩
-  | j + 1, t, m, hm, h => by
-    obtain ⟨hm2, hwb2⟩ := wbAt_step2 t m j hm h
-    obtain ⟨ih_wall, ih_end⟩ := wbAt_right_wall j (t + 2) (m + 2) hm2 hwb2
-    have htop0 : cell t (m + 2 * ((j + 1 : Nat) : Int)) = true :=
-      (h (j + 1) (by omega) (by omega)).2
-    have htop1 : cell (t + 1) (m + 2 * ((j + 1 : Nat) : Int)) = true := by
-      by_cases hj : j = 0
-      · subst hj
-        have c2 := (wbAt_step1 t m 0 hm h).2.1
-        simpa using c2
-      · have hw1 := ((wbAt_step1 t m j hm h).2.2 j (by omega) (by omega)).2
-        rwa [show m + 2 + 2 * (j : Int) = m + 2 * ((j + 1 : Nat) : Int) by omega] at hw1
-    refine ⟨fun s hs => ?_, ?_⟩
-    · rcases s with _ | _ | s'
-      · simpa using htop0
-      · exact htop1
-      · have := ih_wall s' (by omega)
-        rwa [show t + 2 + s' = t + (s' + 2) by omega,
-          show m + 2 + 2 * (j : Int) = m + 2 * ((j + 1 : Nat) : Int) by omega] at this
-    · rwa [show t + 2 + 2 * j = t + 2 * (j + 1) by omega,
-        show m + 2 + 2 * (j : Int) = m + 2 * ((j + 1 : Nat) : Int) by omega] at ih_end
-
 /-! #### Box agreement and the `4 j`-step horizon -/
-
-/-- Agreement inside a box `[m + 1, m + W]` whose right boundary `m + W` stays `true` at steps
-`< s` and agrees at step `s`. -/
-theorem box_agree (t0 t1 : Nat) (m : Int) (W : Nat)
-    (hdrv : ∀ s, cell (t0 + s) m = cell (t1 + s) m)
-    (hinit : ∀ p : Int, m + 1 ≤ p → p ≤ m + (W : Int) → cell t0 p = cell t1 p) :
-    ∀ s : Nat, (∀ q : Int, q = m + (W : Int) →
-      (∀ s', s' < s → cell (t0 + s') q = true ∧ cell (t1 + s') q = true) ∧
-      cell (t0 + s) q = cell (t1 + s) q) →
-      ∀ p : Int, m + 1 ≤ p → p ≤ m + (W : Int) → cell (t0 + s) p = cell (t1 + s) p
-  | 0, _, p, hp1, hp2 => by simpa using hinit p hp1 hp2
-  | s + 1, hq, p, hp1, hp2 => by
-    by_cases hpW : p = m + (W : Int)
-    · exact (hq p hpW).2
-    · have ih := box_agree t0 t1 m W hdrv hinit s (fun q hqW =>
-        ⟨fun s' hs' => (hq q hqW).1 s' (by omega),
-         by
-           have hw := (hq q hqW).1 s (by omega)
-           rw [hw.1, hw.2]⟩)
-      have hleft : cell (t0 + s) (p - 1) = cell (t1 + s) (p - 1) := by
-        by_cases hpm : p - 1 = m
-        · rw [hpm]; exact hdrv s
-        · exact ih (p - 1) (by omega) (by omega)
-      have hmid : cell (t0 + s) p = cell (t1 + s) p := ih p hp1 (by omega)
-      have hright : cell (t0 + s) (p + 1) = cell (t1 + s) (p + 1) :=
-        ih (p + 1) (by omega) (by omega)
-      show cell (t0 + s + 1) p = cell (t1 + s + 1) p
-      show rule (cell (t0 + s) (p - 1)) (cell (t0 + s) p) (cell (t0 + s) (p + 1)) =
-        rule (cell (t1 + s) (p - 1)) (cell (t1 + s) p) (cell (t1 + s) (p + 1))
-      rw [hleft, hmid, hright]
-
-/-- Shrinking light-cone agreement on `[m + 1, m + W - s']` driven by column `m`. -/
-theorem cone_agree_gen (a0 a1 : Nat) (m : Int) (W : Nat)
-    (hdrv : ∀ s', cell (a0 + s') m = cell (a1 + s') m)
-    (hrow : ∀ p : Int, m + 1 ≤ p → p ≤ m + (W : Int) → cell a0 p = cell a1 p) :
-    ∀ s' : Nat, ∀ p : Int, m + 1 ≤ p → p + s' ≤ m + (W : Int) →
-      cell (a0 + s') p = cell (a1 + s') p
-  | 0, p, hp1, hp2 => by simpa using hrow p hp1 (by omega)
-  | s' + 1, p, hp1, hp2 => by
-    have ih := cone_agree_gen a0 a1 m W hdrv hrow s'
-    have hleft : cell (a0 + s') (p - 1) = cell (a1 + s') (p - 1) := by
-      by_cases hpm : p - 1 = m
-      · rw [hpm]; exact hdrv s'
-      · exact ih (p - 1) (by omega) (by omega)
-    have hmid := ih p hp1 (by omega)
-    have hright := ih (p + 1) (by omega) (by omega)
-    show cell (a0 + s' + 1) p = cell (a1 + s' + 1) p
-    show rule (cell (a0 + s') (p - 1)) (cell (a0 + s') p) (cell (a0 + s') (p + 1)) =
-      rule (cell (a1 + s') (p - 1)) (cell (a1 + s') p) (cell (a1 + s') (p + 1))
-    rw [hleft, hmid, hright]
 
 /-- **Four-fold horizon (`4 j` steps).** If `WBAt t0 m j` and `WBAt t1 m j` hold with
 `cell t0 m = false`, `cell t1 m = false`, and column `m` has the same values from `t0` and `t1`,
@@ -458,52 +305,6 @@ end Capture
 
 open SelfShielded Capture
 open Rule30ArbitraryWhitePadding
-
-def change (f : Nat → Bool) (s : Nat) : Bool := xor (f s) (f (s+1))
-
-def flips (f : Nat → Bool) (a n : Nat) : Nat :=
-  (List.range n).countP (fun s => change f (a+s))
-
-theorem flips_append (f : Nat → Bool) (a n m : Nat) :
-    flips f a (n+m) = flips f a n + flips f (a+n) m := by
-  simp [flips, List.range_add, List.countP_append, List.countP_map,
-    Function.comp_def, Nat.add_assoc]
-
-theorem flips_succ (f : Nat → Bool) (a n : Nat) :
-    flips f a (n+1) = flips f a n + (change f (a+n)).toNat := by
-  rw [flips_append]
-  have single (t : Nat) : flips f t 1 = (change f t).toNat := by
-    cases c : change f t <;> simp [flips, List.range_succ, c]
-  rw [single]
-
-theorem flips_cons (f : Nat → Bool) (a n : Nat) :
-    flips f a (n+1) = (change f a).toNat + flips f (a+1) n := by
-  rw [Nat.add_comm n 1, flips_append]
-  have one := flips_succ f a 0
-  simp [show flips f a 0=0 by simp [flips]] at one
-  rw [one]
-
-theorem flips_period {f : Nat → Bool} {T P : Nat}
-    (per : ∀ t, T ≤ t → f (t+P) = f t) (a : Nat) (ha : T ≤ a) :
-    flips f a P = flips f T P := by
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le ha
-  clear ha
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have first := flips_cons f (T+k) P
-    have last := flips_succ f (T+k) P
-    have same : change f (T+k+P) = change f (T+k) := by
-      rw [change, change, show T+k+P+1 = T+k+1+P by omega]
-      rw [per _ (by omega), per _ (by omega)]
-    rw [same, ih] at last
-    rw [show T+k.succ=T+k+1 by omega]
-    omega
-
-theorem flips_mono (f : Nat → Bool) (a : Nat) {n m : Nat} (h : n ≤ m) :
-    flips f a n ≤ flips f a m := by
-  rw [← Nat.add_sub_of_le h, flips_append]
-  omega
 
 private theorem black_step (n : Nat) :
     blackCount (n+1) = blackCount n + (if center n then 1 else 0) := by
