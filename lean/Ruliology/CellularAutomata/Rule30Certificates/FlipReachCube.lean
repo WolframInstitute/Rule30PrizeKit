@@ -95,7 +95,7 @@ def factors : Nat → (Nat → Nat) → Nat
   | 0,_ => 1
   | k+1,f => factors k f * f k
 
-private theorem total_add (k : Nat) (f g : Nat → Nat) :
+theorem total_add (k : Nat) (f g : Nat → Nat) :
     total k (fun i => f i + g i) = total k f + total k g := by
   induction k with
   | zero => rfl
