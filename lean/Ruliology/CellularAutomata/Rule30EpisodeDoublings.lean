@@ -18,12 +18,10 @@ changes of the column.
 * `GapThree.account`: going back from row `c` costs at most three doublings for each color change of the
   column, and six more, whatever the lengths of its runs.
 
-The frame is that of `Rule30MarkedPeriods` (Dusty Galindo), where a slab is priced by covers of changes. The
+The frame is that of `Rule30MarkedPeriods`, where a slab is priced by covers of changes. The
 inputs are one doubling in three steps (`Rule30InverseDoublingPause`) and two in nine
-(`Rule30NineStepQuadruple`). Resets are those of `Rule30PreimageResetLanguage` (Mateo Molina), which has
+(`Rule30NineStepQuadruple`). Resets are those of `Rule30PreimageResetLanguage`, which has
 more lengths. Used by `Rule30ColumnPeriods`.
-
-Contributed by Mateus Felipe da Silveira Vieira with Claude (Anthropic) as Rule 30 Prize submission R30-20261227-f17e26.
 -/
 
 @[expose] public section

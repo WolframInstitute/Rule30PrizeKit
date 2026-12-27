@@ -19,8 +19,6 @@ in all. If `θ ≥ 10n + 18` and some black run is not short, that run makes str
 (`Rule30FiniteBlackRuns.black_shield`), the long runs keep them, and the short ones cannot destroy them all,
 so the right neighbor repeats, against masked Jen. Hence each run length multiplies `10n + 17` by at most 11.
 For the period itself without the condition on the longest run see `Rule30ColumnPeriods`.
-
-Contributed by Mateus Felipe da Silveira Vieira with Claude (Anthropic) as Rule 30 Prize submission R30-20261227-f17e26.
 -/
 
 @[expose] public section

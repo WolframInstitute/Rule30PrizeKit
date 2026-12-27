@@ -13,7 +13,7 @@ Let column `i` of a configuration with a leftmost black cell have period `P` fro
 * `every_column_changes`: with at most `R` color changes per period, `P ≤ (R + 1) * 2^(6R + 35)`.
 * `every_column_black`: with at most `K` black cells per period, `P ≤ (2K + 1) * 2^(12K + 35)`.
 
-`Rule30MarkedPeriods` (Dusty Galindo) has `2^(76R + 81)` and `2^(79K + 81)` for the center of the single
+`Rule30MarkedPeriods` has `2^(76R + 81)` and `2^(79K + 81)` for the center of the single
 black cell, and the frame of the proof is the one used there: a wide black slab has spatially periodic
 ancestors, the changes of the column bound their period, and a white cell east of every black one bounds the
 period in time. Two steps differ. A color change costs at most three doublings, whatever the lengths of the
@@ -23,8 +23,6 @@ runs (`Rule30EpisodeDoublings`). And the walk back over one period pays for each
 `SelfShielded` and `Capture` restate lemmas of `Rule30BlackRuns` and `Rule30ArbitraryWhitePadding` for an
 arbitrary configuration `x` in place of the single black cell. The moving wall itself is
 `Rule30PulseRelay.EchoGeometry`.
-
-Contributed by Mateus Felipe da Silveira Vieira with Claude (Anthropic) as Rule 30 Prize submission R30-20261227-f17e26.
 -/
 
 @[expose] public section
