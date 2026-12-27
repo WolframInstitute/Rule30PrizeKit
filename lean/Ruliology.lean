@@ -452,6 +452,7 @@ public import Ruliology.CellularAutomata.Rule30CrossingAndChiralEquivalences
 public import Ruliology.CellularAutomata.Rule30RightEdgeDoublingParity
 public import Ruliology.CellularAutomata.Rule30ConstantWallComplexity
 public import Ruliology.CellularAutomata.Rule30QuantitativeMaskedJen
+public import Ruliology.CellularAutomata.Rule30MarkerDecoder
 public import Ruliology.CellularAutomata.Rule30StratifiedSemigroupLadders
 public import Ruliology.CellularAutomata.Rule30LayeredSemigroupLadders
 public import Ruliology.CellularAutomata.Rule30QuadraticLeftAdditiveControls
@@ -729,6 +730,7 @@ public import Ruliology.CellularAutomata.Rule30DrivenClockWindow
 public import Ruliology.CellularAutomata.Rule30WesternCut
 public import Ruliology.CellularAutomata.Rule30LagTwoStrips
 public import Ruliology.CellularAutomata.Rule30ApexModels
+public import Ruliology.CellularAutomata.Rule30ApexObstructions
 public import Ruliology.CellularAutomata.Rule30LocalBlackMass
 public import Ruliology.CellularAutomata.Rule30EveryConeCell
 public import Ruliology.CellularAutomata.Rule30NonSyncGenerations
@@ -746,6 +748,17 @@ public import Ruliology.CellularAutomata.Rule30LightSpeedMaskEngine
 public import Ruliology.CellularAutomata.Rule30PeriodicGowersLowerBounds
 public import Ruliology.CellularAutomata.Rule30ApexNonlinearityLadder
 public import Ruliology.CellularAutomata.Rule30TwoColumnEntropyEight
+public import Ruliology.CellularAutomata.Rule30TipPast
+public import Ruliology.CellularAutomata.Rule30AllEightBitsNecessity
+public import Ruliology.CellularAutomata.Rule30SlantedFluxSubFifth
+public import Ruliology.CellularAutomata.Rule30BiasContractionAndLyapunov
+public import Ruliology.CellularAutomata.Rule30EntropyRecordsCore
+public import Ruliology.CellularAutomata.Rule30OddBlackMetallicCapacity
+public import Ruliology.CellularAutomata.Rule30PeriodFourNearWallFlushing
+public import Ruliology.CellularAutomata.Rule30PeriodFourTwoBoundarySandwich
+public import Ruliology.CellularAutomata.Rule30ColumnControl
+public import Ruliology.CellularAutomata.Rule30WindowPeriods
+public import Ruliology.CellularAutomata.Rule30BulkLowerDensity
 public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
 public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit

@@ -63,14 +63,15 @@ theorem cross (law : Recurrence b) {k T p U : Nat} (hk : 1 ≤ k) (hp : 0 < p) (
     · rw [←Nat.add_assoc T]
       exact reset_first_period h l r hp (by omega) black
 
-private def view (b : Nat → Nat → Bool) (T : Nat) : Diagram :=
+/-- The wheels from date T on as a moving frame, white west of its edge. -/
+def view (b : Nat → Nat → Bool) (T : Nat) : Diagram :=
   fun t i => if i < 0 then false else b i.toNat (T+t)
 
-private theorem view_edge (law : Recurrence b) (root : b 0 0 = true) (T : Nat) : Edge (view b T) :=
+theorem view_edge (law : Recurrence b) (root : b 0 0 = true) (T : Nat) : Edge (view b T) :=
   ⟨by simpa [view] using Rule30ForcingSets.wheel_zero_const law root T,
    fun i hi => by simp [view,hi]⟩
 
-private theorem view_law (law : Recurrence b) (T : Nat) : Law (view b T) := by
+theorem view_law (law : Recurrence b) (T : Nat) : Law (view b T) := by
   intro t i
   unfold view
   by_cases neg : i < 0
@@ -87,7 +88,7 @@ private theorem view_law (law : Recurrence b) (T : Nat) : Law (view b T) := by
   simp only [neg, show ¬i-1<0 by omega, show ¬i-2<0 by omega, ite_false]
   exact eq
 
-private theorem atFrame {k T p : Nat} (pair : Pair b k T p) (hk : 1 ≤ k) :
+theorem atFrame {k T p : Nat} (pair : Pair b k T p) (hk : 1 ≤ k) :
     Cycles (view b T) k p := by
   intro t
   have h := pair.1 (T+t) (by omega)

@@ -23,7 +23,7 @@ private theorem recover_west {h : History} (west : West h)
 
 /-- Each step west preserves the observed period at the cost of one tick
 from the right endpoint. Both columns refer to the same shortened window. -/
-private theorem shift_pair {h : History} (west : West h) {a b p : Nat}
+theorem shift_pair {h : History} (west : West h) {a b p : Nat}
     (centre : Window h 0 a b p) (east : Window h 1 a b p) (d : Nat) :
     Window h (-(d:Int)) a (b-d) p ∧ Window h (1-(d:Int)) a (b-d) p := by
   induction d with
