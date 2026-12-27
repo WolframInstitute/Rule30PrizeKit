@@ -757,6 +757,7 @@ public import Ruliology.CellularAutomata.Rule30OddBlackMetallicCapacity
 public import Ruliology.CellularAutomata.Rule30PeriodFourNearWallFlushing
 public import Ruliology.CellularAutomata.Rule30PeriodFourTwoBoundarySandwich
 public import Ruliology.CellularAutomata.Rule30ColumnControl
+public import Ruliology.CellularAutomata.Rule30WindowPeriods
 
 /-!
 # Rule 30 Prize: Lean snapshot
