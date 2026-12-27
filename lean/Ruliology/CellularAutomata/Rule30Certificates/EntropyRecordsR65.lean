@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight
+public import Ruliology.CellularAutomata.Rule30Certificates.StripButterfly
 
 /-!
 # Rule 30 7-cell hybrid strip automaton certificate data (`91/40`, 3,965 states)
@@ -14,7 +15,7 @@ Bit-packed binary-tree table and kernel-checked bit-parallel transition verifica
 namespace Ruliology.CellularAutomata.Rule30Certificates.EntropyRecordsR65
 
 open Ruliology.CellularAutomata.Rule30LeftRichnessStripCert (S1 S2 S3 S4 g4)
-open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight
+open Ruliology.CellularAutomata.Rule30Certificates.StripButterfly
   (all128 lo64 odd128
    loSw0 hiSw0 keep0 loSw1 hiSw1 keep1 loSw2 hiSw2 keep2
    loSw3 hiSw3 keep3 loSw4 hiSw4 keep4 loSw5 hiSw5 keep5)
