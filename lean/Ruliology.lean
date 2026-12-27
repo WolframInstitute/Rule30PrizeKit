@@ -759,6 +759,9 @@ public import Ruliology.CellularAutomata.Rule30PeriodFourTwoBoundarySandwich
 public import Ruliology.CellularAutomata.Rule30ColumnControl
 public import Ruliology.CellularAutomata.Rule30WindowPeriods
 public import Ruliology.CellularAutomata.Rule30BulkLowerDensity
+public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
+public import Ruliology.CellularAutomata.Rule30ColumnPeriods
+public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 
 /-!
 # Rule 30 Prize: Lean snapshot

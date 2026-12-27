@@ -45,7 +45,7 @@ open Rule30VacuumGapPeriodLocks
 open Rule30FiniteBlackRuns (black_stays black_shield nine_black)
 open Rule30PeriodicPreimageDepth (modulo_read whites_forever)
 
-private theorem first_east {x : Int → Bool} {p : Nat} (hp : 0 < p)
+theorem first_east {x : Int → Bool} {p : Nat} (hp : 0 < p)
     (per : Period x p) (on : ∃ j, x j = true) (off : x 0 = false) :
     ∃ b : Nat, 1 ≤ b ∧ b ≤ p ∧ x b = true ∧ ∀ j : Int, 0 < j → j < b → x j = false := by
   obtain ⟨j, hj⟩ := on
@@ -69,14 +69,14 @@ private theorem first_east {x : Int → Bool} {p : Nat} (hp : 0 < p)
       refine ⟨n, pos, hn, hit, fun i hi lt => Bool.eq_false_iff.mpr fun h => ?_⟩
       exact earlier ⟨i.toNat, by omega, by rwa [Int.toNat_of_nonneg (by omega)]⟩
 
-private def cut (x : Int → Bool) (b : Nat) (i : Int) : Bool :=
+def cut (x : Int → Bool) (b : Nat) (i : Int) : Bool :=
   if i < b then false else x i
 
-private theorem cut_off (x : Int → Bool) (b : Nat) : ∀ i < (b : Int), cut x b i = false :=
+theorem cut_off (x : Int → Bool) (b : Nat) : ∀ i < (b : Int), cut x b i = false :=
   fun i hi => by simp [cut, hi]
 
 /-- A white boundary agrees with the free left edge until its first arrival. -/
-private theorem cut_agrees {x : Int → Bool} {b t : Nat}
+theorem cut_agrees {x : Int → Bool} {b t : Nat}
     (first : ∀ i : Int, 0 < i → i < b → x i = false)
     (quiet : ∀ s, s < t → evol x s 0 = false) (pre : t < b) :
     ∀ i : Int, 0 < i → evol x t i = evol (cut x b) t i := by
@@ -99,14 +99,14 @@ private theorem cut_agrees {x : Int → Bool} {b t : Nat}
       · exact same _ (by omega)
     rw [evol, evol, west, same i hi, same (i+1) (by omega)]
 
-private theorem arrive {x : Int → Bool} {b : Nat}
+theorem arrive {x : Int → Bool} {b : Nat}
     (hb : 1 ≤ b) (hit : x b = true) (first : ∀ i : Int, 0 < i → i < b → x i = false)
     (quiet : ∀ s, s < b-1 → evol x s 0 = false) : evol x (b-1) 1 = true := by
   have edge := evol_left_edge (cut x b) b (by simp [cut, hit]) (cut_off x b) (b-1)
   rw [show (b : Int) - ((b-1 : Nat) : Int) = 1 by omega] at edge
   exact (cut_agrees first quiet (by omega) 1 (by decide)).trans edge
 
-private theorem packed (y : Int → Bool) (a : Int) (n : Nat) :
+theorem packed (y : Int → Bool) (a : Int) (n : Nat) :
     packCollar y a n < 2^n ∧
     ∀ j, j < n → (packCollar y a n).testBit j = y (a + (j : Int)) := by
   induction n with
@@ -127,11 +127,11 @@ private theorem packed (y : Int → Bool) (a : Int) (n : Nat) :
         · simp only [↓reduceIte, Nat.add_comm (packCollar y a n), Nat.testBit_two_pow_add_gt (show j < n by omega)]
           exact ih.2 j (by omega)
 
-private def clamp (c : Nat) : Nat → Nat
+def clamp (c : Nat) : Nat → Nat
   | 0 => c
   | r+1 => let v := clamp c r; (v <<< 1) ^^^ (v ||| (v >>> 1))
 
-private def leftBit (z j : Nat) : Bool := if j = 0 then false else z.testBit (j-1)
+def leftBit (z j : Nat) : Bool := if j = 0 then false else z.testBit (j-1)
 
 private def clampedCheck : Bool :=
   core20.all fun c => (List.range 9).all fun r =>
@@ -141,7 +141,7 @@ private def clampedCheck : Bool :=
 
 private theorem clampedCheck_true : clampedCheck = true := by decide +kernel
 
-private theorem clamp_step (c r j : Nat) :
+theorem clamp_step (c r j : Nat) :
     (clamp c (r+1)).testBit j = rule (leftBit (clamp c r) j)
       ((clamp c r).testBit j) ((clamp c r).testBit (j+1)) := by
   simp only [clamp, Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_or,
@@ -646,11 +646,11 @@ open Rule30ZeroBoundaryBarriers (evol_shift_all)
 
 def visits (f : Nat → Bool) (n : Nat) := (List.range n).countP f
 
-private theorem visits_step (f : Nat → Bool) (n : Nat) :
+theorem visits_step (f : Nat → Bool) (n : Nat) :
     visits f (n+1) = visits f n + if f n then 1 else 0 := by
   simp [visits, List.range_succ, List.countP_append]
 
-private theorem visits_mono (f : Nat → Bool) {a b : Nat} (le : a ≤ b) :
+theorem visits_mono (f : Nat → Bool) {a b : Nat} (le : a ≤ b) :
     visits f a ≤ visits f b := by
   obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le le
   induction d with
@@ -659,7 +659,7 @@ private theorem visits_mono (f : Nat → Bool) {a b : Nat} (le : a ≤ b) :
     rw [← Nat.add_assoc, visits_step]
     omega
 
-private theorem visits_clear (f : Nat → Bool) {a b : Nat}
+theorem visits_clear (f : Nat → Bool) {a b : Nat}
     (le : visits f b ≤ visits f a) : ∀ i, a ≤ i → i < b → f i = false := by
   intro i lo hi
   have low := visits_mono f lo
@@ -669,7 +669,7 @@ private theorem visits_clear (f : Nat → Bool) {a b : Nat}
   | false => rfl
   | true => simp [bit] at high; omega
 
-private theorem visits_suffix (f g : Nat → Bool) (a h : Nat)
+theorem visits_suffix (f g : Nat → Bool) (a h : Nat)
     (same : ∀ s, s < h → f (a+s) = g s) : visits g h ≤ visits f (a+h) := by
   induction h with
   | zero => exact Nat.zero_le _
@@ -723,12 +723,12 @@ private theorem clock_pause (f : Nat → Bool) (s : Nat)
 
 def trace (x : Int → Bool) (s : Nat) := evol x s 0
 
-private theorem reaches {x : Int → Bool} {h s : Nat}
+theorem reaches {x : Int → Bool} {h s : Nat}
     (black : evol x h = fun _ => true) (hs : s ≤ h) :
     evol (evol x s) (h-s) = fun _ => true := by
   rw [evol_add, show s+(h-s)=h by omega, black]
 
-private theorem has_black {x : Int → Bool} {h : Nat}
+theorem has_black {x : Int → Bool} {h : Nat}
     (black : evol x h = fun _ => true) : ∃ i, x i = true := by
   apply Classical.byContradiction
   intro no
@@ -738,7 +738,7 @@ private theorem has_black {x : Int → Bool} {h : Nat}
   rw [eq, Rule30PeriodicPreimageDepth.whites_forever] at last
   contradiction
 
-private theorem has_white {x : Int → Bool} {h : Nat} (pos : 0 < h)
+theorem has_white {x : Int → Bool} {h : Nat} (pos : 0 < h)
     (black : evol x h = fun _ => true) : ∃ i, x i = false := by
   apply Classical.byContradiction
   intro no
@@ -781,7 +781,7 @@ private theorem constant_marker {x : Int → Bool} {p : Nat} {b : Bool}
     have late := sh 2 (by decide) (by decide)
     exact ⟨2,early.1,early.2,late.1⟩
 
-private theorem constant_bound {x : Int → Bool} {p L h : Nat} {b : Bool}
+theorem constant_bound {x : Int → Bool} {p L h : Nat} {b : Bool}
     (pos : 0 < p) (per : Period x p) (fit : L ≤ h) (black : evol x h = fun _ => true)
     (still : ∀ u, u < L → evol x u 0 = b) : L ≤ 10*p+29 := by
   cases b with
@@ -911,7 +911,7 @@ lemma keeps the dependency list small. -/
 open Rule30PeriodicPreimageDepth (modulo_read)
 open Rule30InverseSpatialPeriod (period_predecessor_window)
 
-private theorem three (x : Int → Bool) (j : Int)
+theorem three (x : Int → Bool) (j : Int)
     (out : ∀ i : Int, j+1 ≤ i → i ≤ j+3 → evol x 1 i = true) : x (j+3) = x j := by
   have a := out (j+1) (by omega) (by omega)
   have b := out (j+2) (by omega) (by omega)
@@ -922,12 +922,12 @@ private theorem three (x : Int → Bool) (j : Int)
   exact (by decide : ∀ u v w s t : Bool, Rule30Jen.rule u v w = true →
     Rule30Jen.rule v w s = true → Rule30Jen.rule w s t = true → s = u) _ _ _ _ _ a b c
 
-private theorem last_period {x : Int → Bool} {h : Nat} (age : 0 < h)
+theorem last_period {x : Int → Bool} {h : Nat} (age : 0 < h)
     (black : evol x h = fun _ => true) : Period (evol x (h-1)) 3 := by
   intro j
   exact three _ j (fun i _ _ => by rw [evol_add, show h-1+1=h by omega, black])
 
-private theorem extend_row (x y : Int → Bool) {r : Int} {p : Nat} (pos : 0 < p)
+theorem extend_row (x y : Int → Bool) {r : Int} {p : Nat} (pos : 0 < p)
     (room : (p:Int) ≤ r) (per : Period y p)
     (same : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = y j)
     (pre : ∀ j : Int, -1 ≤ j → j + p ≤ r → x (j+p) = x j) :
@@ -963,14 +963,14 @@ private theorem extend_row (x y : Int → Bool) {r : Int} {p : Nat} (pos : 0 < p
   rw [agree (_-1) (by omega) (by omega), agree _ (by omega) (by omega),
     agree (_+1) (by omega) (by omega)]
 
-private theorem lift_black (x : Int → Bool) {r : Int} (room : 3 ≤ r)
+theorem lift_black (x : Int → Bool) {r : Int} (room : 3 ≤ r)
     (black : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = true) :
     ∃ z : Int → Bool, Period z 3 ∧ evol z 1 = (fun _ => true) ∧
         ∀ j : Int, 0 ≤ j → j ≤ r → x j = z j :=
   extend_row x _ (by decide) room (fun _ => rfl) black
     (fun j lo hi => three x j (fun i a b => black _ (by omega) (by omega)))
 
-private theorem lift_mixed (x y : Int → Bool) {r : Int} {p : Nat}
+theorem lift_mixed (x y : Int → Bool) {r : Int} {p : Nat}
     (pos : 0 < p) (room : 4*(p:Int) ≤ r) (per : Period y p) (white : ∃ i, y i = false)
     (same : ∀ j : Int, 0 ≤ j → j ≤ r → evol x 1 j = y j) :
     ∃ z : Int → Bool, Period z (2*p) ∧ evol z 1 = y ∧

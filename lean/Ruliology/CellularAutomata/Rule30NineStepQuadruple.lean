@@ -61,7 +61,7 @@ def packBits (x : Int → Bool) (i : Int) : Nat → Nat
   | 0 => 0
   | L + 1 => packBits x i L + (if x (i + (L : Int)) then 2 ^ L else 0)
 
-private theorem packBits_lt (x : Int → Bool) (i : Int) (L : Nat) :
+theorem packBits_lt (x : Int → Bool) (i : Int) (L : Nat) :
     packBits x i L < 2 ^ L := by
   induction L with
   | zero => unfold packBits; decide
@@ -70,12 +70,12 @@ private theorem packBits_lt (x : Int → Bool) (i : Int) (L : Nat) :
     rw [Nat.pow_succ]
     cases x (i + (L : Int)) <;> simp <;> omega
 
-private theorem testBit_packBits_ge (x : Int → Bool) (i : Int) (L j : Nat) (hj : L ≤ j) :
+theorem testBit_packBits_ge (x : Int → Bool) (i : Int) (L j : Nat) (hj : L ≤ j) :
     (packBits x i L).testBit j = false := by
   apply Nat.testBit_lt_two_pow
   exact Nat.lt_of_lt_of_le (packBits_lt x i L) (Nat.pow_le_pow_right (by decide) hj)
 
-private theorem testBit_packBits (x : Int → Bool) (i : Int) (L j : Nat) (hj : j < L) :
+theorem testBit_packBits (x : Int → Bool) (i : Int) (L j : Nat) (hj : j < L) :
     (packBits x i L).testBit j = x (i + (j : Int)) := by
   induction L with
   | zero => omega
@@ -157,7 +157,7 @@ private theorem packBits_mod_two (x : Int → Bool) (i : Int) (L : Nat) (hL : 0 
 def evolBits (w : Nat) : Nat :=
   w ^^^ ((w >>> 1) ||| (w >>> 2))
 
-private theorem packBits_evol_one (x : Int → Bool) (i : Int) (L : Nat) :
+theorem packBits_evol_one (x : Int → Bool) (i : Int) (L : Nat) :
     (evolBits (packBits x i (L + 2))) &&& (2 ^ L - 1) = packBits (evol x 1) (i + 1) L := by
   apply Nat.eq_of_testBit_eq
   intro j
