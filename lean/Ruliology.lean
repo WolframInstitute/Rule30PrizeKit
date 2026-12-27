@@ -746,6 +746,9 @@ public import Ruliology.CellularAutomata.Rule30LightSpeedMaskEngine
 public import Ruliology.CellularAutomata.Rule30PeriodicGowersLowerBounds
 public import Ruliology.CellularAutomata.Rule30ApexNonlinearityLadder
 public import Ruliology.CellularAutomata.Rule30TwoColumnEntropyEight
+public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
+public import Ruliology.CellularAutomata.Rule30ColumnPeriods
+public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 
 /-!
 # Rule 30 Prize: Lean snapshot
