@@ -30,6 +30,14 @@ namespace Ruliology.CellularAutomata.Rule30EntropyRecordsCore
 open Ruliology.CellularAutomata
 open Rule30Jen Rule30Realization Rule30LeftRichness Rule30LeftRichnessStripCert Rule30TwoColumnEntropy
 open Rule30Certificates.EntropyRecordsR65
+open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight renaming
+  all128 → maskFull128, lo64 → maskFull64,
+  loSw0 → ctrl0, hiSw0 → ctrl1_0, keep0 → stay0,
+  loSw1 → ctrl1, hiSw1 → ctrl1_1, keep1 → stay1,
+  loSw2 → ctrl2, hiSw2 → ctrl1_2, keep2 → stay2,
+  loSw3 → ctrl3, hiSw3 → ctrl1_3, keep3 → stay3,
+  loSw4 → ctrl4, hiSw4 → ctrl1_4, keep4 → stay4,
+  loSw5 → ctrl5, hiSw5 → ctrl1_5, keep5 → stay5
 
 /-! ### 1. General 3-symbol DFA word count and integer Perron-Frobenius bound -/
 
