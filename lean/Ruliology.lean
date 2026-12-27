@@ -771,6 +771,7 @@ public import Ruliology.CellularAutomata.Rule30DynamicalGowersCubes
 public import Ruliology.CellularAutomata.Rule30Y12CenterColumnTransducer
 public import Ruliology.CellularAutomata.Rule30FiberDualityAndSolitonSeparation
 public import Ruliology.CellularAutomata.Rule30SparseReturns
+public import Ruliology.CellularAutomata.Rule30BlackAncestorCensus
 
 /-!
 # Rule 30 Prize: Lean snapshot
