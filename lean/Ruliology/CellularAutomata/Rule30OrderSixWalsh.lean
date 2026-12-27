@@ -660,45 +660,6 @@ private theorem coboundaryVec_padRight {m : Nat} (S : Int) (psi : Vec m) :
   rw [show padLeft (padRight (padRight psi)) = padRight (padLeft (padRight psi)) from rfl]
   rw [add_padRight, sub_padRight]
 
-private theorem eval_fwht_eq_walshInner' {w : Nat} (v : Vec w) (mask : Int → Bool) (off : Int) :
-    Vec.eval (Vec.fwht v) mask off = walshInner v mask off := by
-  induction w generalizing off with
-  | zero => cases v; rfl
-  | succ w ih =>
-    cases v with | node l r =>
-    have hadd : ∀ {k : Nat} (a b : Vec k) (o : Int),
-        Vec.eval (Vec.add a b) mask o = Vec.eval a mask o + Vec.eval b mask o := by
-      intro k a b o
-      induction k generalizing o with
-      | zero => cases a; cases b; rfl
-      | succ k ihk => cases a; cases b; simp only [Vec.add, Vec.eval]; cases mask o <;> exact ihk ..
-    have hsub : ∀ {k : Nat} (a b : Vec k) (o : Int),
-        Vec.eval (Vec.sub a b) mask o = Vec.eval a mask o - Vec.eval b mask o := by
-      intro k a b o
-      induction k generalizing o with
-      | zero => cases a; cases b; rfl
-      | succ k ihk => cases a; cases b; simp only [Vec.sub, Vec.eval]; cases mask o <;> exact ihk ..
-    simp only [Vec.fwht, Vec.eval, walshInner]
-    cases mask off
-    · rw [hadd, ih l, ih r]; simp only [Bool.false_eq_true, ↓reduceIte]; omega
-    · rw [hsub, ih l, ih r]; simp only [↓reduceIte]; omega
-
-private theorem walshInner_padRight' {w : Nat} (v : Vec w) (mask : Int → Bool) (off : Int)
-    (h : mask (off + w) = false) :
-    walshInner (padRight v) mask off = 2 * walshInner v mask off := by
-  induction w generalizing off with
-  | zero =>
-    cases v; simp only [padRight, walshInner]
-    have : mask off = false := by simpa using h
-    rw [this]; simp only [Bool.false_eq_true, ↓reduceIte]; omega
-  | succ w ih =>
-    cases v
-    simp only [padRight, walshInner]
-    have h' : mask (off + 1 + w) = false := by
-      rwa [show off + 1 + w = off + (w + 1) by omega]
-    rw [ih _ (off + 1) h', ih _ (off + 1) h']
-    cases mask off <;> grind
-
 private theorem walshInner_iterPadRight {w : Nat} (k : Nat) (v : Vec w)
     (mask : Int → Bool) (off : Int)
     (h : ∀ p, off + w ≤ p → mask p = false) :
@@ -708,7 +669,7 @@ private theorem walshInner_iterPadRight {w : Nat} (k : Nat) (v : Vec w)
   | succ k ih =>
     change walshInner (padRight (iterPadRight k v)) mask off =
       (2 : Int) ^ (k + 1) * walshInner v mask off
-    rw [walshInner_padRight' _ mask off (h _ (by omega)), ih, Int.pow_succ]
+    rw [walshInner_padRight _ mask off (h _ (by omega)), ih, Int.pow_succ]
     grind
 
 private theorem walshInner_congr {w : Nat} (v : Vec w) (m1 m2 : Int → Bool) (off : Int)
@@ -847,7 +808,7 @@ theorem no_coboundary_le_width_of_dual_witness {m m' d : Nat} (hle : m' ≤ m)
     exact hnone ⟨mask, hw, hne⟩
   have hall' : allLowZero d (Vec.fwht (coboundaryVec S psi)) = true :=
     allLowZero_of_eval_zero d _ (-1) (fun mask hw => by
-      rw [eval_fwht_eq_walshInner']
+      rw [eval_fwht_eq_walshInner]
       exact hvan' mask hw)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
   let psi' : Vec (m' + k) := iterPadRight k psi
@@ -952,40 +913,6 @@ def pairStepPoly : List Int → WalshPoly
 def pairGapDiffPoly (R : List Int) : WalshPoly :=
   pairStepPoly R ++ [(-(2 : Int) ^ pairBlockCount R, R)]
 
-private theorem eval_walshPoly_append' (P Q : WalshPoly) (row : Int → Bool) :
-    WalshPoly.eval (P ++ Q) row = WalshPoly.eval P row + WalshPoly.eval Q row := by
-  induction P with
-  | nil => simp [WalshPoly.eval]
-  | cons t rest ih =>
-    simp only [List.cons_append, WalshPoly.eval, List.foldr_cons] at ih ⊢; omega
-
-private theorem eval_mulPoly' (P Q : WalshPoly) (row : Int → Bool) :
-    WalshPoly.eval (mulPoly P Q) row = WalshPoly.eval P row * WalshPoly.eval Q row := by
-  have hprod : ∀ (s t : List Int), spinProd (s ++ t) row = spinProd s row * spinProd t row := by
-    intro s t
-    induction s with
-    | nil => simp [spinProd]
-    | cons p rest ih =>
-      simp only [List.cons_append, spinProd, List.foldr_cons] at ih ⊢; rw [ih]; grind
-  induction P with
-  | nil => simp [mulPoly, WalshPoly.eval]
-  | cons a rest ih =>
-    simp only [mulPoly, List.flatMap_cons, eval_walshPoly_append']
-    change WalshPoly.eval (Q.map (fun b => (a.1 * b.1, a.2 ++ b.2))) row +
-        WalshPoly.eval (mulPoly rest Q) row =
-      (a.1 * spinProd a.2 row + WalshPoly.eval rest row) * WalshPoly.eval Q row
-    rw [ih]
-    have hmap : ∀ (T : WalshPoly),
-        WalshPoly.eval (T.map (fun b => (a.1 * b.1, a.2 ++ b.2))) row =
-          a.1 * spinProd a.2 row * WalshPoly.eval T row := by
-      intro T
-      induction T with
-      | nil => simp [WalshPoly.eval]
-      | cons b qs ihq =>
-        simp only [List.map_cons, WalshPoly.eval, List.foldr_cons] at ihq ⊢
-        rw [ihq, hprod]; grind
-    rw [hmap Q]; grind
-
 private theorem eval_stepFactor0 (p : Int) (row : Int → Bool) :
     WalshPoly.eval (stepFactor0 p) row = 2 * spin (stepCfg row p) := by
   simp only [stepFactor0, WalshPoly.eval, spinProd, List.foldr_cons, List.foldr_nil,
@@ -1054,7 +981,7 @@ private theorem pairStepPoly_spec {R : List Int} (hg : PairGap3 R) :
         · intro r hr; refine ⟨p + 1, by simp, ?_⟩; simp at hr; omega
     · intro row
       simp only [pairStepPoly, pairBlockCount, ↓reduceIte]
-      rw [eval_mulPoly', eval_pairStepFactor0]
+      rw [eval_mulPoly, eval_pairStepFactor0]
       simp only [WalshPoly.eval, spinProd, List.foldr_cons, List.foldr_nil,
         Nat.add_zero, Int.pow_one]
       grind
@@ -1085,7 +1012,7 @@ private theorem pairStepPoly_spec {R : List Int} (hg : PairGap3 R) :
           · exact ⟨p, by simp, (ha_ok.2.2 r h1).2⟩
           · obtain ⟨s, hs, hrs⟩ := hb_hi r h2; exact ⟨s, by simp [hs], hrs⟩⟩
     · intro row
-      simp only [pairStepPoly, pairBlockCount, hne, ↓reduceIte, eval_mulPoly',
+      simp only [pairStepPoly, pairBlockCount, hne, ↓reduceIte, eval_mulPoly,
         eval_stepFactor0, heval, spinProd, List.foldr_cons, Int.pow_add, Int.pow_one]
       grind
   | consPair p q rest hpq _ ih =>
@@ -1116,7 +1043,7 @@ private theorem pairStepPoly_spec {R : List Int} (hg : PairGap3 R) :
           · obtain ⟨s, hs, hrs⟩ := hb_hi r h2; exact ⟨s, by simp [hs], hrs⟩⟩
     · intro row
       simp only [pairStepPoly, pairBlockCount, ↓reduceIte,
-        eval_mulPoly', eval_pairStepFactor0, heval, spinProd, List.foldr_cons,
+        eval_mulPoly, eval_pairStepFactor0, heval, spinProd, List.foldr_cons,
         Int.pow_add, Int.pow_one]
       grind
 
@@ -1155,7 +1082,7 @@ theorem pairGap3_step_order_preserved {m : Nat} {R : List Int} (hg : PairGap3 R)
     · have := hbd r hr
       omega
   · intro row
-    rw [pairGapDiffPoly, eval_walshPoly_append', heval]
+    rw [pairGapDiffPoly, eval_walshPoly_append, heval]
     simp only [WalshPoly.eval, List.foldr_cons, List.foldr_nil]
     grind
 
@@ -1197,12 +1124,6 @@ private theorem eval_vecScale (k : Int) {w : Nat} (v : Vec w) (row : Int → Boo
   | zero => cases v; rfl
   | succ w ih => cases v; simp only [vecScale, Vec.eval]; cases row off <;> exact ih ..
 
-private theorem eval_constVec' (w : Nat) (c : Int) (row : Int → Bool) (off : Int) :
-    Vec.eval (constVec w c) row off = c := by
-  induction w generalizing off with
-  | zero => rfl
-  | succ w ih => simp only [constVec, Vec.eval]; cases row off <;> exact ih ..
-
 private theorem eval_singleSpinAt (w : Nat) (off p : Int) (row : Int → Bool)
     (hp : off ≤ p ∧ p < off + w) :
     Vec.eval (singleSpinAt w off p) row off = spin (row p) := by
@@ -1213,7 +1134,7 @@ private theorem eval_singleSpinAt (w : Nat) (off p : Int) (row : Int → Bool)
     by_cases h : off = p
     · subst h
       simp only [↓reduceIte, Vec.eval, spin]
-      cases row off <;> simp [eval_constVec']
+      cases row off <;> simp [eval_constVec]
     · simp only [h, ↓reduceIte, Vec.eval]
       cases row off <;> exact ih (off + 1) (by omega)
 
@@ -1221,7 +1142,7 @@ private theorem eval_spinProdVecAt (w : Nat) (off : Int) (R : List Int) (row : I
     (hbd : ∀ p ∈ R, off ≤ p ∧ p < off + w) :
     Vec.eval (spinProdVecAt w off R) row off = spinProd R row := by
   induction R with
-  | nil => simp [spinProdVecAt, eval_constVec', spinProd]
+  | nil => simp [spinProdVecAt, eval_constVec, spinProd]
   | cons p rest ih =>
     simp only [spinProdVecAt, eval_vecMul, eval_singleSpinAt w off p row (hbd p (by simp)),
       ih (fun q hq => hbd q (by simp [hq])), spinProd, List.foldr_cons]
@@ -1469,18 +1390,6 @@ private theorem exists_unmasked_of_wt_lt {w : Nat} {s : List Int} {mask : Int �
         cases hm : mask off <;> simp [hm] at hlt <;> omega
       exact ih hinc hbd' hlt'
 
-private theorem walshInner_add' {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
-    walshInner (Vec.add u v) mask off = walshInner u mask off + walshInner v mask off := by
-  induction w generalizing off with
-  | zero => cases u; cases v; rfl
-  | succ w ih => cases u; cases v; simp only [Vec.add, walshInner, ih]; cases mask off <;> grind
-
-private theorem walshInner_sub' {w : Nat} (u v : Vec w) (mask : Int → Bool) (off : Int) :
-    walshInner (Vec.sub u v) mask off = walshInner u mask off - walshInner v mask off := by
-  induction w generalizing off with
-  | zero => cases u; cases v; rfl
-  | succ w ih => cases u; cases v; simp only [Vec.sub, walshInner, ih]; cases mask off <;> grind
-
 private theorem walshInner_vecScale (k : Int) {w : Nat} (v : Vec w) (mask : Int → Bool) (off : Int) :
     walshInner (vecScale k v) mask off = k * walshInner v mask off := by
   induction w generalizing off with
@@ -1583,7 +1492,7 @@ theorem pairGap3_coboundary_gauge_invariance {m : Nat} {R : List Int} (hg : Pair
         cases a; cases b; cases c; cases d; cases e
         simp only [Vec.add, Vec.sub, vecScale, constVec, ih]
     exact hgen ..
-  rw [hdecomp, walshInner_add', walshInner_vecScale,
+  rw [hdecomp, walshInner_add, walshInner_vecScale,
     pairGap3_zero_walsh_column hg hbd mask hw, Int.mul_zero, Int.add_zero]
 
 end Ruliology.CellularAutomata.Rule30OrderSixWalsh
