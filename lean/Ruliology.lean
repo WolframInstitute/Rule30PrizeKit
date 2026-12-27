@@ -758,6 +758,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodFourNearWallFlushing
 public import Ruliology.CellularAutomata.Rule30PeriodFourTwoBoundarySandwich
 public import Ruliology.CellularAutomata.Rule30ColumnControl
 public import Ruliology.CellularAutomata.Rule30WindowPeriods
+public import Ruliology.CellularAutomata.Rule30BulkLowerDensity
 
 /-!
 # Rule 30 Prize: Lean snapshot

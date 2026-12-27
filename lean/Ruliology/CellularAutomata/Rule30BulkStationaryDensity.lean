@@ -39,7 +39,8 @@ def pooled (x : Int→Bool) (p : Int) (S K : Nat) : Nat→Nat
   | 0 => 0
   | n+1 => pooled x p S K n+score (fun j=>evol x (S+n) (p+j)) K
 
-private theorem score_congr (v w : Nat→Bool) (K : Nat) (same : ∀ j,j<K → v j=w j) :
+/-- Equal bits have equal scores. -/
+theorem score_congr (v w : Nat→Bool) (K : Nat) (same : ∀ j,j<K → v j=w j) :
     score v K=score w K := by
   induction K with
   | zero => rfl
@@ -164,7 +165,8 @@ theorem five_bound (x : Int→Bool) (p : Int) (S N : Nat) :
   physical_bound 5 5 3 1 2 (by decide) (fun r=>fivePotential[r]!)
     five_certificate x p S N
 
-private theorem score_append (v : Nat→Bool) (L R : Nat) :
+/-- The score of a word is the sum of the scores of its two parts. -/
+theorem score_append (v : Nat→Bool) (L R : Nat) :
     score v (L+R)=score v L+score (fun j=>v (L+j)) R := by
   induction R with
   | zero => rfl
@@ -173,7 +175,8 @@ private theorem score_append (v : Nat→Bool) (L R : Nat) :
       (score (fun j=>v (L+j)) R+(v (L+R)).toNat)
     rw [ih,Nat.add_assoc]
 
-private theorem pooled_append (x : Int→Bool) (p : Int) (S L R N : Nat) :
+/-- The count of a rectangle is the sum over two adjacent sets of columns. -/
+theorem pooled_append (x : Int→Bool) (p : Int) (S L R N : Nat) :
     pooled x p S (L+R) N=pooled x p S L N+pooled x (p+L) S R N := by
   induction N with
   | zero => rfl
@@ -183,7 +186,8 @@ private theorem pooled_append (x : Int→Bool) (p : Int) (S L R N : Nat) :
     simp only [Int.natCast_add,Int.add_assoc]
     omega
 
-private theorem score_upper (v : Nat→Bool) (W : Nat) : score v W≤W := by
+/-- The score of a word is at most its length. -/
+theorem score_upper (v : Nat→Bool) (W : Nat) : score v W≤W := by
   induction W with
   | zero => exact Nat.le_refl 0
   | succ W ih => rw [score]; cases v W <;> simp_all <;> omega
