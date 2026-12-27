@@ -31,6 +31,7 @@ seam engine supporting `Rule30AllEightBitsNecessity`.
 namespace Ruliology.CellularAutomata.Rule30Certificates.AllEightBitsSeam
 
 open Ruliology.CellularAutomata.Rule30FlipReachEntropy.CubeBoundary renaming total → sumNat
+open Ruliology.CellularAutomata.Rule30FlipReachEntropy.CubeBoundary (total_add)
 
 open Ruliology.CellularAutomata
 
@@ -305,14 +306,6 @@ theorem sumNat_add (a b : Nat) (f : Nat → Nat) :
   | zero => simp only [Nat.add_zero, sumNat]
   | succ k ih =>
     rw [← Nat.add_assoc, sumNat, ih, sumNat, Nat.add_assoc]
-
-theorem sumNat_add_fn (n : Nat) (f g : Nat → Nat) :
-    sumNat n (fun i => f i + g i) = sumNat n f + sumNat n g := by
-  induction n with
-  | zero => rfl
-  | succ k ih =>
-    simp only [sumNat, ih]
-    rw [Nat.add_assoc, Nat.add_left_comm (sumNat k g), ← Nat.add_assoc]
 
 theorem sumNat_zero (n : Nat) (f : Nat → Nat) (h : ∀ i < n, f i = 0) :
     sumNat n f = 0 := by
@@ -1894,7 +1887,7 @@ private theorem fiveZone_weights_linear (c : FiveZoneCert)
       have hlin := zoneWeightFast_linear (c.zone (idx + 1)) (4 * (2 * c.C - 12) - 7 + 2 * idx) (2 * (2 * c.C - 12) - c.msOff)
         (2 * (step * d)) (step * d) (hdL ▸ a1) (hdM ▸ hdR ▸ a2) (hdR ▸ a3) hsd_le
       rw [hw_eq, hms_eq, hlin, h2sub, hsd, hsd, Nat.add_assoc, ← Nat.mul_add d]
-    rw [sumNat_congr 16 _ _ heq, sumNat_add_fn, hbase.1, sumNat_mul_left, hbase.2.1]
+    rw [sumNat_congr 16 _ _ heq, total_add, hbase.1, sumNat_mul_left, hbase.2.1]
   · have heq : ∀ idx < 4,
         twoZoneWeightFast (c.zone (13 + idx)) (2 * fiveZoneT c.C k - 7 + 2 * idx) =
         twoZoneWeightFast (c.zone (13 + idx)) (2 * (2 * c.C - 12) - 7 + 2 * idx) +
@@ -1905,7 +1898,7 @@ private theorem fiveZone_weights_linear (c : FiveZoneCert)
         rw [h2diff, Nat.sub_add_comm h7_2, Nat.add_right_comm]
       have hlin := twoZoneWeightFast_linear (c.zone (13 + idx)) (2 * (2 * c.C - 12) - 7 + 2 * idx) (step * d) (hdL ▸ hdR ▸ h4a idx hidx)
       rw [hw_eq, hlin, hsd]
-    rw [sumNat_congr 4 _ _ heq, sumNat_add_fn, hbase.2.2.1, sumNat_mul_left, hbase.2.2.2.1]
+    rw [sumNat_congr 4 _ _ heq, total_add, hbase.2.2.1, sumNat_mul_left, hbase.2.2.2.1]
   · have heq : ∀ idx < 4 - c.shift,
         twoZoneWeightFast (c.zone (13 + c.shift + idx)) (2 * fiveZoneT c.C k - 7 + 2 * c.shift + 2 * idx) =
         twoZoneWeightFast (c.zone (13 + c.shift + idx)) (2 * (2 * c.C - 12) - 7 + 2 * c.shift + 2 * idx) +
@@ -1921,7 +1914,7 @@ private theorem fiveZone_weights_linear (c : FiveZoneCert)
         rw [h2diff, Nat.sub_add_comm h7_2, Nat.add_right_comm _ (3 * (step * d)) (2 * c.shift), Nat.add_right_comm]
       have hlin := twoZoneWeightFast_linear (c.zone (13 + c.shift + idx)) (2 * (2 * c.C - 12) - 7 + 2 * c.shift + 2 * idx) (step * d) (hdL ▸ hdR ▸ hRa idx hidx)
       rw [hw_eq, hlin, hsd]
-    rw [sumNat_congr (4 - c.shift) _ _ heq, sumNat_add_fn, hbase.2.2.2.2.1, sumNat_mul_left, hbase.2.2.2.2.2]
+    rw [sumNat_congr (4 - c.shift) _ _ heq, total_add, hbase.2.2.2.2.1, sumNat_mul_left, hbase.2.2.2.2.2]
 
 private theorem fz_Tk_conc_arith (C shift L R Tk : Nat) (hC : 24 ≤ C) (hsh : shift ≤ 4)
     (hLR : L + R ≤ 2 * (2 * C - 12) - 9) (hTk : 2 * C - 12 ≤ Tk) :
@@ -2524,7 +2517,7 @@ private theorem fiveZone_step_sum (c : FiveZoneCert) (hC : 24 ≤ c.C) (ha : Fiv
       · have heq0 := hs0_eq hs0
         rw [hs0] at hj hw ⊢; rw [Nat.add_zero, Nat.mul_zero, heq0]; exact hTk_conc j (by rw [← hw, Nat.add_zero] at hj; exact hj)
       · obtain ⟨a1, a2⟩ := hsne hs0; exact fiveZoneRow_concat c.C c.shift c.msOff c.base c.zone hC ha.hshift4 k s j hk a1 a2
-    rw [sumNat_congr _ _ _ hwt_s, sumNat_add_fn]
+    rw [sumNat_congr _ _ _ hwt_s, total_add]
   have htail4_eq :
       sumNat 4 (fun idx => rowWeight (2 * (fiveZoneT c.C k - 4 + idx) + 1) (fiveZoneRow c.C c.shift c.msOff c.base c.zone hC ha.hshift4 (fiveZoneT c.C k - 4 + idx))) =
       c.wTail4Base + (2 ^ k - 2) * c.wTail4Slope := by

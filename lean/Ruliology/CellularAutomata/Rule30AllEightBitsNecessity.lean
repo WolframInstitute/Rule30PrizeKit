@@ -60,6 +60,7 @@ Rule 30 Prize Problem 2 remains open.
 namespace Ruliology.CellularAutomata.Rule30AllEightBitsNecessity
 
 open Ruliology.CellularAutomata.Rule30FlipReachEntropy.CubeBoundary renaming total → sumNat
+open Ruliology.CellularAutomata.Rule30FlipReachEntropy.CubeBoundary (total_add)
 
 open Ruliology.CellularAutomata
 open Ruliology.CellularAutomata.Rule30Certificates.AllEightBitsSeam
@@ -313,7 +314,7 @@ private theorem iterECA_double_sum (rule N : Nat) (h0 : ecaBit rule 0 = false) (
     have hw : 2 * (N + s) + 1 = (2 * s + 1) + (2 * N - 2 * s - 1) + (2 * s + 1) := by omega
     rw [← concatRow_weight (2 * s + 1) (2 * N - 2 * s - 1) (2 * s + 1) (iterECA rule s) (iterECA rule s), ← hw]
     exact sumNat_congr _ _ _ (fun j hj => by rw [hdup s hs j hj])
-  rw [sumNat_congr _ _ _ hwt, sumNat_add_fn]; omega
+  rw [sumNat_congr _ _ _ hwt, total_add]; omega
 
 private def row010 : Nat → Nat → Bool := iterECA 26
 
@@ -669,7 +670,7 @@ private theorem rowL94_spec (k : Nat) :
           rw [Nat.sub_sub, Nat.mul_add, Nat.add_sub_of_le hle, Nat.add_assoc]
         rw [← concatRow_weight (2 * s + 2) (2 * 2 ^ m - 2 * s - 2) (2 * s + 2) (rowL94 s) (rowL94 s), ← hw]
         exact sumNat_congr _ _ _ (fun j hj => by rw [hLdup s hs j hj])
-      rw [sumNat_congr _ _ _ hwt, sumNat_add_fn, hLsum, Nat.pow_succ, Nat.mul_comm (3 ^ m) 3,
+      rw [sumNat_congr _ _ _ hwt, total_add, hLsum, Nat.pow_succ, Nat.mul_comm (3 ^ m) 3,
           ← Nat.mul_assoc, show 2 * 3 * 3 ^ m = 2 * 3 ^ m + (2 * 3 ^ m + 2 * 3 ^ m) by
             rw [Nat.mul_assoc 2 3, ← Nat.mul_add, ← Nat.mul_add, show 3 * 3 ^ m = 3 ^ m + (3 ^ m + 3 ^ m) by
               rw [show (3 : Nat) = 1 + (1 + 1) by rfl, Nat.add_mul, Nat.add_mul, Nat.one_mul]]]
@@ -876,7 +877,7 @@ private theorem invR94_step (m : Nat) (hinv : InvR94 m) : InvR94 (m + 1) := by
           rw [Nat.sub_sub, Nat.mul_add, ← h2m1, Nat.add_sub_of_le hle, Nat.add_assoc]
         rw [← concatRow_weight (2 * s + 2) (2 ^ (m + 1) - 2 * s - 2) (2 * s + 1) (rowL94 s) (rowR94 s), ← hw]
         exact sumNat_congr _ _ _ (fun j hj => by rw [hRdup s hs j hj])
-      rw [sumNat_congr _ _ _ hwt, sumNat_add_fn]
+      rw [sumNat_congr _ _ _ hwt, total_add]
     rw [h2nd, (rowL94_spec m).2.2.2, hRsum]
     have hle : 2 ^ m ≤ 2 * 3 ^ m := Nat.le_trans (Nat.pow_le_pow_left (by decide : 2 ≤ 3) m) (Nat.le_mul_of_pos_left _ (by decide))
     rw [Nat.pow_succ 3, Nat.mul_comm (3 ^ m) 3]
@@ -1316,7 +1317,7 @@ private theorem m7_001_exact :
                   have hlt2 : 3 * 2 ^ r + i < 2 * (3 * 2 ^ r) := by rw [Nat.two_mul]; exact Nat.add_lt_add_left hi (3 * 2 ^ r)
                   simp only [Nat.add_sub_cancel, Nat.not_lt.mpr (Nat.le_add_right _ i), hlt2, ↓reduceIte, Nat.add_sub_cancel_left])
               rw [ha, hb]
-            rw [sumNat_congr _ _ _ hwt, sumNat_add_fn, Nat.two_mul]
+            rw [sumNat_congr _ _ _ hwt, total_add, Nat.two_mul]
           rw [hfirst, hsecond, hsum, Nat.pow_succ, Nat.mul_comm (3 ^ r) 3, ← Nat.mul_assoc 4,
               show 4 * 3 * 3 ^ r = 4 * 3 ^ r + 2 * (4 * 3 ^ r) by
                 rw [Nat.mul_assoc 4 3, Nat.mul_left_comm 2 4, ← Nat.mul_add,
@@ -2205,7 +2206,7 @@ private theorem inv000_step_wt_sum (m' : Nat) (hm' : 2 ≤ m')
         rw [Nat.add_zero, Nat.mul_zero, Nat.sub_zero]
         exact hm0_concat j (by rw [← hw, Nat.add_zero] at hj; rwa [h2m1])
       · exact row000_concat m' s j hm' (Nat.pos_of_ne_zero hs0) hs3
-    rw [sumNat_congr _ _ _ hwt_s, sumNat_add_fn]
+    rw [sumNat_congr _ _ _ hwt_s, total_add]
   have hshift2 : sumNat (2 ^ m' - 2) (fun s => rowWeight (2 * (2 + s) + 1) (row000 (2 + s))) =
                  sumNat (2 ^ m') (fun t => rowWeight (2 * t + 1) (row000 t)) - 4 := by
     have h01 : sumNat (2 ^ m') (fun t => rowWeight (2 * t + 1) (row000 t)) =
