@@ -751,8 +751,8 @@ public import Ruliology.CellularAutomata.Rule30TwoColumnEntropyEight
 public import Ruliology.CellularAutomata.Rule30TipPast
 public import Ruliology.CellularAutomata.Rule30AllEightBitsNecessity
 public import Ruliology.CellularAutomata.Rule30SlantedFluxSubFifth
-
 public import Ruliology.CellularAutomata.Rule30BiasContractionAndLyapunov
+
 /-!
 # Rule 30 Prize: Lean snapshot
 
