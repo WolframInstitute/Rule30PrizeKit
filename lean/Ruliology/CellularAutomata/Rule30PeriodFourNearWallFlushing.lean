@@ -2362,7 +2362,7 @@ noncomputable def checkNearWallFlush2P4 (wid j0 s K B t₁ t₂ : Nat) : Bool :=
   let targetHits := Nat.xor allM (shl1P4 (etherMask j0 s K))
   Nat.beq hits2 targetHits
 
-private theorem checkNearWallFlush2P4_sound {wid j0 s K B t₁ t₂ : Nat}
+theorem checkNearWallFlush2P4_sound {wid j0 s K B t₁ t₂ : Nat}
     (hwid : wid < 3) (ht12 : t₁ ≤ t₂) (ht2B : t₂ ≤ K + B)
     (hok : checkNearWallFlush2P4 wid j0 s K B t₁ t₂ = true) :
     ∀ {mask : Nat}, mask < 2 ^ K → mask ≠ etherMask j0 s K →
@@ -2632,7 +2632,7 @@ theorem nearWallBuf8_add_eight_le_670 (j0 s : Nat) :
   split <;> try decide
   split <;> decide
 
-private theorem nearWall_eight_checks_pass :
+theorem nearWall_eight_checks_pass :
     checkNearWallFlush2P4 0 6 0 8 456 440 448 = true ∧
     checkNearWallFlush2P4 0 5 0 8 536 521 528 = true ∧
     checkW0011Col670AllTails = true ∧
