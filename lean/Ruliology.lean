@@ -780,6 +780,7 @@ public import Ruliology.CellularAutomata.Rule30BandWords
 public import Ruliology.CellularAutomata.Rule30ReturningWords
 public import Ruliology.CellularAutomata.Rule30SilentColumns
 public import Ruliology.CellularAutomata.Rule30BlackAncestorCensus
+public import Ruliology.CellularAutomata.Rule30BulkDensityPrices
 
 /-!
 # Rule 30 Prize: Lean snapshot
