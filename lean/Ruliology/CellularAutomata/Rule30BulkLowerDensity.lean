@@ -51,7 +51,8 @@ open Rule30Realization (evol)
 open Rule30Jen (rule)
 open Rule30ZeroBoundaryBarriers (evol_succ evol_restart evol_shift_all)
 open Rule30StripCertificates (stripStep)
-open Rule30PeriodTwoLadder (sumBelow sumBelow_congr sumBelow_append sumBelow_mul_right)
+open Rule30PeriodTwoLadder
+  (sumBelow sumBelow_congr sumBelow_append sumBelow_mul_right sumBelow_add_distrib sumBelow_const)
 open Rule30ParametricStripCertificates (EncAt encAt_step encRowAt encAt_encRowAt testBit_encRowAt)
 open Rule30BulkStationaryDensity
   (score pooled score_congr score_append score_upper pooled_append)
@@ -76,6 +77,13 @@ private theorem pooled_append_time (x : Int → Bool) (p : Int) (S K A B : Nat) 
   | succ B ih =>
     rw [Nat.add_succ, pooled, pooled, ih, Nat.add_assoc]
     rw [show S + (A + B) = S + A + B by omega]
+
+/-- A score is a sum of bits. -/
+theorem score_eq_sumBelow (v : Nat → Bool) (n : Nat) :
+    score v n = sumBelow (fun j => (v j).toNat) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [score, sumBelow, ih]
 
 private theorem pooled_eq_sumBelow (x : Int → Bool) (p : Int) (S K N : Nat) :
     pooled x p S K N = sumBelow (fun u => score (fun v => evol x (S + u) (p + v)) K) N := by
@@ -1196,6 +1204,112 @@ theorem bulk_lower_of_black_mass (x : Int → Bool) (p : Int) (S K N L : Nat) (h
 
 /-! ### Potentials on patches of two rows -/
 
+/-- The total of a weight `w` over the patches of two rows and `W + 1` columns whose first cell, the
+upper left one, lies in the `K × N` rectangle at column `p` and tick `S`. -/
+def patchSum (W : Nat) (w : Nat → Nat → Nat) (x : Int → Bool) (p : Int) (S K N : Nat) : Nat :=
+  sumBelow (fun n => sumBelow (fun i => w (encRowAt x (S + n) (p + i - 1) (W + 1))
+    (encRowAt x (S + (n + 1)) (p + i - 1) (W + 1))) K) N
+
+/-- Integer potentials on patches of two rows bound one weight `lhs` by another, `rhs`. A patch is a
+word `r` of `W + 1` cells and the word below it, `stripStep (W + 1) a z r`, for the outside parents
+`a` and `z`. `h` is charged to each word, and `g` to the two `W`-cell words that neighbouring patches
+share. If the inequality holds on every patch of allowed words, then the totals over a rectangle differ
+by at most the two boundary terms. -/
+theorem patch_sum_bound (W T U : Nat) (lhs rhs : Nat → Nat → Nat)
+    (allowed : Nat → Bool) (h : Nat → Nat) (g : Nat → Nat → Nat)
+    (checked : ∀ r : Fin (2 ^ (W + 1)), allowed r.val = true → ∀ a z : Bool,
+      allowed (stripStep (W + 1) a z r.val) = true →
+        h (stripStep (W + 1) a z r.val) ≤ T ∧
+        g (r.val / 2) (stripStep (W + 1) a z r.val / 2) ≤ U ∧
+        lhs r.val (stripStep (W + 1) a z r.val) +
+          h r.val + g (r.val % 2 ^ W) (stripStep (W + 1) a z r.val % 2 ^ W) ≤
+        rhs r.val (stripStep (W + 1) a z r.val) +
+          h (stripStep (W + 1) a z r.val) +
+          g (r.val / 2) (stripStep (W + 1) a z r.val / 2))
+    (x : Int → Bool) (p : Int) (S K N : Nat)
+    (seen : ∀ n ≤ N, ∀ i < K, allowed (encRowAt x (S + n) (p + i - 1) (W + 1)) = true) :
+    patchSum W lhs x p S K N ≤ patchSum W rhs x p S K N + T * K + U * N := by
+  let row (n i : Nat) := encRowAt x (S + n) (p + i - 1) (W + 1)
+  let edge (n i : Nat) := encRowAt x (S + n) (p + i - 1) W
+  have enc (n i : Nat) : EncAt x (W + 1) (S + n) (p + i - 1) (row n i) := encAt_encRowAt ..
+  have low (n i : Nat) : row n i % 2 ^ W = edge n i := by
+    refine encAt_unique (x := x) (t := S + n) (j := p + i - 1) (K := W)
+      ⟨Nat.mod_lt _ (Nat.two_pow_pos W), fun k hk => ?_⟩ (encAt_encRowAt ..)
+    rw [Nat.testBit_mod_two_pow, (enc n i).2 k (by omega)]; simp [hk]
+  have high (n i : Nat) : row n i / 2 = edge n (i + 1) := by
+    refine encAt_unique (x := x) (t := S + n) (j := p + (i + 1 : Nat) - 1) (K := W)
+      ⟨by have := (enc n i).1; rw [Nat.pow_succ] at this; omega, fun k hk => ?_⟩ (encAt_encRowAt ..)
+    rw [Nat.testBit_div_two, (enc n i).2 (k + 1) (by omega)]; congr 1; omega
+  have cell (n i : Nat) (hn : n < N) (hi : i < K) :
+      h (row (n + 1) i) ≤ T ∧ g (edge n (i + 1)) (edge (n + 1) (i + 1)) ≤ U ∧
+      lhs (row n i) (row (n + 1) i) + h (row n i) + g (edge n i) (edge (n + 1) i) ≤
+        rhs (row n i) (row (n + 1) i) + h (row (n + 1) i) +
+          g (edge n (i + 1)) (edge (n + 1) (i + 1)) := by
+    have next := encAt_unique (encAt_step (enc n i)) (enc (n + 1) i)
+    have := checked ⟨row n i, (enc n i).1⟩ (seen n (by omega) i hi) _ _ (by
+      rw [next]; exact seen (n + 1) (by omega) i hi)
+    simp only [next] at this
+    rwa [low, low, high, high] at this
+  have line (n : Nat) (hn : n < N) (k : Nat) (hk : k ≤ K) :
+      sumBelow (fun i => lhs (row n i) (row (n + 1) i)) k +
+        sumBelow (fun i => h (row n i)) k + g (edge n 0) (edge (n + 1) 0) ≤
+      sumBelow (fun i => rhs (row n i) (row (n + 1) i)) k +
+        sumBelow (fun i => h (row (n + 1) i)) k + g (edge n k) (edge (n + 1) k) := by
+    induction k with
+    | zero => simp [sumBelow]
+    | succ k ih =>
+      have := ih (by omega); have := (cell n k hn (by omega)).2.2
+      simp only [sumBelow]; omega
+  rcases K with _ | K
+  · simp [patchSum, sumBelow, sumBelow_const]
+  have total (n : Nat) (hn : n ≤ N) :
+      patchSum W lhs x p S (K + 1) n + sumBelow (fun i => h (row 0 i)) (K + 1) ≤
+      patchSum W rhs x p S (K + 1) n + sumBelow (fun i => h (row n i)) (K + 1) + U * n := by
+    induction n with
+    | zero => simp [patchSum, sumBelow]
+    | succ n ih =>
+      have := ih (by omega); have := line n (by omega) (K + 1) (Nat.le_refl _)
+      have := (cell n K (by omega) (by omega)).2.1
+      have next (f : Nat → Nat → Nat) : patchSum W f x p S (K + 1) (n + 1) =
+          patchSum W f x p S (K + 1) n + sumBelow (fun i => f (row n i) (row (n + 1) i)) (K + 1) := rfl
+      rw [next, next, Nat.mul_succ]; omega
+  rcases N with _ | N
+  · simp [patchSum, sumBelow]
+  have last (k : Nat) (hk : k ≤ K + 1) : sumBelow (fun i => h (row (N + 1) i)) k ≤ T * k := by
+    induction k with
+    | zero => simp [sumBelow]
+    | succ k ih =>
+      have := ih (by omega); have := (cell N k (by omega) (by omega)).1
+      simp only [sumBelow, Nat.mul_succ]; omega
+  have := total (N + 1) (Nat.le_refl _); have := last (K + 1) (Nat.le_refl _)
+  omega
+
+theorem patchSum_const (W c : Nat) (x : Int → Bool) (p : Int) (S K N : Nat) :
+    patchSum W (fun _ _ => c) x p S K N = c * (K * N) := by
+  simp only [patchSum, sumBelow_const]
+  rw [Nat.mul_comm N, Nat.mul_comm K, Nat.mul_assoc]
+
+theorem patchSum_add (W : Nat) (f g : Nat → Nat → Nat) (x : Int → Bool) (p : Int) (S K N : Nat) :
+    patchSum W (fun r s => f r s + g r s) x p S K N =
+      patchSum W f x p S K N + patchSum W g x p S K N := by
+  simp only [patchSum, sumBelow_add_distrib]
+
+theorem patchSum_scale (W c : Nat) (f : Nat → Nat → Nat) (x : Int → Bool) (p : Int) (S K N : Nat) :
+    patchSum W (fun r s => c * f r s) x p S K N = c * patchSum W f x p S K N := by
+  simp only [patchSum, Nat.mul_comm c, sumBelow_mul_right]
+
+/-- The first cells of the patches are the cells of the rectangle. -/
+theorem patchSum_black (W : Nat) (x : Int → Bool) (p : Int) (S K N : Nat) :
+    patchSum W (fun r _ => r % 2) x p S K N = pooled x p S K N := by
+  rw [pooled_eq_sumBelow]
+  refine sumBelow_congr _ fun n _ => ?_
+  rw [score_eq_sumBelow]
+  refine sumBelow_congr _ fun i _ => ?_
+  have := (encAt_encRowAt x (W + 1) (S + n) (p + i - 1)).2 0 (by omega)
+  rw [Nat.testBit_zero, show p + (i : Int) - 1 + 1 + (0 : Nat) = p + i by omega] at this
+  rw [← this]
+  rcases Nat.mod_two_eq_zero_or_one (encRowAt x (S + n) (p + i - 1) (W + 1)) with e | e <;> simp [e]
+
 /-- Integer potentials on patches of two rows bound the black count from below. A patch is a word
 `r` of `W + 1` cells and the word below it, `stripStep (W + 1) a z r`, for the outside parents `a`
 and `z`. `h` is charged to each word, and `g` to the two `W`-cell words that neighbouring patches
@@ -1211,65 +1325,15 @@ theorem patch_bound (W P Q T U : Nat) (allowed : Nat → Bool) (h : Nat → Nat)
     (x : Int → Bool) (p : Int) (S K N : Nat)
     (seen : ∀ n ≤ N, ∀ i < K, allowed (encRowAt x (S + n) (p + i - 1) (W + 1)) = true) :
     P * (K * N) ≤ Q * pooled x p S K N + T * K + U * N := by
-  let row (n i : Nat) := encRowAt x (S + n) (p + i - 1) (W + 1)
-  let edge (n i : Nat) := encRowAt x (S + n) (p + i - 1) W
-  have enc (n i : Nat) : EncAt x (W + 1) (S + n) (p + i - 1) (row n i) := encAt_encRowAt ..
-  have low (n i : Nat) : row n i % 2 ^ W = edge n i := by
-    refine encAt_unique (x := x) (t := S + n) (j := p + i - 1) (K := W)
-      ⟨Nat.mod_lt _ (Nat.two_pow_pos W), fun k hk => ?_⟩ (encAt_encRowAt ..)
-    rw [Nat.testBit_mod_two_pow, (enc n i).2 k (by omega)]; simp [hk]
-  have high (n i : Nat) : row n i / 2 = edge n (i + 1) := by
-    refine encAt_unique (x := x) (t := S + n) (j := p + (i + 1 : Nat) - 1) (K := W)
-      ⟨by have := (enc n i).1; rw [Nat.pow_succ] at this; omega, fun k hk => ?_⟩ (encAt_encRowAt ..)
-    rw [Nat.testBit_div_two, (enc n i).2 (k + 1) (by omega)]; congr 1; omega
-  have bit (n i : Nat) : row n i % 2 = (evol x (S + n) (p + i)).toNat := by
-    have := (enc n i).2 0 (by omega)
-    rw [Nat.testBit_zero, show p + (i : Int) - 1 + 1 + (0 : Nat) = p + i by omega] at this
-    rw [← this]; rcases Nat.mod_two_eq_zero_or_one (row n i) with e | e <;> simp [e]
-  have cell (n i : Nat) (hn : n < N) (hi : i < K) :
-      h (row (n + 1) i) ≤ T ∧ g (edge n (i + 1)) (edge (n + 1) (i + 1)) ≤ U ∧
-      P + h (row n i) + g (edge n i) (edge (n + 1) i) ≤ Q * (evol x (S + n) (p + i)).toNat +
-        h (row (n + 1) i) + g (edge n (i + 1)) (edge (n + 1) (i + 1)) := by
-    have next := encAt_unique (encAt_step (enc n i)) (enc (n + 1) i)
-    have := checked ⟨row n i, (enc n i).1⟩ (seen n (by omega) i hi) _ _ (by
-      rw [next]; exact seen (n + 1) (by omega) i hi)
-    simp only [next] at this
-    rwa [low, low, high, high, bit] at this
-  have line (n : Nat) (hn : n < N) (k : Nat) (hk : k ≤ K) :
-      P * k + sumBelow (fun i => h (row n i)) k + g (edge n 0) (edge (n + 1) 0) ≤
-        Q * score (fun j => evol x (S + n) (p + j)) k + sumBelow (fun i => h (row (n + 1) i)) k +
-          g (edge n k) (edge (n + 1) k) := by
-    induction k with
-    | zero => simp [sumBelow, score]
-    | succ k ih =>
-      have := ih (by omega); have := (cell n k hn (by omega)).2.2
-      simp only [sumBelow, score, Nat.mul_succ, Nat.mul_add]; omega
-  rcases K with _ | K
-  · simp
-  have total (n : Nat) (hn : n ≤ N) : P * ((K + 1) * n) + sumBelow (fun i => h (row 0 i)) (K + 1) ≤
-      Q * pooled x p S (K + 1) n + sumBelow (fun i => h (row n i)) (K + 1) + U * n := by
-    induction n with
-    | zero => simp [pooled]
-    | succ n ih =>
-      have := ih (by omega); have := line n (by omega) (K + 1) (Nat.le_refl _)
-      have := (cell n K (by omega) (by omega)).2.1
-      simp only [pooled, Nat.mul_succ, Nat.mul_add] at *; omega
-  rcases N with _ | N
-  · simp
-  have last (k : Nat) (hk : k ≤ K + 1) : sumBelow (fun i => h (row (N + 1) i)) k ≤ T * k := by
-    induction k with
-    | zero => simp [sumBelow]
-    | succ k ih =>
-      have := ih (by omega); have := (cell N k (by omega) (by omega)).1
-      simp only [sumBelow, Nat.mul_succ]; omega
-  have := total (N + 1) (Nat.le_refl _); have := last (K + 1) (Nat.le_refl _)
-  omega
+  have hb := patch_sum_bound W T U (fun _ _ => P) (fun r _ => Q * (r % 2))
+    allowed h g checked x p S K N seen
+  rwa [patchSum_const, patchSum_scale, patchSum_black] at hb
 
 /-- No `L` adjacent zeros among the low `W` bits of `r`. -/
-private def noZeroRun (W L r : Nat) : Bool :=
+def noZeroRun (W L r : Nat) : Bool :=
   (List.range (W + 1 - L)).all fun i => (r >>> i) % 2 ^ L != 0
 
-private theorem noZeroRun_of_noWhiteRunOn {x : Int → Bool} {p : Int} {S K N : Nat} (W L : Nat)
+theorem noZeroRun_of_noWhiteRunOn {x : Int → Bool} {p : Int} {S K N : Nat} (W L : Nat)
     (hno : NoWhiteRunOn x p S (K + W) N L) (n : Nat) (hn : n ≤ N) (i : Nat) (hi : i < K) :
     noZeroRun (W + 1) L (encRowAt x (S + n) (p + i - 1) (W + 1)) = true := by
   refine List.all_eq_true.mpr fun m hm => bne_iff_ne.mpr fun zero => ?_
@@ -1286,7 +1350,7 @@ private def entry (table : Nat → Nat) (i : Nat) : Nat := (table (i / 32) >>> (
 
 /-- The index of a shared edge: its upper word `r` of `W` cells, and the first and last cells of the
 lower word `s`. The rule fixes the rest of `s`. -/
-private def edgeIndex (W r s : Nat) : Nat := 4 * r + 2 * (s >>> (W - 1)) + s % 2
+def edgeIndex (W r s : Nat) : Nat := 4 * r + 2 * (s >>> (W - 1)) + s % 2
 
 private def rowTable6 : Nat → Nat
   | 0 => 0x7934d579965879e79679e51179e75d79379875a78e798780
@@ -1422,14 +1486,8 @@ theorem bulk_lower_no_eight_whites (x : Int → Bool) (p : Int) (S K N : Nat)
 
 /-! ### Patterns that attain the bounds -/
 
-private theorem score_eq_sumBelow (v : Nat → Bool) (n : Nat) :
-    score v n = sumBelow (fun j => (v j).toNat) n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [score, sumBelow, ih]
-
 /-- Any `T` consecutive terms of a sequence of period `T` have the same sum. -/
-private theorem sumBelow_cycle (f : Nat → Nat) (T S : Nat) :
+theorem sumBelow_cycle (f : Nat → Nat) (T S : Nat) :
     sumBelow (fun n => f ((S + n) % T)) T = sumBelow f T := by
   have front (g : Nat → Nat) (n : Nat) :
       sumBelow g (n + 1) = g 0 + sumBelow (fun i => g (i + 1)) n := by
@@ -1446,7 +1504,7 @@ private theorem sumBelow_cycle (f : Nat → Nat) (T S : Nat) :
     omega
 
 /-- The site of `p + k` on a ring of `W` cells. -/
-private theorem site_add (p : Int) (k W : Nat) (hW : 0 < W) :
+theorem site_add (p : Int) (k W : Nat) (hW : 0 < W) :
     ((p + k) % W).toNat = ((p % W).toNat + k) % W := by
   have h0 := Int.emod_nonneg p (show (W : Int) ≠ 0 by omega)
   apply Int.ofNat_inj.mp
@@ -1455,18 +1513,18 @@ private theorem site_add (p : Int) (k W : Nat) (hW : 0 < W) :
 
 /-- A pattern of spatial period `W` that repeats every `T` ticks after moving `d` cells to the west.
 Row `s < T` is `cell s`. -/
-private def wave (cell : Nat → Nat → Bool) (W T d t : Nat) (p : Int) : Bool :=
+def wave (cell : Nat → Nat → Bool) (W T d t : Nat) (p : Int) : Bool :=
   cell (t % T) ((p + (d * (t / T) : Nat)) % W).toNat
 
 section
 variable {cell : Nat → Nat → Bool} {W T d : Nat} {x : Int → Bool}
 
-private theorem wave_shift (hW : 0 < W) (t : Nat) (p : Int) (k : Nat) :
+theorem wave_shift (hW : 0 < W) (t : Nat) (p : Int) (k : Nat) :
     wave cell W T d t (p + k) = cell (t % T) ((((p + (d * (t / T) : Nat)) % W).toNat + k) % W) := by
   rw [wave, show p + (k : Int) + (d * (t / T) : Nat) = p + (d * (t / T) : Nat) + k by omega,
     site_add _ _ _ hW]
 
-private theorem wave_evol (hW : 0 < W) (hT : 0 < T) (start : ∀ p, x p = wave cell W T d 0 p)
+theorem wave_evol (hW : 0 < W) (hT : 0 < T) (start : ∀ p, x p = wave cell W T d 0 p)
     (step : ∀ s : Fin T, ∀ i : Fin W, rule (cell s.val ((i.val + (W - 1)) % W)) (cell s.val i.val)
       (cell s.val ((i.val + 1) % W)) =
         if s.val + 1 = T then cell 0 ((i.val + d) % W) else cell (s.val + 1) i.val)
@@ -1499,7 +1557,7 @@ private theorem wave_evol (hW : 0 < W) (hT : 0 < T) (start : ∀ p, x p = wave c
         Nat.div_eq_of_lt lt]
       rfl
 
-private theorem wave_no_white_run (hW : 0 < W) (hT : 0 < T)
+theorem wave_no_white_run (hW : 0 < W) (hT : 0 < T)
     (evolves : ∀ t p, evol x t p = wave cell W T d t p) (L : Nat)
     (black : ∀ s : Fin T, ∀ i : Fin W, ∃ j : Fin L, cell s.val ((i.val + j.val) % W) = true) :
     NoWhiteRun x L := by
@@ -1511,7 +1569,7 @@ private theorem wave_no_white_run (hW : 0 < W) (hT : 0 < T)
   exact ⟨j.val, j.isLt, by rw [evolves, wave_shift hW]; exact hj⟩
 
 /-- In whole multiples of its two periods the pattern has the density of one `W × T` block. -/
-private theorem wave_pooled (hW : 0 < W) (evolves : ∀ t p, evol x t p = wave cell W T d t p)
+theorem wave_pooled (hW : 0 < W) (evolves : ∀ t p, evol x t p = wave cell W T d t p)
     (c : Nat) (block : sumBelow (fun s => score (cell s) W) T = c) (p : Int) (S a b : Nat) :
     pooled x p S (W * a) (T * b) = c * a * b := by
   have row (t : Nat) (q : Int) :
@@ -1615,7 +1673,7 @@ theorem ring23_attains (p : Int) (S a b : Nat) : pooled ring23Row p S (23 * a) (
 
 open Rule30PairedColumnRuns (PerAll per_mod zero_run_le)
 
-private theorem paired_columns_no_white_run (x : Int → Bool) (P : Nat) (hP : 2 ≤ P) (c : Int)
+theorem paired_columns_no_white_run (x : Int → Bool) (P : Nat) (hP : 2 ≤ P) (c : Int)
     (h0 : PerAll x c P) (h1 : PerAll x (c + 1) P) (hnz : ∃ t, evol x t c = true)
     (t : Nat) (i : Int) (hi : i + (2 * P - 1 : Int) ≤ c) :
     ∃ j : Nat, j < 2 * P - 1 ∧ evol x t (i + j) = true := by
