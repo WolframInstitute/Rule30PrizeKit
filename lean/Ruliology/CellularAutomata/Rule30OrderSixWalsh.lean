@@ -479,28 +479,32 @@ theorem problem2_of_order_six_correlations_littleO
 
 /-! ## 3. Farkas-Parseval dual engine and minimum-width sharpness -/
 
-private theorem treeDot_add_left {w : Nat} (u1 u2 v : Vec w) :
+/-- Linearity of `treeDot` in its left argument under `Vec.add`. -/
+theorem treeDot_add_left {w : Nat} (u1 u2 v : Vec w) :
     treeDot (Vec.add u1 u2) v = treeDot u1 v + treeDot u2 v := by
   induction w with
   | zero => cases u1; cases u2; cases v; simp only [Vec.add, treeDot]; grind
   | succ w ih =>
     cases u1; cases u2; cases v; simp only [Vec.add, treeDot, ih]; grind
 
-private theorem treeDot_add_right {w : Nat} (u v1 v2 : Vec w) :
+/-- Linearity of `treeDot` in its right argument under `Vec.add`. -/
+theorem treeDot_add_right {w : Nat} (u v1 v2 : Vec w) :
     treeDot u (Vec.add v1 v2) = treeDot u v1 + treeDot u v2 := by
   induction w with
   | zero => cases u; cases v1; cases v2; simp only [Vec.add, treeDot]; grind
   | succ w ih =>
     cases u; cases v1; cases v2; simp only [Vec.add, treeDot, ih]; grind
 
-private theorem treeDot_sub_right {w : Nat} (u v1 v2 : Vec w) :
+/-- Linearity of `treeDot` in its right argument under `Vec.sub`. -/
+theorem treeDot_sub_right {w : Nat} (u v1 v2 : Vec w) :
     treeDot u (Vec.sub v1 v2) = treeDot u v1 - treeDot u v2 := by
   induction w with
   | zero => cases u; cases v1; cases v2; simp only [Vec.sub, treeDot]; grind
   | succ w ih =>
     cases u; cases v1; cases v2; simp only [Vec.sub, treeDot, ih]; grind
 
-private theorem treeDot_constVec_zero {w : Nat} (v : Vec w) :
+/-- The inner product of `constVec w 0` with any vector is `0`. -/
+theorem treeDot_constVec_zero {w : Nat} (v : Vec w) :
     treeDot (constVec w 0) v = 0 := by
   induction w with
   | zero => cases v; simp [constVec, treeDot]
@@ -516,14 +520,16 @@ private theorem isZeroVec_sound {w : Nat} {u v : Vec w}
     simp only [Vec.sub, isZeroVec, Bool.and_eq_true] at h
     rw [ih h.1, ih h.2]
 
-private theorem treeDot_sub_left {w : Nat} (u1 u2 v : Vec w) :
+/-- Linearity of `treeDot` in its left argument under `Vec.sub`. -/
+theorem treeDot_sub_left {w : Nat} (u1 u2 v : Vec w) :
     treeDot (Vec.sub u1 u2) v = treeDot u1 v - treeDot u2 v := by
   induction w with
   | zero => cases u1; cases u2; cases v; simp only [Vec.sub, treeDot]; grind
   | succ w ih =>
     cases u1; cases u2; cases v; simp only [Vec.sub, treeDot, ih]; grind
 
-private theorem treeDot_fwht {w : Nat} (u v : Vec w) :
+/-- Parseval identity for `Vec.fwht` under `treeDot`. -/
+theorem treeDot_fwht {w : Nat} (u v : Vec w) :
     treeDot (Vec.fwht u) (Vec.fwht v) = (2 : Int) ^ w * treeDot u v := by
   induction w with
   | zero => cases u; cases v; simp [Vec.fwht, treeDot]
@@ -535,7 +541,8 @@ private theorem treeDot_fwht {w : Nat} (u v : Vec w) :
     rw [ih ul vl, ih ur vr, Int.pow_succ]
     grind
 
-private theorem treeDot_eq_zero_of_high_low :
+/-- Orthogonality of vectors satisfying `allHighZero d` and `allLowZero d`. -/
+theorem treeDot_eq_zero_of_high_low :
     (d : Nat) → {w : Nat} → (f1 f2 : Vec w) →
     allHighZero d f1 = true → allLowZero d f2 = true → treeDot f1 f2 = 0
   | 0, 0, .leaf a, .leaf _, h1, _ => by
@@ -562,7 +569,8 @@ private theorem treeDot_eq_zero_of_high_low_orig {w d : Nat} (u v : Vec w)
   · omega
   · exact hdot
 
-private theorem treeDot_padRight {w : Nat} (u : Vec (w + 1)) (v : Vec w) :
+/-- `adjPadRight` is the `treeDot`-adjoint of `padRight`. -/
+theorem treeDot_padRight {w : Nat} (u : Vec (w + 1)) (v : Vec w) :
     treeDot u (padRight v) = treeDot (adjPadRight u) v := by
   induction w with
   | zero =>
@@ -574,12 +582,14 @@ private theorem treeDot_padRight {w : Nat} (u : Vec (w + 1)) (v : Vec w) :
     cases v with | node vl vr =>
     simp only [padRight, adjPadRight, treeDot, ih]
 
-private theorem treeDot_pad {m : Nat} (u : Vec (m + 2)) (psi : Vec m) :
+/-- `adjPad` is the `treeDot`-adjoint of `fun psi => padLeft (padRight psi)`. -/
+theorem treeDot_pad {m : Nat} (u : Vec (m + 2)) (psi : Vec m) :
     treeDot u (padLeft (padRight psi)) = treeDot (adjPad u) psi := by
   cases u with | node l r =>
   simp only [padLeft, adjPad, treeDot, ← treeDot_padRight, treeDot_add_left]
 
-private theorem treeDot_pullStepAux {m : Nat} (v psi : Vec m) (a b : Bool) :
+/-- `adjPullStepAux` is the `treeDot`-adjoint of `pullStepAux`. -/
+theorem treeDot_pullStepAux {m : Nat} (v psi : Vec m) (a b : Bool) :
     treeDot v (pullStepAux psi a b) = treeDot (adjPullStepAux v a b) psi := by
   induction m generalizing a b with
   | zero => cases v; cases psi; simp [pullStepAux, adjPullStepAux, treeDot]
@@ -591,7 +601,8 @@ private theorem treeDot_pullStepAux {m : Nat} (v psi : Vec m) (a b : Bool) :
     cases hr0 : rule a b false <;> cases hr1 : rule a b true <;>
       simp [treeDot_add_left, treeDot_constVec_zero] <;> grind
 
-private theorem treeDot_pullStep {m : Nat} (u : Vec (m + 2)) (psi : Vec m) :
+/-- `adjPullStep` is the `treeDot`-adjoint of `pullStep`. -/
+theorem treeDot_pullStep {m : Nat} (u : Vec (m + 2)) (psi : Vec m) :
     treeDot u (pullStep psi) = treeDot (adjPullStep u) psi := by
   cases u with | node l r =>
   cases l with | node u00 u01 =>
@@ -615,17 +626,20 @@ private theorem treeDot_spin0Vec_scale {m : Nat} (S : Int) (u : Vec (m + 2)) :
     show -S = S * (-1) by omega, treeDot_constVec_scale]
   grind
 
-private def iterPadRight {w : Nat} : (k : Nat) → Vec w → Vec (w + k)
+/-- Applies `padRight` `k` times to extend a `Vec w` tree to width `w + k`. -/
+def iterPadRight {w : Nat} : (k : Nat) → Vec w → Vec (w + k)
   | 0, v => v
   | k + 1, v => padRight (iterPadRight k v)
 
-private theorem add_padRight {w : Nat} (u v : Vec w) :
+/-- `padRight` preserves `Vec.add`. -/
+theorem add_padRight {w : Nat} (u v : Vec w) :
     Vec.add (padRight u) (padRight v) = padRight (Vec.add u v) := by
   induction w with
   | zero => cases u; cases v; rfl
   | succ w ih => cases u; cases v; simp [padRight, Vec.add, ih]
 
-private theorem sub_padRight {w : Nat} (u v : Vec w) :
+/-- `padRight` preserves `Vec.sub`. -/
+theorem sub_padRight {w : Nat} (u v : Vec w) :
     Vec.sub (padRight u) (padRight v) = padRight (Vec.sub u v) := by
   induction w with
   | zero => cases u; cases v; rfl
@@ -650,7 +664,8 @@ private theorem pullStepAux_padRight {m : Nat} (psi : Vec m) (a b : Bool) :
     simp only [padRight, pullStepAux]
     cases rule a b false <;> cases rule a b true <;> simp [ih]
 
-private theorem pullStep_padRight {m : Nat} (psi : Vec m) :
+/-- `pullStep` commutes with `padRight`. -/
+theorem pullStep_padRight {m : Nat} (psi : Vec m) :
     pullStep (padRight psi) = padRight (pullStep psi) := by
   simp [pullStep, padRight, pullStepAux_padRight]
 
@@ -682,7 +697,8 @@ private theorem walshInner_congr {w : Nat} (v : Vec w) (m1 m2 : Int → Bool) (o
     simp only [walshInner, h off (by omega) (by omega),
       ih _ (off + 1) (fun p h1 h2 => h p (by omega) (by omega))]
 
-private theorem eval_congr {w : Nat} (f : Vec w) (m1 m2 : Int → Bool) (off : Int)
+/-- `Vec.eval f` depends only on mask values in `[off, off + w)`. -/
+theorem eval_congr {w : Nat} (f : Vec w) (m1 m2 : Int → Bool) (off : Int)
     (h : ∀ p, off ≤ p → p < off + w → m1 p = m2 p) :
     Vec.eval f m1 off = Vec.eval f m2 off := by
   induction w generalizing off with
@@ -692,14 +708,16 @@ private theorem eval_congr {w : Nat} (f : Vec w) (m1 m2 : Int → Bool) (off : I
     simp only [Vec.eval, h off (by omega) (by omega)]
     cases m2 off <;> exact ih _ (off + 1) (fun p h1 h2 => h p (by omega) (by omega))
 
-private theorem maskWeight_congr_gt (m1 m2 : Int → Bool) (cut : Int)
+/-- `maskWeight k` depends only on mask values strictly above `cut` when `cut < o`. -/
+theorem maskWeight_congr_gt (m1 m2 : Int → Bool) (cut : Int)
     (h : ∀ p, cut < p → m1 p = m2 p) :
     ∀ (k : Nat) (o : Int), cut < o → maskWeight k m1 o = maskWeight k m2 o
   | 0, _, _ => rfl
   | k + 1, o, ho => by
     simp only [maskWeight, h o ho, maskWeight_congr_gt m1 m2 cut h k (o + 1) (by omega)]
 
-private theorem allLowZero_of_eval_zero :
+/-- If `Vec.eval f` vanishes on all masks of weight `< d`, then `allLowZero d f = true`. -/
+theorem allLowZero_of_eval_zero :
     (d : Nat) → {w : Nat} → (f : Vec w) → (off : Int) →
     (∀ mask : Int → Bool, maskWeight w mask off < d → Vec.eval f mask off = 0) →
     allLowZero d f = true
@@ -733,7 +751,8 @@ private theorem allLowZero_of_eval_zero :
       simp only [Vec.eval, mask', ↓reduceIte] at hv
       rwa [eval_congr r mask' mask (off + 1) (fun p h1 _ => by simp [mask']; omega)] at hv
 
-private def padRight2 : {w : Nat} → Vec w → Vec (w + 1)
+/-- Spectral-domain counterpart of `padRight` under `Vec.fwht`. -/
+def padRight2 : {w : Nat} → Vec w → Vec (w + 1)
   | 0, .leaf x => .node (.leaf (2 * x)) (.leaf 0)
   | _ + 1, .node l r => .node (padRight2 l) (padRight2 r)
 
@@ -751,7 +770,8 @@ private theorem padRight2_sub {w : Nat} (u v : Vec w) :
     cases u; cases v; simp only [padRight2, Vec.sub]; congr 1; congr 1; omega
   | succ w ih => cases u; cases v; simp [padRight2, Vec.sub, ih]
 
-private theorem fwht_padRight {w : Nat} (v : Vec w) :
+/-- `Vec.fwht (padRight v)` equals `padRight2 (Vec.fwht v)`. -/
+theorem fwht_padRight {w : Nat} (v : Vec w) :
     Vec.fwht (padRight v) = padRight2 (Vec.fwht v) := by
   induction w with
   | zero =>
@@ -764,7 +784,8 @@ private theorem fwht_padRight {w : Nat} (v : Vec w) :
     cases v with | node l r =>
     simp only [padRight, Vec.fwht, padRight2, ih, padRight2_add, padRight2_sub]
 
-private theorem allLowZero_padRight2 :
+/-- `padRight2` preserves `allLowZero d`. -/
+theorem allLowZero_padRight2 :
     (d : Nat) → {w : Nat} → (f : Vec w) → allLowZero d f = true →
     allLowZero d (padRight2 f) = true
   | 0, _, f, _ => allLowZero_zero (padRight2 f)
@@ -927,7 +948,8 @@ private theorem eval_pairStepFactor0 (p : Int) (row : Int → Bool) :
   simpa [pairStepFactor0, show p - 1 + 1 = p by omega, show p - 1 + 2 = p + 1 by omega]
     using h.symm
 
-private theorem strictlyIncreasing_append {s t : List Int}
+/-- Concatenating two strictly increasing lists whose elements are ordered stays strictly increasing. -/
+theorem strictlyIncreasing_append {s t : List Int}
     (hs : StrictlyIncreasing s) (ht : StrictlyIncreasing t)
     (hlt : ∀ a ∈ s, ∀ b ∈ t, a < b) : StrictlyIncreasing (s ++ t) := by
   induction s with
@@ -1147,7 +1169,8 @@ private theorem eval_spinProdVecAt (w : Nat) (off : Int) (R : List Int) (row : I
     simp only [spinProdVecAt, eval_vecMul, eval_singleSpinAt w off p row (hbd p (by simp)),
       ih (fun q hq => hbd q (by simp [hq])), spinProd, List.foldr_cons]
 
-private theorem strictlyIncreasing_head_lt {a : Int} {rest : List Int}
+/-- The head of a strictly increasing list is strictly less than every element in its tail. -/
+theorem strictlyIncreasing_head_lt {a : Int} {rest : List Int}
     (hinc : StrictlyIncreasing (a :: rest)) : ∀ x ∈ rest, a < x := by
   induction rest generalizing a with
   | nil => intro x hx; cases hx
@@ -1158,7 +1181,8 @@ private theorem strictlyIncreasing_head_lt {a : Int} {rest : List Int}
     · exact hinc.1
     · exact Int.lt_trans hinc.1 (ih hinc.2 x hx')
 
-private theorem strictlyIncreasing_erase {s : List Int} (hinc : StrictlyIncreasing s) (q : Int) :
+/-- Erasing an element preserves `StrictlyIncreasing`. -/
+theorem strictlyIncreasing_erase {s : List Int} (hinc : StrictlyIncreasing s) (q : Int) :
     StrictlyIncreasing (s.erase q) := by
   induction s with
   | nil => trivial
@@ -1180,7 +1204,8 @@ private theorem strictlyIncreasing_erase {s : List Int} (hinc : StrictlyIncreasi
         have hc_mem : c ∈ rest := List.mem_of_mem_erase (by rw [hre]; simp)
         exact ⟨strictlyIncreasing_head_lt hinc c hc_mem, hci⟩
 
-private theorem not_mem_erase_of_strictlyIncreasing {s : List Int} (hinc : StrictlyIncreasing s)
+/-- An erased element does not occur in the remainder of a strictly increasing list. -/
+theorem not_mem_erase_of_strictlyIncreasing {s : List Int} (hinc : StrictlyIncreasing s)
     (q : Int) : q ∉ s.erase q := by
   induction s with
   | nil => simp
