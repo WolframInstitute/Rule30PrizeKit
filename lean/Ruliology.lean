@@ -789,3 +789,4 @@ public import Ruliology.CellularAutomata.Rule30LightSpeedQuadraticLowerBound
 public import Ruliology.CellularAutomata.Rule30LeftPermutiveShiftNoGo
 public import Ruliology.CellularAutomata.Rule30DynamicalGowersCubes
 public import Ruliology.CellularAutomata.Rule30Y12CenterColumnTransducer
+public import Ruliology.CellularAutomata.Rule30FiberDualityAndSolitonSeparation
