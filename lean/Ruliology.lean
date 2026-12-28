@@ -861,6 +861,7 @@ public import Ruliology.CellularAutomata.Rule30SidewaysLinearWeight
 public import Ruliology.CellularAutomata.Rule30IgnitionRelay
 public import Ruliology.CellularAutomata.Rule30SidewaysOpenChainPlateaus
 public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
+public import Ruliology.CellularAutomata.Rule30WidthFiveFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot

@@ -51,7 +51,8 @@ open Ruliology.CellularAutomata.Rule30ElementaryFactors (observe pack unpack)
 open Ruliology.CellularAutomata.Rule30BinaryLimits (limit_prefix)
 open Ruliology.CellularAutomata.Rule30SharpFibers (Maximal binary_strict)
 
-private theorem mem_allLists_iff {n : Nat} {u : List Bool} : u ∈ allLists n ↔ u.length = n :=
+/-- Membership in `allLists n` holds if and only if the Boolean word has length `n`. -/
+theorem mem_allLists_iff {n : Nat} {u : List Bool} : u ∈ allLists n ↔ u.length = n :=
   ⟨length_of_mem_allLists n u, fun h => h ▸ mem_allLists u⟩
 
 /-- Length-`n` output word produced by sliding width-`w` rule `P` across input word `u`. -/
