@@ -108,7 +108,7 @@ def prodFinInt : (r : Nat) → (Fin r → Int) → Int
   | 0, _ => 1
   | r + 1, f => f ⟨r, Nat.lt_succ_self r⟩ * prodFinInt r (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
 
-private theorem iterSpacetimeMap_eq_spacetimeMap (m : Nat) (j : Int) (n : Nat) (x : Int → Bool) :
+theorem iterSpacetimeMap_eq_spacetimeMap (m : Nat) (j : Int) (n : Nat) (x : Int → Bool) :
     iterSpacetimeMap m j n x = spacetimeMap (n * m) ((n : Int) * j) x := by
   induction n with
   | zero =>
@@ -129,7 +129,7 @@ private theorem iterSpacetimeMap_eq_spacetimeMap (m : Nat) (j : Int) (n : Nat) (
       omega
     rw [hm, hj]
 
-private theorem evol_flip_left_cone (m : Nat) :
+theorem evol_flip_left_cone (m : Nat) :
     (∀ x i p, p < i - (m : Int) → evol (flipSite p x) m i = evol x m i) ∧
     (∀ x i, evol (flipSite (i - (m : Int)) x) m i = !(evol x m i)) :=
   ⟨fun x i p hp => evol_window (fun q h1 _ => by dsimp only [flipSite]; rw [ite_eq_right (by omega)]),
@@ -182,7 +182,7 @@ private theorem walshChar_flip_left_cone (m : Nat) (j : Int) {a : Int} {rest : L
     rw [hidx, (evol_flip_left_cone m).2 x (a + j)]
     cases evol x m (a + j) <;> cases walshParity rest (fun i => evol x m (i + j)) <;> rfl
 
-private theorem sumBoolWin_const (base : Int → Bool) (lo : Int) (len : Nat) (c : Int) :
+theorem sumBoolWin_const (base : Int → Bool) (lo : Int) (len : Nat) (c : Int) :
     sumBoolWin base lo len (fun _ => c) = (2 : Int) ^ len * c := by
   induction len with
   | zero => simp [sumBoolWin]
