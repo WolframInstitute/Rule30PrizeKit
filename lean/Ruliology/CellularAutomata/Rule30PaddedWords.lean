@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30Mixed1011
 public import Ruliology.CellularAutomata.Rule30ShieldDiodeMixtures
 public import Ruliology.CellularAutomata.Rule30WhitePad10111
 public import Ruliology.CellularAutomata.Rule30WhiteEndNine
@@ -41,6 +42,8 @@ theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
   The bounds are `8` (`101011`, `110011`), `9` (`101001`, `101111`, `110111`), `13` (`100011`),
   `14` (`110001`, `110101`, `111111`), `15` (`101101`, `111001`, `111011`), `16` (`100101`), `17`
   (`100001`, `100111`) and `22` (`111101`).
+- `0^q 1011` is excluded for `q ≥ 7` in every column of every left-finite configuration
+  (`Rule30Mixed1011.no_single`). The same bound feeds `no_padded_word` through `sharpenedCoreBound`.
 - `0^q 1111` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7`).
 - Longer tails: `1^7` and `1^8` have bound `16` (`not_eventually_zeros_seven_black_leftmost`,
@@ -725,7 +728,6 @@ theorem cert_101 : fparamStripCert false 9 [true, false, true] 10 3 = true := by
 
 -- Length 4
 theorem cert_1001 : fparamStripCert false 17 [true, false, false, true] 8 3 = true := by decide +kernel
-theorem cert_1011 : fparamStripCert false 9 [true, false, true, true] 6 3 = true := by decide +kernel
 theorem cert_1101 : fparamStripCert false 9 [true, true, false, true] 12 4 = true := by decide +kernel
 
 -- Length 5 (`10101` uses `Rule30WhitePadding10101`)
@@ -803,10 +805,14 @@ private theorem lift_fparam_seed {u : List Bool} {r0 K k r : Nat}
     simpa only [EventuallyWordAt, EventuallyWord, evol_seed] using hew
   exact not_eventually_fparam_word_leftmost hlo hzero 0 false r0 u K k hK hr0 hcert r hr hew'
 
-/-- `0^r 1011` as an eventual word: excluded for all `r ≥ 9` by parametric strip certificates. -/
-theorem not_eventuallyWord_zeros_1011 (r : Nat) (hr : 9 ≤ r) :
-    ¬ EventuallyWord (List.replicate r false ++ [true, false, true, true]) :=
-  lift_fparam_seed (by decide) (by decide) cert_1011 hr
+/-- The mixed-word deadline gives the single-seed bound already at seven zeros. -/
+theorem not_eventuallyWord_zeros_1011 (r : Nat) (hr : 7 ≤ r) :
+    ¬ EventuallyWord (List.replicate r false ++ [true, false, true, true]) := by
+  have hlo : seed 0 = true := by decide
+  have hz : ∀ p : Int, p < 0 → seed p = false := fun p hp => by simp [seed, show p ≠ 0 by omega]
+  intro h
+  apply Rule30Mixed1011.no_single hlo hz 0 r hr
+  exact (Rule30FiniteStrips.eventuallyWord_periodic_and_seed_iff seed 0 _).2.mpr h
 
 /-- `0^r 1101` as an eventual word: excluded for all `r ≥ 11` (and indeed `r ≥ 9`). -/
 theorem not_eventuallyWord_zeros_1101 (r : Nat) (hr : 11 ≤ r) :
@@ -865,8 +871,7 @@ theorem no_short_core_leftFinite_17 {x : Int → Bool} {lo : Int}
   · exact not_eventually_black_white_leftmost hlo hzero i 3 r (by decide) hr
   · exact not_eventually_fparam_word_leftmost hlo hzero i false 17 [true, false, false, true] 8 3
       (by decide) (by decide) cert_1001 r hr
-  · exact not_eventually_fparam_word_leftmost hlo hzero i false 9 [true, false, true, true] 6 3
-      (by decide) (by decide) cert_1011 r (by omega)
+  · exact Rule30Mixed1011.no_single hlo hzero i r (by omega)
   · exact not_eventually_fparam_word_leftmost hlo hzero i false 9 [true, true, false, true] 12 4
       (by decide) (by decide) cert_1101 r (by omega)
   · exact not_eventually_black_white_leftmost hlo hzero i 4 r (by decide) hr
@@ -1213,7 +1218,7 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, false, true, false, true, true] then 8
   else if v = [true] then 9
   else if v = [true, false, true] then 9
-  else if v = [true, false, true, true] then 9
+  else if v = [true, false, true, true] then 7
   else if v = [true, true, false, true] then 9
   else if v = [true, false, true, true, true] then 9
   else if v = [true, true, false, true, true] then 9
@@ -1277,7 +1282,7 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact lift_fparam_seed (by decide) (by decide) cert_101 (by simpa [sharpenedCoreBound] using hr)
   · exact no_padded_word_black 3 (by decide) r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1001 (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_1011 (by simpa [sharpenedCoreBound] using hr)
+  · exact not_eventuallyWord_zeros_1011 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1101 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7_center r (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_10001_ge10_center r (by simpa [sharpenedCoreBound] using hr)
