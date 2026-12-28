@@ -764,6 +764,7 @@ public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
 public import Ruliology.CellularAutomata.Rule30OrderSixWalsh
+public import Ruliology.CellularAutomata.Rule30BlocksBeforeWhite
 
 /-!
 # Rule 30 Prize: Lean snapshot
