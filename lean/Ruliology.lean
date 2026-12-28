@@ -778,6 +778,7 @@ public import Ruliology.CellularAutomata.Rule30DecidedNeighbor
 public import Ruliology.CellularAutomata.Rule30TwoBlockMixtures
 public import Ruliology.CellularAutomata.Rule30BandWords
 public import Ruliology.CellularAutomata.Rule30ReturningWords
+public import Ruliology.CellularAutomata.Rule30Mixed1011
 public import Ruliology.CellularAutomata.Rule30SilentColumns
 
 /-!
