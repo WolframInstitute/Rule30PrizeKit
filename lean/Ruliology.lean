@@ -764,8 +764,15 @@ public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
 public import Ruliology.CellularAutomata.Rule30OrderSixWalsh
+public import Ruliology.CellularAutomata.Rule30PeriodicClockFork
+public import Ruliology.CellularAutomata.Rule30LightSpeedQuadraticLowerBound
 public import Ruliology.CellularAutomata.Rule30WestwardChains
 public import Ruliology.CellularAutomata.Rule30ChainWords
+public import Ruliology.CellularAutomata.Rule30LeftPermutiveShiftNoGo
+public import Ruliology.CellularAutomata.Rule30DynamicalGowersCubes
+public import Ruliology.CellularAutomata.Rule30Y12CenterColumnTransducer
+public import Ruliology.CellularAutomata.Rule30FiberDualityAndSolitonSeparation
+public import Ruliology.CellularAutomata.Rule30SparseReturns
 
 /-!
 # Rule 30 Prize: Lean snapshot
