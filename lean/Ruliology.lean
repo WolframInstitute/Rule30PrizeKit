@@ -776,6 +776,9 @@ public import Ruliology.CellularAutomata.Rule30WestwardChains
 public import Ruliology.CellularAutomata.Rule30ChainWords
 public import Ruliology.CellularAutomata.Rule30DecidedNeighbor
 public import Ruliology.CellularAutomata.Rule30TwoBlockMixtures
+public import Ruliology.CellularAutomata.Rule30BandWords
+public import Ruliology.CellularAutomata.Rule30ReturningWords
+public import Ruliology.CellularAutomata.Rule30SilentColumns
 
 /-!
 # Rule 30 Prize: Lean snapshot
