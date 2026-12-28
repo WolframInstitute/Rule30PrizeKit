@@ -160,14 +160,18 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30PeriodTwoSideways` | 10 s | 0.9 GB |
 | `Rule30FixedWalsh` | 9 s | 0.4 GB |
 | `Rule30DynamicalGowersCubes` | 8 s | 0.8 GB |
+| `Rule30Certificates/TwoBlockLadder` | 96 s | 3.0 GB |
+| `Rule30BlocksBeforeWhite` | 69 s | 2.0 GB |
+| `Rule30Certificates/BandWords1111` | 69 s | 2.7 GB |
+| `Rule30Certificates/BandWords0000` | 37 s | 1.4 GB |
+| `Rule30Certificates/BandWordsThree` | 36 s | 1.0 GB |
+| `Rule30SilentColumns` | 33 s | 1.9 GB |
+| `Rule30Certificates/DecidedNeighbor` | 14 s | 1.5 GB |
+| `Rule30Certificates/BandWordsFour` | 11 s | 0.8 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes on 2026-12-28, each with built imports. The BandWords rows were measured on an Apple M3 Pro with 18 GB on 2026-12-28, with built imports.
-| `Rule30Certificates/BandWordsFour` | 12 s | 0.7 GB |
-| `Rule30Certificates/BandWords0000` | 27 s | 1.4 GB |
-| `Rule30Certificates/BandWords1111` | 51 s | 2.6 GB |
-| `Rule30Certificates/BandWordsThree` | 30 s | 0.9 GB |
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, each with built imports.
 
 ### Contributed stripe-front modules
 
