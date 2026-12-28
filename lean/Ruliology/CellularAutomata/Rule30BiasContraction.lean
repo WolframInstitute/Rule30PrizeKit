@@ -208,7 +208,7 @@ private theorem shiftedCone_telescope (z : Nat → Bool) (s j : Nat) :
     cases z j <;> cases xorSum (fun r => shiftedCone z r (j + 1) || shiftedCone z r (j + 2)) s <;>
       cases (shiftedCone z s (j + 1) || shiftedCone z s (j + 2)) <;> rfl
 
-private theorem shiftedCone_peel_col (z : Nat → Bool) (s j : Nat) :
+theorem shiftedCone_peel_col (z : Nat → Bool) (s j : Nat) :
     shiftedCone z s j = (z j ^^ shiftedCone (zeroBelow (j + 1) z) s j) := by
   rw [shiftedCone_telescope z s j, shiftedCone_telescope (zeroBelow (j + 1) z) s j]
   have hm : zeroBelow (j + 1) z j = false := by simp [zeroBelow]
@@ -460,7 +460,7 @@ def val2 (t : Nat) : Nat :=
   else 0
 termination_by t
 
-private theorem val2_odd {t : Nat} (h : t % 2 = 1) : val2 t = 0 := by
+theorem val2_odd {t : Nat} (h : t % 2 = 1) : val2 t = 0 := by
   unfold val2
   have hne : ¬ (t > 0 ∧ t % 2 = 0) := by omega
   simp [hne]
@@ -627,7 +627,7 @@ def markovWtFrom (A G D : Int) (k L : Nat) (z : Nat → Bool) : Int :=
     markovInitWt A G (z k)
 termination_by L - k
 
-private theorem markovWtFrom_nonneg {A G D : Int}
+theorem markovWtFrom_nonneg {A G D : Int}
     (hA0 : 0 ≤ A) (hAD : A ≤ D) (hG0 : 0 ≤ G) (hGD : G ≤ D)
     (k L : Nat) (z : Nat → Bool) : 0 ≤ markovWtFrom A G D k L z := by
   unfold markovWtFrom
@@ -638,7 +638,7 @@ private theorem markovWtFrom_nonneg {A G D : Int}
   · cases z k <;> simp [markovInitWt] <;> omega
 termination_by L - k
 
-private theorem markovWtFrom_congr (A G D : Int) (k L : Nat) (hkL : k < L) (z1 z2 : Nat → Bool)
+theorem markovWtFrom_congr (A G D : Int) (k L : Nat) (hkL : k < L) (z1 z2 : Nat → Bool)
     (h : ∀ i, k ≤ i → i < L → z1 i = z2 i) :
     markovWtFrom A G D k L z1 = markovWtFrom A G D k L z2 := by
   unfold markovWtFrom
@@ -658,7 +658,7 @@ def sumCone (k L : Nat) (z : Nat → Bool) (f : (Nat → Bool) → Int) : Int :=
   else f z
 termination_by L - k
 
-private theorem sumCone_congr (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int)
+theorem sumCone_congr (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int)
     (h : ∀ w, (∀ i, i < k ∨ L ≤ i → w i = z i) → f w = g w) :
     sumCone k L z f = sumCone k L z g := by
   unfold sumCone
@@ -687,7 +687,7 @@ private theorem sumCone_congr (k L : Nat) (z : Nat → Bool) (f g : (Nat → Boo
   · exact h z (fun _ _ => rfl)
 termination_by L - k
 
-private theorem sumCone_add (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int) :
+theorem sumCone_add (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int) :
     sumCone k L z (fun w => f w + g w) = sumCone k L z f + sumCone k L z g := by
   unfold sumCone
   split
@@ -698,7 +698,7 @@ private theorem sumCone_add (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool)
   · rfl
 termination_by L - k
 
-private theorem sumCone_mul_left (k L : Nat) (z : Nat → Bool) (c : Int) (f : (Nat → Bool) → Int) :
+theorem sumCone_mul_left (k L : Nat) (z : Nat → Bool) (c : Int) (f : (Nat → Bool) → Int) :
     sumCone k L z (fun w => c * f w) = c * sumCone k L z f := by
   unfold sumCone
   split
@@ -709,7 +709,7 @@ private theorem sumCone_mul_left (k L : Nat) (z : Nat → Bool) (c : Int) (f : (
   · rfl
 termination_by L - k
 
-private theorem sumCone_le (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int)
+theorem sumCone_le (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) → Int)
     (h : ∀ w, f w ≤ g w) : sumCone k L z f ≤ sumCone k L z g := by
   unfold sumCone
   split
@@ -720,7 +720,7 @@ private theorem sumCone_le (k L : Nat) (z : Nat → Bool) (f g : (Nat → Bool) 
   · exact h z
 termination_by L - k
 
-private theorem sumCone_abs_le (k L : Nat) (z : Nat → Bool) (f : (Nat → Bool) → Int) :
+theorem sumCone_abs_le (k L : Nat) (z : Nat → Bool) (f : (Nat → Bool) → Int) :
     (sumCone k L z f).natAbs ≤ (sumCone k L z (fun w => (f w).natAbs : (Nat → Bool) → Int)) := by
   unfold sumCone
   split
@@ -731,7 +731,7 @@ private theorem sumCone_abs_le (k L : Nat) (z : Nat → Bool) (f : (Nat → Bool
   · exact Int.le_refl _
 termination_by L - k
 
-private theorem sumCone_updateCoord_comm (k L idx : Nat) (hidx : idx < k) (v : Bool)
+theorem sumCone_updateCoord_comm (k L idx : Nat) (hidx : idx < k) (v : Bool)
     (z : Nat → Bool) (f : (Nat → Bool) → Int) :
     sumCone k L (updateCoord z idx v) f = sumCone k L z (fun w => f (updateCoord w idx v)) := by
   unfold sumCone
@@ -782,7 +782,7 @@ private theorem sumCone_markov_step (A G D : Int) (k L : Nat) (hk : k + 1 < L)
   have hts := markovTransWt_sum A G D (w (k + 1))
   grind
 
-private theorem sumCone_markov_total (A G D : Int) (k L : Nat) (hkL : k < L) (z : Nat → Bool) :
+theorem sumCone_markov_total (A G D : Int) (k L : Nat) (hkL : k < L) (z : Nat → Bool) :
     sumCone k L z (fun w => markovWtFrom A G D k L w) = (A + G) * D ^ (L - 1 - k) := by
   by_cases hstep : k + 1 < L
   · have h1 := sumCone_markov_step A G D k L hstep z (fun _ => 1) (fun _ _ => rfl)
@@ -1164,7 +1164,7 @@ private theorem sumCone_bern_last (P D : Int) (k M : Nat) (z : Nat → Bool)
     simp [markovInitWt]; grind
 termination_by M - k
 
-private theorem bern_peeled_contraction
+theorem bern_peeled_contraction
     {P D q : Int} (hP0 : 0 < P) (hPD : P < D)
     (hq0 : 0 ≤ q) (hq1 : q ≤ P) (hq2 : q ≤ D - P)
     (hq_eq : (D - 2 * P).natAbs = D - 2 * q)
@@ -2324,7 +2324,7 @@ def sumFin : Nat → (Nat → Int) → Int
   | 0, _ => 0
   | n + 1, f => sumFin n f + f n
 
-private theorem sumFin_congr {n : Nat} {f g : Nat → Int} (h : ∀ i, i < n → f i = g i) :
+theorem sumFin_congr {n : Nat} {f g : Nat → Int} (h : ∀ i, i < n → f i = g i) :
     sumFin n f = sumFin n g := by
   induction n with
   | zero => rfl
@@ -2338,13 +2338,13 @@ private theorem sumFin_add (n : Nat) (f g : Nat → Int) :
   | zero => rfl
   | succ n ih => simp only [sumFin, ih]; omega
 
-private theorem sumFin_mul_left (n : Nat) (c : Int) (f : Nat → Int) :
+theorem sumFin_mul_left (n : Nat) (c : Int) (f : Nat → Int) :
     sumFin n (fun i => c * f i) = c * sumFin n f := by
   induction n with
   | zero => simp [sumFin]
   | succ n ih => simp only [sumFin, ih]; grind
 
-private theorem sumFin_le (n : Nat) (f g : Nat → Int) (h : ∀ i, i < n → f i ≤ g i) :
+theorem sumFin_le (n : Nat) (f g : Nat → Int) (h : ∀ i, i < n → f i ≤ g i) :
     sumFin n f ≤ sumFin n g := by
   induction n with
   | zero => exact Int.le_refl 0
@@ -2359,7 +2359,7 @@ private theorem sumFin_zero (n : Nat) : sumFin n (fun _ => (0 : Int)) = 0 := by
   | zero => rfl
   | succ n ih => simp [sumFin, ih]
 
-private theorem sumFin_const (n : Nat) (c : Int) : sumFin n (fun _ => c) = (n : Int) * c := by
+theorem sumFin_const (n : Nat) (c : Int) : sumFin n (fun _ => c) = (n : Int) * c := by
   induction n with
   | zero => simp [sumFin]
   | succ n ih => simp only [sumFin, ih]; push_cast; grind
