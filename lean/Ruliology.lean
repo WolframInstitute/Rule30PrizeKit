@@ -777,6 +777,8 @@ public import Ruliology.CellularAutomata.Rule30BlocksBeforeWhite
 public import Ruliology.CellularAutomata.Rule30WestwardChains
 public import Ruliology.CellularAutomata.Rule30ChainWords
 public import Ruliology.CellularAutomata.Rule30DecidedNeighbor
+public import Ruliology.CellularAutomata.Rule30PrefixTraps
+public import Ruliology.CellularAutomata.Rule30TrapMixtures
 public import Ruliology.CellularAutomata.Rule30TwoBlockMixtures
 public import Ruliology.CellularAutomata.Rule30BandWords
 public import Ruliology.CellularAutomata.Rule30ReturningWords
