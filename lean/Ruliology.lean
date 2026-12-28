@@ -779,6 +779,7 @@ public import Ruliology.CellularAutomata.Rule30TwoBlockMixtures
 public import Ruliology.CellularAutomata.Rule30BandWords
 public import Ruliology.CellularAutomata.Rule30ReturningWords
 public import Ruliology.CellularAutomata.Rule30SilentColumns
+public import Ruliology.CellularAutomata.Rule30VerticalOneWallCollapse
 
 /-!
 # Rule 30 Prize: Lean snapshot
