@@ -11,6 +11,12 @@ Piece words can repeat forever. Pieces may independently be
 * 0^a 11 0^6 1011 with a at least 11, or
 * 0^a 11 0^q 1011 with a at least 9 and q at least 8.
 
+For the single word `0^q 1011`, the kit already excluded every `q ≥ 9`
+in every column of every row with a leftmost black cell, including the
+single-seed center. The new single-word cases in `no_single` are `q = 7`
+and `q = 8`. The mixture exclusions and explicit mismatch deadlines are
+new throughout, including for gaps of length nine or more.
+
 After four periods the masked observations synchronize if the list contains
 anything besides the plain seven-zero piece. For that piece and the separate
 eight-zero word, use a decreasing rank on sufficiently long windows instead.
@@ -19,10 +25,10 @@ All mismatch bounds are offsets from the aligned start time T.
 
 @[expose] public section
 
-namespace Ruliology.CellularAutomata.Rule30EdgeRank
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 open Rule30Realization Rule30FiniteMaskedJen Rule30FiniteConfigs
 open Rule30StripCertificates (lin3 allLists_mem)
-open Rule30WindowEleven
+open Rule30Mixed1011.WindowEleven
 variable (X : Int → Bool) (J : Int)
 
 def right (t : Nat) := [evol X t (J+1), evol X t (J+2), evol X t (J+3), evol X t (J+4), evol X t (J+5), evol X t (J+6)]
@@ -129,17 +135,17 @@ theorem seven_bound {L : Int} (hb : X L = true) (hw : ∀ i, i<L → X i=false) 
     rw [show T+(x+11-T)=x+11 by omega, show (x+11-T)%11=(x-T)%11 by omega] at b
     exact a.trans b.symm
 
-end Ruliology.CellularAutomata.Rule30EdgeRank
+end Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 
-namespace Ruliology.CellularAutomata.Rule30EdgeRank
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 open Rule30Realization Rule30FiniteMaskedJen Rule30FiniteConfigs
-open Rule30RankDeadline (oneBit)
+open Rule30Mixed1011.RankDeadline (oneBit)
 open Rule30Mixed1011 (sub incl)
-open Rule30EightZeros (A M S F covers phaseCheck interiorCheck common w)
+open Rule30Mixed1011.EightZeros (M S F covers phaseCheck interiorCheck common w)
 variable (X : Int → Bool) (J : Int)
 
 def level (t : Nat) : Nat :=
-  if A.testBit (row X J 16 t) then 0 else if M.testBit (row X J 16 t) then 1 else 2
+  if EightZeros.A.testBit (row X J 16 t) then 0 else if M.testBit (row X J 16 t) then 1 else 2
 
 theorem advance {T n : Nat} (h : ∀ j, j < n → evol X (T+j) J = w j)
     {B : Nat} (init : B.testBit (row X J 16 T) = true) :
@@ -170,7 +176,7 @@ theorem sameLevel {t : Nat} (h : ∀ i, i < 36 → evol X (t+i) J = w i)
   have two (z : Nat) (hz : S.testBit (row X J 16 z) = true) (he : level X J z ≠ 1) :
       evol X z (J+1) = false := by
     apply (oneBit_iff X J 16 z (by decide) false).mp
-    by_cases a : A.testBit (row X J 16 z) = true
+    by_cases a : EightZeros.A.testBit (row X J 16 z) = true
     · exact incl covers.2.2.2.1 a
     · have m : M.testBit (row X J 16 z) = false := by
         cases u : M.testBit (row X J 16 z) <;> simp_all [level]
@@ -182,8 +188,8 @@ theorem sameLevel {t : Nat} (h : ∀ i, i < 36 → evol X (t+i) J = w i)
       have m : M.testBit (row X J 16 t) = true := by
         unfold level at e
         split at e <;> simp_all
-      have a : A.testBit (row X J 16 (t+36)) = false := by
-        cases u : A.testBit (row X J 16 (t+36)) <;> simp_all [level]
+      have a : EightZeros.A.testBit (row X J 16 (t+36)) = false := by
+        cases u : EightZeros.A.testBit (row X J 16 (t+36)) <;> simp_all [level]
       have mm : (M &&& oneBit 16 (evol X t (J+1))).testBit (row X J 16 t) = true := by
         simp [Nat.testBit_and,m,oneBit_iff X J 16 t (by decide)]
       have k := incl (phaseCheck (evol X t (J+1))) (advance X J h mm)
@@ -223,7 +229,7 @@ theorem eight_bound {L : Int} (hb : X L = true) (hw : ∀ i, i<L → X i=false) 
       by_cases e : i = j+1
       · subst i; exact Nat.le_refl _
       apply Nat.le_trans _ (ih (by omega) (by unfold B at *; omega))
-      have a := fun z => incl covers.2.2.1 (adv j lim A z)
+      have a := fun z => incl covers.2.2.1 (adv j lim EightZeros.A z)
       have m := fun z => incl covers.2.1 (adv j lim M z)
       unfold level
       grind
@@ -283,7 +289,7 @@ theorem eight_bound {L : Int} (hb : X L = true) (hw : ∀ i, i<L → X i=false) 
       exact a.trans b.symm
 
 
-end Ruliology.CellularAutomata.Rule30EdgeRank
+end Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 
 namespace Ruliology.CellularAutomata.Rule30Mixed1011
 open Rule30Realization Rule30FiniteStrips
@@ -406,7 +412,7 @@ theorem mixed_deadline (ps : List Piece) (hs : ps.any Piece.strong = true)
 end Ruliology.CellularAutomata.Rule30Mixed1011
 
 namespace Ruliology.CellularAutomata.Rule30Mixed1011
-open Rule30EdgeRank Rule30Realization Rule30FiniteStrips
+open Rule30Mixed1011.EdgeRank Rule30Realization Rule30FiniteStrips
 variable {X : Int → Bool} {L : Int} (hb : X L = true) (hw : ∀ i, i<L → X i=false) (J : Int)
 include hb hw
 def pattern (q : Nat) := List.replicate q false ++ [true,false,true,true]

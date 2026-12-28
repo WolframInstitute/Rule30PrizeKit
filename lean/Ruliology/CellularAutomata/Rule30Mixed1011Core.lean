@@ -292,7 +292,7 @@ theorem exclude {w : Word} (c : Contracts true w)
 
 end Ruliology.CellularAutomata.Rule30Mixed1011
 
-namespace Ruliology.CellularAutomata.Rule30RankDeadline
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.RankDeadline
 open Rule30Jen Rule30MaskedJen Rule30StripCertificates Rule30FastImage
 
 def flow (k : Nat) (w : Nat → Bool) (S : Nat) : Nat → Nat
@@ -302,9 +302,9 @@ def flow (k : Nat) (w : Nat → Bool) (S : Nat) : Nat → Nat
 def oneBit (k : Nat) (b : Bool) : Nat :=
   if b then bm 0 k else fullSet k ^^^ bm 0 k
 
-end Ruliology.CellularAutomata.Rule30RankDeadline
+end Ruliology.CellularAutomata.Rule30Mixed1011.RankDeadline
 
-namespace Ruliology.CellularAutomata.Rule30EdgeRank
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 open Rule30Realization Rule30FiniteMaskedJen Rule30FiniteConfigs
 
 /-- Absolute time by which k allowed drops of a natural rank are exhausted. -/
@@ -357,13 +357,13 @@ theorem deadline {p a k R : Nat} {X : Int → Bool} {J lo : Int}
     intro x hx hl
     exact descent x (by omega) hl
 
-end Ruliology.CellularAutomata.Rule30EdgeRank
+end Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 
-namespace Ruliology.CellularAutomata.Rule30EdgeRank
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank
 open Rule30Realization Rule30FiniteMaskedJen Rule30FiniteConfigs
 open Rule30FiniteStrips Rule30FastImage
 open Rule30StripCertificates (fullSet)
-open Rule30RankDeadline (oneBit flow)
+open Rule30Mixed1011.RankDeadline (oneBit flow)
 variable (X : Int → Bool) (J : Int)
 
 def row (k t : Nat) := encRow X t J k
@@ -396,4 +396,4 @@ theorem oneBit_iff (k t : Nat) (hk : 0 < k) (b : Bool) :
     (oneBit k b).testBit (row X J k t) = true ↔ evol X t (J+1) = b := by
   cases b <;> simp [oneBit,Nat.testBit_xor,testBit_bm, testBit_fullSet,row_lt,first X J k t hk]
 
-end Ruliology.CellularAutomata.Rule30EdgeRank
+end Ruliology.CellularAutomata.Rule30Mixed1011.EdgeRank

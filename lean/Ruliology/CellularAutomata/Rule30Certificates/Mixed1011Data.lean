@@ -12,7 +12,7 @@ The nine piece schemes use six-cell sets and two repeatable subwords.
 
 @[expose] public section
 
-namespace Ruliology.CellularAutomata.Rule30WindowEleven
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.WindowEleven
 open Rule30Jen Rule30Prize Rule30MaskedJen Rule30StripCertificates
 
 def drive (p : Nat) : Bool := p == 7 || p == 9 || p == 10
@@ -56,9 +56,9 @@ theorem indexFacts (d : Nat) : idx d < 44 ∧ idx d % 11 = d % 11 ∧
   repeat' first | split | omega | apply And.intro
 
 
-end Ruliology.CellularAutomata.Rule30WindowEleven
+end Ruliology.CellularAutomata.Rule30Mixed1011.WindowEleven
 
-namespace Ruliology.CellularAutomata.Rule30WindowEleven
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.WindowEleven
 open Rule30Jen Rule30Prize Rule30MaskedJen Rule30StripCertificates
 
 
@@ -74,10 +74,10 @@ def earlyTest (i : Nat) (s : List Bool) (x : Bool) : Bool :=
 theorem earlyChecked : (List.range 33).all (fun i =>
   (allLists 6).all fun s => [false,true].all (earlyTest i s)) = true := by decide +kernel
 
-end Ruliology.CellularAutomata.Rule30WindowEleven
+end Ruliology.CellularAutomata.Rule30Mixed1011.WindowEleven
 
-namespace Ruliology.CellularAutomata.Rule30EightZeros
-open Rule30Jen Rule30MaskedJen Rule30StripCertificates Rule30FastImage Rule30RankDeadline
+namespace Ruliology.CellularAutomata.Rule30Mixed1011.EightZeros
+open Rule30Jen Rule30MaskedJen Rule30StripCertificates Rule30FastImage Rule30Mixed1011.RankDeadline
 open Rule30Mixed1011 (sub)
 def w (n : Nat) : Bool := n%12 == 8 || n%12 == 10 || n%12 == 11
 def F := flow 16 w
@@ -101,7 +101,7 @@ theorem phaseCheck (b : Bool) :
 
 theorem interiorCheck : (List.range 12).all (fun j =>
     j == 0 || w j || sub (F S j) (oneBit 16 (common j))) = true := by decide +kernel
-end Ruliology.CellularAutomata.Rule30EightZeros
+end Ruliology.CellularAutomata.Rule30Mixed1011.EightZeros
 
 namespace Ruliology.CellularAutomata.Rule30Mixed1011
 def catalog : List Scheme := [
