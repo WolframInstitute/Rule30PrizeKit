@@ -916,30 +916,40 @@ theorem charging_mass_between_scales (width mass : Nat → Nat) (num den ratio l
     _ ≤ ratio*(den*mass i) := Nat.mul_le_mul_left _ (efficiency i)
     _ = den*ratio*mass i := by ac_rfl
 
-/-- The left edge cannot be repeated by a periodic ancestor into the
-vacuum to its west. This caps the possible depth of such an ancestor. -/
+open Rule30TraceEdge (HasLeftEdge hasLeftEdge_evol)
+
+/-- The left edge of any row with a leftmost black cell cannot be repeated by a periodic ancestor
+into the vacuum to its west. This caps the possible depth of such an ancestor. -/
+theorem slab_edge_margin {x : Int → Bool} {lo : Int} (edge : HasLeftEdge x lo) {a depth p : Nat}
+    {l r b : Int} (age : depth ≤ a) (hp : 0 < p) (len : l ≤ r)
+    (slab : Uniform (evol x a) l r true) (wide : l+(depth:Int) ≤ b)
+    (ancestor : PeriodOn (evol x (a-depth)) (l-(depth:Int)) b p) :
+    2*(depth:Int) < (a:Int)+l-lo+(p:Int) := by
+  apply Classical.byContradiction
+  intro near
+  have inside : lo-(a:Int) ≤ l := by
+    apply Classical.byContradiction
+    intro out
+    have w := (hasLeftEdge_evol edge a).2 l (by omega)
+    rw [slab l (Int.le_refl _) len] at w
+    exact Bool.false_ne_true w.symm
+  have e := hasLeftEdge_evol edge (a-depth)
+  have eq := ancestor (lo-((a-depth:Nat):Int)-(p:Int)) (by omega) (by omega)
+  rw [Int.sub_add_cancel,e.1,e.2 _ (by omega)] at eq
+  exact Bool.false_ne_true eq.symm
+
+/-- The same margin for the single seed. -/
 theorem singleton_slab_edge_margin {a depth p : Nat} {l r b : Int}
     (age : depth ≤ a) (hp : 0 < p) (len : l ≤ r)
     (slab : Uniform (cell a) l r true)
     (wide : l+(depth:Int) ≤ b)
     (ancestor : PeriodOn (cell (a-depth)) (l-(depth:Int)) b p) :
     2*(depth:Int) < (a:Int)+l+(p:Int) := by
-  have inside : -(a:Int) ≤ l := by
-    by_cases h : -(a:Int) ≤ l
-    · exact h
-    · have hwhite := Rule30Jen.cell_eq_false_of_lt a l (by omega)
-      rw [slab l (by omega) len] at hwhite
-      contradiction
-  let edge : Int := -((a-depth:Nat):Int)
-  by_cases margin : 2*(depth:Int) < (a:Int)+l+(p:Int)
-  · exact margin
-  · have eq := ancestor (edge-(p:Int)) (by dsimp [edge]; omega)
-      (by dsimp [edge]; omega)
-    rw [show edge-(p:Int)+(p:Int)=edge by omega] at eq
-    have west := Rule30Jen.cell_eq_false_of_lt (a-depth) (edge-(p:Int))
-      (by dsimp [edge]; omega)
-    rw [Rule30Jen.cell_left_edge, west] at eq
-    contradiction
+  have h := slab_edge_margin (Rule30TraceEdge.hasLeftEdge_evol_seed 0) age hp len
+    (fun j lo hi => (Rule30Realization.evol_seed a j).trans (slab j lo hi)) wide
+    (fun j lo hi => (Rule30Realization.evol_seed (a-depth) _).trans
+      ((ancestor j lo hi).trans (Rule30Realization.evol_seed (a-depth) j).symm))
+  omega
 
 /-- A uniform period cap on the full-line ancestors of black gives a finite
 rewind with linear loss per step. Apply any exhaustive periodic ancestry
@@ -1124,5 +1134,79 @@ theorem aged_black_witness {x : Int → Bool} {anchor : Int}
     simp only [Ld] at jwhite
     rw [black] at jwhite
     contradiction
+
+open Rule30AlternatingPreimageSync (west alternate rewind white_initial_profile profile_before
+  profile_after)
+
+/-- A wide white interval starts more than 2H + 2 − p cells east of the left edge, if the rows H ticks
+before a wide black interval repeat every p cells. The hypothesis `slab` may lose C cells in the
+east. -/
+theorem white_edge_margin {x : Int → Bool} {lo l r : Int} (edge : HasLeftEdge x lo) {t H p C : Nat}
+    (hp : 0 < p) (slab : ∀ (x : Int → Bool) (l r : Int), l+C ≤ r → Uniform (evol x H) l r true →
+      PeriodOn x (l-H) (r-C) p) (age : 2*H+1 ≤ t) (wide : l+C+H ≤ r) (inside : lo-(t:Int) ≤ r)
+    (white : Uniform (evol x t) l r false) : 2*(H:Int)+2 < l+t-lo+p := by
+  apply Classical.byContradiction
+  intro near
+  rcases white_or_black_ancestor x (h:=H+1) (by omega : l ≤ r) (by omega) white with w | ⟨d,d1,d2,s⟩
+  · have e := (hasLeftEdge_evol edge (t-(H+1))).1
+    rw [w _ (by omega) (by omega)] at e
+    exact Bool.false_ne_true e
+  · have := slab_edge_margin edge (a:=t-d) (depth:=H) (b:=r+(d:Int)-2-C) (by omega) hp (by omega) s
+      (by omega) (slab _ _ _ (by omega) fun j h1 h2 => by
+        rw [Rule30ZeroBoundaryBarriers.evol_restart x (t-d-H) H j,Nat.sub_add_cancel (by omega)]
+        exact s j h1 h2)
+    omega
+
+/-- White runs in any column of any configuration with a leftmost black cell. The column is at distance
+m from the left edge when the run starts, at age a. A long run needs an alternating stretch and then a
+wide white interval next to the left edge, which `white_edge_margin` excludes. -/
+theorem white_run_of_slab_period {x : Int → Bool} {lo i : Int} (edge : HasLeftEdge x lo)
+    {a m L H p C : Nat} (hp : 0 < p) (small : p ≤ 2*H)
+    (slab : ∀ (x : Int → Bool) (l r : Int), l+C ≤ r → Uniform (evol x H) l r true →
+      PeriodOn x (l-H) (r-C) p) (whereAt : (m:Int)=a+i-lo)
+    (age : 2*H+1 ≤ a) (wide : C+3*H+3 ≤ m) (run : ∀ t, t < L → evol x (a+t) i=false) :
+    5*L+4*H ≤ 5*m+16+2*p := by
+  apply Nat.le_of_not_gt
+  intro long
+  have edge' : HasLeftEdge (fun q => x (q+i)) (lo-i) :=
+    ⟨by simpa using edge.1,fun q hq => edge.2 _ (by omega)⟩
+  have run' : ∀ t, t < L → evol (fun q => x (q+i)) (a+t) 0=false := fun t ht => by
+    have h := Rule30ZeroBoundaryBarriers.evol_shift_all (x:=fun q => x (q+i)) (x':=x) (d:=i)
+      (fun _ => rfl) (a+t) 0
+    rw [←h,Int.zero_add]
+    exact run t ht
+  generalize (fun q => x (q+i))=y at edge' run'
+  obtain ⟨v,hv,profile⟩ := white_initial_profile (evol y a) L (fun t ht =>
+    (Rule30ZeroBoundaryBarriers.evol_restart y a t 0).trans (run' t ht))
+  obtain ⟨n,hn⟩ : ∃ n, n=(m+4-L)/2 := ⟨_,rfl⟩
+  by_cases stripe : v+2+5*n ≤ m
+  · have band : ∀ d : Nat, v+2 ≤ d → d < L → west y (a-n+n) d = alternate false d := by
+      intro d h1 h2
+      rw [show a-n+n=a by omega]
+      exact (profile d h2).trans (profile_after v d (by omega))
+    have read := rewind y (a-n) n false (v+2) L band
+    have e := hasLeftEdge_evol edge' (a-n)
+    have one : west y (a-n) ((m-n:Nat):Int)=true := by
+      unfold west
+      rw [show -((m-n:Nat):Int)=lo-i-((a-n:Nat):Int) by omega]
+      exact e.1
+    have none : west y (a-n) ((m-n+2:Nat):Int)=false := e.2 _ (by omega)
+    rw [read _ (by omega) (by omega)] at one none
+    unfold alternate at one none
+    rw [show (m-n+2)%2=(m-n)%2 by omega,one] at none
+    exact Bool.false_ne_true none.symm
+  · have w : Uniform (evol y a) (-(v:Int)) 0 false := by
+      intro j h1 h2
+      obtain ⟨d,rfl⟩ : ∃ d : Nat, j=-(d:Int) := ⟨(-j).toNat,by omega⟩
+      rw [profile d (by omega)]
+      exact profile_before v d (by omega)
+    have near : v < m := by
+      apply Nat.lt_of_not_le
+      intro far
+      have e := (hasLeftEdge_evol edge' a).1
+      rw [w _ (by omega) (by omega)] at e
+      exact Bool.false_ne_true e
+    have := white_edge_margin edge' hp slab age (by omega) (by omega) w
+    omega
 
 end Ruliology.CellularAutomata.Rule30VacuumGapAncestry
