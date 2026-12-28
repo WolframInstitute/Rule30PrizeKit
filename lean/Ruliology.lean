@@ -761,6 +761,7 @@ public import Ruliology.CellularAutomata.Rule30WindowPeriods
 public import Ruliology.CellularAutomata.Rule30BulkLowerDensity
 public import Ruliology.CellularAutomata.Rule30EpisodeDoublings
 public import Ruliology.CellularAutomata.Rule30ColumnPeriods
+public import Ruliology.CellularAutomata.Rule30SparseReturns
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
 public import Ruliology.CellularAutomata.Rule30OrderSixWalsh
