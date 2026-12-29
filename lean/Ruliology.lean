@@ -785,6 +785,9 @@ public import Ruliology.CellularAutomata.Rule30BlackAncestorCensus
 public import Ruliology.CellularAutomata.Rule30BulkDensityPrices
 public import Ruliology.CellularAutomata.Rule30Strikes
 public import Ruliology.CellularAutomata.Rule30StrikePeriods
+public import Ruliology.CellularAutomata.Rule30Readiness
+public import Ruliology.CellularAutomata.Rule30StripReader
+public import Ruliology.CellularAutomata.Rule30GapReader
 
 /-!
 # Rule 30 Prize: Lean snapshot
