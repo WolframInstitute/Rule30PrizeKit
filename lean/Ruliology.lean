@@ -782,6 +782,7 @@ public import Ruliology.CellularAutomata.Rule30TrapMixtures
 public import Ruliology.CellularAutomata.Rule30TwoBlockMixtures
 public import Ruliology.CellularAutomata.Rule30BandWords
 public import Ruliology.CellularAutomata.Rule30ReturningWords
+public import Ruliology.CellularAutomata.Rule30Mixed1011
 public import Ruliology.CellularAutomata.Rule30SilentColumns
 public import Ruliology.CellularAutomata.Rule30BlackAncestorCensus
 public import Ruliology.CellularAutomata.Rule30BulkDensityPrices
