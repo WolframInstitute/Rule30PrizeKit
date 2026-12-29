@@ -801,6 +801,7 @@ public import Ruliology.CellularAutomata.Rule30StrikeRuns
 public import Ruliology.CellularAutomata.Rule30StrikeEdge
 public import Ruliology.CellularAutomata.Rule30CrystalTruncationAndPatternFloors
 public import Ruliology.CellularAutomata.Rule30CheckerboardPerturbationCones
+public import Ruliology.CellularAutomata.Rule30RightSuperluminalCountsAndBounds
 
 /-!
 # Rule 30 Prize: Lean snapshot
