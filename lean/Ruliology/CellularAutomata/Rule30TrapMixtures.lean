@@ -5,7 +5,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.TrapPatterns
 public import Ruliology.CellularAutomata.Rule30Certificates.TrapBlocks
 
 /-!
-# 148 patterns in any order after one entry word, and 698 patterns between black runs
+# 148 blocks in any order after one entry word, and 698 patterns between black runs
 
 For every column of every configuration with a leftmost black cell, so also for the center column of the single black cell:
 

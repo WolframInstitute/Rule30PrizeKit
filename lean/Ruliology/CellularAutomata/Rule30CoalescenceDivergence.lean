@@ -39,6 +39,7 @@ theorem checkerboard_value (r : Nat) : 3 * checkerboard r + 1 = 2^(2*r) := by
       ite_true, Nat.zero_add]
     omega
 
+/-- Hexadecimal digit `index` of `table`, counted from the least significant one. -/
 def digit (table index : Nat) := (table >>> (4*index)) % 16
 
 private def two (a b : Bool) := digit 0x3102 (a.toNat + 2*b.toNat)
@@ -46,6 +47,8 @@ private def two (a b : Bool) := digit 0x3102 (a.toNat + 2*b.toNat)
 private def four (a b c d : Bool) :=
   digit 0x3775591100008462 (a.toNat + 2*b.toNat + 4*c.toNat + 8*d.toNat)
 
+/-- The potential of the five cells east of a black wall, with `e` nearest the wall. It is at most 9, and 0 exactly when `e` is white
+and `d` is black. -/
 def five (a b c d e : Bool) :=
   digit 0x33377795555911110000000088446622
     (a.toNat + 2*b.toNat + 4*c.toNat + 8*d.toNat + 16*e.toNat)
@@ -57,6 +60,8 @@ private def potential : Nat → Nat → Nat
   | r+3, x => five (x.testBit (2*r+1)) (x.testBit (2*r+2)) (x.testBit (2*r+3))
       (x.testBit (2*r+4)) (x.testBit (2*r+5))
 
+/-- The potential `q` is at most `bound`, is 0 only when `a` is black and `b` white, and its next value `q'` is smaller by at least one
+until it is 0. -/
 abbrev Falls (q bound : Nat) (a b : Bool) (q' : Nat) :=
   q ≤ bound ∧ (q = 0 → a = true ∧ b = false) ∧ q' ≤ q - 1
 
@@ -67,6 +72,7 @@ private theorem four_step : ∀ a b c d : Bool,
     Falls (four a b c d) 9 c d
       (four (rule b a false) (rule c b a) (rule d c b) (rule true d c)) := by decide +kernel
 
+/-- Beside a black wall one tick lowers `five` by at least one until it is 0, whatever the next cell `z` to the east is. -/
 theorem five_step : ∀ z a b c d e : Bool,
     Falls (five a b c d e) 9 d e
       (five (rule b a z) (rule c b a) (rule d c b) (rule e d c) (rule true e d)) := by

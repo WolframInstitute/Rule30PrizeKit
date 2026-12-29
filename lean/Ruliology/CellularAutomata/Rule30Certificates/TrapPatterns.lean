@@ -3,7 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30PrefixTraps
 
 /-!
-Certificates for `Rule30TrapMixtures`: 698 patterns of 2 to 16 cells with a trap (`Rule30PrefixTraps.Cert`) that a run of at most
+Certificates for `Rule30TrapMixtures`: 698 patterns of 4 to 16 cells with a trap (`Rule30PrefixTraps.Cert`) that a run of at most
 62 black cells opens. Each line: the cells after a leading `1`, the phase that follows the last one, the number of digits, the groups of
 all phases in base `2^21`, and the entries `(phase, m)`, each after `wait m` black cells.
 -/

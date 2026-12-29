@@ -13,7 +13,7 @@ column beside it, whatever the first row is.
 * `words_length`, `words_mem`: at most `(50/27) · (94/25)^j` words of `2 j + 1` cells, out of `2 · 4^j`.
 * `few_words`: at most `(50/27) · (94/25)^j · P · 2^(P-2j-1)` words of length `P ≥ 2 j + 1` can be repeated in a column, from any tick on,
   if a later diagonal that starts on the column has these colors. `almost_every_diagonal`: for `j = (P-1)/2` this is a vanishing share
-  of the `2^P` words. The bound is empty for `P < 165`.
+  of the `2^P` words. The bound is at least `2^P` for `2 ≤ P ≤ 164`.
 * `no_white_diagonal`: a repeated word outside this set breaks every later white diagonal that starts on the column, in every column of
   every configuration.
 * `exception`: `01101000010111` is repeated beside a diagonal that is white for ever, so the set is not always empty.
@@ -297,7 +297,9 @@ theorem few_words (y : Nat → Bool) {j P : Nat} (long : 2*j+1 ≤ P) {l : List 
       simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
     _ ≤ _ := Nat.mul_le_mul_right _ few
 
-/-- The words of length `P` that some history repeats beside a white diagonal of `j + 1` cells; a list of this kind is short by `few_words`. -/
+/-- If no history repeats `w` beside a white diagonal of `j + 1` cells, then in every column of every configuration that repeats `w`
+from tick `T`, every left diagonal that starts on the column at a tick `t ≥ T` has a black cell among its first `j + 1`. By `few_words`
+only few words of each length lack this property. -/
 theorem no_white_diagonal {w : List Bool} {j : Nat} (typical : ¬ Carries (fun _ => false) j w) {x : Int → Bool} {i : Int} {T : Nat}
     (rep : ∀ n, evol x (T+n) i = w.getD (n % w.length) false) {t : Nat} (ht : T ≤ t) : ∃ k, k ≤ j ∧ evol x (t+k) (i-(k:Int)) = true := by
   refine Classical.byContradiction fun no => typical ⟨fun t p => evol x t (i+p), fun t p => ?_, T, t, ht, fun n => ?_, fun k hk => ?_⟩
