@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30UndisturbedLists
 public import Ruliology.CellularAutomata.Rule30LeftRichness
 public import Ruliology.CellularAutomata.Rule30SevenCellChannel
+public import Ruliology.CellularAutomata.Rule30Certificates.HorizontalDiversity
 public import Ruliology.CellularAutomata.Rule30FourFronts
 
 /-!
@@ -16,12 +17,13 @@ mask words that covers every row (`Rule30HorizontalDiversity.Covers`) bounds the
   left edge inside the white part.
 * `level_short`: let column `i` have period `P` and all diagonals up to number `d` have the common period `L ≤ m`, both from tick `T` on, with
   `0 ≤ T + i + L`. If the list has at most `C` words of `m` masks beside every column word, then `d ≤ T + i + L + P * C`.
-* `level_short_seven`, `level_short_two`: the seven-cell count of `Rule30SevenCellChannel` gives `C = ⌊24 (63/53)^L⌋`, the two-cell count of
-  `Rule30MaskedForkRate` gives `C = 2^(n+1)` for `L ≤ 2 n`, which is smaller for small `L`.
+* `level_short_two`, `level_short_four`, `level_short_seven`: the two-cell count of `Rule30MaskedForkRate` gives `C = 2^(n+1)` for `L ≤ 2 n`, the
+  four-cell count of `Rule30Certificates.HorizontalDiversity` gives `C = ⌊6 (5/4)^L⌋`, and the seven-cell count of `Rule30SevenCellChannel` gives
+  `C = ⌊24 (63/53)^L⌋`. The first is the best of them for small `L`, the second at `L = 16`, the third from `L = 28` on.
 * `no_period_of_long_levels`: so no column of an undisturbed start (`Rule30UndisturbedStarts`) is eventually periodic if common periods `L` last
   longer than every multiple of `(63/53)^L`. Whether every undisturbed start satisfies this condition is not known.
 * `no_early_period`: with the common period 16 up to diagonal 87,866 (`Rule30FourFronts`), no column of an undisturbed start has a period `P` from
-  tick `T` on if `381 P + 16` and `T + i + 381 P + 16` are below 87,866. `no_early_period_any` is the same for every pattern with a leftmost black cell and
+  tick `T` on if `213 P + 16` and `T + i + 213 P + 16` are below 87,866. `no_early_period_any` is the same for every pattern with a leftmost black cell and
   `T ≥ 177,575`.
 
 For the single black cell `no_early_period_any` concerns columns far to the left only. Nothing here decides whether its center column is periodic.
@@ -220,7 +222,16 @@ theorem level_short_two {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p <
     (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * (2^(n+1) : Nat) :=
   level_short two_cover (fun c hc => Rule30MaskedForkRate.masked_word_count n c hc) x0 white hp hT hL hn per common
 
-/-- With the seven-cell count of `Rule30SevenCellChannel`: `d ≤ T + i + L + P * ⌊24 (63/53)^L⌋`. This is the better one from `L = 15` on. -/
+/-- With the four-cell count of `Rule30Certificates.HorizontalDiversity`: `d ≤ T + i + L + P * ⌊6 (5/4)^L⌋`. This is the better one at `L = 16`. -/
+theorem level_short_four {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
+    (hT : 0 ≤ T + i + L) (hL : 0 < L) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
+    (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * (6 * 5^L / 4^L : Nat) :=
+  level_short (cand := fun c => Rule30Certificates.HorizontalDiversity.words c 0) Rule30Certificates.HorizontalDiversity.observations_mem (m := L)
+    (fun c hc => by
+      have := Rule30Certificates.HorizontalDiversity.masked_word_count c; rw [hc] at this
+      exact (Nat.le_div_iff_mul_le (Nat.pow_pos (by decide : 0 < 4))).mpr this) x0 white hp hT hL (Nat.le_refl _) per common
+
+/-- With the seven-cell count of `Rule30SevenCellChannel`: `d ≤ T + i + L + P * ⌊24 (63/53)^L⌋`. This is the better one from `L = 28` on. -/
 theorem level_short_seven {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
     (hT : 0 ≤ T + i + L) (hL : 0 < L) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
     (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * (24 * 63^L / 53^L : Nat) :=
@@ -308,26 +319,26 @@ theorem sixteen_undisturbed {x : Int → Bool} (u : Undisturbed x) {e : Int} (he
   exact sixteen u.edge u.white he big
 
 theorem early_of_common {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P : Nat} (hp : 0 < P)
-    (small : 381*P + 16 < 87866) (early : T + i + 381*P + 16 < 87866)
+    (small : 213*P + 16 < 87866) (early : T + i + 213*P + 16 < 87866)
     (common : ∀ e : Int, e ≤ 87866 → ∀ s, T ≤ s → diag x e (s+16) = diag x e s) :
     ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i := by
   intro per
-  have key : ∀ S : Nat, T ≤ S → 0 ≤ (S:Int) + i → (S:Int) + i + 381*P + 16 < 87866 → False := fun S h1 h2 h3 => by
-    have := level_short_seven x0 white (i := i) (T := S) (P := P) (L := 16) (d := 87866) hp (by omega) (by omega)
+  have key : ∀ S : Nat, T ≤ S → 0 ≤ (S:Int) + i → (S:Int) + i + 213*P + 16 < 87866 → False := fun S h1 h2 h3 => by
+    have := level_short_four x0 white (i := i) (T := S) (P := P) (L := 16) (d := 87866) hp (by omega) (by omega)
       (fun t h => per t (by omega)) fun e he s hs => common e he s (by omega)
-    rw [show 24 * 63^16 / 53^16 = 381 by decide] at this; omega
+    rw [show 6 * 5^16 / 4^16 = 213 by decide] at this; omega
   by_cases h : 0 ≤ (T:Int) + i
   · exact key T (Nat.le_refl _) h early
   · exact key (-i).toNat (by omega) (by omega) (by omega)
 
-/-- **No column near the left edge of an undisturbed pattern has a small period from early on.** For example `P ≤ 228` and `T + i ≤ 900`. -/
-theorem no_early_period {x : Int → Bool} (u : Undisturbed x) {i : Int} {T P : Nat} (hp : 0 < P) (small : 381*P + 16 < 87866)
-    (early : T + i + 381*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
+/-- **No column near the left edge of an undisturbed pattern has a small period from early on.** For example `P ≤ 400` and `T + i ≤ 2600`. -/
+theorem no_early_period {x : Int → Bool} (u : Undisturbed x) {i : Int} {T P : Nat} (hp : 0 < P) (small : 213*P + 16 < 87866)
+    (early : T + i + 213*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
   early_of_common u.edge u.white hp small early fun _ he s _ => sixteen_undisturbed u he s
 
 /-- The same in every pattern with a leftmost black cell, for `T ≥ 177,575`. These are columns far to the left. -/
 theorem no_early_period_any {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P : Nat} (hp : 0 < P)
-    (hT : 177575 ≤ T) (small : 381*P + 16 < 87866) (early : T + i + 381*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
+    (hT : 177575 ≤ T) (small : 213*P + 16 < 87866) (early : T + i + 213*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
   early_of_common x0 white hp small early fun _ he _ hs => sixteen x0 white he (by omega)
 
 end Ruliology.CellularAutomata.Rule30UndisturbedLevels
