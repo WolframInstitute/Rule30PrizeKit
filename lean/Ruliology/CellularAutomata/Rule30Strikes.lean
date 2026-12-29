@@ -14,6 +14,7 @@ two black cells are connected exactly when their strikes meet (`linked_iff_meet`
 
 * `one_outlet`: cut the picture below row `T`, and let every row down to `T` have white cells
   arbitrarily far west. Each cluster of the part above has exactly one black run in row `T`.
+* `clusters_ordered`: two clusters do not cross.
 * `cluster_convex`: clusters are convex among the black cells ordered by row and column. In each
   column, and in each row, no black cell of another cluster lies between two cells of one cluster.
 * `reaches_column`: in a row with a white left half every strike crosses every column to its west.
@@ -314,14 +315,12 @@ theorem strike_order {p q : Cell} (l : (p.1 : Int) - p.2 = q.1 - q.2) (h : p.1 �
       rw [this]; exact Nat.le_refl _
     · simp only [strike] at *; omega
 
-/-- Clusters are convex: if `p` and `q` are in one cluster and the black cell `m` lies weakly below
-and to the right of `p`, and weakly above and to the left of `q`, then `m` is in it too. With `p.2 =
-q.2` this says that the black cells which a cluster has in a column are consecutive black cells of
-that column; with `p.1 = q.1`, the same for a row. -/
-theorem cluster_convex {p m q : Cell} (h : Linked (Black x) p q) (hm : Black x m)
-    (r₁ : p.1 ≤ m.1) (c₁ : p.2 ≤ m.2) (r₂ : m.1 ≤ q.1) (c₂ : m.2 ≤ q.2) : Linked (Black x) p m := by
-  have hp := h.head
-  have hq := h.last
+/-- Clusters do not cross. If the cell `p` of one cluster lies weakly above and to the left of the cell
+`q` of another, no cell of the second cluster lies weakly above and to the left of a cell of the first:
+otherwise the two are one cluster. -/
+theorem clusters_ordered {p q p' q' : Cell} (h : Linked (Black x) p p')
+    (k : Linked (Black x) q q') (r₁ : p.1 ≤ q.1) (c₁ : p.2 ≤ q.2) (r₂ : q'.1 ≤ p'.1)
+    (c₂ : q'.2 ≤ p'.2) : Linked (Black x) p q := by
   -- in the order of rows, the strike of the cell above and to the left is never below
   have squeeze : ∀ {a b : Cell}, a.1 ≤ b.1 → a.2 ≤ b.2 → ∀ i j : Nat,
       (a.1 : Int) - a.2 + i = b.1 - b.2 + j → (strike x a i).1 ≤ (strike x b j).1 := by
@@ -331,27 +330,40 @@ theorem cluster_convex {p m q : Cell} (h : Linked (Black x) p q) (hm : Black x m
       rw [strike_add]
       have := strike_level (x := x) a d
       have := strike_row (x := x) a d
-      have := strike_row (x := x) a (d + j)
       exact strike_order (by omega) (by omega) j
     · obtain ⟨d, rfl⟩ : ∃ d, j = d + i := ⟨j - i, by omega⟩
       rw [strike_add]
       have := strike_level (x := x) b d
       have := strike_row (x := x) b d
       exact strike_order (by omega) (by omega) i
-  obtain ⟨i, j, e⟩ := (linked_iff_meet hp hq).1 h
+  obtain ⟨i, j, e⟩ := (linked_iff_meet h.head h.last).1 h
+  obtain ⟨m, n, f⟩ := (linked_iff_meet k.head k.last).1 k
   have li := strike_level (x := x) p i
-  have lj := strike_level (x := x) q j
-  -- run both far enough for the strike from `m` to have a cell on the same antidiagonal
-  obtain ⟨k, n, hk⟩ : ∃ k n : Nat, (p.1 : Int) - p.2 + (i + k : Nat) = m.1 - m.2 + n :=
-    ⟨((m.1 : Int) - m.2 - (p.1 - p.2) - i).toNat, ((p.1 : Int) - p.2 + i - (m.1 - m.2)).toNat, by omega⟩
-  have e' : strike x p (i + k) = strike x q (j + k) := by rw [strike_add, strike_add, e]
+  have lj := strike_level (x := x) p' j
+  have lm := strike_level (x := x) q m
+  have ln := strike_level (x := x) q' n
   rw [e] at li
-  have s₁ := squeeze r₁ c₁ (i + k) n hk
-  have s₂ := squeeze r₂ c₂ n (j + k) (by omega)
-  have a := strike_level (x := x) p (i + k)
-  have b := strike_level (x := x) m n
-  rw [← e'] at s₂
-  exact (linked_iff_meet hp hm).2 ⟨i + k, n, Prod.ext (by omega) (by omega)⟩
+  rw [f] at lm
+  -- run all four strikes on to one antidiagonal past both meetings
+  obtain ⟨a, b, hab⟩ : ∃ a b : Nat, (p.1 : Int) - p.2 + (i + a : Nat) = q.1 - q.2 + (m + b : Nat) :=
+    ⟨((q.1 : Int) - q.2 + m - (p.1 - p.2 + i)).toNat, ((p.1 : Int) - p.2 + i - (q.1 - q.2 + m)).toNat,
+      by omega⟩
+  have e' : strike x p (i + a) = strike x p' (j + a) := by rw [strike_add, strike_add, e]
+  have f' : strike x q (m + b) = strike x q' (n + b) := by rw [strike_add, strike_add, f]
+  have s₁ := squeeze r₁ c₁ (i + a) (m + b) hab
+  have s₂ := squeeze r₂ c₂ (n + b) (j + a) (by omega)
+  rw [← e', ← f'] at s₂
+  have u := strike_level (x := x) p (i + a)
+  have v := strike_level (x := x) q (m + b)
+  exact (linked_iff_meet h.head k.head).2 ⟨i + a, m + b, Prod.ext (by omega) (by omega)⟩
+
+/-- Clusters are convex: if `p` and `q` are in one cluster and the black cell `m` lies weakly below
+and to the right of `p`, and weakly above and to the left of `q`, then `m` is in it too. With `p.2 =
+q.2` this says that the black cells which a cluster has in a column are consecutive black cells of
+that column; with `p.1 = q.1`, the same for a row. -/
+theorem cluster_convex {p m q : Cell} (h : Linked (Black x) p q) (hm : Black x m)
+    (r₁ : p.1 ≤ m.1) (c₁ : p.2 ≤ m.2) (r₂ : m.1 ≤ q.1) (c₂ : m.2 ≤ q.2) : Linked (Black x) p m :=
+  clusters_ordered h (.refl hm) r₁ c₁ r₂ c₂
 
 /-! ### Every strike goes west -/
 

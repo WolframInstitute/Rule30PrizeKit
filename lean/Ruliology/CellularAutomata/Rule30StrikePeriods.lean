@@ -709,10 +709,12 @@ theorem follows_iff_next_row {lo : Int} (left : ∀ z, z < lo → x z = false) (
 
 open Rule30Realization (seed evol_seed)
 
-private theorem seed_left : ∀ z : Int, z < 0 → seed z = false := by
+/-- The single seed is white to the left of its black cell. -/
+theorem seed_left : ∀ z : Int, z < 0 → seed z = false := by
   intro z hz; simp only [seed, decide_eq_false_iff_not]; omega
 
-private theorem edge_black (t : Nat) : Black seed (t,t) := by
+/-- The right edge of the seed's picture is black. -/
+theorem edge_black (t : Nat) : Black seed (t,t) := by
   unfold Black; simp only [evol_seed]
   simpa [Rule30Diagonals.R] using Rule30Diagonals.R_zero t
 

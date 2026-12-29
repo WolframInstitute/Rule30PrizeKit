@@ -798,6 +798,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodFour0111Preimages
 public import Ruliology.CellularAutomata.Rule30VerticalOneWallCollapse
 public import Ruliology.CellularAutomata.Rule30ChiralRayRigidity
 public import Ruliology.CellularAutomata.Rule30StrikeRuns
+public import Ruliology.CellularAutomata.Rule30StrikeEdge
 
 /-!
 # Rule 30 Prize: Lean snapshot
