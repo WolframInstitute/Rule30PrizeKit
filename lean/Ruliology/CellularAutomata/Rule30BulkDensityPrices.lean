@@ -79,7 +79,8 @@ private theorem countWord_succ (W pat : Nat) (x : Int → Bool) (p : Int) (S K n
     countWord W pat x p S K (n + 1) = countWord W pat x p S K n +
       sumBelow (fun i => if encRowAt x (S + n) (p + i - 1) W = pat then 1 else 0) K := rfl
 
-private theorem patchSum_word (W V pat c : Nat) (hVW : V ≤ W + 1)
+/-- The count of a word as a total over patches of two rows, for use with `patch_sum_bound`. -/
+theorem patchSum_word (W V pat c : Nat) (hVW : V ≤ W + 1)
     (x : Int → Bool) (p : Int) (S K N : Nat) :
     patchSum W (fun r _ => if r % 2 ^ V = pat then c else 0) x p S K N =
       c * countWord V pat x p S K N := by
@@ -88,14 +89,15 @@ private theorem patchSum_word (W V pat c : Nat) (hVW : V ≤ W + 1)
   rw [encRowAt_mod_eq _ _ _ (W + 1) V hVW]
   split <;> simp
 
-private theorem countWord_eq_zero_of_noWordOn {W pat : Nat} {x : Int → Bool} {p : Int}
+theorem countWord_eq_zero_of_noWordOn {W pat : Nat} {x : Int → Bool} {p : Int}
     {S K N : Nat} (h : NoWordOn W pat x p S K N) : countWord W pat x p S K N = 0 := by
   have (n : Nat) (hn : n < N) : sumBelow (fun i =>
       if encRowAt x (S + n) (p + i - 1) W = pat then 1 else 0) K = 0 := by
     rw [sumBelow_congr K fun i hi => ite_eq_right (h n hn i hi), sumBelow_const, Nat.mul_zero]
   rw [countWord, sumBelow_congr N this, sumBelow_const, Nat.mul_zero]
 
-private theorem encRowAt_eq_iff {W pat : Nat} (hpat : pat < 2 ^ W) (x : Int → Bool) (t : Nat)
+/-- The number `encRowAt` of `W` cells is `pat` when the cells are the bits of `pat`. -/
+theorem encRowAt_eq_iff {W pat : Nat} (hpat : pat < 2 ^ W) (x : Int → Bool) (t : Nat)
     (q : Int) : encRowAt x t (q - 1) W = pat ↔ ∀ k < W, evol x t (q + k) = pat.testBit k := by
   have cell (k : Nat) : q - 1 + 1 + (k : Int) = q + k := by omega
   exact ⟨fun h k hk => by rw [← h, (encAt_encRowAt x W t (q - 1)).2 k hk, cell],
