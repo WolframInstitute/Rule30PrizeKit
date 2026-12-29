@@ -140,7 +140,6 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30AllDegWalshRigidity` | 8 s | 0.7 GB |
 | `Rule30SevenCellChannel` | 102 s | 1.3 GB |
 | `Rule30BiasContraction` | 30 s | 0.8 GB |
-| `Rule30BulkLowerDensity` | 25 s | 2.2 GB |
 | `Rule30Certificates/BiasLyapunovCerts` | 21 s | 1.0 GB |
 | `Rule30BiasContractionAndLyapunov` | 21 s | 0.6 GB |
 | `Rule30PeriodFourNearWallFlushing` | 20 s | 1.9 GB |
@@ -168,10 +167,13 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30SilentColumns` | 33 s | 1.9 GB |
 | `Rule30Certificates/DecidedNeighbor` | 14 s | 1.5 GB |
 | `Rule30Certificates/BandWordsFour` | 11 s | 0.8 GB |
+| `Rule30BulkDensityPrices` | 51 s | 1.4 GB |
+| `Rule30BlackAncestorCensus` | 48 s | 2.1 GB |
+| `Rule30BulkLowerDensity` | 16 s | 2.2 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, and the rows from BulkDensityPrices to BulkLowerDensity on 2026-12-29, each with built imports.
 
 ### Contributed stripe-front modules
 
