@@ -45,7 +45,7 @@ to arbitrary boundary drivers `c : Nat → Bool`:
      length-`H` trace `z` satisfies `B < popcount (seedOfTrace c H z)`. This is the
      arbitrary-driver `orb`/`tr` formulation alongside `exists_seed_popcount_le_iff` and
      `seedOfSeq_first_disagreement`, extending the white-driver (`c = false`) local-test case
-     `Rule30SparseEscape.noSeed_iff_uniform` (2026-12-18).
+     `Rule30SparseEscape.noSeed_iff_uniform`.
 
 The theorems hold for every boundary driver `c`, horizon `W`, and weight budget `B`. Full `Q01`,
 `Q01Gap`, `C3s001`, `C3w w011`, `Left001`, `Left011`, eventual periods `2` and `3`, and the Rule 30

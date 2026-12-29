@@ -49,9 +49,9 @@ lowest state, then asks that every run be known on the next reading.
 for one run directly after nine black and sixteen white ticks. `Rule30GrammarRuns` uses the gaps
 10, 8, 7, 9 for `r = 1, 2, 4, ≥ 9`. Here level 2 is a set of strips, which any run can keep or reach
 again, so no new preparation is needed. Both modules also exclude lists of that second grammar with no
-long run, by a rank argument; `settles` does not. Submission R30-20261123-cade33 excludes free mixtures
-of seven kinds of runs, among them five black and at least eight white ticks, with no long run needed,
-and all mixtures of runs with `r ≥ 5` and `q ≥ 16`; it is not in the catalog.
+long run, by a rank argument; `settles` does not. Free mixtures of seven kinds
+of runs, among them five black and at least eight white ticks, are also known to be excluded with no
+long run, and so are all mixtures of runs with `r ≥ 5` and `q ≥ 16`; those proofs are not in this library.
 For lists with a black run of at least nine, `Rule30LongRunTails` reads what follows on five-cell strips and
 covers some of the lists here. `Rule30ShieldDiodeMixtures` covers some with white gaps of at least eight.
 `Rule30StripReader` allows short gaps, on six-cell strips, and `Rule30GapReader` combines the two tests.
@@ -74,6 +74,7 @@ open Rule30White17Runs (blocks)
 def next (l : Nat) (a : Nat × Nat) : Nat :=
   if gap l a.1 = 0 then 0 else if gap2 l a.1 ≤ a.2 then 2 else if gap l a.1 ≤ a.2 then 1 else 0
 
+/-- A wide run: one to seven black ticks, then at least `wideGap` white ticks. -/
 def wide (a : Nat × Nat) : Bool := decide (1 ≤ a.1) && decide (a.1 < 8) && decide (wideGap a.1 ≤ a.2)
 
 /-- The number of wide runs just read, up to six. -/

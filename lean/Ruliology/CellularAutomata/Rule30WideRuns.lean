@@ -26,22 +26,30 @@ open Rule30GapReader (Fact Shown Leads Tells deadline_of not_eventually_of)
 open Rule30RunEnvelopes (word)
 open Rule30White17Runs (blocks driver)
 
+/-- One permitted kind of run: `black` black ticks, then exactly `white` white ticks, or at least `white` of them if
+`more` is set. -/
 structure Entry where
   black : Nat
   white : Nat
   more : Bool
 
+/-- The run `(r, q)`, with `r` black and `q` white ticks, is of a kind listed in `es`. -/
 def Allowed (es : List Entry) (a : Nat × Nat) : Prop :=
   ∃ e ∈ es, ∃ j : Nat, (e.more = true ∨ j = 0) ∧ a = (e.black, e.white + j)
 
+/-- The `K` cells to the right of column `i` at tick `t` form a strip of the set `S`. -/
 def Inside (K S : Nat) : Fact :=
   fun x i t => ∃ r, Enc x K t i r ∧ S.testBit r = true
 
+/-- Reading `w` leads from a strip of `S` to one of `B`. If `last` is set, `w` also prescribes the masked column. -/
 def Fits (K S B : Nat) (last : Bool) (w : List Bool) : Prop :=
   Leads (Inside K S) (Inside K B) w ∧ (last = true → Tells (Inside K S) w)
 
+/-- Every strip of `S` is in `B`. -/
 def incl (S B : Nat) : Bool := S &&& B == S
 
+/-- The check at one tick of color `b`: if `last` is set and the tick is white, the nearest cell has the same color on
+every strip of `S`. -/
 def known (K S : Nat) (last b : Bool) : Bool :=
   !last || b || (S &&& bm 0 K == 0) || incl S (bm 0 K)
 
@@ -56,6 +64,7 @@ theorem empty {K S B : Nat} {last : Bool} (h : incl S B = true) :
     Fits K S B last [] :=
   ⟨fun _ _ _ _ => transfer h, fun _ => ⟨fun _ => false, by simp⟩⟩
 
+/-- One tick takes `S` to its image, and prescribes the masked column if `known` holds. -/
 theorem single {K S : Nat} {last b : Bool} (pos : 0 < K)
     (h : known K S last b = true) : Fits K S (fimage K b S) last [b] := by
   constructor
@@ -84,6 +93,7 @@ theorem single {K S : Nat} {last b : Bool} (pos : 0 < K)
         simpa [Nat.testBit_and, testBit_bm, m, e.1] using u
     · simp
 
+/-- Put one tick in front of a word that fits. -/
 theorem prepend {K S B : Nat} {last b : Bool} {w : List Bool} (pos : 0 < K)
     (h : known K S last b = true) (rest : Fits K (fimage K b S) B last w) :
     Fits K S B last (b :: w) :=
@@ -95,6 +105,7 @@ def tailOK (K B : Nat) (last : Bool) (S : Nat) : Nat → Bool
   | 0 => incl S B && known K S last false && incl (fimage K false S) S
   | n+1 => incl S B && known K S last false && tailOK K B last (fimage K false S) n
 
+/-- If `tailOK` holds, any number of further white ticks ends in `B`. -/
 theorem tail_sound {K B : Nat} {last : Bool} (pos : 0 < K) (j : Nat) {S n : Nat}
     (h : tailOK K B last S n = true) : Fits K S B last (List.replicate j false) := by
   induction j generalizing S n with
@@ -114,10 +125,12 @@ theorem tail_sound {K B : Nat} {last : Bool} (pos : 0 < K) (j : Nat) {S n : Nat}
       obtain ⟨g, hg⟩ := rest.2 l
       exact ⟨g, fun x i t r a => hg x i t r (transfer h.2 a)⟩
 
+/-- Follow one run from the set `S`: it ends in `B`, and so does every longer white tail if `more` is set. -/
 def scan (K B fuel : Nat) (last more : Bool) : Nat → List Bool → Bool
   | S, [] => if more then tailOK K B last S fuel else incl S B
   | S, b :: w => known K S last b && scan K B fuel last more (fimage K b S) w
 
+/-- A run that passes `scan` fits, together with any longer white tail that `more` allows. -/
 theorem scan_sound {K B fuel S : Nat} {last more : Bool} (pos : 0 < K) {w : List Bool}
     (h : scan K B fuel last more S w = true) {j : Nat} (extra : more = true ∨ j = 0) :
     Fits K S B last (w ++ List.replicate j false) := by
@@ -143,6 +156,7 @@ def check (K n fuel : Nat) (level : Nat → Nat) (es : List Entry) : Bool :=
 
 variable {K n fuel : Nat} {level : Nat → Nat} {es : List Entry}
 
+/-- After `k ≤ n` runs, every allowed run leads to the next level, and from level `n` it prescribes the masked column. -/
 theorem run_ok (ok : check K n fuel level es = true) {a : Nat × Nat} (ha : Allowed es a)
     (k : Nat) (hk : k ≤ n) :
     0 < a.1 ∧ Fits K (level k) (level (min (k+1) n)) (k == n) (driver a) := by
@@ -159,6 +173,7 @@ theorem run_ok (ok : check K n fuel level es = true) {a : Nat × Nat} (ha : Allo
   simp only [word, List.append_assoc, combine] at fit
   exact ⟨h.1, fit⟩
 
+/-- A list of allowed runs raises the level by its length, up to `n`. -/
 theorem advance (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
     (ha : ∀ a ∈ as, Allowed es a) (k : Nat) (hk : k ≤ n) :
     Leads (Inside K (level k)) (Inside K (level (min (k + as.length) n))) (blocks as) := by
@@ -173,6 +188,7 @@ theorem advance (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
       min (min (k+1) n + as.length) n by omega]
     exact first.append rest
 
+/-- From level `n` on, every list of allowed runs prescribes the masked column. -/
 theorem tells (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
     (ha : ∀ a ∈ as, Allowed es a) : Tells (Inside K (level n)) (blocks as) := by
   induction as with
@@ -186,6 +202,9 @@ theorem tells (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
 /-- The number of whole copies needed to read at least n runs. -/
 def rounds (n m : Nat) : Nat := (n + m - 1) / m
 
+/-- **A finite deadline.** Let `check` pass with `n` warm-up runs. A repetition of a nonempty list of `m` allowed runs, `P`
+ticks in all, that starts at tick `T` in column `i` fails by tick `2 T + (2 ⌈n/m⌉ + 3) P + |i - lo|`, where `lo` is the
+leftmost black cell. -/
 theorem deadline (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
     (ne : as ≠ []) (ha : ∀ a ∈ as, Allowed es a)
     {x : Int → Bool} {lo : Int} (hl : x lo = true) (hz : ∀ p, p < lo → x p = false)
@@ -227,6 +246,8 @@ theorem deadline (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
   · simp only [F, endLevel]
     exact tells ok ha
 
+/-- **Mixtures.** If `check` passes, no column of any row with a leftmost black cell repeats a nonempty list of allowed runs
+forever, for any order and number of runs. -/
 theorem no_mixture (ok : check K n fuel level es = true) {as : List (Nat × Nat)}
     (ne : as ≠ []) (ha : ∀ a ∈ as, Allowed es a)
     {x : Int → Bool} {lo : Int} (hl : x lo = true) (hz : ∀ p, p < lo → x p = false)
@@ -239,6 +260,7 @@ def exampleLevel : Nat → Nat
   | 1 => 12135424647242461739
   | _ => 2317137364991877160
 
+/-- Two black ticks followed by exactly nine or by at least eleven white ticks can be mixed freely. -/
 theorem small_example : check 6 2 0 exampleLevel [⟨2,9,false⟩, ⟨2,11,true⟩] = true := by
   decide +kernel
 

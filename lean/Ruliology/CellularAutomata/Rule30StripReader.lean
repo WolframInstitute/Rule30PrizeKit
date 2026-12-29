@@ -28,12 +28,12 @@ tick, so the last gap of a block may be longer. Runs that fail alone can pass in
 
 **Relation to earlier work.** For one word at a time the test is a six-cell certificate of
 `Rule30StripCertificates`; the table replaces the computation with sets by lookups. `Rule30LongRunTails`
-reads tails after black runs of at least nine on such sets, and submission R30-20261127-6f6639 gives its
-automaton with 35 states at width five. Free mixtures of several blocks without long runs are not new either.
+reads tails after black runs of at least nine on such sets; at width five its automaton
+has 35 states. Free mixtures of several blocks without long runs are not new either.
 `Rule30ShieldDiodeMixtures` and `Rule30ShortRunMixtures` mix many of the blocks used here, mostly with white
 gaps of at least eight or nine, `Rule30TwoBlockMixtures` mixes two blocks with no run longer than five, and
-submission R30-20261228-67c4e3 joins 148 blocks in any order after one entry word, also with no run longer
-than five. New here are the table, blocks such as `[(1, 1), (3, 9)]` and `[(1, 1), (1, 9)]` in free mixtures,
+`Rule30TrapMixtures` joins 148 blocks in any order after one entry word, also with no run longer than five.
+New here are the table, blocks such as `[(1, 1), (3, 9)]` and `[(1, 1), (1, 9)]` in free mixtures,
 white gaps of seven after `101011` and `1001111`, and a starter without long runs. Words that fail the
 test are not decided.
 

@@ -61,6 +61,7 @@ def Gap (w : List Bool) : Prop := ¬ Settles w ∧ ∀ K n, noBeat K n w = false
 /-- The cells to the right of column 0, nearest first. -/
 abbrev Start := Nat → Bool
 
+/-- A right half as a row, whose cells 1, 2, … are the cells of `x`. -/
 def side (x : Start) (i : Int) : Bool := x (i - 1).toNat
 
 /-- Cell `j` of the right half `x` after `t` ticks beside the column `c`. -/
@@ -69,6 +70,7 @@ def cell (c : Nat → Bool) (x : Start) (t j : Nat) : Bool := rh (side x) c t (1
 /-- The neighbor at a white tick, and white at a black tick. -/
 def answer (w : List Bool) (x : Start) (t : Nat) : Bool := !loop w t && cell (loop w) x t 0
 
+/-- The answers of the right half `x` repeat with `w`. -/
 def Beat (w : List Bool) (x : Start) : Prop := ∀ t, answer w x (t + w.length) = answer w x t
 
 theorem cell_zero (c : Nat → Bool) (x : Start) (j : Nat) : cell c x 0 j = x j := by
@@ -457,6 +459,7 @@ theorem isolated_iff (w : List Bool) :
 def site (a : List Nat) (n t : Nat) (i : Int) : Bool :=
   (a.getD (i % (a.length : Int)).toNat 0).testBit (t % n)
 
+/-- The table `a` obeys rule 30 for `n` ticks, with both directions read cyclically. -/
 def torus (a : List Nat) (n : Nat) : Bool :=
   (List.range n).all fun t => (List.range a.length).all fun j =>
     let i := (j : Int)

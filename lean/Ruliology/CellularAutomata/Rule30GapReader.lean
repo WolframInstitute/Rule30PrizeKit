@@ -34,8 +34,8 @@ fact `B`, and `Tells A w` that `w` then prescribes the column masked by its neig
 when words are joined. `deadline_of` turns them into a deadline by the window form of masked Jen
 (`Rule30FiniteMaskedJen.window_jen_col`), and serves any other test of this kind.
 
-**Limits.** Lists that fail are not decided. The opening word has to be part of the repeated word. Submission
-R30-20261228-67c4e3 needs its entry word only once, for 148 other blocks with no run longer than five.
+**Limits.** Lists that fail are not decided. The opening word has to be part of the repeated word.
+`Rule30TrapMixtures` needs its entry word only once, for 148 other blocks with no run longer than five.
 -/
 
 @[expose] public section
