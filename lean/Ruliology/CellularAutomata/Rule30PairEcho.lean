@@ -16,7 +16,7 @@ decides Problem 1.
 * `no_period` (`Three`): let `p` be odd, let every nonzero residue modulo `p` be a power of two, and let `p > 2 a + 1`. If the center has period `2^a p` from
   some tick on, it is white at every tick. Examples: `19 * 2^a` for `a ≤ 8` and `101 * 2^a` for `a ≤ 49`.
 * `no_odd_period`, `no_power_of_two` (`Three`): if the center has an odd period, or a period `2^a`, from some tick on, it is white at every tick, with no
-  other condition on the period. The argument was suggested by the reviewer of this module (sw1sh).
+  other condition on the period.
 * `quiet_burst_quiet`: beside Rule 30 on the cells `0, 1, 2, …`, from any start: if cell `0` and its left neighbor are white for `2^(80 w)` ticks, and again for
   `2^(80 w)` ticks after `w` more ticks, they are white in between.
 * `no_nested_explicit` (`Full`): let the center have period `2^a N` from some tick on, with any `N`, and let its black pairs from then on stand in the first `w + 1`

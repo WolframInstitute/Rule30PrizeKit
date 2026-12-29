@@ -18,7 +18,7 @@ This is not Rule 30, and nothing here decides Problem 1.
 center forwards from a black pair and keeps the echoes that are still to come in one number. Every way to go on breaks a rule within 90 ticks. The kernel runs
 the machine, there is no certificate.
 
-`Word`, the echo formula, the step from the center to a word and `not_dying` are from `Rule30PairEcho` (habdig7oficial). It excludes odd
+`Word`, the echo formula, the step from the center to a word and `not_dying` are from `Rule30PairEcho`. It excludes odd
 periods, powers of two, and periods `2^a p` for large odd `p` of a special kind. Here the odd part is arbitrary and the power of two is at most 16, for example
 the periods 48, 112 and 240. The general case of periods divisible by 32 remains open.
 -/
