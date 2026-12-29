@@ -2,22 +2,25 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30CoalescenceDivergence
+public import Ruliology.CellularAutomata.Rule30PulseRelay
 
 /-!
-# Vertical black-wall Lyapunov lock, `const_1` global collapse, vertical one-run ceilings, and zero-east SCC classification
+# Vertical black segments, `const_1` global collapse, vertical one-run ceilings, and zero-east SCC classification
 
 Six theorems on bi-infinite Rule 30 evolutions `Rule30Realization.evol` and
 right-driven finite boxes with a fixed black left wall (`leftWall = true`):
 
-* `vertical_black_segment_propagation`: a black segment of length `L ≥ 7 * m + 2`
-  starting at `(t0, x0)` forces at least `L - 7 * m` black ticks at `x0 + 2 * m` and
-  at least `L - 7 * m - 1` white ticks one site west, both starting at `t0 + 9 * m`
-  for `m ≥ 1`. Unlike the pulses in `Rule30PulseRelay.one_pair`, the segment need
-  not end in white. The argument uses the same five-site potential as the private
-  `five` in `Rule30CoalescenceDivergence`, encoded here on `Fin 32`.
-* `const1_allM_inductive_global_collapse`: for every width `M ≥ 3`, the right-driven finite box
-  `boxEvol` with fixed black left wall and arbitrary eastern drive `es : Nat → Bool` collapses into
-  an exact inductive attractor `attractorList M` satisfying
+* `vertical_black_segment_propagation`: corollary of `Rule30PulseRelay.one_pair` and
+  `Rule30FiniteBlackRuns.{nine_black, black_shield}` dropping the terminal white tick: a black
+  segment of length `L ≥ 9` starting at `(t0, x0)` locks `(x0 + 1, x0 + 2) = (false, true)` on
+  `[t0 + 9, t0 + L]` with a 1-tick overhang `evol x (t0 + L + 1) (x0 + 2) = true`, and for
+  `m ≥ 1` and `L ≥ 7 * m + 2` forces at least `L - 7 * m` black ticks at `x0 + 2 * m` and
+  `L - 7 * m - 1` white ticks at `x0 + 2 * m - 1` starting at `t0 + 9 * m`.
+* `const1_allM_inductive_global_collapse`: building directly on
+  `Rule30CoalescenceDivergence.{five, Falls, five_step}`, for every width `M ≥ 3` the right-driven
+  finite box `boxEvol` with fixed black left wall and arbitrary eastern drive `es : Nat → Bool`
+  collapses into an exact inductive attractor `attractorList M` satisfying
   `attractorList (M + 2) = (attractorList M).map (fun s => false :: true :: s)`, of duplicate-free
   size `7` for odd `M` and `12` for even `M`, closed for either drive bit.
   Each member has a predecessor for some bit. Entry is guaranteed within `tConv M = 9 * ((M - 3) / 2) + (if M % 2 == 1 then 1 else 2)` ticks.
@@ -53,6 +56,9 @@ namespace Ruliology.CellularAutomata.Rule30VerticalOneWallCollapse
 
 open Ruliology.CellularAutomata.Rule30Jen
 open Ruliology.CellularAutomata.Rule30Realization
+open Ruliology.CellularAutomata.Rule30CoalescenceDivergence (five Falls five_step)
+open Ruliology.CellularAutomata.Rule30FiniteBlackRuns (nine_black black_shield)
+open Ruliology.CellularAutomata.Rule30PulseRelay (Pulse one_pair)
 
 private theorem eventually_const_of_antitone {f : Nat → Nat} (hf : ∀ t, f (t + 1) ≤ f t) :
     ∃ T, ∀ t, T ≤ t → f t = f T := by
@@ -90,96 +96,28 @@ private theorem eventually_const_of_antitone {f : Nat → Nat} (hf : ∀ t, f (t
   obtain ⟨T, -, hT⟩ := hgen (f 0) 0 (Nat.le_refl _)
   exact ⟨T, hT⟩
 
-/-! ### 32-state strict Lyapunov potential and vertical black-wall propagation -/
+/-! ### Vertical black-wall propagation (corollary of `Rule30FiniteBlackRuns` and `Rule30PulseRelay`) -/
 
-/-- Pack 5 booleans `(b1, b2, b3, b4, b5)` into `Fin 32`, with `b1` at bit 4 and `b5` at bit 0. -/
-private def lyapPack5 (b1 b2 b3 b4 b5 : Bool) : Fin 32 :=
-  ⟨(if b1 then 16 else 0) + (if b2 then 8 else 0) + (if b3 then 4 else 0) +
-   (if b4 then 2 else 0) + (if b5 then 1 else 0),
-   by cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> decide⟩
+private theorem exists_least_nat {P : Nat → Prop} (h : ∃ n, P n) :
+    ∃ n, P n ∧ ∀ k, k < n → ¬ P k := by
+  obtain ⟨N, hN⟩ := h
+  induction N using Nat.strongRecOn with
+  | ind N ih =>
+    by_cases hlt : ∃ k, k < N ∧ P k
+    · obtain ⟨k, hkN, hkP⟩ := hlt
+      exact ih k hkN hkP
+    · exact ⟨N, hN, fun k hkN hkP => hlt ⟨k, hkN, hkP⟩⟩
 
-/-- One step of the 5-site window `(x0 + 1, ..., x0 + 5)` next to a black wall at `x0`
-    with right exterior bit `r` at `x0 + 6`. -/
-private def lyapStep (s : Fin 32) (r : Bool) : Fin 32 :=
-  let b1 := s.val.testBit 4
-  let b2 := s.val.testBit 3
-  let b3 := s.val.testBit 2
-  let b4 := s.val.testBit 1
-  let b5 := s.val.testBit 0
-  lyapPack5 (rule true b1 b2) (rule b1 b2 b3) (rule b2 b3 b4) (rule b3 b4 b5) (rule b4 b5 r)
-
-/-- Target predicate: the first two cells to the right of the wall are `(false, true)`. -/
-private def isTarget01 (s : Fin 32) : Bool :=
-  !(s.val.testBit 4) && s.val.testBit 3
-
-/-- Exact 32-state strict Lyapunov potential `Fin 32 → {0..9}`. -/
-private def lyapPot (s : Fin 32) : Nat :=
-  match s.val with
-  | 0  => 2 | 1  => 2 | 2  => 6 | 3  => 6
-  | 4  => 4 | 5  => 4 | 6  => 8 | 7  => 8
-  | 8  => 0 | 9  => 0 | 10 => 0 | 11 => 0
-  | 12 => 0 | 13 => 0 | 14 => 0 | 15 => 0
-  | 16 => 1 | 17 => 1 | 18 => 1 | 19 => 1
-  | 20 => 9 | 21 => 5 | 22 => 5 | 23 => 5
-  | 24 => 5 | 25 => 9 | 26 => 7 | 27 => 7
-  | 28 => 7 | 29 => 3 | 30 => 3 | 31 => 3
-  | _  => 0
-
-private theorem lyapPot_le_9 : ∀ s : Fin 32, lyapPot s ≤ 9 := by decide
-private theorem lyapPot_zero_iff : ∀ s : Fin 32, lyapPot s = 0 ↔ isTarget01 s = true := by decide
-private theorem lyapPot_target_inv : ∀ s : Fin 32, ∀ r : Bool,
-    lyapPot s = 0 → lyapPot (lyapStep s r) = 0 := by decide
-private theorem lyapPot_strict_dec : ∀ s : Fin 32, ∀ r : Bool,
-    0 < lyapPot s → lyapPot (lyapStep s r) + 1 ≤ lyapPot s := by decide
-
-private theorem lyapPack5_bit4 (b1 b2 b3 b4 b5 : Bool) : (lyapPack5 b1 b2 b3 b4 b5).val.testBit 4 = b1 := by
-  cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> rfl
-private theorem lyapPack5_bit3 (b1 b2 b3 b4 b5 : Bool) : (lyapPack5 b1 b2 b3 b4 b5).val.testBit 3 = b2 := by
-  cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> rfl
-private theorem lyapPack5_bit2 (b1 b2 b3 b4 b5 : Bool) : (lyapPack5 b1 b2 b3 b4 b5).val.testBit 2 = b3 := by
-  cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> rfl
-private theorem lyapPack5_bit1 (b1 b2 b3 b4 b5 : Bool) : (lyapPack5 b1 b2 b3 b4 b5).val.testBit 1 = b4 := by
-  cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> rfl
-private theorem lyapPack5_bit0 (b1 b2 b3 b4 b5 : Bool) : (lyapPack5 b1 b2 b3 b4 b5).val.testBit 0 = b5 := by
-  cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases b5 <;> rfl
-
-private def win5 (x : Int → Bool) (t : Nat) (x0 : Int) : Fin 32 :=
-  lyapPack5 (evol x t (x0 + 1)) (evol x t (x0 + 2)) (evol x t (x0 + 3))
-    (evol x t (x0 + 4)) (evol x t (x0 + 5))
-
-private theorem win5_step (x : Int → Bool) {t : Nat} {x0 : Int} (hw : evol x t x0 = true) :
-    win5 x (t + 1) x0 = lyapStep (win5 x t x0) (evol x t (x0 + 6)) := by
-  unfold win5 lyapStep
-  rw [lyapPack5_bit4, lyapPack5_bit3, lyapPack5_bit2, lyapPack5_bit1, lyapPack5_bit0]
-  have h1 : evol x (t + 1) (x0 + 1) = rule true (evol x t (x0 + 1)) (evol x t (x0 + 2)) := by
-    show rule (evol x t (x0 + 1 - 1)) (evol x t (x0 + 1)) (evol x t (x0 + 1 + 1)) = _
-    rw [show x0 + 1 - 1 = x0 by omega, show x0 + 1 + 1 = x0 + 2 by omega, hw]
-  have h2 : evol x (t + 1) (x0 + 2) = rule (evol x t (x0 + 1)) (evol x t (x0 + 2)) (evol x t (x0 + 3)) := by
-    show rule (evol x t (x0 + 2 - 1)) (evol x t (x0 + 2)) (evol x t (x0 + 2 + 1)) = _
-    rw [show x0 + 2 - 1 = x0 + 1 by omega, show x0 + 2 + 1 = x0 + 3 by omega]
-  have h3 : evol x (t + 1) (x0 + 3) = rule (evol x t (x0 + 2)) (evol x t (x0 + 3)) (evol x t (x0 + 4)) := by
-    show rule (evol x t (x0 + 3 - 1)) (evol x t (x0 + 3)) (evol x t (x0 + 3 + 1)) = _
-    rw [show x0 + 3 - 1 = x0 + 2 by omega, show x0 + 3 + 1 = x0 + 4 by omega]
-  have h4 : evol x (t + 1) (x0 + 4) = rule (evol x t (x0 + 3)) (evol x t (x0 + 4)) (evol x t (x0 + 5)) := by
-    show rule (evol x t (x0 + 4 - 1)) (evol x t (x0 + 4)) (evol x t (x0 + 4 + 1)) = _
-    rw [show x0 + 4 - 1 = x0 + 3 by omega, show x0 + 4 + 1 = x0 + 5 by omega]
-  have h5 : evol x (t + 1) (x0 + 5) = rule (evol x t (x0 + 4)) (evol x t (x0 + 5)) (evol x t (x0 + 6)) := by
-    show rule (evol x t (x0 + 5 - 1)) (evol x t (x0 + 5)) (evol x t (x0 + 5 + 1)) = _
-    rw [show x0 + 5 - 1 = x0 + 4 by omega, show x0 + 5 + 1 = x0 + 6 by omega]
-  rw [h1, h2, h3, h4, h5]
-
-private theorem lyapPot_iter_le (s : Nat → Fin 32) (r : Nat → Bool)
-    (hstep : ∀ k, s (k + 1) = lyapStep (s k) (r k)) :
-    ∀ k, lyapPot (s k) ≤ 9 - k := by
-  intro k
-  induction k with
-  | zero => exact lyapPot_le_9 (s 0)
-  | succ k ih =>
-    rw [hstep k]
-    by_cases h0 : lyapPot (s k) = 0
-    · rw [lyapPot_target_inv (s k) (r k) h0]; omega
-    · have hdec := lyapPot_strict_dec (s k) (r k) (by omega)
-      omega
+private theorem one_pair_iter {x : Int → Bool} :
+    ∀ (j e n : Nat) (x0 : Int), 7 * j + 2 ≤ n → Pulse x e x0 n →
+      Pulse x (e + 2 * j) (x0 + 2 * (j : Int)) (n - 7 * j)
+  | 0, _, _, _, _, hp => by simpa using hp
+  | j + 1, e, n, x0, hlen, hp => by
+    have hp1 := one_pair (by omega : 9 ≤ n) hp
+    have ih := one_pair_iter j (e + 2) (n - 7) (x0 + 2) (by omega) hp1
+    simpa only [show e + 2 + 2 * j = e + 2 * (j + 1) by omega,
+      show x0 + 2 + 2 * (j : Int) = x0 + 2 * ((j + 1 : Nat) : Int) by omega,
+      show n - 7 - 7 * j = n - 7 * (j + 1) by omega] using ih
 
 private theorem vertical_one_wall_9tick_lock_aux (x : Int → Bool)
     (x0 : Int) (t0 L : Nat) (hL : 9 ≤ L)
@@ -187,36 +125,19 @@ private theorem vertical_one_wall_9tick_lock_aux (x : Int → Bool)
     (∀ k, 9 ≤ k → k ≤ L → evol x (t0 + k) (x0 + 1) = false ∧ evol x (t0 + k) (x0 + 2) = true) ∧
     evol x (t0 + L + 1) (x0 + 2) = true ∧
     (∀ k, k < L - 7 → evol x (t0 + 9 + k) (x0 + 2) = true) := by
-  have hpot : ∀ k, k ≤ L → lyapPot (win5 x (t0 + k) x0) ≤ 9 - k := by
-    intro k hk
-    induction k with
-    | zero => exact lyapPot_le_9 _
-    | succ k ih =>
-      have hstep : win5 x (t0 + (k + 1)) x0 = lyapStep (win5 x (t0 + k) x0) (evol x (t0 + k) (x0 + 6)) := by
-        rw [show t0 + (k + 1) = (t0 + k) + 1 by omega]
-        exact win5_step x (hwall k (by omega))
-      rw [hstep]
-      have ihk := ih (by omega)
-      by_cases h0 : lyapPot (win5 x (t0 + k) x0) = 0
-      · rw [lyapPot_target_inv _ _ h0]; omega
-      · have hdec := lyapPot_strict_dec (win5 x (t0 + k) x0) (evol x (t0 + k) (x0 + 6)) (by omega)
-        omega
-  have hlock : ∀ k, 9 ≤ k → k ≤ L → evol x (t0 + k) (x0 + 1) = false ∧ evol x (t0 + k) (x0 + 2) = true := by
+  have hlock : ∀ k, 9 ≤ k → k ≤ L →
+      evol x (t0 + k) (x0 + 1) = false ∧ evol x (t0 + k) (x0 + 2) = true := by
     intro k hk1 hk2
-    have hz : lyapPot (win5 x (t0 + k) x0) = 0 := by
-      have := hpot k hk2; omega
-    have ht := (lyapPot_zero_iff (win5 x (t0 + k) x0)).mp hz
-    unfold isTarget01 win5 at ht
-    rw [lyapPack5_bit4, lyapPack5_bit3] at ht
-    cases h1 : evol x (t0 + k) (x0 + 1) <;> cases h2 : evol x (t0 + k) (x0 + 2) <;> simp [h1, h2] at ht
-    exact ⟨rfl, rfl⟩
+    have h9 := nine_black x (t0 + (k - 9)) x0 (fun s hs => by
+      rw [show t0 + (k - 9) + s = t0 + (k - 9 + s) by omega]
+      exact hwall (k - 9 + s) (by omega))
+    rwa [show t0 + (k - 9) + 9 = t0 + k by omega] at h9
   have hover : evol x (t0 + L + 1) (x0 + 2) = true := by
     have hLlock := hlock L hL (Nat.le_refl L)
     show rule (evol x (t0 + L) (x0 + 2 - 1)) (evol x (t0 + L) (x0 + 2)) (evol x (t0 + L) (x0 + 2 + 1)) = true
     rw [show x0 + 2 - 1 = x0 + 1 by omega, hLlock.1, hLlock.2]
     rfl
-  refine ⟨hlock, hover, ?_⟩
-  intro k hk
+  refine ⟨hlock, hover, fun k hk => ?_⟩
   by_cases hlast : k = L - 8
   · rw [show t0 + 9 + k = t0 + L + 1 by omega]
     exact hover
@@ -229,36 +150,51 @@ private theorem vertical_one_wall_7m_slope_aux (x : Int → Bool)
     (hwall : ∀ k, k < L → evol x (t0 + k) x0 = true) :
     (∀ k, k < L - 7 * m → evol x (t0 + 9 * m + k) (x0 + 2 * (m : Int)) = true) ∧
     (∀ k, k < L - 7 * m - 1 → evol x (t0 + 9 * m + k) (x0 + 2 * (m : Int) - 1) = false) := by
-  induction m generalizing t0 L x0 with
-  | zero => omega
-  | succ m' ih =>
-    cases m' with
-    | zero =>
-      have ⟨hlock, _, hrun⟩ := vertical_one_wall_9tick_lock_aux x x0 t0 L (by omega) hwall
-      refine ⟨?_, ?_⟩
-      · intro k hk
-        simpa [show 9 * 1 = 9 by omega, show (2 : Int) * (1 : Nat) = 2 by omega] using hrun k (by omega)
-      · intro k hk
-        have := hlock (9 + k) (by omega) (by omega)
-        rw [show t0 + 9 * 1 + k = t0 + (9 + k) by omega,
-            show x0 + 2 * ((1 : Nat) : Int) - 1 = x0 + 1 by omega]
-        exact this.1
-    | succ m'' =>
-      have ⟨_, _, hrun1⟩ := vertical_one_wall_9tick_lock_aux x x0 t0 L (by omega) hwall
-      have ⟨hrec1, hrec0⟩ := ih (x0 + 2) (t0 + 9) (L - 7) (by omega) (by omega) hrun1
-      refine ⟨?_, ?_⟩
-      · intro k hk
-        have h1 := hrec1 k (by omega)
-        rwa [show t0 + 9 + 9 * (m'' + 1) + k = t0 + 9 * (m'' + 1 + 1) + k by omega,
-             show x0 + 2 + 2 * ((m'' + 1 : Nat) : Int) = x0 + 2 * ((m'' + 1 + 1 : Nat) : Int) by omega] at h1
-      · intro k hk
-        have h0 := hrec0 k (by omega)
-        rwa [show t0 + 9 + 9 * (m'' + 1) + k = t0 + 9 * (m'' + 1 + 1) + k by omega,
-             show x0 + 2 + 2 * ((m'' + 1 : Nat) : Int) - 1 = x0 + 2 * ((m'' + 1 + 1 : Nat) : Int) - 1 by omega] at h0
+  by_cases hwhite : ∃ d : Nat, evol x (t0 + L + d) x0 = false
+  · obtain ⟨d, hd_white, hd_min⟩ := exists_least_nat hwhite
+    have hpulse : Pulse x (t0 + L + d) x0 (L + d) := by
+      refine ⟨by omega, fun s hs => ?_, hd_white⟩
+      rw [show t0 + L + d - (L + d) + s = t0 + s by omega]
+      by_cases hsl : s < L
+      · exact hwall s hsl
+      · have hne : evol x (t0 + L + (s - L)) x0 ≠ false := hd_min (s - L) (by omega)
+        rw [show t0 + s = t0 + L + (s - L) by omega]
+        cases hv : evol x (t0 + L + (s - L)) x0
+        · exact absurd hv hne
+        · rfl
+    refine ⟨fun k hk => ?_, fun k hk => ?_⟩
+    · have hpm := one_pair_iter m (t0 + L + d) (L + d) x0 (by omega) hpulse
+      have hb := hpm.2.1 k (by omega)
+      rwa [show t0 + L + d + 2 * m - (L + d - 7 * m) + k = t0 + 9 * m + k by omega] at hb
+    · have hpm1 := one_pair_iter (m - 1) (t0 + L + d) (L + d) x0 (by omega) hpulse
+      have h9 := nine_black x (t0 + 9 * (m - 1) + k) (x0 + 2 * ((m - 1 : Nat) : Int)) (fun s hs => by
+        have hb := hpm1.2.1 (k + s) (by omega)
+        rwa [show t0 + L + d + 2 * (m - 1) - (L + d - 7 * (m - 1)) + (k + s) =
+          t0 + 9 * (m - 1) + k + s by omega] at hb)
+      rw [show t0 + 9 * (m - 1) + k + 9 = t0 + 9 * m + k by omega,
+          show x0 + 2 * ((m - 1 : Nat) : Int) + 1 = x0 + 2 * (m : Int) - 1 by omega] at h9
+      exact h9.1
+  · have hall : ∀ k, evol x (t0 + k) x0 = true := by
+      intro k
+      by_cases hk : k < L
+      · exact hwall k hk
+      · cases hv : evol x (t0 + k) x0
+        · exfalso; apply hwhite; exact ⟨k - L, by rwa [show t0 + L + (k - L) = t0 + k by omega]⟩
+        · rfl
+    refine ⟨fun k _ => ?_, fun k _ => ?_⟩
+    · have hs := black_shield x x0 m (t0 + k) (fun s _ => by
+        rw [show t0 + k + s = t0 + (k + s) by omega]; exact hall (k + s)) m hm (Nat.le_refl m)
+      rw [show t0 + k + 9 * m = t0 + 9 * m + k by omega] at hs
+      exact hs.2
+    · have hs := black_shield x x0 m (t0 + k) (fun s _ => by
+        rw [show t0 + k + s = t0 + (k + s) by omega]; exact hall (k + s)) m hm (Nat.le_refl m)
+      rw [show t0 + k + 9 * m = t0 + 9 * m + k by omega] at hs
+      exact hs.1
 
-/-- The nine-tick lock extends by one more black tick at `x0 + 2`. Iteration
-    guarantees `L - 7 * m` black ticks at `x0 + 2 * m` and `L - 7 * m - 1` white ticks
-    one site west from `t0 + 9 * m` for `m ≥ 1` and `L ≥ 7 * m + 2`. -/
+/-- Corollary of `Rule30FiniteBlackRuns.{nine_black, black_shield}` and `Rule30PulseRelay.one_pair`
+    dropping the terminal white tick: the nine-tick lock extends by one more black tick at `x0 + 2`,
+    and for `m ≥ 1` and `L ≥ 7 * m + 2`, any length-`L` black segment forces `L - 7 * m` black
+    ticks at `x0 + 2 * m` and `L - 7 * m - 1` white ticks at `x0 + 2 * m - 1` from `t0 + 9 * m`. -/
 theorem vertical_black_segment_propagation :
     (∀ (x : Int → Bool) (x0 : Int) (t0 L : Nat), 9 ≤ L →
       (∀ k, k < L → evol x (t0 + k) x0 = true) →
@@ -347,61 +283,47 @@ private theorem a4_base_checks :
     (∀ s ∈ allLists 4, ∀ e1 e2 : Bool, r30RowStep true (r30RowStep true s e1) e2 ∈ attractorList 4) := by
   decide
 
-private def head5 (s : List Bool) : Fin 32 :=
-  match s with
-  | b1 :: b2 :: b3 :: b4 :: b5 :: _ => lyapPack5 b1 b2 b3 b4 b5
-  | _ => ⟨0, by decide⟩
+private def head5Pot : List Bool → Nat
+  | b1 :: b2 :: b3 :: b4 :: b5 :: _ => five b5 b4 b3 b2 b1
+  | _ => 0
 
-private def sixthBit (s : List Bool) (e : Bool) : Bool :=
-  match s with
-  | _ :: _ :: _ :: _ :: _ :: b6 :: _ => b6
-  | _ => e
-
-private theorem head5_r30RowStep (s : List Bool) (hs : 5 ≤ s.length) (e : Bool) :
-    head5 (r30RowStep true s e) = lyapStep (head5 s) (sixthBit s e) := by
+private theorem head5Pot_falls (s : List Bool) (hs : 5 ≤ s.length) (e : Bool) :
+    Falls (head5Pot s) 9 (s.getD 1 false) (s.getD 0 false) (head5Pot (r30RowStep true s e)) := by
   match s with
   | b1 :: b2 :: b3 :: b4 :: b5 :: rest =>
     cases rest with
-    | nil =>
-      simp only [r30RowStep, head5, sixthBit, lyapStep,
-        lyapPack5_bit4, lyapPack5_bit3, lyapPack5_bit2, lyapPack5_bit1, lyapPack5_bit0]
+    | nil => exact five_step e b5 b4 b3 b2 b1
     | cons b6 rest' =>
       cases rest' with
-      | nil =>
-        simp only [r30RowStep, head5, sixthBit, lyapStep,
-          lyapPack5_bit4, lyapPack5_bit3, lyapPack5_bit2, lyapPack5_bit1, lyapPack5_bit0]
-      | cons b7 rest'' =>
-        simp only [r30RowStep, head5, sixthBit, lyapStep,
-          lyapPack5_bit4, lyapPack5_bit3, lyapPack5_bit2, lyapPack5_bit1, lyapPack5_bit0]
+      | nil => exact five_step b6 b5 b4 b3 b2 b1
+      | cons b7 rest'' => exact five_step b6 b5 b4 b3 b2 b1
 
 private theorem boxEvol_9_prefix01 (s : List Bool) (hs : 5 ≤ s.length) (es : Nat → Bool) :
     ∃ tail : List Bool, tail.length = s.length - 2 ∧ boxEvol s es 9 = false :: true :: tail := by
-  have hstep : ∀ k, head5 (boxEvol s es (k + 1)) =
-      lyapStep (head5 (boxEvol s es k)) (sixthBit (boxEvol s es k) (es k)) := by
+  have hpot : ∀ k, head5Pot (boxEvol s es k) ≤ 9 - k := by
     intro k
-    exact head5_r30RowStep (boxEvol s es k) (by rw [boxEvol_length]; exact hs) (es k)
-  have hpot9 : lyapPot (head5 (boxEvol s es 9)) = 0 := by
-    have := lyapPot_iter_le (fun k => head5 (boxEvol s es k))
-      (fun k => sixthBit (boxEvol s es k) (es k)) hstep 9
-    omega
+    induction k with
+    | zero => exact (head5Pot_falls s hs (es 0)).1
+    | succ k ih =>
+      have hf := head5Pot_falls (boxEvol s es k) (by rw [boxEvol_length]; exact hs) (es k)
+      have hdec := hf.2.2
+      change head5Pot (r30RowStep true (boxEvol s es k) (es k)) ≤ 9 - (k + 1)
+      omega
   have hlen9 : 5 ≤ (boxEvol s es 9).length := by rw [boxEvol_length]; exact hs
-  have ht := (lyapPot_zero_iff (head5 (boxEvol s es 9))).mp hpot9
+  have hf9 := head5Pot_falls (boxEvol s es 9) hlen9 (es 9)
+  have h01 := hf9.2.1 (by have := hpot 9; omega)
   match h9 : boxEvol s es 9 with
-  | b1 :: b2 :: b3 :: b4 :: b5 :: rest =>
-    rw [h9] at ht
-    unfold isTarget01 head5 at ht
-    rw [lyapPack5_bit4, lyapPack5_bit3] at ht
-    cases b1 <;> cases b2 <;> simp at ht
-    refine ⟨b3 :: b4 :: b5 :: rest, ?_, rfl⟩
+  | b1 :: b2 :: rest =>
+    rw [h9] at h01
+    obtain ⟨hb2, hb1⟩ := h01
+    subst hb1; subst hb2
+    refine ⟨rest, ?_, rfl⟩
     have hlen := boxEvol_length s es 9
     rw [h9] at hlen
     simp only [List.length_cons] at hlen ⊢
     omega
   | [] => rw [h9] at hlen9; simp at hlen9
   | [_] => rw [h9] at hlen9; simp at hlen9
-  | [_, _] => rw [h9] at hlen9; simp at hlen9
-  | [_, _, _] => rw [h9] at hlen9; simp at hlen9
-  | [_, _, _, _] => rw [h9] at hlen9; simp at hlen9
 
 private theorem boxEvol_add (s : List Bool) (es : Nat → Bool) (a b : Nat) :
     boxEvol s es (a + b) = boxEvol (boxEvol s es a) (fun k => es (a + k)) b := by
