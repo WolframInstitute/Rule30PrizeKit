@@ -2,24 +2,26 @@ module
 
 public import Ruliology.CellularAutomata.Rule30UndisturbedLists
 public import Ruliology.CellularAutomata.Rule30LeftRichness
+public import Ruliology.CellularAutomata.Rule30SevenCellChannel
 public import Ruliology.CellularAutomata.Rule30FourFronts
 
 /-!
 # A repeating column needs early period doublings of the left diagonals
 
-Take a pattern with leftmost black cell at `0`. While all left diagonals up to number `d` have the common period `L`,
-    the column `L` places further left
-copies a repeating column `L` ticks later. The cells right of the strip between them act only through the mask `column or right neighbor`. So the
-strip has few states (`Rule30MaskedForkRate.masked_word_count`).
+Take a pattern with leftmost black cell at `0`. While all left diagonals up to number `d` have the common period `L`, the column `L` places further left
+copies a repeating column `L` ticks later. The cells right of the strip between them act only through the mask `column or right neighbor`. So a list of
+mask words that covers every row (`Rule30HorizontalDiversity.Covers`) bounds the number of states of the strip.
 
 * `no_return`: no state of the strip comes back. Two neighboring diagonals determine all diagonals before them, so a return would bring back the black
   left edge inside the white part.
-* `level_short`: if column `i` has period `P` and all diagonals up to number `d` have the common period `L ≤ 2 n`, both from tick `T` on, then
-  `d ≤ T + i + L + P * 2^(n+1)`, for every column `i` with `0 ≤ T + i + L`.
-* `no_period_of_long_levels`: so no column of an undisturbed start (`Rule30UndisturbedStarts`) is eventually periodic if common periods `2 n` last
-  longer than every multiple of `2^n`. Whether every undisturbed start satisfies this condition is not known.
+* `level_short`: let column `i` have period `P` and all diagonals up to number `d` have the common period `L ≤ m`, both from tick `T` on, with
+  `0 ≤ T + i + L`. If the list has at most `C` words of `m` masks beside every column word, then `d ≤ T + i + L + P * C`.
+* `level_short_seven`, `level_short_two`: the seven-cell count of `Rule30SevenCellChannel` gives `C = ⌊24 (63/53)^L⌋`, the two-cell count of
+  `Rule30MaskedForkRate` gives `C = 2^(n+1)` for `L ≤ 2 n`, which is smaller for small `L`.
+* `no_period_of_long_levels`: so no column of an undisturbed start (`Rule30UndisturbedStarts`) is eventually periodic if common periods `L` last
+  longer than every multiple of `(63/53)^L`. Whether every undisturbed start satisfies this condition is not known.
 * `no_early_period`: with the common period 16 up to diagonal 87,866 (`Rule30FourFronts`), no column of an undisturbed start has a period `P` from
-  tick `T` on if `512 P + 16` and `T + i + 512 P + 16` are below 87,866. `no_early_period_any` is the same for every pattern with a leftmost black cell and
+  tick `T` on if `381 P + 16` and `T + i + 381 P + 16` are below 87,866. `no_early_period_any` is the same for every pattern with a leftmost black cell and
   `T ≥ 177,575`.
 
 For the single black cell `no_early_period_any` concerns columns far to the left only. Nothing here decides whether its center column is periodic.
@@ -33,7 +35,8 @@ open Rule30Realization (evol)
 open Rule30FiniteConfigs (evol_left evol_left_edge)
 open Rule30UndisturbedStarts (Undisturbed)
 open Rule30UndisturbedLists (diag diag_step)
-open Rule30MaskedForkRate (words segment observations_mem masked_word_count State)
+open Rule30MaskedForkRate (segment)
+open Rule30HorizontalDiversity (Covers)
 open Rule30LeftRichness (segment_length' segment_at segment_congr flatMap_length_le)
 open Rule30FiniteDiagonals (Ld)
 open Rule30FourLeftSides (Sp Sp_add_mul A0_return A1_return B0_return B1_return)
@@ -81,32 +84,42 @@ theorem extend {f g : Nat → Bool} {L r : Nat} (hL : 0 < L) (pf : ∀ s, r ≤ 
         rw [← pf _ (by omega), ← pg _ (by omega)] at this; rwa [show r+(s-L)+L = r+s by omega] at this
   intro s hs; have := all (s-r); rwa [show r+(s-r) = s by omega] at this
 
-/-- Among `P * 2^(n+1) + 1` ticks two have the same phase and the same `2 n` masks. -/
-theorem two_equal {x : Int → Bool} {i : Int} {S P n : Nat} (hp : 0 < P) (per : ∀ t, S ≤ t → evol x (t+P) i = evol x t i) :
-    ∃ a b, S ≤ a ∧ a < b ∧ b ≤ S + P * 2^(n+1) ∧ (∃ m, b = a + P*m) ∧ (∀ k, evol x (a+k) i = evol x (b+k) i) ∧
-      ∀ k, k < 2*n → (evol x (a+k) i || evol x (a+k) (i+1)) = (evol x (b+k) i || evol x (b+k) (i+1)) := by
+theorem segment_eq (f : Nat → Bool) (t n : Nat) : Rule30Certificates.HorizontalDiversity.segment f t n = segment f t n := by
+  induction n generalizing t with
+  | zero => rfl
+  | succ n ih => simp only [Rule30Certificates.HorizontalDiversity.segment, segment, ih]
+
+/-- The words of `Rule30MaskedForkRate` cover every row. -/
+theorem two_cover : Covers fun c => Rule30MaskedForkRate.words c .free := by
+  intro x t n; rw [segment_eq, segment_eq]; exact Rule30MaskedForkRate.observations_mem x t n .free trivial
+
+/-- If a list of mask words covers every row and has at most `C` words of `m` masks beside every column word, then among `P * C + 1` ticks two have the
+same phase and the same `m` masks. -/
+theorem two_equal {cand : List Bool → List (List Bool)} (cover : Covers cand) {m C : Nat} (count : ∀ c, c.length = m → (cand c).length ≤ C)
+    {x : Int → Bool} {i : Int} {S P : Nat} (hp : 0 < P) (per : ∀ t, S ≤ t → evol x (t+P) i = evol x t i) :
+    ∃ a b, S ≤ a ∧ a < b ∧ b ≤ S + P * C ∧ (∃ q, b = a + P*q) ∧ (∀ k, evol x (a+k) i = evol x (b+k) i) ∧
+      ∀ k, k < m → (evol x (a+k) i || evol x (a+k) (i+1)) = (evol x (b+k) i || evol x (b+k) (i+1)) := by
   let mask : Nat → Bool := fun t => evol x t i || evol x t (i+1)
-  let key : Nat → Nat × List Bool := fun j => (j % P, segment mask (S+j) (2*n))
-  let all : List (Nat × List Bool) := (List.range P).flatMap fun p => (words (segment (fun t => evol x t i) (S+p)
-      (2*n)) State.free).map fun w => (p, w)
+  let key : Nat → Nat × List Bool := fun j => (j % P, segment mask (S+j) m)
+  let all : List (Nat × List Bool) := (List.range P).flatMap fun p => (cand (segment (fun t => evol x t i) (S+p) m)).map fun w => (p, w)
   have ph : ∀ j k, evol x (S+j+k) i = evol x (S + j % P + k) i := by
     intro j k
     rw [phase (f := fun t => evol x t i) per (S+j+k) (by omega), phase (f := fun t => evol x t i) per (S+j%P+k) (by omega),
       show S+j+k-S = j+k by omega, show S+j%P+k-S = j%P+k by omega, Nat.mod_add_mod]
   have mem : ∀ j, key j ∈ all := by
     intro j
-    refine List.mem_flatMap.mpr ⟨j % P, List.mem_range.mpr (Nat.mod_lt _ hp), List.mem_map.mpr ⟨segment mask (S+j) (2*n), ?_, rfl⟩⟩
-    have obs := observations_mem (fun p => x (p+i)) (S+j) (2*n) State.free trivial
+    refine List.mem_flatMap.mpr ⟨j % P, List.mem_range.mpr (Nat.mod_lt _ hp), List.mem_map.mpr ⟨segment mask (S+j) m, ?_, rfl⟩⟩
+    have obs := cover (fun p => x (p+i)) (S+j) m
     have sh : ∀ t p, evol (fun p => x (p+i)) t p = evol x t (p+i) := Rule30FiniteConfigs.evol_shiftConfig x i
-    simp only [sh, Int.zero_add, Int.add_comm 1 i] at obs
+    simp only [segment_eq, sh, Int.zero_add, Int.add_comm 1 i] at obs
     rwa [segment_congr (f := fun t => evol x t i) (g := fun t => evol x t i) (i := S+j) (j := S+j%P) fun k _ => ph j k] at obs
-  have size : all.length ≤ P * 2^(n+1) := by
-    have := flatMap_length_le (List.range P) (fun p => (words (segment (fun t => evol x t i) (S+p) (2*n)) State.free).map fun w => (p, w)) (2^(n+1))
-      fun p _ => by rw [List.length_map]; exact masked_word_count n _ (segment_length' _ _ _)
+  have size : all.length ≤ P * C := by
+    have := flatMap_length_le (List.range P) (fun p => (cand (segment (fun t => evol x t i) (S+p) m)).map fun w => (p, w)) C
+      fun p _ => by rw [List.length_map]; exact count _ (segment_length' _ _ _)
     rwa [List.length_range] at this
-  have twice : ∃ a b, a < b ∧ b ≤ P * 2^(n+1) ∧ key a = key b := by
+  have twice : ∃ a b, a < b ∧ b ≤ P * C ∧ key a = key b := by
     refine Classical.byContradiction fun no => ?_
-    have nd : ((List.range (P * 2^(n+1) + 1)).map key).Nodup := by
+    have nd : ((List.range (P * C + 1)).map key).Nodup := by
       refine Rule30Jen.nodup_map_of_inj key List.nodup_range fun a ha b hb e => ?_
       have ha := List.mem_range.mp ha; have hb := List.mem_range.mp hb
       rcases Nat.lt_trichotomy a b with h | h | h
@@ -149,16 +162,17 @@ theorem no_return {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 →
   rw [z] at this; exact absurd this (by decide)
 
 /-- **Main step.** Take a pattern with leftmost black cell at `0`. Let column `i` have period `P` from tick `T` on, and let all left diagonals up to
-number `d` have the common period `L ≤ 2 n` from tick `T` on. Then `d ≤ T + i + L + P * 2^(n+1)`. -/
-theorem level_short {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L n d : Nat} (hp : 0 < P)
-    (hT : 0 ≤ T + i + L) (hL : 0 < L) (hn : L ≤ 2*n) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
-    (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * 2^(n+1) := by
+number `d` have the common period `L ≤ m` from tick `T` on. If some list of mask words covers every row and has at most `C` words of `m` masks beside
+every column word, then `d ≤ T + i + L + P * C`. -/
+theorem level_short {cand : List Bool → List (List Bool)} (cover : Covers cand) {m C : Nat} (count : ∀ c, c.length = m → (cand c).length ≤ C) {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
+    (hT : 0 ≤ T + i + L) (hL : 0 < L) (hn : L ≤ m) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
+    (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * C := by
   refine Classical.byContradiction fun big => ?_
-  obtain ⟨a, b, ha, ab, hb, ⟨m, hm⟩, col, msk⟩ := two_equal (x := x) (i := i) (S := T+L) (n := n) hp fun t h => per t (by omega)
-  have hb' : (b:Int) + i + 1 ≤ d := by have : (b:Int) ≤ T + L + (P * 2^(n+1) : Nat) := by omega
+  obtain ⟨a, b, ha, ab, hb, ⟨q, hq⟩, col, msk⟩ := two_equal cover count (x := x) (i := i) (S := T+L) hp fun t h => per t (by omega)
+  have hb' : (b:Int) + i + 1 ≤ d := by have : (b:Int) ≤ T + L + (P * C : Nat) := by omega
                                        push_cast at this big; omega
   have row : ∀ j : Nat, j ≤ L → evol x a (i-j) = evol x b (i-j) := fun j hj => by
-    simpa using left_eq (m := 2*n) (fun k _ => col k) msk j 0 (by omega)
+    simpa using left_eq (m := m) (fun k _ => col k) msk j 0 (by omega)
   -- the column `L` places to the left copies column `i`
   have copy : ∀ t : Nat, T + L ≤ t → (t:Int) + i ≤ d + L → evol x t (i-L) = evol x (t-L) i := by
     intro t h1 h2
@@ -167,8 +181,8 @@ theorem level_short {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 �
     rwa [show t-L+L = t by omega, show (t:Int)+i-L-t = i-L by omega, show (t:Int)+i-L-((t-L:Nat):Int) = i by omega] at this
   have far : ∀ s, s ≤ L → evol x (a+s) (i-L) = evol x (b+s) (i-L) := by
     intro s hs
-    rw [copy (a+s) (by omega) (by omega), copy (b+s) (by omega) (by omega), show b+s-L = a+s-L+P*m by omega]
-    exact (many (f := fun t => evol x t i) per m (a+s-L) (by omega)).symm
+    rw [copy (a+s) (by omega) (by omega), copy (b+s) (by omega) (by omega), show b+s-L = a+s-L+P*q by omega]
+    exact (many (f := fun t => evol x t i) per q (a+s-L) (by omega)).symm
   have strip : ∀ s, s ≤ L → ∀ j : Nat, j ≤ L → evol x (a+s) (i-j) = evol x (b+s) (i-j) := by
     intro s; induction s with
     | zero => exact fun _ => row
@@ -200,30 +214,56 @@ theorem level_short {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 �
     rwa [show (e:Int)+1 - ((a+1+s:Nat):Int) = i-s by omega, show a+1+s = a+(s+1) by omega, show a+(s+1)+(b-a) = b+(s+1) by omega,
       show (e:Int)+1+(b-a:Nat)-((b+(s+1):Nat):Int) = i-s by omega]
 
-/-- **Criterion.** If the common periods `2 n` of the left diagonals last longer than every multiple of `2^n`, no column of the undisturbed pattern is
-eventually periodic. -/
+/-- With the two-cell count of `Rule30MaskedForkRate`: `d ≤ T + i + L + P * 2^(n+1)` for `L ≤ 2 n`. This is the better one for small `L`. -/
+theorem level_short_two {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L n d : Nat} (hp : 0 < P)
+    (hT : 0 ≤ T + i + L) (hL : 0 < L) (hn : L ≤ 2*n) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
+    (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * (2^(n+1) : Nat) :=
+  level_short two_cover (fun c hc => Rule30MaskedForkRate.masked_word_count n c hc) x0 white hp hT hL hn per common
+
+/-- With the seven-cell count of `Rule30SevenCellChannel`: `d ≤ T + i + L + P * ⌊24 (63/53)^L⌋`. This is the better one from `L = 15` on. -/
+theorem level_short_seven {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
+    (hT : 0 ≤ T + i + L) (hL : 0 < L) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
+    (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * (24 * 63^L / 53^L : Nat) :=
+  level_short Rule30SevenCellChannel.candidate_cover (m := L) (fun c hc => by
+    have := Rule30SevenCellChannel.masked_word_count c; rw [hc] at this
+    exact (Nat.le_div_iff_mul_le (Nat.pow_pos (by decide : 0 < 53))).mpr this) x0 white hp hT hL (Nat.le_refl _) per common
+
+theorem le_pow (L : Nat) : (53 + 10*L) * 53^L ≤ 53 * 63^L := by
+  induction L with
+  | zero => decide
+  | succ L ih =>
+    have h1 : (53 + 10*(L+1)) * 53^(L+1) ≤ 63 * ((53 + 10*L) * 53^L) := by
+      rw [Nat.pow_succ, ← Nat.mul_assoc 63, Nat.mul_comm (53^L) 53, ← Nat.mul_assoc]; exact Nat.mul_le_mul_right _ (by omega)
+    have h2 := Nat.mul_le_mul_left 63 ih
+    rw [Nat.pow_succ 63, Nat.mul_comm (63^L) 63, Nat.mul_left_comm 53]; exact Nat.le_trans h1 h2
+
+/-- **Criterion.** If the common periods `L` of the left diagonals last longer than every multiple of `(63/53)^L`, no column of the undisturbed pattern
+is eventually periodic. -/
 theorem no_period_of_long_levels {x : Int → Bool} (u : Undisturbed x)
-    (long : ∀ C : Nat, ∃ n d : Nat, 0 < n ∧ C * 2^n < d ∧ ∀ e : Nat, e ≤ d → ∀ s, diag x e (s+2*n) = diag x e s) (i : Int)
-        (T : Nat) {P : Nat} (hp : 0 < P) :
-    ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i := by
+    (long : ∀ C : Nat, ∃ L d : Nat, 0 < L ∧ C * 63^L < d * 53^L ∧ ∀ e : Nat, e ≤ d → ∀ s, diag x e (s+L) = diag x e s) (i : Int)
+    (T : Nat) {P : Nat} (hp : 0 < P) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i := by
   intro per
-  obtain ⟨n, d, hn, big, common⟩ := long (T + 2*i.natAbs + 2 + 2*P)
+  obtain ⟨L, d, hL, big, common⟩ := long (T + 2*i.natAbs + 6 + 24*P)
   have neg : ∀ e : Int, e < 0 → ∀ s, diag x e s = false := fun e he s => Rule30FiniteConfigs.evol_eq_false_of_lt u.white s _ (by omega)
-  have main := level_short u.edge u.white (i := i) (T := T + i.natAbs) (L := 2*n) (n := n) (d := d) hp (by omega) (by omega) (Nat.le_refl _)
+  have main := level_short_seven u.edge u.white (i := i) (T := T + i.natAbs) (L := L) (d := d) hp (by omega) hL
       (fun t h => per t (by omega))
     fun e he s _ => by
       by_cases h : e < 0
       · rw [neg e h, neg e h]
       · obtain ⟨m, rfl⟩ : ∃ m : Nat, e = m := ⟨e.toNat, by omega⟩
         exact common m (by omega) s
-  have h1 : n < 2^n := Nat.lt_two_pow_self
-  have h2 : (T + 2*i.natAbs) * 1 ≤ (T + 2*i.natAbs) * 2^n := Nat.mul_le_mul_left _ (Nat.two_pow_pos n)
-  have h3 : (T + 2*i.natAbs + 2 + 2*P) * 2^n = (T + 2*i.natAbs) * 2^n + 2*2^n + P*2^(n+1) := by
-    rw [Nat.add_mul, Nat.add_mul, Nat.pow_succ, Nat.mul_comm 2 P, Nat.mul_assoc P 2, Nat.mul_comm 2 (2^n)]
-  have h4 : (d:Int) ≤ ((T + 2*i.natAbs + 2*n + P*2^(n+1) : Nat):Int) := by
-    have c : (P:Int) * 2^(n+1) = ((P * 2^(n+1) : Nat):Int) := by rw [Int.natCast_mul, Int.natCast_pow]; rfl
+  have h1 : d ≤ (T + 2*i.natAbs + L) + P * (24 * 63^L / 53^L) := by
+    have c : (P:Int) * ((24 * 63^L / 53^L : Nat):Int) = ((P * (24 * 63^L / 53^L) : Nat):Int) := by rw [Int.natCast_mul]
     rw [c] at main
-    clear h1 h2 h3 big; generalize P * 2^(n+1) = Q at *; omega
+    clear big; generalize P * (24 * 63^L / 53^L) = Q at *; omega
+  have h2 := Nat.mul_le_mul_right (53^L) h1
+  have h3 : P * (24 * 63^L / 53^L) * 53^L ≤ 24*P * 63^L := by
+    rw [Nat.mul_assoc, Nat.mul_comm 24 P, Nat.mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.div_mul_le_self _ _)
+  have h4 : (T + 2*i.natAbs) * 53^L ≤ (T + 2*i.natAbs) * 63^L := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by decide) L)
+  have h5 : L * 53^L ≤ 6 * 63^L := by
+    have := le_pow L; rw [Nat.add_mul, Nat.mul_assoc] at this; omega
+  rw [Nat.add_mul, Nat.add_mul] at h2
+  rw [Nat.add_mul, Nat.add_mul] at big
   omega
 
 /-! ### Numbers -/
@@ -268,27 +308,26 @@ theorem sixteen_undisturbed {x : Int → Bool} (u : Undisturbed x) {e : Int} (he
   exact sixteen u.edge u.white he big
 
 theorem early_of_common {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P : Nat} (hp : 0 < P)
-    (small : 512*P + 16 < 87866) (early : T + i + 512*P + 16 < 87866)
+    (small : 381*P + 16 < 87866) (early : T + i + 381*P + 16 < 87866)
     (common : ∀ e : Int, e ≤ 87866 → ∀ s, T ≤ s → diag x e (s+16) = diag x e s) :
     ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i := by
   intro per
-  have key : ∀ S : Nat, T ≤ S → 0 ≤ (S:Int) + i → (S:Int) + i + 512*P + 16 < 87866 → False := fun S h1 h2 h3 => by
-    have := level_short x0 white (i := i) (T := S) (P := P) (L := 16) (n := 8) (d := 87866) hp (by omega) (by omega)
-      (by omega)
+  have key : ∀ S : Nat, T ≤ S → 0 ≤ (S:Int) + i → (S:Int) + i + 381*P + 16 < 87866 → False := fun S h1 h2 h3 => by
+    have := level_short_seven x0 white (i := i) (T := S) (P := P) (L := 16) (d := 87866) hp (by omega) (by omega)
       (fun t h => per t (by omega)) fun e he s hs => common e he s (by omega)
-    rw [show ((2:Int)^(8+1)) = 512 by rfl] at this; omega
+    rw [show 24 * 63^16 / 53^16 = 381 by decide] at this; omega
   by_cases h : 0 ≤ (T:Int) + i
   · exact key T (Nat.le_refl _) h early
   · exact key (-i).toNat (by omega) (by omega) (by omega)
 
-/-- **No column near the left edge of an undisturbed pattern has a small period from early on.** For example `P ≤ 170` and `T + i ≤ 800`. -/
-theorem no_early_period {x : Int → Bool} (u : Undisturbed x) {i : Int} {T P : Nat} (hp : 0 < P) (small : 512*P + 16 < 87866)
-    (early : T + i + 512*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
+/-- **No column near the left edge of an undisturbed pattern has a small period from early on.** For example `P ≤ 228` and `T + i ≤ 900`. -/
+theorem no_early_period {x : Int → Bool} (u : Undisturbed x) {i : Int} {T P : Nat} (hp : 0 < P) (small : 381*P + 16 < 87866)
+    (early : T + i + 381*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
   early_of_common u.edge u.white hp small early fun _ he s _ => sixteen_undisturbed u he s
 
 /-- The same in every pattern with a leftmost black cell, for `T ≥ 177,575`. These are columns far to the left. -/
 theorem no_early_period_any {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P : Nat} (hp : 0 < P)
-    (hT : 177575 ≤ T) (small : 512*P + 16 < 87866) (early : T + i + 512*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
+    (hT : 177575 ≤ T) (small : 381*P + 16 < 87866) (early : T + i + 381*P + 16 < 87866) : ¬ ∀ t, T ≤ t → evol x (t+P) i = evol x t i :=
   early_of_common x0 white hp small early fun _ he _ hs => sixteen x0 white he (by omega)
 
 end Ruliology.CellularAutomata.Rule30UndisturbedLevels
