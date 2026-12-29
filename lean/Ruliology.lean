@@ -797,6 +797,7 @@ public import Ruliology.CellularAutomata.Rule30VisibleWallConsequences
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111Preimages
 public import Ruliology.CellularAutomata.Rule30VerticalOneWallCollapse
 public import Ruliology.CellularAutomata.Rule30ChiralRayRigidity
+public import Ruliology.CellularAutomata.Rule30StrikeRuns
 
 /-!
 # Rule 30 Prize: Lean snapshot
