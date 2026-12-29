@@ -836,6 +836,7 @@ says how to build.
 -/
 
 @[expose] public section
+public import Ruliology.CellularAutomata.Rule30SingletonSupport
 public import Ruliology.CellularAutomata.Rule30SupportResidues
 public import Ruliology.CellularAutomata.Rule30TwoSupportJump
 public import Ruliology.CellularAutomata.Rule30CentreClusterGap
@@ -843,7 +844,6 @@ public import Ruliology.CellularAutomata.Rule30CentreMerger
 public import Ruliology.CellularAutomata.Rule30PeriodBoundary
 public import Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 public import Ruliology.CellularAutomata.Rule30TwoSupportPhaseRegister
-public import Ruliology.CellularAutomata.Rule30PatchAncestryBound
 public import Ruliology.CellularAutomata.Rule30FiniteAncestryFamily
 public import Ruliology.CellularAutomata.Rule30GapSpecialFactors
 public import Ruliology.CellularAutomata.Rule30BalancedClockObstruction
@@ -856,8 +856,6 @@ public import Ruliology.CellularAutomata.Rule30StrikeInverseFrontier
 public import Ruliology.CellularAutomata.Rule30StrikeRecordFibres
 public import Ruliology.CellularAutomata.Rule30EastMarkerReturns
 public import Ruliology.CellularAutomata.Rule30WhiteOnlyCollapse
-public import Ruliology.CellularAutomata.Rule30MarkerNewtonBridge
 public import Ruliology.CellularAutomata.Rule30AllReturnMarkerBridge
 public import Ruliology.CellularAutomata.Rule30LagHighBand
 public import Ruliology.CellularAutomata.Rule30DissipationBarrier
-public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity

@@ -3,15 +3,16 @@ module
 public import Ruliology.CellularAutomata.Rule30StrikePeriods
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Arrival of eastern strikes at an alternating centre
+
+`arrival_bound` sums the delays before successive westward steps of a
+black strike. `singleton_edge_arrival` specializes the triangular bound
+to right-edge starts and `edge_arrival_parity` puts their arrivals in
+one phase. All three conclusions assume alternation on the relevant tail.
 -/
 
 @[expose] public section
-/-! A quantitative strike-arrival bound under centre alternation,
-using geometric reconstruction rather than a bounded simulation. -/
+
 namespace Ruliology.CellularAutomata.Rule30AlternatingStrikeArrival
 open Rule30Jen (cell cell_left rule)
 open Rule30Realization (evol seed evol_seed)
@@ -148,10 +149,7 @@ applies simultaneously at all sufficiently late edge starts. -/
 theorem singleton_edge_arrival {T:Nat}
     (alt:∀t≥T,cell (t+1) 0= !cell t 0) (a:Nat) (ha:T≤a):
     ∃u,a≤u ∧ u≤a+tri a ∧ strike seed (a,a) u=(u,0):=by
-  have B:Black seed (a,a):=by
-    unfold Black
-    rw [evol_seed]
-    exact Rule30Diagonals.R_zero a
+  have B := Rule30StrikePeriods.edge_black a
   obtain ⟨u,hU,hV,n,L,_⟩:=arrival_bound alt a a ha B
   have H:=strike_level (x:=seed) (a,a) n
   rw [L] at H
@@ -218,7 +216,7 @@ theorem edge_arrival_order {T:Nat}
     (a b u v:Nat) (ha:T≤a) (hab:a≤b)
     (A:strike seed (a,a) u=(u,0)) (B:strike seed (b,b) v=(v,0)):
     u≤v:=by
-  have Ba:Black seed (a,a):=by unfold Black;rw [evol_seed];exact Rule30Diagonals.R_zero a
+  have Ba := Rule30StrikePeriods.edge_black a
   have Q:=strike_order (x:=seed) (p:=(a,(a:Int))) (q:=(b,(b:Int))) (by simp) hab v
   rw [B] at Q
   have L:=strike_level (x:=seed) (a,a) v
@@ -241,12 +239,14 @@ private theorem alt_even {T:Nat} (alt:∀t≥T,cell (t+1) 0= !cell t 0) (t:Nat) 
   | 0=>by simp
   | k+1=>by rw [show t+2*(k+1)=t+2*k+2 by omega,alt_two alt _ (by omega),alt_even alt t ht k]
 
+/-- Under centre alternation, any two right-edge strikes starting on the
+alternating tail reach the centre at times of the same parity. -/
 theorem edge_arrival_parity {T:Nat}
     (alt:∀t≥T,cell (t+1) 0= !cell t 0) (a b u v:Nat) (ha:T≤a) (hab:a≤b)
     (A:strike seed (a,a) u=(u,0)) (B:strike seed (b,b) v=(v,0)):
     u%2=v%2:=by
-  have Ba:Black seed (a,a):=by unfold Black;rw [evol_seed];exact Rule30Diagonals.R_zero a
-  have Bb:Black seed (b,b):=by unfold Black;rw [evol_seed];exact Rule30Diagonals.R_zero b
+  have Ba := Rule30StrikePeriods.edge_black a
+  have Bb := Rule30StrikePeriods.edge_black b
   have C:=strike_black Ba u
   have D:=strike_black Bb v
   rw [A] at C

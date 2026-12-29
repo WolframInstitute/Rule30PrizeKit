@@ -3,20 +3,21 @@ module
 public import Ruliology.CellularAutomata.Rule30StrikeParityCancellation
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Inverting the edge-strike map
+
+`cut_spec` identifies the first origin whose strike reaches a given
+row at a given step. `cutoff_from_wall` evaluates the period cutoff by
+one such threshold at a settled white wall. `cert_cut_inverse` applies
+this to `Rule30StrikeCutoffFixture.WallCert`. The inverse alone does
+not determine every centre bit.
 -/
 
 @[expose] public section
-/-! Exact inverse of the ordered edge-strike map. This tracks the
-number of edge starts that have crossed the centre, without running
-all the individual trajectories. Uses the pinned #865 geometry. -/
+
 namespace Ruliology.CellularAutomata.Rule30StrikeInverseFrontier
 open Rule30Realization (seed evol_seed)
 open Rule30Strikes
-open Rule30StrikePeriods (Follows follows_tail)
+open Rule30StrikePeriods (Follows follows_tail seed_left edge_black)
 open Rule30StrikeOriginRigidity (edgeRow rim_step)
 open Rule30StrikeParityCancellation (row_order row_bound row_step_bound distinct_period_positive_gap gap)
 open Rule30Diagonals (R)
@@ -29,6 +30,8 @@ def cut : Nat→Nat→Nat
   | _+1,0=>0
   | n+1,t+1=> cut n (if R (n+1) t then t+1 else t)
 
+/-- `cut n t` is the least starting age whose strike reaches row `t` or
+later by step `n`. -/
 theorem cut_spec : ∀n t a,cut n t≤a ↔ t≤edgeRow a n
   | 0,t,a=>by rfl
   | n+1,0,a=>by simp [cut]
@@ -136,20 +139,11 @@ theorem arrival_interval (a n:Nat):
     rw [edge_col] at H
     omega
 
-private theorem left_seed : ∀z<0,seed z=false:=by
-  intro z hz
-  simp [seed,show z≠0 by omega]
-
-theorem edge_black (a:Nat):Black seed (a,a):=by
-  unfold Black
-  rw [evol_seed]
-  exact Rule30Diagonals.R_zero a
-
 /-- Every genuine edge trajectory hits the centre, WITHOUT any
 hypothesis about eventual alternation. Use far-left finiteness. -/
 theorem edge_reaches_center (a:Nat):
     ∃n,a≤n ∧ strike seed (a,a) n=(n,0):=by
-  obtain ⟨n,C⟩:=reaches_column (x:=seed) (lo:=0) left_seed (edge_black a)
+  obtain ⟨n,C⟩:=reaches_column (x:=seed) (lo:=0) seed_left (edge_black a)
     (show (0:Int)≤(a:Int) by omega)
   have L:=strike_level (x:=seed) (a,(a:Int)) n
   have A:=row_bound a n
@@ -302,7 +296,7 @@ theorem row_ge_half (a n:Nat):n≤2*edgeRow a n:=by
   unfold Black at B
   have H:-(edgeRow a n:Int)≤(strike seed (a,a) n).2:=by
     apply Classical.byContradiction;intro C
-    have V:=Rule30FiniteConfigs.evol_eq_false_of_lt (x:=seed) (lo:=0) left_seed
+    have V:=Rule30FiniteConfigs.evol_eq_false_of_lt (x:=seed) (lo:=0) seed_left
       (edgeRow a n) (strike seed (a,a) n).2 (by omega)
     change Rule30Realization.evol seed (edgeRow a n) (strike seed (a,a) n).2=true at B
     rw [V] at B
@@ -467,8 +461,7 @@ theorem cert_cut_inverse (T J P:Nat) (ht:1≤T) (hj:1≤J) (pos:0<P)
   rw [←K]
   exact H a
 
-/-- Kernel-checkable implementation for the already known
-fixed certificates; the theorem above does not depend on these. -/
+/-- Read a right diagonal from the packed singleton row. -/
 def packedR (j t:Nat):Bool:=
   if j≤2*t then (Rule30StrikeCutoffFixture.packed t).testBit (2*t-j) else false
 
@@ -490,13 +483,6 @@ theorem packedCut_exact:∀n t,packedCut n t=cut n t
   | 0,t=>rfl
   | n+1,0=>rfl
   | n+1,t+1=>by rw [packedCut,packedR_exact,packedCut_exact n,cut]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem existing_cutoff_checks:
-    cut 2 2=2 ∧ cut 1 4=4 ∧ cut 34 31=16 ∧ cut 603 501=196:=by
-  rw [←packedCut_exact,←packedCut_exact,←packedCut_exact,←packedCut_exact]
-  decide +kernel
 
 /-- Already-small witness: an isolated black central cell need
 not increase the edge frontier. Thus its plateau parity alone

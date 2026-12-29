@@ -3,16 +3,17 @@ module
 public import Ruliology.CellularAutomata.Rule30CentreClusterGap
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# First mergers of strike components
+
+`merge_iff_packed` tests whether two outlets merge in the next row by
+reading the interval between them. `isolated_future_merger` applies this
+test to separated centre visits. Under alternation, `center_period_cut`
+orders visits by strike period and `cofinal_period_splits` turns unbounded
+edge cutoffs into permanent splits. Unboundedness remains a hypothesis.
 -/
 
 @[expose] public section
-/-! Earliest future merger of two capped centre clusters.
-Uses the actual singleton and the capped components of CentreClusterGap.
-The merge criterion is a uniform spatial statement, with no simulation horizon. -/
+
 namespace Ruliology.CellularAutomata.Rule30CentreMerger
 open Rule30Jen (cell cell_left rule cell_eq_false_of_lt)
 open Rule30Realization (evol seed evol_seed)
@@ -88,7 +89,7 @@ theorem same_row_link_iff_solid {t:Nat}{p q:Int}(le:p≤q)(B:cell t p=true)(C:ce
     have E:p+((q-p).toNat:Int)=q:=by omega
     simpa only [E] using solid_link t t (by omega) p (q-p).toNat (by rwa [E])
 
-/-- Within the next cap, two previous outlets coalesce exactly
+/-- Within the next cap, two outlets in row `t` coalesce exactly
 when every cell between them is black in the next row. -/
 theorem merge_iff_solid {t:Nat}{p q:Int}(le:p≤q)(P:Outlet t p)(Q:Outlet t q):
     Linked (Cap (t+1)) (t,p) (t,q) ↔ Solid (t+1) p q:=by
@@ -158,8 +159,8 @@ theorem packed_implies_solid {t:Nat}{p q:Int}(_le:p≤q)(H:Packed t p q):
     have B:(q-(z+1))%3=((q-z)%3+2)%3:=by omega
     rcases D with D|D|D <;> simp [A,B,D,rule]
 
-/-- Exact, unbounded-width merger test, in the PREVIOUS row. The
-word is (100)^k1 with a white preceding cell. -/
+/-- Two outlets merge at the next row exactly when their current
+interval reads `(100)^k1` with a white cell immediately to its west. -/
 theorem merge_iff_packed {t:Nat}{p q:Int}(le:p≤q)(P:Outlet t p)(Q:Outlet t q):
     Linked (Cap (t+1)) (t,p) (t,q) ↔ Packed t p q :=
   (merge_iff_solid le P Q).trans ⟨solid_implies_packed le Q.1,packed_implies_solid le⟩
@@ -461,9 +462,8 @@ theorem large_edge_cut_forces_split {T a:Nat}(alt:Alt T)(late:T≤a)(W:cell a 0=
   rw [show a+2*i+3=a+2*(i+1)+1 by omega,c]
   omega
 
-/-- Strengthens the previous 'no isolated word' bound: even if
-the word recurs infinitely, healing every sufficiently late
-split would bound ALL the edge cutoffs simultaneously. -/
+/-- If all sufficiently late splits heal, one bound holds for every
+edge cutoff, even when the isolated word recurs infinitely. -/
 theorem cutoff_bound_of_eventual_healing {T a:Nat}(alt:Alt T)(late:T≤a)(W:cell a 0=false)
     (N:Nat)(heal:∀i≥N,Isolated (a+2*i)→Linked (Black seed) (a+2*i+1,0) (a+2*i+3,0))
     (P E:Nat)(pos:0<P)(edge:∀t,Follows seed (t,t) P↔t<E):

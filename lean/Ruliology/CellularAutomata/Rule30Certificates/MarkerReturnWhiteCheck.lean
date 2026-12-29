@@ -1,8 +1,16 @@
 module
+
 public import Ruliology.CellularAutomata.Rule30Certificates.MarkerReturnCore
 
-/-! Kernel check of the fixed marker-return transition table. -/
+/-!
+# First-return table for the white starting phase
+
+`init_white` checks the initial marker states and `white_stages` verifies
+all 16 transitions used by `Rule30EastMarkerReturns.strip_return_iff`.
+-/
+
 @[expose] public section
+
 namespace Ruliology.CellularAutomata.Rule30EastMarkerReturns
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 10000

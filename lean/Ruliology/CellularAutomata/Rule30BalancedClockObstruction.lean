@@ -4,24 +4,19 @@ public import Std
 public import Ruliology.CellularAutomata.Rule30Prize
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# A balanced 3/5 clock with late repetitions
+
+`balanced_margin_witness` codes Thue–Morse by blocks of 15 gaps lasting
+69 slots. Short gaps are separated as in `Rule30GateObserver.no_33_after_six`.
+On every tail the pulse word meets the repetition bound of
+`Rule30DrivenEdgeRepetition.driven_factor_repetition_deficit`. The gap word
+meets the bounds of `Rule30RenewalClock.weighted_repeat_deficit` in elapsed
+slots and `Rule30RenewalClock.balanced_repeat_deficit` in numbers of gaps.
+`balanced_clock` bounds the discrepancy from slope 23/5. Whether a Rule 30
+row can realize this symbolic schedule is left open.
 -/
 
 @[expose] public section
-/-! A counterexample to a purely symbolic closure of the weighted
-return-repeat margin. A fixed-length coding of Thue–Morse yields
-pure 3/5 returns, no consecutive short gaps, bounded clock discrepancy,
-and a linear *positive* first-repeat margin on every tail.
-The code also avoids the pure-3/5 projection of the historical
-185 forbidden gap words in PR #725, at commit a9bd6468.
-
-This is a symbolic construction; no finite seed or genuine singleton
-Rule 30 history realizing it is asserted.
-It identifies why bounded discrepancy and the new margin alone
-do not force a contradiction. -/
 
 namespace Ruliology.CellularAutomata.Rule30BalancedClockObstruction
 
@@ -401,7 +396,7 @@ theorem short_separation (i:Nat) (H:gaps i=false):gaps (i+1)=true ∧ gaps (i+2)
 
 theorem no_consecutive_short (i:Nat) (H:gaps i=false):gaps (i+1)=true := (short_separation i H).1
 
-/-- 5R(i) = 13i up to a completely uniform constant. -/
+/-- The clock satisfies `|5R(i) − 23i| ≤ 50` at every index. -/
 theorem balanced_clock (i:Nat):
     5*R i≤23*i+50 ∧ 23*i≤5*R i+50 := by
   have H:∀ b:Bool,∀ r:Fin 15,5*offset b r.val≤23*r.val+50 ∧ 23*r.val≤5*offset b r.val+50 := by decide
@@ -444,6 +439,7 @@ theorem every_tail_weighted_margin (q C:Nat):
   have J:=R_mono (show q≤q+j by omega)
   omega
 
+/-- The return choices have no eventually periodic tail. -/
 theorem gaps_not_eventually_periodic :
     ¬ ∃ T P:Nat,0<P ∧ ∀ t,T≤t→gaps (t+P)=gaps t := by
   rintro ⟨T,P,hP,per⟩
@@ -468,112 +464,3 @@ theorem balanced_margin_witness :
     balanced_clock,gaps_not_eventually_periodic,every_tail_weighted_margin⟩
 
 end Ruliology.CellularAutomata.Rule30BalancedClockObstruction
-
-namespace Ruliology.CellularAutomata.Rule30BalancedClockObstruction
-
-/-! The 64 pure-3/5 forbidden words in the historical union of 185
-gap words at commit
-a9bd6468c4a9879679c83e18eb3d6c97400e5185 of WolframInstitute/Rule30PrizeKit
-(PR #725, original version; not its final revised or merged version).
-Extracted from Rule30PeriodTwoStripCerts16, 17A–G, 18A–C and
-Rule30PeriodTwoPure35Exclusions.pure35FrontierGapWords.
-The other source lists contain a 2 or 4 and therefore cannot occur
-in any pure-3/5 stream. We check this finite language, not the
-strip dynamics or membership in the actual finite-origin orbit. -/
-def pureForbidden : List (List Bool) :=
-  [[false,true,false,false,true,false],
-  [false,false,true,false,false,false,true,false],
-  [false,false,true,false,false,false,false,false,true,false],
-  [false,false,false,false,false,true,false,true,false,false],
-  [false,true,false,false,false,false,false,true,false,false],
-  [true,true,true,false,false,true,false],
-  [false,false,true,true,false,false,true,false],
-  [true,true,false,true,false,true,false,false],
-  [false,true,false,true,true,false,false,true,false],
-  [false,true,false,false,false,true,false],
-  [true,false,true,true,false,false,true,false],
-  [true,true,true,false,false,false,true,false],
-  [false,false,true,true,false,false,false,true,false],
-  [false,false,true,true,true,false,true,true,false],
-  [true,false,false,false,true,false,true,false,false],
-  [true,false,false,false,true,false,true,true,false],
-  [true,false,true,true,false,false,false,true,false],
-  [false,false,false,false,false,false,false,true,false,false],
-  [false,false,false,false,false,true,false,true,true,false],
-  [false,true,false,true,true,true,false,true,true,false],
-  [true,true,false,true,true,true,false,true,true,false],
-  [false,false,true,true,true,false,false],
-  [false,true,false,true,true,true,false,false],
-  [true,true,false,true,true,false,true,false],
-  [true,true,false,true,true,true,false,false],
-  [false,false,true,false,false,false,false,false,false],
-  [false,false,true,true,true,false,true,false,false],
-  [true,true,false,true,true,false,true,true,false],
-  [false,true,false,true,false,false,false,false,false,false],
-  [false,true,false,true,true,true,false,true,false,false],
-  [true,false,true,false,false,true,true,false,true,false],
-  [true,false,true,false,true,true,true,true,false,false],
-  [true,true,false,false,false,false,false,true,false,false],
-  [true,true,false,true,false,false,false,false,false,false],
-  [true,true,false,true,true,true,false,true,false,false],
-  [false,true,false,false,true,true,false],
-  [false,true,true,false,true,false,false],
-  [true,true,false,true,true,false,true],
-  [false,false,true,false,false,false,false,false],
-  [false,true,false,true,false,false,false,false,false],
-  [true,true,false,true,false,false,false,false,false],
-  [false,true,false,false,true,true,true,true,false,false],
-  [true,false,false,false,false,true,false,true,false,false],
-  [true,false,false,false,false,true,false,true,true,false],
-  [true,false,true,false,true,false,false],
-  [true,false,false,false,true,false,false,true],
-  [true,false,true,true,false,true,true,false],
-  [false,false,false,false,false,false,false,true,false],
-  [false,false,false,true,true,false,true,true,false],
-  [false,true,false,false,false,false,false,true,false],
-  [false,true,false,false,false,true,true,false,true],
-  [true,true,false,false,false,false,false,true,false],
-  [true,true,true,true,true,false,false,false,false],
-  [true,true,true,true,true,true,true,false,false],
-  [false,true,false,false,false,false,false,false,true,false],
-  [true,true,false,false,false,false,false,false,true,false],
-  [true,true,false,false,true,true,false,true,true,false],
-  [true,true,true,false,false,false,true,true,false,true],
-  [false,true,false,true,false,true,false],
-  [true,false,true,false,true,true,false],
-  [true,false,true,false,false,false,true],
-  [false,false,true,false,true,true,true,false],
-  [false,true,false,false,false,false,true],
-  [false,true,true,true,true,true,false,false]]
-
-theorem pureForbidden_count:pureForbidden.length=64 := rfl
-
-/-- All 64 words contain a pair of short gaps separated by fewer
-than three long gaps. This is checked on the fixed source list. -/
-def tooClose (w:List Bool):Bool :=
-  (List.range w.length).any (fun i=>
-    (List.range 3).any (fun d=>
-      i+d+1<w.length && !w.getD i true && !w.getD (i+d+1) true))
-
-theorem close_list:pureForbidden.all tooClose=true := by decide
-
-private theorem forbidden_table:
-    pureForbidden.all (fun w=>decide (∀ a b:Bool,∀ r:Fin 15,
-      ¬∀ d:Fin 10,d.val<w.length→two15 a b (r.val+d.val)=w.getD d.val false))=true := by decide
-
-/-- Every occurrence, including across codeword boundaries, of any
-of the projected forbidden words is excluded. No trajectory
-width or time horizon is involved in this certificate. -/
-theorem avoids_historical_pure_forbidden (w:List Bool) (hw:w∈pureForbidden) (i:Nat):
-    ¬∀ d,d<w.length→gaps (i+d)=w.getD d false := by
-  intro E
-  have H:=List.all_eq_true.1 forbidden_table w hw
-  have F:=of_decide_eq_true H
-  apply F (tm (i/15)) (tm (i/15+1)) ⟨i%15,Nat.mod_lt _ (by decide)⟩
-  intro d hd
-  have Q:=E d.val hd
-  rw [read15 i d.val (by have :=d.isLt;omega)] at Q
-  exact Q
-
-end Ruliology.CellularAutomata.Rule30BalancedClockObstruction
-

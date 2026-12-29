@@ -3,22 +3,20 @@ module
 public import Ruliology.CellularAutomata.Rule30AllReturnMarkerBridge
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Western phase from adjacent right diagonals
+
+`two_support_phase_register` recovers the dyadic phase of a western
+clock by probing two adjacent Newton supports. `sparse_gap_decoder` and
+`genuine_gap_chain_headers` constrain the spacing of returns. These
+phase constraints leave centre periodicity open.
 -/
 
 @[expose] public section
-/-
-Two adjacent right-diagonal supports encode an exact dyadic phase
-register of the singleton's actual western clock. No central-period
-hypothesis, bounded horizon, or synthetic trace is used.
--/
+
 namespace Ruliology.CellularAutomata.Rule30TwoSupportPhaseRegister
 open Rule30Diagonals (R D D_zero)
-open Rule30DyadicBandCrossing (first_anti_clock support eval_support_R
-  highBand difs_eval_highBand)
+open Rule30SingletonSupport (support support_read)
+open Rule30DyadicBandCrossing (first_anti_clock highBand difs_eval_highBand)
 open Rule30MahlerLucasEastAlgebra (eval)
 open Rule30DifferenceOrder (difs)
 
@@ -185,7 +183,7 @@ theorem sparse_phase_register (h:Nat):
 depending on its parity. -/
 theorem probe_support (a j:Nat) (ha:1≤a):
     probe a j=eval (support (2*a-j%2)) (a+j/2):=by
-  rw [eval_support_R]
+  rw [support_read]
   unfold probe D R
   congr 1
   omega
@@ -197,7 +195,7 @@ theorem entryCoeff_exact (a eps r:Nat):
     entryCoeff a eps r=difs r (R (2*a-eps)) a:=by
   unfold entryCoeff
   rw [←difs_eval_highBand,show eval (support (2*a-eps))=R (2*a-eps) from
-    funext (eval_support_R _)]
+    funext (support_read _)]
 
 theorem entry_read (a eps r:Nat) (ha:1≤a) (he:eps≤1):
     R (2*a-eps) (a+r)=probe a (2*r+eps):=by
@@ -469,7 +467,7 @@ theorem bounded_return_block_separation (h G:Nat):
 
 open Rule30Jen (cell)
 open Rule30MarkerDecoder (marker)
-open Rule30MarkerNewtonBridge (Kick)
+open Rule30AllReturnMarkerBridge (Kick)
 open Rule30AllReturnMarkerBridge (GapFacts)
 
 /-- Actual GE2 return chains under the alternating-centre hypothesis

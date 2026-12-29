@@ -1,32 +1,144 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30MarkerNewtonBridge
+public import Ruliology.CellularAutomata.Rule30EastMarkerReturns
+public import Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Decoding eastern markers from all four kick gaps
+
+Under eventual centre alternation, `all_gap_facts` relates the 4, 6, 8
+and 10 tick gaps between kicks to `Rule30MarkerDecoder.marker`.
+`full_marker_decoder` reconstructs the marker from centre charges after
+a black marker. `dyadic_lag_both_phases` forces charge disagreement in
+each phase without a marker hypothesis. These constraints leave
+alternation open.
 -/
 
 @[expose] public section
-/-
-Exact analytic decoding of all four GE2 kick lengths from #831 markers
-on the genuine singleton. No larger strip, age limit or new table.
--/
+
 namespace Ruliology.CellularAutomata.Rule30AllReturnMarkerBridge
-open Rule30Jen (cell)
+open Rule30Jen (cell rule)
 open Rule30MarkerDecoder
-open Rule30EastMarkerReturns (phase alt_phase alt_center_period)
-open Rule30MarkerNewtonBridge
+open Rule30EastMarkerReturns (phase alt_phase alt_center_period phase_period actual_first_return least_hit_before)
+open Rule30DyadicBandCrossing (centreCharge centreCharge_read)
+
+/-- At a kick the centre is white and its eastern neighbour is black. -/
+def Kick (t : Nat) : Prop := cell t 0 = false ∧ cell t 1 = true
+
+theorem marker_cells {t : Nat} (H : marker t = true) :
+    cell t 1=false ∧ cell t 2=false ∧ cell t 3=true := by
+  simpa [marker, mark, Bool.and_eq_true, and_assoc] using H
+
+theorem marker_local {t : Nat} (H : marker t = true)
+    (alt : ∀ s≥t, cell (s+1) 0 = !cell s 0) :
+    cell (t+1) 1=cell t 0 ∧ cell (t+2) 1=cell t 0 ∧
+    cell (t+3) 1= !cell t 0 ∧
+    (cell t 0=false → cell (t+4) 1=false) := by
+  obtain ⟨x,y,z⟩:=marker_cells H
+  have C1:=alt t (by omega)
+  have C2:=alt (t+1) (by omega)
+  have C3:=alt (t+2) (by omega)
+  have X1 : cell (t+1) 1=cell t 0 := by
+    change rule (cell t 0) (cell t 1) (cell t 2)=cell t 0
+    rw [x,y]; cases cell t 0 <;> rfl
+  have Y1 : cell (t+1) 2=true := by
+    change rule (cell t 1) (cell t 2) (cell t 3)=true
+    rw [x,y,z];rfl
+  have X2 : cell (t+2) 1=cell t 0 := by
+    change rule (cell (t+1) 0) (cell (t+1) 1) (cell (t+1) 2)=cell t 0
+    rw [C1,X1,Y1]; cases cell t 0 <;> rfl
+  have Y2 : cell (t+2) 2= !cell t 0 := by
+    change rule (cell (t+1) 1) (cell (t+1) 2) (cell (t+1) 3)= !cell t 0
+    rw [X1,Y1]; cases cell t 0 <;> cases cell (t+1) 3 <;> rfl
+  have X3 : cell (t+3) 1= !cell t 0 := by
+    change rule (cell (t+2) 0) (cell (t+2) 1) (cell (t+2) 2)= !cell t 0
+    rw [C2,C1,X2,Y2]; cases cell t 0 <;> rfl
+  refine ⟨X1,X2,X3,fun W=>?_⟩
+  change rule (cell (t+3) 0) (cell (t+3) 1) (cell (t+3) 2)=false
+  rw [C3,C2,C1,X3,W]; cases cell (t+3) 2 <;> rfl
+
+theorem white_charge {T t:Nat} (alt:∀s≥T,cell (s+1) 0= !cell s 0)
+    (ht:T≤t) (W:cell t 0=false) : centreCharge t=cell (t+2) 1 := by
+  rw [centreCharge_read]
+  exact Rule30EastMarkerReturns.white_charge_read ht alt W
+
+/-- The state before a first return of the marker, driven by alternating centre. -/
+def freeState (p:Bool) (n:Nat):State :=
+  run false false (phase p) (fun j=>decide (j=0)) n
+
+theorem read_before (a d n:Nat) (hn:n<d)
+    (alt:∀s≥a,cell (s+1) 0= !cell s 0)
+    (A:marker a=true) (no:∀j,0<j→j<d→marker (a+j)=false):
+    cell (a+n) 1=output (freeState (cell a 0) n) := by
+  have E:run (cell a 1) (cell a 2) (fun i=>cell (a+i) 0)
+      (fun i=>marker (a+i)) n=freeState (cell a 0) n:=by
+    induction n with
+    | zero =>
+      simp [freeState,run,A,start]
+    | succ n ih =>
+      rw [run,ih (by omega),alt_phase a alt n,no (n+1) (by omega) hn]
+      simp [freeState,run]
+  have F:=marker_decode (fun i=>cell (a+i) 0) (fun i=>cell (a+i) 1)
+    (fun i=>cell (a+i) 2) (fun i=>cell (a+i) 3) (fun i=>cell (a+i) 4)
+    (fun _=>rfl) (fun _=>rfl) (fun _=>rfl) n
+  exact F.symm.trans (congrArg output E)
+
+/-- The first marker after time `a` occurs `d` ticks later. -/
+def First (a d:Nat):Prop:=marker a=true ∧ marker (a+d)=true ∧ 0<d ∧
+  ∀j,0<j→j<d→marker (a+j)=false
+
+theorem first_exists {T a:Nat} (_ha:T≤a)
+    (alt:∀s≥T,cell (s+1) 0= !cell s 0) (A:marker a=true):
+    ∃d,First a d:=by
+  obtain ⟨v,hv,V,_⟩:=Rule30EastMarkerReturns.white_marker_cofinal alt (a+1)
+  have H:marker (a+(v-a))=true:=by rwa [show a+(v-a)=v by omega]
+  obtain ⟨d,hpos,_,H1,H2⟩:=least_hit_before a (v-a) (by omega) H
+  exact ⟨d,A,H1,hpos,H2⟩
+
+theorem read_first {T a d n:Nat} (ha:T≤a)
+    (alt:∀s≥T,cell (s+1) 0= !cell s 0) (F:First a d) (hn:n<d):
+    cell (a+n) 1=output (freeState (cell a 0) n):=
+  read_before a d n hn (fun s hs=>alt s (by omega)) F.1 F.2.2.2
+
+theorem phase_first {T a d:Nat} (ha:T≤a)
+    (alt:∀s≥T,cell (s+1) 0= !cell s 0) (F:First a d):
+    Rule30EastMarkerReturns.Valid (cell a 0) d :=
+  actual_first_return a d F.2.2.1 (fun s hs=>alt s (by omega)) F.1 F.2.1 F.2.2.2
+
+theorem white_first_six {T a:Nat} (ha:T≤a)
+    (alt:∀s≥T,cell (s+1) 0= !cell s 0) (A:marker a=true)
+    (W:cell a 0=false):Kick (a+6) := by
+  obtain ⟨d,F⟩:=first_exists ha alt A
+  have V:=phase_first ha alt F
+  rw [W] at V
+  change d=5 ∨ d=9 ∨ (8≤d ∧ d%4=0) at V
+  have P:cell (a+6) 0=false:=by
+    rw [alt_phase a (fun s hs=>alt s (by omega)),W];rfl
+  refine ⟨P,?_⟩
+  by_cases D:d=5
+  · subst d
+    have B:cell (a+5) 0=true:=by
+      rw [alt_phase a (fun s hs=>alt s (by omega)),W];rfl
+    have H:=(marker_local F.2.1 (fun s hs=>alt s (by omega))).1
+    rw [B] at H
+    exact H
+  · have R:=read_first ha alt F (n:=6) (by omega)
+    rw [W] at R
+    exact R
+
+/-- The eastern marker occurs on a black centre tick. -/
+def BlackMarker (a:Nat):Prop:=marker a=true ∧ cell a 0=true
+
+theorem black_kick {T a:Nat} (ha:T≤a)
+    (alt:∀s≥T,cell (s+1) 0= !cell s 0) (A:BlackMarker a):Kick (a+1):=by
+  refine ⟨?_,?_⟩
+  · rw [alt a ha,A.2];rfl
+  · have R:=(marker_local A.1 (fun s hs=>alt s (by omega))).1
+    rw [A.2] at R;exact R
 
 theorem free_succ (p:Bool) (n:Nat):
     freeState p (n+1)=advance (freeState p n) (phase p n) false := by
   simp [freeState,run]
-
-theorem phase_four (p:Bool) (n:Nat):phase p (n+4)=phase p n:=by
-  unfold phase
-  rw [show (n+4)%2=n%2 by omega]
 
 theorem free_period_white (n:Nat) (hn:4≤n):
     freeState false (n+4)=freeState false n:=by
@@ -36,7 +148,7 @@ theorem free_period_white (n:Nat) (hn:4≤n):
   induction k with
   | zero=>rfl
   | succ k ih=>
-    rw [show 4+(k+1)+4=4+k+4+1 by omega,free_succ,ih,phase_four,
+    rw [show 4+(k+1)+4=4+k+4+1 by omega,free_succ,ih,phase_period,
       show 4+(k+1)=4+k+1 by omega,free_succ]
 
 theorem free_period_black (n:Nat) (hn:5≤n):
@@ -47,7 +159,7 @@ theorem free_period_black (n:Nat) (hn:5≤n):
   induction k with
   | zero=>rfl
   | succ k ih=>
-    rw [show 5+(k+1)+4=5+k+4+1 by omega,free_succ,ih,phase_four,
+    rw [show 5+(k+1)+4=5+k+4+1 by omega,free_succ,ih,phase_period,
       show 5+(k+1)=5+k+1 by omega,free_succ]
 
 def OffsetKick (p:Bool) (n:Nat):Prop:=
@@ -63,7 +175,7 @@ theorem free_kick (p:Bool) (n:Nat):
     · have C:n=0∨n=1∨n=2∨n=3∨n=4∨n=5∨n=6∨n=7∨n=8:=by omega
       rcases C with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> cases p <;> decide
     · have E:n=n-4+4:=by omega
-      have Q:phase p n=phase p (n-4):=(congrArg (phase p) E).trans (phase_four p _)
+      have Q:phase p n=phase p (n-4):=(congrArg (phase p) E).trans (phase_period p _)
       have S:freeState p n=freeState p (n-4):=by
         apply (congrArg (freeState p) E).trans
         cases p
@@ -163,7 +275,6 @@ theorem marker_cover {T u:Nat} (hu:T≤u)
         (u:=u+d) (by omega) F.2.1
       exact ⟨a,e,by omega,by omega,by omega,E⟩
 
-
 def WhiteMarker (t:Nat):Prop:=marker t=true∧cell t 0=false
 
 theorem black_before_offset {a d n:Nat} (F:First a d) (hn:n<d)
@@ -185,6 +296,7 @@ theorem black_before_offset {a d n:Nat} (F:First a d) (hn:n<d)
       · rfl
     simpa using (show BlackMarker a from ⟨F.1,B⟩)
 
+/-- Allowed kick lengths and the positions of their accompanying markers. -/
 def GapFacts (t g:Nat):Prop:=
   Gap t g ∧ (g=4∨g=6∨g=8∨g=10) ∧
   (BlackMarker (t-1)↔g=6∨g=10) ∧
@@ -297,12 +409,13 @@ theorem gap_unique {t g h:Nat} (G:Gap t g) (H:Gap t h):g=h:=by
     · exact False.elim (G.2.2.2 h H.2.2.1 R H.2.1)
     · omega
 
+/-- After a marker on the alternating tail, every successive kick gap
+has length 4, 6, 8 or 10 and satisfies the marker tests in `GapFacts`. -/
 theorem all_gap_facts {T u t g:Nat} (hu:T≤u)
     (alt:∀s≥T,cell (s+1) 0= !cell s 0) (U:marker u=true)
     (ht:u≤t) (G:Gap t g):GapFacts t g:=by
   obtain ⟨h,H⟩:=next_gap hu alt U ht G.1
   rwa [gap_unique H.1 G] at H
-
 
 theorem black_marker_iff_long_gap {T u t:Nat} (hu:T≤u)
     (alt:∀s≥T,cell (s+1) 0= !cell s 0) (U:marker u=true)
@@ -424,7 +537,6 @@ theorem charge_gap_iff {T a g:Nat} (ha:T≤a)
         rw [show a+2+j=a+(2+j) by omega,C,ite_eq_right (show ¬(2+j)%2=0 by omega)]
       exact Bool.noConfusion (B.symm.trans K.1)
 
-
 theorem marker_iff_charge_gaps {T u a:Nat} (hu:T≤u)
     (alt:∀s≥T,cell (s+1) 0= !cell s 0) (U:BlackMarker u) (ha:u≤a):
     marker (a+6)=true ↔
@@ -541,7 +653,6 @@ theorem all_charge_defect_window {T u a k:Nat} (hu:T≤u)
   apply H
   rw [HA,HB,sub 5 6 (by decide),sub 5 10 (by decide),sub 2 8 (by decide),S0]
 
-
 /-- The mask version of Jen's theorem gives a sharper bound on the
 white-phase charge directly. No marker or return hypothesis is needed. -/
 theorem white_charge_defect_sharp {T a k:Nat}
@@ -593,7 +704,6 @@ theorem black_charge_defect_sharp {T a k:Nat}
   cases X:cell (s+3) 1 <;> cases Y:cell (s+2*k+3) 1 <;>
     rw [X,Y] at Eq <;> first | cases Eq | rfl
 
-
 open Rule30MahlerLucasEastAlgebra (eval binom2)
 open Rule30DyadicBandCrossing (chargeSupport highBand difs_eval_highBand)
 open Rule30DifferenceOrder (difs difs_two_pow)
@@ -604,13 +714,7 @@ def rawLagCharge (h t:Nat):List Nat:=
   chargeSupport 1 t ++ chargeSupport 1 (t+2^h) ++
     highBand (2^h) (chargeSupport 1 (t+2^h))
 
-private theorem eval_append (xs ys:List Nat) (t:Nat):
-    eval (xs++ys) t=(eval xs t ^^ eval ys t):=by
-  induction xs with
-  | nil=>simp [eval]
-  | cons a xs ih=>
-    simp only [List.cons_append,eval,ih]
-    cases binom2 t a <;> cases eval xs t <;> cases eval ys t <;> rfl
+open Rule30SingletonSupport (eval_append eval_count_parity)
 
 theorem raw_lag_exact (h t:Nat):
     eval (rawLagCharge h t) t=(centreCharge t ^^ centreCharge (t+2^h)):=by
@@ -623,20 +727,6 @@ theorem raw_lag_exact (h t:Nat):
   generalize eval (chargeSupport 1 (t+2^h)) t = y
   generalize eval (chargeSupport 1 (t+2^h)) (t+2^h) = z
   cases x <;> cases y <;> cases z <;> rfl
-
-private theorem eval_count_parity (xs:List Nat) (t:Nat) :
-    eval xs t=decide ((xs.filter (binom2 t)).length%2=1):=by
-  induction xs with
-  | nil=>rfl
-  | cons a xs ih=>
-    rw [eval,ih]
-    cases E:binom2 t a
-    · simp [E]
-    · simp only [List.filter_cons,E,ite_true,List.length_cons,Bool.true_xor]
-      have boolEq:∀x y:Bool,(x=true↔y=true)→x=y:=by decide
-      apply boolEq
-      simp only [Bool.not_eq_true',decide_eq_false_iff_not,decide_eq_true_eq]
-      omega
 
 theorem eval_parity_count (xs:List Nat) (t:Nat):
     eval xs t=true ↔ ((xs.filter (fun b=>binom2 t b)).length)%2=1:=by

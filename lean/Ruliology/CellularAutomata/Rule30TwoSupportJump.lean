@@ -1,28 +1,21 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
+public import Ruliology.CellularAutomata.Rule30SingletonSupport
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Reading a later centre cell from two Newton supports
+
+`twoSupportBit_correct` propagates the supports at `M-1` and `M` to any
+date `n ≥ M ≥ 1`. `rank_cap_A_sharp` and `rank_cap_B_sharp` test the
+cutoffs on arbitrary inputs. `singleton_closed_cap_error` tracks the last
+ranks on the singleton itself. The transfer gives no sublinear time bound.
 -/
 
 @[expose] public section
-/-! Exact two-support propagation with rank cutoff, for the singleton.
-This does not assert sublinear complexity of the propagation. -/
+
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
-
-def support (k:Nat):List Nat:=U Rule30Realization.seed 0 k
-
-private theorem seed_right (p:Int) (h:0<p):Rule30Realization.seed p=false:=by
-  simp [Rule30Realization.seed,show p≠0 by omega]
-
-theorem support_read (k t:Nat):eval (support k) t=R k t:=by
-  have H:=diagonal_recurrence Rule30Realization.seed 0 seed_right t k
-  simpa [support,R,Rd,Rule30Realization.evol_seed] using H
 
 private theorem sum_congr (f g:Nat→Bool) (t:Nat)
     (h:∀r<t,f r=g r):xorSum f t=xorSum g t := by
@@ -107,6 +100,8 @@ def twoSupportBit (M n:Nat) (A B:List Nat):Bool:=
   let d:=n-M+1
   fromPair (eval (clip (n-(d+1)/2) A)) (eval (clip (n-d/2) B)) d n
 
+/-- For `1 ≤ M ≤ n` the clipped supports at `M-1` and `M` suffice to
+compute the singleton centre at time `n`. -/
 theorem twoSupportBit_correct (M n:Nat) (hm:1≤M) (hn:M≤n):
     twoSupportBit M n (support (M-1)) (support M)=Rule30Jen.cell n 0:=by
   let d:=n-M+1
@@ -132,7 +127,6 @@ theorem double_from_two (M:Nat) (hm:1≤M):
     show 2*M-(M+1+1)/2=(3*M-1)/2 by omega,
     show 2*M-(M+1)/2=3*M/2 by omega] using H
 
-
 /-- Pure support algebra: integration shifts each surviving mask
 by one after XOR-normalized OR multiplication. -/
 def supportAdvance (A B:List Nat):Nat→List Nat×List Nat
@@ -140,15 +134,6 @@ def supportAdvance (A B:List Nat):Nat→List Nat×List Nat
   | d+1=>
     let q:=supportAdvance A B d
     (q.2,(combined q.2 q.1).map (·+1))
-
-theorem support_step (k:Nat):
-    support (k+2)=(combined (support (k+1)) (support k)).map (·+1) := by
-  unfold support
-  rw [U]
-  have z:Rule30Realization.seed (0-(k+2:Nat))=false:=by
-    simp [Rule30Realization.seed,show (k:Int)+2≠0 by omega]
-  rw [z]
-  rfl
 
 theorem supportAdvance_exact (k d:Nat):
     supportAdvance (support k) (support (k+1)) d=
@@ -169,7 +154,6 @@ theorem dyadic_from_support_pair (M e:Nat) (hm:1≤M) (h: M≤2^e):
   rw [show M-1+1=M by omega,show M-1+(2^e-M)+1=2^e by omega] at E
   rw [E]
   exact singleton_dyadic_center e
-
 
 /-! Sharpness for arbitrary boundary supports, not for the singleton pair. -/
 def pulse (C t:Nat):Bool := decide (t=C)
@@ -267,6 +251,8 @@ theorem mask_eq_pulse_through (C t:Nat) (h:t≤C):
   · have Hlt:t<C:=by omega
     simp [eval,pulse,H,degree_outside Hlt]
 
+/-- For arbitrary inputs, the last allowed rank of the first support alone
+can turn the output black when the second support is empty. -/
 theorem rank_cap_A_sharp (d n:Nat) (hd:2≤d) (hn:(d+1)/2≤n):
     fromPair (eval [n-(d+1)/2]) (eval []) d n=true := by
   rw [fromPair_congr (eval [n-(d+1)/2]) (eval []) (inputA 0 (n-(d+1)/2)) (inputB 0 (n-(d+1)/2)) d n
@@ -274,6 +260,8 @@ theorem rank_cap_A_sharp (d n:Nat) (hd:2≤d) (hn:(d+1)/2≤n):
     (fun r _=>rfl)]
   simpa using pulse_at_cap 0 d n (by omega) hd (by omega)
 
+/-- For arbitrary inputs, the last allowed rank of the second support alone
+can turn the output black when the first support is empty. -/
 theorem rank_cap_B_sharp (d n:Nat) (hd:2≤d) (hn:d/2≤n):
     fromPair (eval []) (eval [n-d/2]) d n=true := by
   rw [fromPair_congr (eval []) (eval [n-d/2]) (inputA 1 (n-d/2)) (inputB 1 (n-d/2)) d n
@@ -305,7 +293,6 @@ theorem smaller_B_fails (d n c:Nat) (hd:2≤d) (hn:d/2≤n)
     change true≠fromPair silent silent d n
     rw [pair_zero]
     decide
-
 
 /-! Exact Boolean derivative along the maximal-speed characteristic.
 Arbitrary background, not only the zero background of the sharpness examples. -/
@@ -955,6 +942,7 @@ theorem no_alt_of_cofinal_double_black
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 
 /-! Exact equal-cap erasure, derived from the two-channel transport and
 the reference recurrence. All words are actual reference reads, not
@@ -1157,6 +1145,7 @@ theorem exact_joint_erasure (P Q:Nat→Bool) (C k:Nat):
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 
 theorem survivalWord_monotone (P Q:Nat→Bool) (C i j:Nat) (h:i≤j)
     (w:survivalWord P Q C i=false):survivalWord P Q C j=false :=by
@@ -1184,6 +1173,7 @@ theorem rising_word_erasure (P Q P' Q':Nat→Bool) (C k:Nat)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 
 open Rule30MahlerLucasEastAlgebra
 theorem shift_pair (P Q:Nat→Bool):
@@ -1286,6 +1276,7 @@ theorem exact_odd_joint_erasure (P Q:Nat→Bool) (C k:Nat) (hc:0<C):
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 /-- Two black centres at distance two force a rising pair of colours
@@ -1366,6 +1357,7 @@ theorem oddClip_two_black (M C k:Nat) (hm:1≤M) (hc:2≤C) (hk:3≤k)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 
 /-- Strengthens the two-target obstruction: each white phase prediction
 must itself be white if the two earlier black centres are present. -/
@@ -1431,6 +1423,7 @@ theorem no_alt_of_cofinal_single_black
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 /-! A failed last-rank cut forces exact coincidence on the preceding
@@ -1495,10 +1488,10 @@ theorem clip_failure_forces_coincidence (M C k:Nat)
     cases b:D (C+k-2) (C+i) <;>
     cases u:D (C+k-1) (C+i) <;> simp_all
 
-
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30Diagonals
 
 /-- Two adjacent coincident pairs and a second coincidence of the
@@ -1582,6 +1575,7 @@ theorem three_black_clip_failures_impossible (M C k:Nat)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 
 /-- All four predictions use the same two initial supports. The three
 white forecasts and the final black one test a single time parity. -/
@@ -1643,6 +1637,7 @@ theorem no_alt_of_cofinal_mixed_clip
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 /-! The exact two-channel response reduces to three Boolean indicators,
@@ -1743,6 +1738,7 @@ theorem odd_earlier_erased_of_black (P Q P' Q':Nat→Bool) (C k:Nat) (hk:0<k)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 def rankParity (xs:List Nat) (c:Nat):Bool :=
@@ -1823,6 +1819,7 @@ theorem source_cap_certificate (M C k:Nat)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 /-- Exact error of the cap-truncated singleton prediction.
@@ -1873,6 +1870,7 @@ theorem singleton_closed_cap_error (M C k:Nat)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 private theorem eq_of_true_iff (a b:Bool) (h:(a=true)↔(b=true)):a=b:=by
@@ -1991,6 +1989,7 @@ theorem dyadic_two_rank_certificate (m:Nat)
 end Ruliology.CellularAutomata.Rule30TwoSupportJump
 
 namespace Ruliology.CellularAutomata.Rule30TwoSupportJump
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 
 private theorem dyadic_rank_read (xs:List Nat) (m:Nat)
@@ -2026,7 +2025,7 @@ private theorem cap_white_boolean (a b W E:Bool) (h:(W&&E)=false):
   revert h
   cases a <;> cases b <;> cases W <;> cases E <;> decide
 
-/-- If the previous dyadic central bit is white, the last-rank cut
+/-- If the centre bit at the preceding dyadic time is white, the last-rank cut
 error at the doubled date is independent of the earlier omitted
 coefficient. The only possible error is the later cap coefficient
 times the all-white characteristic flag. -/

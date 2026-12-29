@@ -3,20 +3,16 @@ module
 public import Ruliology.CellularAutomata.Rule30ZeroWallDiagonals
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Right-special factors of a 3/5 return word
+
+`no_finite_unique_special` excludes eventual uniqueness of the right-special
+factor for a constrained nonzero finite origin. `singleton_every_return_tail`
+and `singleton_pure35_return_complexity` give unbounded additive complexity
+excess under centre alternation and pure 3/5 returns. The restriction on
+returns is a hypothesis.
 -/
 
 @[expose] public section
-/-! A purely symbolic restriction on pure 3/5 returns: a gap decision
-word with at most one right-special factor for all sufficiently large lengths cannot be
-the gate of a nonzero finitely supported constrained zero-wall row.
-The expansion 0 ↦ 100, 1 ↦ 10000 preserves uniqueness of right-special
-factors after an explicit symbolic threshold. In particular any finite
-constrained origin requires unbounded additive complexity excess in the
-return decision word itself. -/
 
 namespace Ruliology.CellularAutomata.Rule30GapSpecialFactors
 open Rule30ZeroBoundary Rule30ZeroWallDiagonals
@@ -780,6 +776,3 @@ theorem singleton_pure35_return_complexity {T:Nat}
   singleton_every_return_tail alt _ (pulse_of_pure (by simpa using start) pure) q
 
 end Ruliology.CellularAutomata.Rule30GapSpecialFactors
-
-
-

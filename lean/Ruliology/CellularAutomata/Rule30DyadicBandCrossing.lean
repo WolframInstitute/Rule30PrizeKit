@@ -1,21 +1,24 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
+public import Ruliology.CellularAutomata.Rule30SingletonSupport
 public import Ruliology.CellularAutomata.Rule30LeftReset
 public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 public import Ruliology.CellularAutomata.Rule30DifferenceOrder
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Newton coefficients at dyadic crossings
+
+`high_band_eval` removes the leading Lucas bit when low ranks cannot
+contribute. `singleton_translation_charge` uses the first western
+anti-period to locate the first changed coefficient at each dyadic lag.
+`no_alt_of_separate_support_parities` gives a sufficient obstruction to
+centre alternation. Cofinal occurrence of those parities remains open.
 -/
 
 @[expose] public section
-/-! Exact high-band Newton extraction on the actual singleton.
-No simulated width or time horizon is involved. -/
+
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 
 private theorem eq_bool_of_true_iff {a b:Bool} (h:a=true↔b=true):a=b:=by
@@ -80,12 +83,9 @@ theorem high_band_eval (n r:Nat) (xs:List Nat) (hr:r<2^n)
       rw [z]
       simpa [highBand] using er
 
-private theorem seed_right (p:Int) (h:0<p):Rule30Realization.seed p=false:=by
-  simp [Rule30Realization.seed,show p≠0 by omega]
 private theorem seed_left (p:Int) (h:p<0-(0:Nat)):Rule30Realization.seed p=false:=by
   simp [Rule30Realization.seed,show p≠0 by omega]
 
-def support (k:Nat):List Nat:=U Rule30Realization.seed 0 k
 def band (n k:Nat):List Nat:=highBand (2^n) (support k)
 def read (n k r:Nat):Bool:=eval (band n k) r
 
@@ -95,15 +95,10 @@ The bound comes from the true single black origin, not from a
 chosen computational cutoff. -/
 theorem singleton_high_read (n r k:Nat) (hr:r<2^n) (far:2*r<k):
     R k (2^n+r)=read n k r := by
-  have E:=diagonal_recurrence Rule30Realization.seed 0 seed_right (2^n+r) k
   have H:=high_band_eval n r (support k) hr (fun a ha=>by
     have K:=support_lower Rule30Realization.seed 0 0 seed_left k a ha
     omega)
-  change eval (support k) (2^n+r)=Rd Rule30Realization.seed 0 k (2^n+r) at E
-  have eq:Rd Rule30Realization.seed 0 k (2^n+r)=R k (2^n+r):=by
-    simp [Rd,R,Rule30Realization.evol_seed]
-  rw [eq] at E
-  exact E.symm.trans H
+  exact (support_read k _).symm.trans H
 
 /-- The three local defect checks on a west-moving ray through a
 dyadic centre crossing can be written entirely in the high band
@@ -133,47 +128,6 @@ theorem and_crossing_iff (n r:Nat) (hn:1≤n) (hr:r<2^n):
     read n (2^n+2*r+1) r=(read n (2^n+2*r) r&&read n (2^n+2*r-1) r) := by
   obtain ⟨a,b,c⟩:=crossing_reads n r hn hr
   rw [a,b,c]
-
-private theorem sym_preserves_nodup (xs ys:List Nat) (h:ys.Nodup):(sym xs ys).Nodup:=by
-  induction xs with
-  | nil => exact h
-  | cons a xs ih =>
-    unfold sym toggle
-    split
-    · exact ih.erase _
-    · exact List.nodup_cons.mpr ⟨by assumption,ih⟩
-
-private theorem orMul_nodup (xs ys:List Nat):(orMul xs ys).Nodup:=by
-  induction xs with
-  | nil=>exact List.nodup_nil
-  | cons a xs ih=>exact sym_preserves_nodup _ _ ih
-
-private theorem shifted_nodup {xs:List Nat} (h:xs.Nodup):(xs.map (·+1)).Nodup:=by
-  induction xs with
-  | nil=>exact List.nodup_nil
-  | cons a xs ih=>
-    refine List.nodup_cons.mpr ⟨?_,ih (List.nodup_cons.mp h).2⟩
-    intro conflict
-    obtain ⟨b,hb,e⟩:=List.mem_map.mp conflict
-    change b+1=a+1 at e
-    exact (List.nodup_cons.mp h).1 (show a∈xs by rwa [show a=b by omega])
-
-theorem support_nodup (k:Nat):(support k).Nodup:=by
-  unfold support
-  cases k with
-  | zero=>change (constant (Rule30Realization.seed 0)).Nodup; unfold constant; split <;> decide
-  | succ k=>
-    cases k with
-    | zero=>
-      unfold U
-      apply sym_preserves_nodup
-      apply shifted_nodup; change (constant (Rule30Realization.seed 0)).Nodup; unfold constant; split <;> decide
-    | succ k=>
-      unfold U
-      apply sym_preserves_nodup
-      apply shifted_nodup
-      unfold combined
-      exact sym_preserves_nodup _ _ (orMul_nodup _ _)
 
 private theorem highBand_nodup (N:Nat) {xs:List Nat} (h:xs.Nodup):(highBand N xs).Nodup:=by
   induction xs with
@@ -261,8 +215,7 @@ theorem crossing_three_exact_read (n k:Nat):
   exact ⟨read_zero n k,read_power_two n k 0,read_power_two n k 1⟩
 
 /-- The order-one delta identity is the exact AND test.
-Replay the previously established local obstruction in this file
-to make the algebraic criterion standalone. -/
+It gives the XOR update used by `three_and_obstruction`. -/
 theorem and_to_delta {j t:Nat} (hj:1≤j)
     (h:D (j-1) t=(D j t && D (j+1) t)):
     D (j+1) (t+1)=xor (D j t) (D (j+1) t) := by
@@ -374,6 +327,7 @@ theorem no_alt_of_cofinal_highBand (h:∀m,∃n,m≤n∧HighBandWitness n):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 
 /-! A clock transfer between the true moving left edge and the
@@ -526,6 +480,7 @@ theorem first_scaled_band_disagreement (m r eps:Nat) (hm:1≤m)
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 
 /-- Uniform left-coordinate clock from the existing transducer theorem. -/
@@ -596,6 +551,7 @@ theorem stable_scaled_band_all (m r eps:Nat) (hm:1≤m)
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 
 /-- The antiperiodic left-clock charge is a parity on only three
@@ -639,28 +595,12 @@ theorem cofinal_anti_band_charge (h j T:Nat)
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 open Rule30LeftReset Rule30LeftUnbounded
 
-/-! Replay of the generic unbounded anti-period argument from the
-Kit's Rule30LeftAntiPeriod.D_antiperiodic_unbounded. The original
-module also contains unrelated large numerical certificates;
-this local proof uses only its two structural precursor theorems,
-D_period_unbounded and D_evper_or_evwhite. -/
-
-private theorem step_break {P:Nat→Prop} (h0:P 0) (h1:P 1):
-    ∀m,¬P m→∃j,j+2≤m ∧ P j ∧ P (j+1) ∧ ¬P (j+2)
-  | 0,h=>False.elim (h h0)
-  | 1,h=>False.elim (h h1)
-  | m+2,h=>by
-    by_cases H:P (m+1)
-    · by_cases G:P m
-      · exact ⟨m,by omega,G,H,h⟩
-      · obtain ⟨j,hj,A,B,C⟩:=step_break h0 h1 m G
-        exact ⟨j,by omega,A,B,C⟩
-    · obtain ⟨j,hj,A,B,C⟩:=step_break h0 h1 (m+1) H
-      exact ⟨j,by omega,A,B,C⟩
-
+/-- The first failed period becomes an anti-period. Once the intervening
+diagonal is white, `D_step` makes the lag difference constant. -/
 private theorem anti_of_period_break {j L:Nat}
     (a:EvPer (D j) L) (b:EvPer (D (j+1)) L) (c:¬EvPer (D (j+2)) L):
     ∃T,∀t≥T,D (j+2) (t+L)= !D (j+2) t :=by
@@ -700,22 +640,10 @@ private theorem anti_of_period_break {j L:Nat}
       dsimp [delta] at H
       cases A:D (j+2) (t+L) <;> cases B:D (j+2) t <;> simp_all
 
-/-- For every dyadic lag, some real western diagonal induces
-a three-coefficient parity charge at ALL sufficiently large
-dyadic scales. Its actual spatial index is fixed for that lag;
-this is deliberately not a claim about a centre crossing. -/
-theorem singleton_cofinal_anti_band_charges (h:Nat):
-    ∃j≤2^(2*2^h),∃m0,∀m≥m0,AntiBandCharge m h j :=by
-  obtain ⟨j,hj,fail⟩:=D_period_unbounded (2^h) (Nat.two_pow_pos h)
-  obtain ⟨i,hi,A,B,C⟩:=step_break
-    (P:=fun k=>EvPer (D k) (2^h)) (D_zero_evper _) (D_one_evper _) j fail
-  obtain ⟨T,ht⟩:=anti_of_period_break A B C
-  obtain ⟨m0,H⟩:=cofinal_anti_band_charge h (i+2) T ht
-  exact ⟨i+2,by omega,m0,H⟩
-
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 open Rule30LeftReset Rule30LeftUnbounded
 open Rule30DifferenceOrder (dif difs difs_succ' difs_add difs_xor difs_shift difs_const difs_two_pow)
@@ -773,15 +701,10 @@ theorem difs_eval_at_zero (xs:List Nat) (hn:xs.Nodup) (a:Nat):
       simp [N]
     · simp [List.mem_cons,E]
 
-theorem eval_support_R (k t:Nat):eval (support k) t=R k t:=by
-  have E:=diagonal_recurrence Rule30Realization.seed 0 seed_right t k
-  change eval (support k) t=Rd Rule30Realization.seed 0 k t at E
-  simpa [Rd,R,Rule30Realization.evol_seed] using E
-
 def memberBit (k a:Nat):Bool:=decide (a∈support k)
 
 theorem memberBit_difs (k a:Nat):memberBit k a=difs a (R k) 0:=by
-  rw [←show eval (support k)=R k from funext (eval_support_R k)]
+  rw [←show eval (support k)=R k from funext (support_read k)]
   exact (difs_eval_at_zero _ (support_nodup k) a).symm
 
 /-- Translating the trace by H=2^h changes coefficient a by
@@ -867,6 +790,15 @@ theorem first_anti_clock (h:Nat):
   intro t hh
   simpa only [show j-2+2=j by omega] using hs t (by omega)
 
+/-- For every dyadic lag, some real western diagonal induces
+a three-coefficient parity charge at ALL sufficiently large
+dyadic scales. Its actual spatial index is fixed for that lag;
+this is deliberately not a claim about a centre crossing. -/
+theorem singleton_cofinal_anti_band_charges (h:Nat):
+    ∃j≤2^(2*2^h),∃m0,∀m≥m0,AntiBandCharge m h j :=by
+  obtain ⟨j,hj,T,_,anti⟩ := first_anti_clock h
+  exact ⟨j,hj,cofinal_anti_band_charge h j T anti⟩
+
 /-- Compare R_k(t) with the later R_(k+2H)(t+H), preserving
 the left-edge depth. First discrepancy of the actual traces. -/
 theorem aligned_first_read {h j T a:Nat}
@@ -932,6 +864,9 @@ theorem aligned_first_charge {h j T a:Nat}
       (g:=R (2*a-j)) a 0 (fun r hr _=>E r (by omega)),Nat.add_zero,N]
     cases R (2*a-j) a <;> rfl
 
+/-- For each dyadic lag there is a bounded western depth `j` such that,
+for all sufficiently large `a`, the first nonzero translated coefficient
+of diagonal `2*a-j` has index `a`. -/
 theorem singleton_translation_charge (h:Nat):
     ∃j≤2^(2*2^h),∃T,∀a≥T,
       (∀b<a,TranslationCharge h (2*a-j) b=false) ∧
@@ -942,6 +877,7 @@ theorem singleton_translation_charge (h:Nat):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30Diagonals Rule30MahlerLucasEastAlgebra
 
 /-- Explicit first nine western rays, once tick four is reached.
@@ -1016,6 +952,7 @@ theorem period_two_translation_charge (q:Nat) (hq:4≤q):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 
 /-- In every adjacent pair of supports (M-1,M), one even index
 k witnesses the exact translation defect at rank k/2+4.
@@ -1034,6 +971,7 @@ theorem period_two_adjacent_support_charge (M:Nat) (hM:9≤M):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 open Rule30DifferenceOrder (dif difs difs_succ' difs_add difs_xor difs_shift difs_const difs_two_pow)
 
@@ -1183,6 +1121,7 @@ theorem first_charge_visible_iff (q:Nat):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 open Rule30DifferenceOrder (dif difs difs_succ' difs_add difs_xor difs_shift difs_const difs_two_pow)
 
@@ -1256,7 +1195,7 @@ theorem chargeSupport_read (h k t:Nat):
   change ((eval (support (k+2*2^h)) t ^^
     (eval (support (k+2*2^h)) (t+2^h) ^^ eval (support (k+2*2^h)) t)) ^^
     eval (support k) t)=_
-  simp only [eval_support_R]
+  simp only [support_read]
   cases R (k+2*2^h) t <;> cases R (k+2*2^h) (t+2^h) <;> rfl
 
 theorem first_charge_member (q:Nat) (hq:4≤q):
@@ -1303,6 +1242,7 @@ theorem centreCharge_read (t:Nat):
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 open Rule30Jen (cell cell_left)
 
@@ -1384,6 +1324,7 @@ theorem no_alt_of_cofinal_constant_charges
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 open Rule30Jen (cell)
 
@@ -1421,19 +1362,6 @@ theorem seam_eight_basis (r b:Nat):
   simp only [Nat.zero_ne_one,or_false]
   have pos:=Nat.two_pow_pos r
   omega
-
-private theorem eval_count_parity (xs:List Nat) (t:Nat) :
-    eval xs t=decide ((xs.filter (binom2 t)).length%2=1):=by
-  induction xs with
-  | nil=>rfl
-  | cons a xs ih=>
-    rw [eval,ih]
-    cases E:binom2 t a
-    · simp [E]
-    · simp only [List.filter_cons,E,ite_true,List.length_cons,Bool.true_xor]
-      apply eq_bool_of_true_iff
-      simp only [Bool.not_eq_true',decide_eq_false_iff_not,decide_eq_true_eq]
-      omega
 
 def seamTime (r:Nat):Nat:=8*(2^r-1)
 def seamResidualSupport (r:Nat):List Nat:=
@@ -1496,6 +1424,7 @@ theorem no_alt_of_cofinal_residual_mismatch
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 open Rule30Jen (cell cell_left rule)
 
@@ -1708,6 +1637,7 @@ theorem no_alt_of_separate_cofinal_witnesses
 end Ruliology.CellularAutomata.Rule30DyadicBandCrossing
 
 namespace Ruliology.CellularAutomata.Rule30DyadicBandCrossing
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals
 theorem block_basis (h q e b:Nat) (he:e<2^h):
     binom2 (2^h*q+e) b=true ↔

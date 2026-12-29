@@ -2,14 +2,16 @@ module
 
 public import Ruliology.CellularAutomata.Rule30EastMarkerReturns
 
-@[expose] public section
-/- Additional structural collapse and rank-budget argument; no increasing width. -/
-
 /-!
-A fixed-width structural closure of the white-only marker branch.
-This extends Dusty Galindo's #831, via Rule30EastMarkerReturns.
-The same eleven-cell strip is used; there is no growing horizon.
+# Black markers recur under centre alternation
+
+`white_only_forces_period_eight` makes a white-only marker tail periodic,
+contradicting `Rule30MarkerDecoder.marker_not_eventuallyPeriodic` in
+`no_white_only_tail`. `black_marker_window` bounds the wait using a rank
+on aligned strip states. The assumption of alternation remains open.
 -/
+
+@[expose] public section
 
 namespace Ruliology.CellularAutomata.Rule30WhiteOnlyCollapse
 open Rule30EastMarkerReturns
@@ -142,7 +144,6 @@ theorem rank_bound_fin : ∀ i:Fin 512, rank i.val≤13:=by decide +kernel
 theorem rank_bound (n:Nat) (hn:n<512):rank n≤13:=rank_bound_fin ⟨n,hn⟩
 
 end Ruliology.CellularAutomata.Rule30WhiteOnlyCollapse
-
 
 namespace Ruliology.CellularAutomata.Rule30WhiteOnlyCollapse
 open Rule30EastMarkerReturns
@@ -287,7 +288,7 @@ theorem white_only_forces_period_eight {T u:Nat} (hu:T≤u)
       · exact False.elim (hne (white_only_residue hu alt A white s hs X))
     rw [Z t (by omega) E,Z (t+8) (by omega) (by omega)]
 
-/-- Galindo's marker aperiodicity excludes the whole white-only
+/-- `Rule30MarkerDecoder.marker_not_eventuallyPeriodic` excludes the whole white-only
 branch, without a growing strip or an unproved GE2 assumption. -/
 theorem no_white_only_tail {T u:Nat} (hu:T≤u)
     (alt:∀t≥T,cell (t+1) 0= !cell t 0)
@@ -434,7 +435,7 @@ theorem plateau_marker {u N:Nat} (P:Prefix u N)
     exact X _ _
   · rw [P.off t (by omega) (by omega) H,P.off (t+8) (by omega) (by omega) (by omega)]
 
-/-- Galindo's finite-window lag-eight defect forces a strict rank
+/-- `Rule30MarkerDecoder.marker_defect` at lag eight forces a strict rank
 increase in every sufficiently long aligned window. -/
 theorem rank_must_rise {u N:Nat} (P:Prefix u N)
     (alt:∀t≥u,cell (t+1) 0= !cell t 0)

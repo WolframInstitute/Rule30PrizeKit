@@ -1,8 +1,16 @@
 module
+
 public import Ruliology.CellularAutomata.Rule30Certificates.MarkerReturnCore
 
-/-! Kernel check of the fixed marker-return transition table. -/
+/-!
+# First-return table for the black starting phase
+
+`init_black` checks the initial marker states and `black_stages` verifies
+all 17 transitions used by `Rule30EastMarkerReturns.strip_return_iff`.
+-/
+
 @[expose] public section
+
 namespace Ruliology.CellularAutomata.Rule30EastMarkerReturns
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 10000
@@ -46,6 +54,5 @@ theorem black_stages (i:Nat) (hi:i<17):checkStage true i=true:=by
   · exact black_stage_14
   · exact black_stage_15
   · exact black_stage_16
-
 
 end Ruliology.CellularAutomata.Rule30EastMarkerReturns

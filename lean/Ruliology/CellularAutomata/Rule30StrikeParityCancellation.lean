@@ -4,17 +4,16 @@ public import Ruliology.CellularAutomata.Rule30StrikeOriginRigidity
 public import Ruliology.CellularAutomata.Rule30StrikeCutoffFixture
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Changes of parity between two edge strikes
+
+`gap_flip_iff_or_charge` expresses a parity change as the XOR of readings
+between the strikes. `cofinal_record_flips` gives arbitrarily many changes
+before arrival at the centre, and `record_compensation_split` describes
+how they can cancel. A final odd difference is not guaranteed.
 -/
 
 @[expose] public section
-/-! A uniform obstruction to parity survival from a single right-rim
-doubling. On genuine singleton trajectories, arbitrarily many
-gap parity changes can be reproduced before either strike reaches
-the centre. This is not a counterexample to central aperiodicity. -/
+
 namespace Ruliology.CellularAutomata.Rule30StrikeParityCancellation
 open Rule30Realization (seed)
 open Rule30Strikes
@@ -164,8 +163,8 @@ theorem distinct_period_positive_gap {a b P:Nat} (ab:a≤b)
   · unfold gap
     omega
 
-/-- The first cluster cut at period one separates age zero from
-every age H>=2. The exact cutoff was already certified from #865. -/
+/-- The period-one cutoff separates age zero from
+every age `H ≥ 2` by `Rule30StrikeCutoffFixture.cutoff_one`. -/
 theorem base_positive (H:Nat) (h:2≤H):∀n,0<gap 0 H n:=
   distinct_period_positive_gap (Nat.zero_le H)
     ((Rule30StrikeCutoffFixture.cutoff_one 0).2 (by decide))

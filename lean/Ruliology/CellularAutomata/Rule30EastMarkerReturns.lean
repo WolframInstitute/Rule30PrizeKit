@@ -1,11 +1,20 @@
 module
+
 public import Ruliology.CellularAutomata.Rule30Certificates.MarkerReturnWhiteCheck
 public import Ruliology.CellularAutomata.Rule30Certificates.MarkerReturnBlackCheck
 
-/-! Exact marker returns for an alternating centre; extending Dusty Galindo’s
-MarkerDecoder with a checked finite transition certificate and an infinite tail
-argument. Tigran Nersissian with ChatGPT (OpenAI). -/
+/-!
+# First returns of the eastern 001 marker
+
+`strip_return_iff` characterizes the first return times for both starting
+phases on the eleven-cell strip by a checked transition table.
+`white_marker_window` and `white_only_charge_skeleton` transfer constraints
+to the singleton under eventual centre alternation. The free eastern
+boundary permits paths whose realization by the singleton is unknown.
+-/
+
 @[expose] public section
+
 namespace Ruliology.CellularAutomata.Rule30EastMarkerReturns
 open Rule30Jen (cell rule EventuallyPeriodic)
 open Rule30Prize (center)
@@ -248,7 +257,7 @@ theorem black_interval_marker_mod6 {u v:Nat} (_huv:u≤v)
 
 /-- Quantitative cofinality of WHITE-phase hits, conditional on
 eventual centre alternation. A black-only interval long enough
-would make the marker period six on Galindo's forbidden window.
+would force period six throughout the window of `Rule30MarkerDecoder.marker_defect`.
 The factor 8 is a structural bound, not a simulation result. -/
 theorem white_marker_window {T a:Nat} (ha:T≤a)
     (alt:∀t≥T,cell (t+1) 0= !cell t 0):
@@ -520,6 +529,8 @@ theorem reach_complete (p:Bool) (n s:Nat) (h:s∈table p (cut p n)):Reach p n s:
 def StripReturn (p:Bool) (d:Nat):Prop:=
   ∃n s e,d=n+1 ∧ Reach p n s ∧ hit (step (phase p n) e s)=true
 
+/-- For either initial phase, `Valid` describes exactly the possible first
+returns of the marker on the free eleven-cell strip. -/
 theorem strip_return_iff (p:Bool) (d:Nat):StripReturn p d↔Valid p d:=by
   constructor
   · rintro ⟨n,s,e,rfl,H,K⟩
@@ -592,4 +603,3 @@ theorem white_only_charge_skeleton {T u:Nat} (hu:T≤u)
   exact ⟨H.2.2.2.1,H2.1⟩
 
 end Ruliology.CellularAutomata.Rule30EastMarkerReturns
-

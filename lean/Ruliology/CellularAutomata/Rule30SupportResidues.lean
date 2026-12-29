@@ -1,42 +1,25 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
+public import Ruliology.CellularAutomata.Rule30SingletonSupport
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Residue classes and the carry at a dyadic cutoff
+
+`singleton_quotient` folds `Rule30SingletonSupport.support` modulo `2^h`
+by parity. For supports clipped below `2^m`, `clipped_recurrence` isolates
+a carry at residue zero and `recover_carry` reads it from adjacent profiles.
+`qSeq_period` concerns the full quotient modulo 16. It leaves periodicity
+of the centre column open.
 -/
 
 @[expose] public section
-/-! Exact residue and clipped-support carry calculus for Rule 30's singleton.
-Private review draft. Based on Tigran Nersissian's support-set research and
-previous AI-assisted Lean formalizations, using the Kit's Mahler–Lucas East
-Algebra (credit in upstream README). No claim of P1 or P3 resolution. -/
+
 namespace Ruliology.CellularAutomata.Rule30SupportResidues
+open Rule30SingletonSupport
 open Rule30MahlerLucasEastAlgebra Rule30Diagonals Rule30FiniteDiagonals
 open Rule30Jen (cell)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
-def support (k:Nat):List Nat:=U Rule30Realization.seed 0 k
-
-private theorem seed_right (p:Int) (h:0<p):Rule30Realization.seed p=false:=by
-  simp [Rule30Realization.seed,show p≠0 by omega]
-
-theorem support_read (k t:Nat):eval (support k) t=R k t:=by
-  have H:=diagonal_recurrence Rule30Realization.seed 0 seed_right t k
-  simpa [support,R,Rd,Rule30Realization.evol_seed] using H
-
-theorem support_step (k:Nat):
-    support (k+2)=(combined (support (k+1)) (support k)).map (·+1) := by
-  unfold support
-  rw [U]
-  have z:Rule30Realization.seed (0-(k+2:Nat))=false:=by
-    simp [Rule30Realization.seed,show (k:Int)+2≠0 by omega]
-  rw [z]
-  rfl
-
 def wread (w:Nat→Bool):List Nat→Bool
   | []=>false
   | a::xs=>xor (w a) (wread w xs)
@@ -69,22 +52,6 @@ private theorem wread_append (w:Nat→Bool) (xs ys:List Nat):
     simp only [List.cons_append,wread,ih]
     cases w a <;> cases wread w xs <;> cases wread w ys <;> rfl
 
-private theorem toggle_nd (a:Nat) (xs:List Nat) (h:xs.Nodup):
-    (toggle a xs).Nodup:=by
-  unfold toggle;split
-  · exact h.erase a
-  · exact List.nodup_cons.mpr ⟨by assumption,h⟩
-
-private theorem sym_nd (xs ys:List Nat) (h:ys.Nodup):(sym xs ys).Nodup:=by
-  induction xs with
-  | nil=>exact h
-  | cons a xs ih=>exact toggle_nd a _ ih
-
-private theorem mul_nd (xs ys:List Nat):(orMul xs ys).Nodup:=by
-  induction xs with
-  | nil=>simp [orMul]
-  | cons a xs ih=>exact sym_nd _ _ ih
-
 private theorem wread_erase (w:Nat→Bool) (a:Nat) (xs:List Nat)
     (nd:xs.Nodup) (h:a∈xs):
     wread w (xs.erase a)=xor (w a) (wread w xs):=by
@@ -110,7 +77,7 @@ private theorem wread_sym (w:Nat→Bool) (xs ys:List Nat) (h:ys.Nodup):
   induction xs with
   | nil=>simp [sym,wread]
   | cons a xs ih=>
-    rw [sym,wread_toggle _ _ _ (sym_nd _ _ h),ih,wread]
+    rw [sym,wread_toggle _ _ _ (sym_preserves_nodup _ _ h),ih,wread]
     cases w a <;> cases wread w xs <;> cases wread w ys <;> rfl
 
 private theorem wread_product (w:Nat→Bool) (xs ys:List Nat):
@@ -118,40 +85,12 @@ private theorem wread_product (w:Nat→Bool) (xs ys:List Nat):
   induction xs with
   | nil=>rfl
   | cons a xs ih=>
-    rw [orMul,wread_sym _ _ _ (mul_nd _ _),wread_map,ih,wread]
+    rw [orMul,wread_sym _ _ _ (orMul_nodup _ _),wread_map,ih,wread]
 
 private theorem wread_combined (w:Nat→Bool) (xs ys:List Nat) (nd:ys.Nodup):
     wread w (combined xs ys)=
       xor (xor (wread w xs) (wread w ys)) (wread (fun x=>wread (fun y=>w (x|||y)) ys) xs):=by
-  rw [combined,wread_sym _ _ _ (mul_nd _ _),wread_sym _ _ _ nd,wread_product]
-
-private theorem shift_nodup {xs:List Nat} (h:xs.Nodup) : (xs.map (·+1)).Nodup := by
-  induction xs with
-  | nil=>exact List.nodup_nil
-  | cons j xs ih=>
-    refine List.nodup_cons.mpr ⟨?_,ih (List.nodup_cons.mp h).2⟩
-    intro N
-    obtain ⟨k,hk,E⟩:=List.mem_map.mp N
-    have eq:k=j:=by change k+1=j+1 at E; omega
-    exact (List.nodup_cons.mp h).1 (eq ▸ hk)
-
-theorem U_nodup_all (x : Int→Bool) (M:Int) (j:Nat) : (U x M j).Nodup := by
-  cases j with
-  | zero=>change (constant (x M)).Nodup;cases x M <;> decide
-  | succ j=>
-    cases j with
-    | zero=>
-      unfold U
-      apply sym_nd
-      apply shift_nodup
-      change (constant (x M)).Nodup
-      cases x M <;> decide
-    | succ j=>
-      unfold U
-      apply sym_nd
-      apply shift_nodup
-      unfold combined
-      exact sym_nd _ _ (mul_nd _ _)
+  rw [combined,wread_sym _ _ _ (orMul_nodup _ _),wread_sym _ _ _ nd,wread_product]
 
 /-- Every weighted parity of residue classes is preserved, not just
 a particular Lucas evaluation. -/
@@ -161,7 +100,7 @@ def ResidueEq (h:Nat) (xs ys:List Nat):Prop:=
 def project (h:Nat) (xs:List Nat):List Nat:=sym (xs.map (·%2^h)) []
 
 theorem project_nd (h:Nat) (xs:List Nat):(project h xs).Nodup:=
-  sym_nd _ _ List.nodup_nil
+  sym_preserves_nodup _ _ List.nodup_nil
 
 theorem project_residue (h:Nat) (xs:List Nat):ResidueEq h xs (project h xs):=by
   intro w
@@ -211,6 +150,8 @@ theorem qSeq_nd (h k:Nat):(qSeq h k).Nodup:=by
     | zero=>exact project_nd _ _
     | succ k=>exact project_nd _ _
 
+/-- At every depth `k`, `qSeq h k` preserves all weighted residue parities
+of the singleton support modulo `2^h`. -/
 theorem singleton_quotient (h:Nat):∀k,ResidueEq h (support k) (qSeq h k)
   | 0=>by change ResidueEq h [0] (project h [0]);exact project_residue _ _
   | 1=>by change ResidueEq h [1] (project h [1]);exact project_residue _ _
@@ -221,7 +162,6 @@ theorem singleton_quotient (h:Nat):∀k,ResidueEq h (support k) (qSeq h k)
         (singleton_quotient h (k+1)) (singleton_quotient h k)
     intro w
     exact (H w).trans (project_residue _ _ w)
-
 
 /-- The order-sensitive normalized lists themselves enter a 12-cycle
 after index one in the sixteen-residue quotient. -/
@@ -236,30 +176,17 @@ theorem qSeq_period_pair : ∀n, qSeq 4 (n+13)=qSeq 4 (n+1) ∧
         qStep 4 (qSeq 4 (n+2)) (qSeq 4 (n+1))
       rw [A,B]
 
+/-- Modulo 16 the support lists repeat after 12 steps from index one. -/
 theorem qSeq_period (n:Nat) (hn:1≤n):qSeq 4 (n+12)=qSeq 4 n:=by
   obtain ⟨A,_⟩:=qSeq_period_pair (n-1)
   simpa only [show n-1+13=n+12 by omega,show n-1+1=n by omega] using A
-
-private theorem eval_count (xs:List Nat) (r:Nat):
-    eval xs r=decide ((xs.filter (fun z=>binom2 r z)).length%2=1):=by
-  induction xs with
-  | nil=>rfl
-  | cons a xs ih=>
-    rw [eval,ih]
-    cases h:binom2 r a with
-    | false=>simp [h]
-    | true=>
-      simp only [List.filter_cons,h,ite_true,List.length_cons]
-      by_cases E:(xs.filter (fun z=>binom2 r z)).length%2=1
-      · simp [E,show ((xs.filter (fun z=>binom2 r z)).length+1)%2≠1 by omega]
-      · simp [E,show ((xs.filter (fun z=>binom2 r z)).length+1)%2=1 by omega]
 
 /-- At the seam H, the integrated series reads only rank H−1
 of the integrand, not a whole prefix parity. -/
 theorem seam_rank (m:Nat) (xs:List Nat):
     eval (xs.map (·+1)) (2^m)=
       decide ((xs.filter (fun z=>decide (z=2^m-1))).length%2=1):=by
-  rw [eval_count]
+  rw [eval_count_parity]
   have E:∀z:Nat,binom2 (2^m) (z+1)=decide (z=2^m-1):=by
     intro z
     have H:0<2^m:=Nat.two_pow_pos m
@@ -424,6 +351,8 @@ theorem recover_carry (m h j:Nat) (hm:h≤m):
   cases carry m (j+2) <;> cases wread (fun x=>decide (x%2^h=0))
     (qStep h (clippedState m h (j+1)) (clippedState m h j)) <;> rfl
 
+/-- At time `2^m` the centre bit is the difference at residue zero between
+the clipped profile and the prediction from the preceding two profiles. -/
 theorem dyadic_center_from_profiles (m h:Nat) (hm:1≤m) (hh:h≤m):
     cell (2^m) 0=xor (wread (fun x=>decide (x%2^h=0)) (clippedState m h (2^m)))
       (wread (fun x=>decide (x%2^h=0))
@@ -432,6 +361,5 @@ theorem dyadic_center_from_profiles (m h:Nat) (hm:1≤m) (hh:h≤m):
   have E:=recover_carry m h (2^m-2) hh
   rw [show 2^m-2+2=2^m by omega,show 2^m-2+1=2^m-1 by omega] at E
   exact (Rule30Diagonals.center_eq_R (2^m)).trans E
-
 
 end Ruliology.CellularAutomata.Rule30SupportResidues

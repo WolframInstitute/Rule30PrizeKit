@@ -5,13 +5,15 @@ public import Ruliology.CellularAutomata.Rule30MaskedJen
 public import Ruliology.CellularAutomata.Rule30Certificates.MarkerReturnData
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Projection onto the eleven-cell marker strip
+
+`step_projection` and `hit_strip` relate strip transitions and marker
+tests to the singleton. `checkStage` checks one step of the table used
+to prove `Rule30EastMarkerReturns.strip_return_iff`.
 -/
 
 @[expose] public section
+
 namespace Ruliology.CellularAutomata.Rule30EastMarkerReturns
 open Rule30Jen (cell rule EventuallyPeriodic)
 open Rule30Prize (center)

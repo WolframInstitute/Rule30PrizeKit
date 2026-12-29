@@ -4,18 +4,16 @@ public import Ruliology.CellularAutomata.Rule30SpacingRenormalization
 public import Std
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Window length for decoding a spaced gate word
+
+For the transformation in `Rule30SpacingRenormalization`, `no_short_decoder`
+exhibits an obstruction to every zero-preserving 16-cell decoder even on
+pure 3/5 words with the stated spacing constraints. `decode17_exact` proves
+the 17-cell formula under `Spaced` and `NoFour`. Realization of the
+obstruction by the singleton is a separate question.
 -/
 
 @[expose] public section
-/-! The eight-column reduction and the nonlinear gate inverse
-have incompatible support budgets on the raw pure-3/5 class.
-The fixed periodic witness below refutes a radius-15, zero-preserving
-spatial decoder; it is not asserted to be a finite seed or a genuine
-singleton orbit. -/
 
 namespace Ruliology.CellularAutomata.Rule30ShortDecoderObstruction
 open Rule30ZeroBoundary Rule30SpacingRenormalization
@@ -287,6 +285,8 @@ theorem witness_decoder_obstruction :
       (by rw [zrow_lam,witness_black])
       (fun k lo hi=>by rw [zrow_lam,witness_white k lo hi])
 
+/-- No zero-preserving 16-cell rule decodes all spaced pure 3/5 words
+satisfying `No33` and `NoFour`. -/
 theorem no_short_decoder (D:(Fin 16→Bool)→Bool) (zero:D (fun _=>false)=false) :
     ¬∀ g, Pure35 g → No33 g → Spaced g → NoFour g → ∀ t k, 16≤k →
       D (win16 (fun j=>recon (boundary (transform g)) j t) k)=
@@ -295,7 +295,6 @@ theorem no_short_decoder (D:(Fin 16→Bool)→Bool) (zero:D (fun _=>false)=false
   have E:=H G G_pure35 G_no33 G_spaced G_nofour 31 2603 (by decide)
   rw [witness_decoder_obstruction.2.2.1,zero,witness_decoder_obstruction.2.2.2] at E
   contradiction
-
 
 /-- A 17-cell window is sufficient: the exact eight-tick light cone
 of the original row, translated by the eight-cell cut. -/
@@ -326,6 +325,8 @@ theorem cone_translate (L R:Nat→Bool) (d t k:Nat) (fit: t<k)
     have C:=ih q (by omega) (fun i a b=>h i (by omega) (by omega))
     rw [show d+q+2=d+(q+2) by omega,show d+q+1=d+(q+1) by omega,A,B,C]
 
+/-- For `Spaced` words satisfying `NoFour`, the 17-cell rule recovers
+the decoded boundary at every depth from 17 onwards. -/
 theorem decode17_exact (g:Nat→Bool) (sp:Spaced g) (nf:NoFour g)
     (t k:Nat) (hk:17≤k) :
     decode17 (win17 (fun j=>recon (boundary (transform g)) j t) k)=

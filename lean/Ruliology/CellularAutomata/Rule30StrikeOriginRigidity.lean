@@ -3,22 +3,21 @@ module
 public import Ruliology.CellularAutomata.Rule30AlternatingStrikeArrival
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Translated strikes and their western origins
+
+`parallel_iff_west` recovers the western row from a translated strike.
+`singleton_copy_break` and `edge_gap_cannot_stabilize` use the finite
+left edge to rule out persistent copies. `dyadic_record_odd_gap` gives
+an odd gap at the first break of a dyadic period. Its parity can still
+change before the centre.
 -/
 
 @[expose] public section
-/-! General translation of the west recovery argument of Gareth Herbert
-in Rule30StrikePeriods (pinned PR #865).
-Unlike a returning prefix, the two copied strikes may have arbitrary
-relative spatial displacement. Their actual finite western origins
-determine a necessary bound on parallel travel. -/
+
 namespace Ruliology.CellularAutomata.Rule30StrikeOriginRigidity
 open Rule30Realization (evol seed evol_seed)
 open Rule30Strikes
-open Rule30StrikePeriods (diag)
+open Rule30StrikePeriods (diag seed_left)
 open Rule30FiniteConfigs (evol_left evol_left_edge evol_eq_false_of_lt)
 open Rule30AlternatingStrikeArrival (edge_arrival_parity)
 open Rule30Diagonals (R)
@@ -157,10 +156,6 @@ theorem no_oblique_copy {lo:Int} (root:x lo=true) (left:∀z<lo,x z=false)
       evol_eq_false_of_lt left _ _ (by omega)] at F
     contradiction
 
-private theorem seed_left : ∀z<0,seed z=false:=by
-  intro z hz
-  simp [seed,show z≠0 by omega]
-
 /-- Every obliquely shifted copy of a real singleton strike fails at
 or before the larger of the two western diagonal depths. -/
 theorem singleton_copy_break {q:Cell} (b:Black seed q) (P:Nat) (S:Int)
@@ -205,14 +200,8 @@ theorem edge_gap_cannot_stabilize (a b n:Nat)
     ∃k≤(diag (strike seed (b,b) n)).toNat,
       (strike seed (b,b) (n+k)).1≠(strike seed (a,a) (n+k)).1+
         ((strike seed (b,b) n).1-(strike seed (a,a) n).1):=by
-  have BA:Black seed (a,a):=by
-    unfold Black
-    rw [evol_seed]
-    exact Rule30Diagonals.R_zero a
-  have BB:Black seed (b,b):=by
-    unfold Black
-    rw [evol_seed]
-    exact Rule30Diagonals.R_zero b
+  have BA := Rule30StrikePeriods.edge_black a
+  have BB := Rule30StrikePeriods.edge_black b
   have A:=strike_level (x:=seed) (a,(a:Int)) n
   have B:=strike_level (x:=seed) (b,(b:Int)) n
   obtain ⟨k,hk,H⟩:=same_level_gap_break (strike_black BA n) (strike_black BB n)
@@ -220,12 +209,6 @@ theorem edge_gap_cannot_stabilize (a b n:Nat)
   exact ⟨k,hk,by rw [strike_add,strike_add];exact H⟩
 
 def edgeRow (a n:Nat):Nat := (strike seed (a,(a:Int)) n).1
-
-private theorem edge_black (a n:Nat):Black seed (strike seed (a,(a:Int)) n):=by
-  apply strike_black
-  unfold Black
-  rw [evol_seed]
-  exact Rule30Diagonals.R_zero a
 
 /-- At any cut, subsequent constant gap is *equivalent* to a band
 of right-diagonal reads at the two real current ages, without
@@ -245,8 +228,8 @@ theorem edge_parallel_iff_reads (a b n d:Nat) (ab:a≤b):
     have H:=strike_level (x:=seed) (b,(b:Int)) n
     simpa [q] using H
   have Q:q=(p.1+P,p.2+(P:Int)):=Prod.ext (by dsimp [P];omega) (by dsimp [P];omega)
-  have BP:Black seed p:=edge_black a n
-  have BQ:Black seed q:=edge_black b n
+  have BP:Black seed p:=strike_black (Rule30StrikePeriods.edge_black a) n
+  have BQ:Black seed q:=strike_black (Rule30StrikePeriods.edge_black b) n
   have I:=parallel_iff_west BP P d (P:Int) (show Black seed (p.1+P,p.2+(P:Int)) from Q ▸ BQ)
   have matchEq:(∀k≤d,edgeRow b (n+k)=edgeRow a (n+k)+(edgeRow b n-edgeRow a n)) ↔
       (∀k≤d,strike seed q k=((strike seed p k).1+P,(strike seed p k).2+(P:Int))) :=by
@@ -329,6 +312,8 @@ theorem rim_record_gap (J H a:Nat) (P:Per J H) (N:¬Per (J+1) H):
   rw [rim_step (a+H),rim_step a,A,antiperiod P N]
   cases R (J+1) (edgeRow a J) <;> simp <;> omega
 
+/-- When period `2^h` first fails at diagonal `J+1`, edge starts `2^h`
+apart have an odd row gap there, for `h ≥ 1`. -/
 theorem dyadic_record_odd_gap (J h a:Nat) (hh:1≤h)
     (P:Per J (2^h)) (N:¬Per (J+1) (2^h)):
     (edgeRow (a+2^h) (J+1)-edgeRow a (J+1))%2=1:=by

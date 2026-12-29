@@ -1,26 +1,35 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30PatchAncestryBound
+public import Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers
+public import Ruliology.CellularAutomata.Rule30FiniteRoots
+public import Ruliology.CellularAutomata.Rule30DistinctionHorizons
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Finite ancestors of rows with a fixed eastern suffix
+
+With endpoints `±a`, `family_iff` identifies the free interval in a
+depth-`s` ancestor by tracing the rightmost difference. `word_bijection`
+parametrizes the resulting rows by Boolean words. For `K < a`,
+`modified_exists_iff` makes `patch_depth_bound` sharp. The classification
+fixes the suffix east of `K` and leaves the western interior free.
 -/
 
 @[expose] public section
-/-! Exact finite-depth freedom under true endpoints and one-sided
-agreement, without enumerating rows. -/
+
 namespace Ruliology.CellularAutomata.Rule30FiniteAncestryFamily
 open Rule30Realization (evol seed evol_seed)
-open Rule30Jen (cell)
+open Rule30Jen (cell cell_eq_false_of_lt cell_left_edge)
 open Rule30FiniteRoots
 open Rule30DistinctionHorizons
-open Rule30PatchAncestryBound (singleton_span)
 open Rule30ZeroBoundaryBarriers (evol_restart evol_local_ge)
 set_option maxHeartbeats 1000000
 
+theorem singleton_span (a:Nat):Span (cell a) (-(a:Int)) (a:Int):=by
+  refine ⟨by omega,cell_left_edge a,?_,cell_eq_false_of_lt a,?_⟩
+  · exact Rule30Diagonals.R_zero a
+  · exact Rule30Diagonals.cell_eq_false_of_gt a
+
+/-- Finite rightmost discrepancy existence, with a prescribed lower bound. -/
 private theorem rightmost_or_agree (x y:Int→Bool) (hi:Int)
     (out:∀p>hi,x p=y p):∀(n:Nat) (lo:Int),hi-lo≤(n:Int)→
       (∀p≥lo,x p=y p) ∨ ∃r≥lo,r≤hi ∧ HasRightmostDistinction x y r
@@ -46,7 +55,6 @@ private theorem rightmost_or_agree (x y:Int→Bool) (hi:Int)
           · exact A p (by omega)
         · exact Or.inr ⟨lo,by omega,by omega,E,fun p hp=>A p (by omega)⟩
       · exact Or.inr ⟨r,by omega,hR,D⟩
-
 
 private theorem east_distinction {x y:Int→Bool} {r:Int}
     (D:HasRightmostDistinction x y r) (s:Nat):
@@ -257,13 +265,45 @@ theorem word_bijection (a s:Nat) (K:Int) (hs:s≤a)
     rw [I] at Y
     exact False.elim (E.1 (X.trans Y.symm))
 
-/-- The prior upper bound is sharp using exactly the stated
-one-sided constraints, including the true endpoints. -/
+/-- A nontrivial modification confined west of K in an age-a row
+with the real endpoints ±a cannot have a finite ancestor deeper
+than floor((a+K-1)/2). This uses the genuine singleton comparison. -/
+theorem patch_depth_bound (a s:Nat) (K:Int) (y x:Int→Bool)
+    (hy:Span y (-(a:Int)) (a:Int)) (hx:FiniteNonzero x)
+    (he:evol x s=y) (neq:y≠cell a) (out:∀p>K,y p=cell a p):
+    2*(s:Int)+1≤(a:Int)+K:=by
+  obtain ⟨lo,hi,hspan⟩:=hx
+  obtain ⟨L,R⟩:=ancestor_endpoints hspan hy he
+  have hs:s≤a:=by have := hspan.ordered; omega
+  obtain ⟨z,A,hz⟩ := (family_iff a s K hs y).mp ⟨hy,out,x,⟨lo,hi,hspan⟩,he⟩
+  apply Classical.byContradiction
+  intro h
+  have E : z = cell (a-s) := by
+    funext p
+    apply A
+    rw [free_interval a s K p hs]
+    omega
+  rw [E, restart_singleton a s hs] at hz
+  exact neq hz.symm
+
+/-- A direct uniqueness guard for a proposed age-a row. A sufficiently
+deep finite ancestor and agreement east of K already force the
+entire original singleton row. -/
+theorem deep_ancestry_rigid (a s:Nat) (K:Int) (y x:Int→Bool)
+    (hy:Span y (-(a:Int)) (a:Int)) (hx:FiniteNonzero x)
+    (he:evol x s=y) (out:∀p>K,y p=cell a p)
+    (deep:(a:Int)+K<2*(s:Int)+1):y=cell a:=by
+  by_cases E:y=cell a
+  · exact E
+  · exact False.elim (Int.not_lt_of_ge (patch_depth_bound a s K y x hy hx he E out) deep)
+
+/-- For `K < a`, a modified row with a depth-`s` ancestor exists exactly
+when `2s + 1 ≤ a + K`. The free interval supplies a witness. -/
 theorem modified_exists_iff (a s:Nat) (K:Int) (hk:K<(a:Int)):
     (∃y,Family a s K y ∧ y≠cell a) ↔ 2*(s:Int)+1≤(a:Int)+K:=by
   constructor
   · rintro ⟨y,⟨hy,out,⟨x,hx,he⟩⟩,neq⟩
-    exact Rule30PatchAncestryBound.patch_depth_bound a s K y x hy hx he neq out
+    exact patch_depth_bound a s K y x hy hx he neq out
   · intro H
     have hs:s≤a:=by omega
     have P:0<freeCount a s K:=by
@@ -280,6 +320,8 @@ theorem modified_exists_iff (a s:Nat) (K:Int) (hk:K<(a:Int)):
     dsimp [w] at C
     cases cell a (freeLeft a s+(s:Int)+0) <;> simp_all
 
+/-- At the last depth permitting a modification, one or two input bits
+are free. At the next depth none are free. -/
 theorem near_threshold_counts (a:Nat) (K:Int)
     (lo:-(a:Int)<K) (hi:K<(a:Int)):
     let s:=((a:Int)+K-1).toNat/2

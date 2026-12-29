@@ -3,17 +3,17 @@ module
 public import Ruliology.CellularAutomata.Rule30CentreMerger
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Motion of the boundary for a strike period
+
+`FirstBad` marks the leftmost black cell whose strike does not follow a
+given period. `frontier_genealogy` traces its motion through retreats and
+horizontal births. Under centre alternation, `centre_origin` traces a
+crossing back to its source and `forced_birth_of_quick_crossing` gives
+a speed condition for a birth. The argument does not bound all crossings.
 -/
 
 @[expose] public section
-/-! Physical-row frontier of a strike-period cutoff.  The integer frontier
-is defined by the first real black cell failing a fixed positive period.
-Large moves are exactly horizontal run births, not arbitrary moves of a
-symbolic separator.  Uses the actual singleton throughout. -/
+
 namespace Ruliology.CellularAutomata.Rule30PeriodBoundary
 open Rule30Jen (cell cell_left rule)
 open Rule30Realization (evol seed evol_seed)
@@ -93,8 +93,8 @@ theorem long_jump_iff {P t:Nat}{q r:Int}(pos:0<P)(Q:FirstBad P t q)(R:FirstBad P
     have E:q=r∨q=r+1∨q=r+2:=by omega
     rcases E with E|E|E <;> rw [E] at Q <;> exact Bool.noConfusion (Q.1.symm.trans (by assumption))
 
-/-- Exact two-cell retreat: the first bad outlet moves to a
--- previous white site two cells west of its predecessor. -/
+/-- A two-cell retreat of the first bad outlet is characterized by
+the word `11001` in row `t`. -/
 theorem two_jump_iff {P t:Nat}{q r:Int}(pos:0<P)(Q:FirstBad P t q)(R:FirstBad P (t+1) r):
     q=r+2 ↔ cell t (r-2)=true ∧ cell t (r-1)=true ∧ cell t r=false ∧
       cell t (r+1)=false ∧ cell t (r+2)=true:=by
@@ -117,7 +117,6 @@ theorem two_jump_iff {P t:Nat}{q r:Int}(pos:0<P)(Q:FirstBad P t q)(R:FirstBad P 
       rw [C] at E;contradiction
     · have E:q=r∨q=r+1:=by omega
       rcases E with E|E <;> rw [E] at Q <;> exact Bool.noConfusion (Q.1.symm.trans (by assumption))
-
 
 /-- A new first failure farther than two cells west is a completely
 isolated newborn in the new cap: above and both sides are white. -/
@@ -190,8 +189,6 @@ theorem frontier_link_iff {P t:Nat}{q r:Int}(pos:0<P)(Q:FirstBad P t q)(R:FirstB
     change rule (cell t (r+1-1)) (cell t (r+1)) (cell t (r+1+1))=true
     rw [show r+1-1=r by omega,show r+1+1=q by omega,A,B,Q.1]
     rfl
-
-
 
 /-- A strike-period cutoff between two consecutive black centre
 visits has an EXACT physical frontier crossing: +1 to -1. -/
@@ -268,7 +265,6 @@ theorem frontier_exists_at {P E t:Nat}(_pos:0<P)(cut:∀u,Follows seed (u,u) P�
   have edge:cell t t=true:=by simpa [Rule30Diagonals.R] using Rule30Diagonals.R_zero t
   obtain ⟨q,_,Q⟩:=first_exists_of_bad edge (fun H=>Nat.not_lt_of_ge late ((cut t).1 H))
   exact ⟨q,Q⟩
-
 
 /-- The finite physical trajectory has an exact most recent birth:
 either every step continued the original capped component, or the
@@ -375,7 +371,6 @@ theorem centre_origin {T a P E:Nat}(alt:Alt T)(late:T≤a)(W:cell a 0=false)(pos
     have rr:1≤f (i+1):=by have Q:=frontier_mono pos f F (i+1) n (by omega);rw [fn] at Q;exact Q
     have KK:Linked (Cap (a+2)) (E+i+1,f (i+1)) (a+2,1):=by simpa [en,fn] using K
     exact ⟨E+i,f (i+1),by omega,u,rr,N,(cap_mono (B:=a+3) (by omega) KK).trans endLink⟩
-
 
 /-- The five-cell birth condition in the same right-moving ray
 orientation as the original Newton supports U_j. No left/right

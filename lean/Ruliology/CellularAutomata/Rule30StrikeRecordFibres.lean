@@ -3,16 +3,17 @@ module
 public import Ruliology.CellularAutomata.Rule30StrikeInverseFrontier
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Fibres and missed crossings of edge strikes
+
+`fibre_exact` describes the origins at each row by consecutive inverse
+thresholds. `unit_record_split` computes the split at a dyadic record.
+Under alternation, `alternating_missed_lower` and `cofinal_interior_births`
+force arbitrarily late interior births reaching the centre. This leaves
+the unconditional density of black centre cells open.
 -/
 
 @[expose] public section
-/-! Exact dyadic phase transport of the edge-origin fibre partition.
-This links right-diagonal period records to global strike cutoffs
-and to inverse-frontier plateaus, without scanning larger horizons. -/
+
 namespace Ruliology.CellularAutomata.Rule30StrikeRecordFibres
 open Rule30Realization (seed)
 open Rule30Strikes
@@ -32,6 +33,8 @@ theorem cut_mono (n t:Nat):cut n t≤cut n (t+1):=by
   have V: t+1≤edgeRow a n:=(cut_spec n (t+1) a).1 (Nat.le_refl _)
   exact (cut_spec n t a).2 (by omega)
 
+/-- The starts reaching row `t` at step `n` form the half-open interval
+from `cut n t` to `cut n (t+1)`. -/
 theorem fibre_exact (n t a:Nat):
     edgeRow a n=t ↔ cut n t≤a ∧ a<cut n (t+1):=by
   have P:=cut_spec n t a
@@ -101,15 +104,9 @@ theorem record_gap_mean (J H a b:Nat) (ab:a≤b) (P:Per J H) (N:¬Per (J+1) H):
   cases U:R (J+1) (edgeRow a J) <;> cases V:R (J+1) (edgeRow b J) <;>
     simp [U,V] at D E ⊢ <;> omega
 
-private theorem edge_black (a n:Nat):Black seed (strike seed (a,a) n):=by
-  apply strike_black
-  unfold Black
-  rw [Rule30Realization.evol_seed]
-  exact Rule30Diagonals.R_zero a
-
 /-- Every occupied edge-origin row is a genuinely black R cell. -/
 theorem row_black (a n:Nat):R n (edgeRow a n)=true:=by
-  have B:=edge_black a n
+  have B:=strike_black (Rule30StrikePeriods.edge_black a) n
   unfold Black at B
   rw [Rule30Realization.evol_seed,Rule30StrikeInverseFrontier.edge_col] at B
   exact B
@@ -428,7 +425,7 @@ theorem alternating_missed_lower {T:Nat}
   have C:=jumps_upper s four k
   omega
 
-/-- If the previous centre is white, a black centre missed by
+/-- If the centre was white one tick earlier, a black centre missed by
 the inverse frontier contains no actual right-edge strike. -/
 theorem missed_not_on_edge (n:Nat)
     (white:Rule30Jen.cell n 0=false) (no:frontier n=frontier (n+1)):
@@ -441,7 +438,7 @@ theorem missed_not_on_edge (n:Nat)
     · have R:=strike_level (x:=seed) (a,(a:Int)) n
       rw [E] at R
       have P:strike seed (a,a) n=(n,0):=Prod.ext (by simp only at R;omega) E
-      have B:=edge_black a n
+      have B:=strike_black (Rule30StrikePeriods.edge_black a) n
       rw [P] at B
       unfold Black at B
       rw [Rule30Realization.evol_seed,white] at B
@@ -452,7 +449,7 @@ theorem missed_not_on_edge (n:Nat)
   omega
 
 /-- The interior birth pattern of the black forest: 1000 in the
-previous row. The new black cell has no incoming black strike
+preceding row. The new black cell has no incoming black strike
 from the right or from above. -/
 def Born (q:Cell):Prop:=
   0<q.1 ∧ Rule30Jen.cell (q.1-1) (q.2-1)=true ∧

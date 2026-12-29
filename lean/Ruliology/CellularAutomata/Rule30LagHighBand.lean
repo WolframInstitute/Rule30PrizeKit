@@ -3,17 +3,17 @@ module
 public import Ruliology.CellularAutomata.Rule30AllReturnMarkerBridge
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# High ranks of a dyadic lag difference
+
+`raw_origin_lower` bounds the first possible rank from the western
+origin. For `r + 2^h < 2^m + 8`, `dyadic_lag_four_supports` and
+`dyadic_lag_clipped` express the charge difference by four bounded
+support reads. `lag8_block_or_spill` locates a nonzero read in each
+phase assuming centre alternation. It leaves alternation open.
 -/
 
 @[expose] public section
-/-
-Exact origin-aware high-band reduction of the dyadic Newton lag charge.
-Uses the actual singleton clock, not a new bounded-age calculation.
--/
+
 namespace Ruliology.CellularAutomata.Rule30LagHighBand
 open Rule30Jen (cell cell_eq_false_of_lt)
 open Rule30Diagonals (R D)
@@ -118,26 +118,18 @@ theorem raw_high_band {m h r:Nat} (N:8≤2^m) (hr:r<2^m)
   have Z:=raw_origin_lower (by omega : 8≤2^m+r) M
   omega
 
-/-- In particular, lag eight never needs any rank below the highest
-power of two in t, at ANY date t≥8. -/
-theorem lag8_full_block (m r:Nat) (N:8≤2^m) (hr:r<2^m):
-    (centreCharge (2^m+r) ^^ centreCharge (2^m+r+8))=
-      eval (highBand (2^m) (rawLagCharge 3 (2^m+r))) r:=by
-  rw [←show eval (rawLagCharge 3 (2^m+r)) (2^m+r)=
-    (centreCharge (2^m+r) ^^ centreCharge (2^m+r+8)) from raw_lag_exact 3 _]
-  exact raw_high_band N hr (by change r+8<2^m+8;omega)
+/-- The lag-`2^h` difference of centre charges uses only the high band
+when the shifted phase lies below `2^m + 8`. -/
+theorem dyadic_lag_high_band (m h r : Nat) (N : 8 ≤ 2^m) (hr : r < 2^m)
+    (buffer : r + 2^h < 2^m + 8) :
+    (centreCharge (2^m+r) ^^ centreCharge (2^m+r+2^h)) =
+      eval (highBand (2^m) (rawLagCharge h (2^m+r))) r := by
+  rw [← raw_lag_exact h]
+  exact raw_high_band N hr buffer
 
-
-open Rule30DyadicBandCrossing (support eval_support_R difs_eval_highBand)
+open Rule30SingletonSupport (support support_read eval_append)
+open Rule30DyadicBandCrossing (difs_eval_highBand)
 open Rule30DifferenceOrder (difs_shift difs_xor difs_two_pow)
-
-private theorem list_eval_append (xs ys:List Nat) (t:Nat):
-    eval (xs++ys) t=(eval xs t ^^ eval ys t):=by
-  induction xs with
-  | nil=>simp [eval]
-  | cons a xs ih=>
-    simp only [List.cons_append,eval,ih]
-    cases binom2 t a <;> cases eval xs t <;> cases eval ys t <;> rfl
 
 /-- The raw list represents the full translated charge trace,
 not just its value at the central evaluation date. -/
@@ -146,7 +138,7 @@ theorem raw_trace (h k v:Nat):
     ((R (k+4) (v+2) ^^ R k v) ^^
       (R (k+2^h+4) (v+2^h+2) ^^ R (k+2^h) (v+2^h))):=by
   unfold rawLagCharge
-  rw [list_eval_append,list_eval_append,←difs_eval_highBand,difs_two_pow]
+  rw [eval_append,eval_append,←difs_eval_highBand,difs_two_pow]
   change ((eval (chargeSupport 1 k) v ^^ eval (chargeSupport 1 (k+2^h)) v) ^^
     (eval (chargeSupport 1 (k+2^h)) (v+2^h) ^^ eval (chargeSupport 1 (k+2^h)) v))=_
   rw [chargeSupport_read,chargeSupport_read,chargeSupport_read]
@@ -160,7 +152,7 @@ private theorem projected_read (N k b v:Nat):
     difs N (fun u=>R k (u+b)) v=eval (highBand N (support k)) (v+b):=by
   rw [difs_shift]
   change difs N (R k) (v+b)=_
-  rw [←show eval (support k)=R k from funext (eval_support_R k),difs_eval_highBand]
+  rw [←show eval (support k)=R k from funext (support_read k),difs_eval_highBand]
 
 /-- Every projected lag read uses just four actual right-diagonal
 supports. The offsets are exactly the two translations composing
@@ -183,20 +175,23 @@ theorem projected_four (N h k v:Nat):
   rw [projected_read N (k+2^h+4) (2^h+2) v,projected_read N (k+2^h) (2^h) v]
   rw [Nat.add_assoc v]
 
-/-- Exact full-block lag-eight formula with four supports U_t,
-U_{t+4}, U_{t+8}, U_{t+12}; no degree below N=2^m enters,
-even if the later read crosses the next dyadic seam. -/
-theorem lag8_four_supports (m r:Nat) (N:8≤2^m) (hr:r<2^m):
-    let t:=2^m+r
-    (centreCharge t ^^ centreCharge (t+8))=
+/-- At `t = 2^m + r` the lag difference reads the four singleton
+supports at `t`, `t+4`, `t+2^h` and `t+2^h+4` above rank `2^m - 1`. -/
+theorem dyadic_lag_four_supports (m h r : Nat) (N : 8 ≤ 2^m) (hr : r < 2^m)
+    (buffer : r + 2^h < 2^m + 8) :
+    let t := 2^m+r
+    (centreCharge t ^^ centreCharge (t+2^h)) =
       ((eval (highBand (2^m) (support (t+4))) (r+2) ^^ eval (highBand (2^m) (support t)) r) ^^
-        (eval (highBand (2^m) (support (t+12))) (r+10) ^^ eval (highBand (2^m) (support (t+8))) (r+8))):=by
+       (eval (highBand (2^m) (support (t+2^h+4))) (r+2^h+2) ^^
+        eval (highBand (2^m) (support (t+2^h))) (r+2^h))) := by
   dsimp only
-  rw [lag8_full_block m r N hr,projected_four]
+  rw [dyadic_lag_high_band m h r N hr buffer, projected_four]
 
 /-- Under alternation, each dyadic block from N≥8 has a nonzero
 lag-eight high-band parity for each central phase, either inside
-that block or in the first eleven dates of the next. -/
+that block or in the first eleven dates of the next. Eight is the
+largest dyadic lag satisfying `r + 2^h < 2^m + 8` throughout the block,
+as seen by setting `r = 2^m - 1`. -/
 theorem lag8_block_or_spill {T m:Nat} (N:8≤2^m) (late:T≤2^m)
     (alt:∀s≥T,cell (s+1) 0= !cell s 0) (p:Bool):
     (∃r,r<2^m∧cell (2^m+r) 0=p∧
@@ -222,7 +217,6 @@ theorem lag8_block_or_spill {T m:Nat} (N:8≤2^m) (late:T≤2^m)
       (by change r+8<2^(m+1)+8;omega),E]
     exact H
 
-
 def clippedHigh (N r:Nat) (xs:List Nat):List Nat:=
   (xs.filter fun a=>decide (N≤a∧a≤N+r)).map (fun a=>a-N)
 
@@ -240,17 +234,18 @@ theorem clip_high_exact (N r:Nat) (xs:List Nat):
         exact ih
     · simpa [highBand,clippedHigh,L] using ih
 
-/-- Only ranks N..t+10 in the four genuine supports can be read,
-with smaller caps t,t+2,t+8 for the other three parents. -/
-theorem lag8_clipped (m r:Nat) (N:8≤2^m) (hr:r<2^m):
-    let t:=2^m+r
-    (centreCharge t ^^ centreCharge (t+8))=
+/-- The four reads in `dyadic_lag_four_supports` need ranks starting
+at `2^m` and ending at `t+2`, `t`, `t+2^h+2` and `t+2^h` respectively. -/
+theorem dyadic_lag_clipped (m h r : Nat) (N : 8 ≤ 2^m) (hr : r < 2^m)
+    (buffer : r + 2^h < 2^m + 8) :
+    let t := 2^m+r
+    (centreCharge t ^^ centreCharge (t+2^h)) =
       ((eval (clippedHigh (2^m) (r+2) (support (t+4))) (r+2) ^^
-          eval (clippedHigh (2^m) r (support t)) r) ^^
-        (eval (clippedHigh (2^m) (r+10) (support (t+12))) (r+10) ^^
-          eval (clippedHigh (2^m) (r+8) (support (t+8))) (r+8))):=by
+        eval (clippedHigh (2^m) r (support t)) r) ^^
+       (eval (clippedHigh (2^m) (r+2^h+2) (support (t+2^h+4))) (r+2^h+2) ^^
+        eval (clippedHigh (2^m) (r+2^h) (support (t+2^h))) (r+2^h))) := by
   dsimp only
-  rw [lag8_four_supports m r N hr]
+  rw [dyadic_lag_four_supports m h r N hr buffer]
   simp only [clip_high_exact]
 
 end Ruliology.CellularAutomata.Rule30LagHighBand

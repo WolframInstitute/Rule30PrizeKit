@@ -5,16 +5,17 @@ public import Ruliology.CellularAutomata.Rule30Diagonals
 public import Ruliology.CellularAutomata.Rule30StrikePeriods
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Separation of successive black centre visits
+
+`cap_separation_iff` identifies the nine-cell word `Isolated` that separates
+two visits in the graph capped at the later row. Under eventual alternation,
+`one_tail_cluster` joins the tail if this word stops occurring.
+`cofinal_isolated_of_unbounded_cuts` gives a sufficient condition for its
+recurrence. Whether the separated visits merge later is a further question.
 -/
 
 @[expose] public section
-/-! A local obstruction to changing black clusters at the centre.
-The singleton orbit is the Kit's cell. The path is capped at its
-second centre visit; later mergers are not ruled out. -/
+
 namespace Ruliology.CellularAutomata.Rule30CentreClusterGap
 open Rule30Jen (cell cell_left rule cell_eq_false_of_lt)
 open Rule30Realization (evol seed evol_seed)
@@ -247,8 +248,7 @@ theorem cap_separation_iff (a:Nat)
     (¬Linked (Cap (a+3)) (a+1,0) (a+3,0)) ↔ Isolated a :=
   ⟨fun h=>(linked_or_isolated a W B W2 B3 W4).resolve_left h,isolated_separates_cap a⟩
 
-theorem seed_left:∀z<0,seed z=false:=by
-  intro z hz;simp [seed,show z≠0 by omega]
+open Rule30StrikePeriods (seed_left edge_black)
 
 theorem late_black_phase {T:Nat}(alt:Alt T)(a:Nat)(late:T≤a)(W:cell a 0=false)
     {t:Nat}(H:a≤t)(B:cell t 0=true):∃i,t=a+2*i+1:=by
@@ -263,9 +263,7 @@ The origin condition is essential: the true right edge is always black. -/
 theorem late_edge_coalescence {T:Nat}(alt:Alt T)(a:Nat)(late:T≤a)(W:cell a 0=false)
     (none:∀i,¬Isolated (a+2*i))(b:Nat)(hb:a≤b):
     Linked (Black seed) (a+1,0) (b,b):=by
-  have B:Black seed (b,b):=by
-    simp only [Black,evol_seed]
-    simpa [Rule30Diagonals.R] using Rule30Diagonals.R_zero b
+  have B := edge_black b
   obtain ⟨n,C⟩:=reaches_column seed_left B (show (0:Int)≤(b:Int) by omega)
   let t:Nat:=(strike seed (b,b) n).1
   have R:b≤t:=(strike_row (x:=seed) (b,b) n).1

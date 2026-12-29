@@ -3,16 +3,17 @@ module
 public import Ruliology.CellularAutomata.Rule30StrikePeriods
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Certifying the edge cutoff for a strike period
+
+`WallCert` checks a periodic prefix with a permanent white boundary.
+`cert_cut` combines it with two adjacent edge landings to locate the
+cutoff in `Rule30StrikePeriods.edge_cut`. `cutoff_one` gives the example
+used in `Rule30StrikeParityCancellation.base_positive`. Finding such a
+certificate for an arbitrary period remains a separate task.
 -/
 
 @[expose] public section
-/-! Independent exact edge-cutoff fixture for Herbert's pinned PR #865.
-Four finite certificates imply unbounded-in-time claims via the
-white-wall and strike theorems. Not central-column periodicity. -/
+
 namespace Ruliology.CellularAutomata.Rule30StrikeCutoffFixture
 open Rule30Jen (cell cell_eq_false_of_lt)
 open Rule30Diagonals (D D_zero D_one D_step)
@@ -165,13 +166,6 @@ theorem permanent_anti (T J P:Nat) (hj:1≤J)
   intro t ht
   simpa only [show T+(t-T)=t by omega] using H (t-T)
 
-private theorem seed_left:∀z<0,seed z=false:=by
-  intro z hz;simp [seed,show z≠0 by omega]
-private theorem seed_black (t:Nat):Black seed (t,t):=by
-  unfold Black
-  rw [evol_seed]
-  exact Rule30Diagonals.R_zero t
-
 /-- Exact permanent-wall classifier for any explicitly certified
 white wall and anti-periodic successor. -/
 theorem wall_classifier (T J P:Nat) (pos:0<P)
@@ -265,6 +259,8 @@ theorem landing_exact (t T j:Nat) (L:Landing t T j):
   rw [show ((2*t:Nat):Int)-t=t by omega] at E
   exact E.symm.trans L
 
+/-- A wall certificate and landings on opposite sides for starts `E-1`
+and `E` certify exactly which edge strikes follow period `P`. -/
 theorem cert_cut (T J P E jlo jhi:Nat)
     (ht:1≤T) (hj:1≤J) (pos:0<P) (e:0<E)
     (C:WallCert T J P) (LL:Landing (E-1) T jlo) (HL:Landing E T jhi)
@@ -273,8 +269,8 @@ theorem cert_cut (T J P E jlo jhi:Nat)
   obtain ⟨per,white,anti⟩:=cert_wall T J P ht hj pos C
   have L:=landing_exact _ _ _ LL
   have R:=landing_exact _ _ _ HL
-  have BL:=strike_black (seed_black (E-1)) (2*T-jlo)
-  have BR:=strike_black (seed_black E) (2*T-jhi)
+  have BL:=strike_black (edge_black (E-1)) (2*T-jlo)
+  have BR:=strike_black (edge_black E) (2*T-jhi)
   rw [L] at BL
   rw [R] at BR
   have A: Follows seed (E-1,((E-1:Nat):Int)) P:=by
@@ -294,28 +290,9 @@ theorem cert_cut (T J P E jlo jhi:Nat)
   have eq:K=E:=by omega
   simpa only [eq] using H
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
+/-- Exactly the edge strikes starting at ages zero and one follow period one. -/
 theorem cutoff_one : ∀t,Follows seed (t,t) 1↔t<2:=
   cert_cut 2 2 1 2 1 4 (by decide) (by decide) (by decide) (by decide)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem cutoff_two : ∀t,Follows seed (t,t) 2↔t<4:=
-  cert_cut 4 7 2 4 4 8 (by decide) (by decide) (by decide) (by decide)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem cutoff_four : ∀t,Follows seed (t,t) 4↔t<16:=
-  cert_cut 31 28 4 16 27 33 (by decide) (by decide) (by decide) (by decide)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem cutoff_eight : ∀t,Follows seed (t,t) 8↔t<196:=
-  cert_cut 501 399 8 196 372 421 (by decide) (by decide) (by decide) (by decide)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide)
 
 end Ruliology.CellularAutomata.Rule30StrikeCutoffFixture

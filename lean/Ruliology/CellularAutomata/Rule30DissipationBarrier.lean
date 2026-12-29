@@ -4,19 +4,17 @@ public import Ruliology.CellularAutomata.Rule30IterateConservation
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers
 
 /-!
-Contributed by Tigran Nersissian with ChatGPT (OpenAI), as part of the
-consolidated Rule 30 support-set and singleton research. Earlier results
-and source credits are identified in the module and accompanying PR.
-These are partial results, not a resolution of the prize problems.
+# Local dissipation and equality on bulk words
+
+`dissipative_eq` counts preimages using left permutivity and forces
+equality in a local dissipative inequality for any positive iterate.
+`dissipative_iff_shift_coboundary` expresses the equality as a shift
+coboundary. `no_bulk_energy_ge2_rank` excludes strictly decreasing
+ranks of this form. Other ranking functions remain possible.
 -/
 
 @[expose] public section
-/-
-Uniform obstruction to a local bulk-dissipation ranking.
-Extends the kit's existing IterateConservation classification by
-showing an inequality cannot be strict: Rule 30 is balanced on
-finite words. No search in an orbit or dependence on a cutoff.
--/
+
 namespace Ruliology.CellularAutomata.Rule30DissipationBarrier
 open Rule30IterateConservation
 open Rule30IterateConservation.Iterate (image qS qS_left)
