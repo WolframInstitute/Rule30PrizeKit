@@ -809,6 +809,7 @@ public import Ruliology.CellularAutomata.Rule30GapReader
 public import Ruliology.CellularAutomata.Rule30WhiteTriangleQuarantine
 public import Ruliology.CellularAutomata.Rule30RightTipScreenedAnfAndLagDegree
 public import Ruliology.CellularAutomata.Rule30NoBeat
+public import Ruliology.CellularAutomata.Rule30EasternChannelAndEntropy
 
 /-!
 # Rule 30 Prize: Lean snapshot
