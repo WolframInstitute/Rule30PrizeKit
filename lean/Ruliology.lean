@@ -558,6 +558,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodFourCoupled0011
 public import Ruliology.CellularAutomata.Rule30PeriodFourCoupledEntry
 public import Ruliology.CellularAutomata.Rule30GrammarRunsCoupled
 public import Ruliology.CellularAutomata.Rule30GrammarCategoriesCoupled
+public import Ruliology.CellularAutomata.Rule30WideRuns
 public import Ruliology.CellularAutomata.Rule30WesternPhaseReturns
 public import Ruliology.CellularAutomata.Rule30WesternPhaseAmbiguity
 public import Ruliology.CellularAutomata.Rule30LocalCenterRecovery
