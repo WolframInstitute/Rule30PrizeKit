@@ -812,6 +812,7 @@ public import Ruliology.CellularAutomata.Rule30NoBeat
 public import Ruliology.CellularAutomata.Rule30EasternChannelAndEntropy
 public import Ruliology.CellularAutomata.Rule30DrivenLeftWeightEscape
 public import Ruliology.CellularAutomata.Rule30PeriodThreeGateObserver
+public import Ruliology.CellularAutomata.Rule30Problem3CrossingDiagrams
 
 /-!
 # Rule 30 Prize: Lean snapshot
