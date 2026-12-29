@@ -794,6 +794,7 @@ public import Ruliology.CellularAutomata.Rule30Strikes
 public import Ruliology.CellularAutomata.Rule30StrikePeriods
 public import Ruliology.CellularAutomata.Rule30WhiteRunPrices
 public import Ruliology.CellularAutomata.Rule30VisibleWallConsequences
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111Preimages
 
 /-!
 # Rule 30 Prize: Lean snapshot
