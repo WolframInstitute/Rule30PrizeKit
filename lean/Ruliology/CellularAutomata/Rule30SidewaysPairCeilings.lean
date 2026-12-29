@@ -9,7 +9,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoQuintupleExclusions
 
 Extends `(rotR, perStep)` from `Rule30PeriodTwoQuintupleExclusions` (`c = false`) to arbitrary
 `q`-periodic boundary drivers `c` and `q`-periodic column-`-1` targets `τ`, building on
-`Rule30PeriodTwoLadder`, `Rule30DrivenLeft` (`no_periodic_column_of_bounded`),
+`Rule30PeriodTwoLadder`, `Rule30DrivenLeft`,
 `Rule30ZeroBoundary`, and `Rule30DrivenLeftWeightEscape` (`seedOfSeq`).
 
 1. Sideways `q`-bit pair-automaton and all-phase 2-adic seed conjugation: `iterPairStep`,
@@ -22,15 +22,9 @@ Extends `(rotR, perStep)` from `Rule30PeriodTwoQuintupleExclusions` (`c = false`
    `checkPairOrbitMaskCeiling_sound`, `all_horizon_first_disagreement_of_pairOrbitMask_ceiling`,
    `all_horizon_first_disagreement_of_pairOrbit_ceiling`, and exclusion corollaries for `X < 2 ^ W`,
    `s` vanishing below `-W`, and `Rule30ZeroBoundary.zrow`.
-4. Universal `t < W + 4 ^ q` disagreement deadline and single `targetW011Gap8` worked example:
-   * `iterPairStep_white_all_of_window_four_pow`: if bit `φ` of `(iterPairStep q k st₀).2` is
-     `false` across `W ≤ k < W + 4 ^ q`, then it is `false` for all `k ≥ W`.
-   * `periodic_target_disagreement_lt_add_four_pow`: for `q > 0`, `q`-periodic `(c, τ)` not both
-     white, any `φ W`, and any `s` vanishing below `-W`, there exists `t < W + 4 ^ q` with
-     `Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ)` (plus `tr` and `zrow` corollaries).
-   * Worked example (`decide +kernel`): `targetW011Gap8` (`q = 24`, `drv011`, `pre = 1508`,
-     `per = 14985`, `maxZ = 16`, all `24` phases), sharpening `t < W + 4 ^ 24` to `t ≤ W + 16`
-     (`w011_gap8_all_horizon_breakdown`, `w011_gap8_no_finSupp_match`).
+4. `targetW011Gap8` worked example (`decide +kernel`): `drv011`, `target011OfGate`,
+   `targetW011Gap8` (`q = 24`, `pre = 1508`, `per = 14985`, `maxZ = 16`, all `24` phases), proving
+   `t ≤ W + 16` (`w011_gap8_all_horizon_breakdown`, `w011_gap8_no_finSupp_match`).
 
 No link to `fits3`, `GapOK`, or a right half; aperiodic gate streams are not addressed. Core Lean;
 only `targetW011Gap8` uses `decide +kernel`. `Q01`, `Q01Gap`, `Left001`, `Left011`, and the Rule 30
@@ -47,7 +41,7 @@ open Rule30PeriodTwoQuintupleExclusions (rotR perStep perPair)
 
 /-! ### Section 1: Sideways `q`-bit pair-automaton and 2-adic seed conjugation -/
 
-private theorem rotR_lt {q x : Nat} (hq : 0 < q) (hx : x < 2 ^ q) : rotR q x < 2 ^ q := by
+theorem rotR_lt {q x : Nat} (hq : 0 < q) (hx : x < 2 ^ q) : rotR q x < 2 ^ q := by
   unfold rotR
   have h1 : x >>> 1 < 2 ^ q := by
     rw [Nat.shiftRight_eq_div_pow]
@@ -60,7 +54,7 @@ private theorem rotR_lt {q x : Nat} (hq : 0 < q) (hx : x < 2 ^ q) : rotR q x < 2
       exact Nat.pow_lt_pow_right (by decide) (by omega)
   exact Nat.or_lt_two_pow h1 h2
 
-private theorem testBit_rotR {q x φ : Nat} (hq : 0 < q) (hx : x < 2 ^ q) (hφ : φ < q) :
+theorem testBit_rotR {q x φ : Nat} (hq : 0 < q) (hx : x < 2 ^ q) (hφ : φ < q) :
     (rotR q x).testBit φ = x.testBit ((φ + 1) % q) := by
   unfold rotR
   change ((x >>> 1) ||| (if x.testBit 0 then 1 <<< (q - 1) else 0)).testBit φ = _
@@ -96,7 +90,7 @@ def iterPairStep (q : Nat) : Nat → Nat × Nat → Nat × Nat
   | 0, st => st
   | k + 1, st => iterPairStep q k (perStep q st)
 
-private theorem iterPairStep_succ (q : Nat) :
+theorem iterPairStep_succ (q : Nat) :
     ∀ (k : Nat) (st : Nat × Nat), iterPairStep q (k + 1) st = perStep q (iterPairStep q k st)
   | 0, _ => rfl
   | k + 1, st => iterPairStep_succ q k (perStep q st)
@@ -119,13 +113,13 @@ theorem iterPairStep_zero_eq_perPair (q c0 k : Nat) :
     rw [iterPairStep_succ, ih]
     rfl
 
-private theorem perStep_lt {q : Nat} (hq : 0 < q) {st : Nat × Nat}
+theorem perStep_lt {q : Nat} (hq : 0 < q) {st : Nat × Nat}
     (h1 : st.1 < 2 ^ q) (h2 : st.2 < 2 ^ q) :
     (perStep q st).1 < 2 ^ q ∧ (perStep q st).2 < 2 ^ q := by
   refine ⟨h2, ?_⟩
   exact Nat.xor_lt_two_pow (rotR_lt hq h2) (Nat.or_lt_two_pow h2 h1)
 
-private theorem iterPairStep_lt {q : Nat} (hq : 0 < q) :
+theorem iterPairStep_lt {q : Nat} (hq : 0 < q) :
     ∀ (k : Nat) {st : Nat × Nat}, st.1 < 2 ^ q → st.2 < 2 ^ q →
       (iterPairStep q k st).1 < 2 ^ q ∧ (iterPairStep q k st).2 < 2 ^ q
   | 0, _, h1, h2 => ⟨h1, h2⟩
@@ -160,7 +154,7 @@ theorem colSeq_step (c : Nat → Bool) (X : Nat) (k t : Nat) :
     rw [orb_succ, testBit_L]
     simp only [rn, bool_xor_cancel_right]
 
-private theorem periodic_mod {q : Nat} (hq : 0 < q) {f : Nat → Bool}
+theorem periodic_mod {q : Nat} (hq : 0 < q) {f : Nat → Bool}
     (hf : ∀ t, f (t + q) = f t) : ∀ t, f t = f (t % q) := by
   intro t
   induction t using Nat.strongRecOn with
@@ -966,234 +960,7 @@ theorem no_zrow_rowOfNat_match_of_pairOrbitMask_ceiling
   rw [← zrow_rowOfNat_eq_tr]
   exact hall t ht
 
-/-! ### Section 4: Universal `W + 4 ^ q` disagreement deadline and `targetW011Gap8` example -/
-
-/-- If bit `φ` of `(iterPairStep q k st₀).2` is `false` throughout the window
-`W ≤ k < W + 4 ^ q`, then it is `false` for all `k ≥ W`. -/
-theorem iterPairStep_white_all_of_window_four_pow
-    (q : Nat) (hq : 0 < q) (st₀ : Nat × Nat)
-    (h1 : st₀.1 < 2 ^ q) (h2 : st₀.2 < 2 ^ q)
-    (φ W : Nat)
-    (hwin : ∀ k, W ≤ k → k < W + 4 ^ q → ((iterPairStep q k st₀).2).testBit φ = false) :
-    ∀ k, W ≤ k → ((iterPairStep q k st₀).2).testBit φ = false := by
-  obtain ⟨pre, per, hper_pos, hbound, hstep_per⟩ :=
-    iterPairStep_eventuallyPeriodic q hq st₀ h1 h2
-  have hmul : ∀ m d, pre ≤ m → iterPairStep q (m + d * per) st₀ = iterPairStep q m st₀ := by
-    intro m d hm
-    induction d with
-    | zero => simp
-    | succ d ih =>
-      rw [Nat.succ_mul, show m + (d * per + per) = (m + d * per) + per by omega,
-        hstep_per (m + d * per) (by omega), ih]
-  intro k hk
-  by_cases hpre : pre ≤ W
-  · let qdiv := (k - W) / per
-    let rem := (k - W) % per
-    have hrem : rem < per := Nat.mod_lt _ hper_pos
-    have hdecomp : k = (W + rem) + qdiv * per := by
-      have hdm : per * qdiv + rem = k - W := Nat.div_add_mod (k - W) per
-      have hcomm : per * qdiv = qdiv * per := Nat.mul_comm per qdiv
-      omega
-    rw [hdecomp, hmul (W + rem) qdiv (by omega)]
-    exact hwin (W + rem) (by omega) (by omega)
-  · by_cases hkpre : k < pre
-    · exact hwin k hk (by omega)
-    · let qdiv := (k - pre) / per
-      let rem := (k - pre) % per
-      have hrem : rem < per := Nat.mod_lt _ hper_pos
-      have hdecomp : k = (pre + rem) + qdiv * per := by
-        have hdm : per * qdiv + rem = k - pre := Nat.div_add_mod (k - pre) per
-        have hcomm : per * qdiv = qdiv * per := Nat.mul_comm per qdiv
-        omega
-      rw [hdecomp, hmul (pre + rem) qdiv (by omega)]
-      exact hwin (pre + rem) (by omega) (by omega)
-
-/-- Universal disagreement deadline for every `q`-periodic driver `c` and `q`-periodic target `τ`
-not both identically white: for every phase `φ`, every support bound `W`, and every left-half
-configuration `s` vanishing below `-W`, column `-1` disagrees with `τ (t + φ)` before tick
-`W + 4 ^ q`. -/
-theorem periodic_target_disagreement_lt_add_four_pow
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
-    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
-    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
-    (φ W : Nat) (s : Int → Bool) (hs : ∀ p : Int, p < -(W : Int) → s p = false) :
-    ∃ t, t < W + 4 ^ q ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) := by
-  by_cases hex : ∃ t, t < W + 4 ^ q ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ)
-  · exact hex
-  · exfalso
-    have hall : ∀ t, t < W + 4 ^ q → Rule30DrivenLeft.L c s t (-1) = τ (t + φ) := by
-      intro t ht
-      by_cases heq : Rule30DrivenLeft.L c s t (-1) = τ (t + φ)
-      · exact heq
-      · exact False.elim (hex ⟨t, ht, heq⟩)
-    let φ₀ := φ % q
-    let τφ : Nat → Bool := fun t => τ (t + φ₀)
-    have hτφ_per : ∀ t, τφ (t + q) = τφ t := by
-      intro t
-      dsimp only [τφ]
-      rw [show t + q + φ₀ = (t + φ₀) + q by omega, hτ]
-    have hτ_shift : ∀ t, τ (t + φ) = τφ t := by
-      intro t
-      dsimp only [τφ, φ₀]
-      rw [periodic_mod hq hτ (t + φ), periodic_mod hq hτ (t + φ % q)]
-      congr 1
-      rw [Nat.add_mod t φ q, Nat.add_mod t (φ % q) q, Nat.mod_mod_of_dvd _ (Nat.dvd_refl q)]
-    let X := enc (fun i => s (-1 - (i : Int))) W
-    have hX : X < 2 ^ W := enc_lt _ W
-    have hL_eq_tr : ∀ t, Rule30DrivenLeft.L c s t (-1) = tr c X t := by
-      intro t
-      rw [tr_eq_L_col_m1]
-      exact Rule30DrivenLeft.light_cone (k := t) (fun p _ hp => (startOf_enc_eq hs p hp).symm)
-        t (Nat.le_refl t) (-1) (by omega) (by omega)
-    have hX_match : ∀ t, t < W + 4 ^ q → tr c X t = τφ t := by
-      intro t ht
-      rw [← hL_eq_tr, ← hτ_shift]
-      exact hall t ht
-    have hX_lt_win : X < 2 ^ (W + 4 ^ q) :=
-      Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (Nat.le_add_right W (4 ^ q)))
-    have hseed_win : seedOfSeq c (W + 4 ^ q) τφ = X := by
-      have hmod := seedOfSeq_eq_mod c (W + 4 ^ q) X τφ hX_match
-      rw [Nat.mod_eq_of_lt hX_lt_win] at hmod
-      exact hmod
-    have hwin_white : ∀ k, W ≤ k → k < W + 4 ^ q →
-        ((iterPairStep q k (enc c q, enc τφ q)).2).testBit 0 = false := by
-      intro k hk hlt
-      have hconj := iterPairStep_snd_testBit_eq_seedOfSeq q hq c τφ hc hτφ_per
-        k 0 (W + 4 ^ q) hq hlt
-      simp only [Nat.add_zero] at hconj
-      rw [hconj, hseed_win]
-      exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) hk))
-    have hall_white : ∀ k, W ≤ k →
-        ((iterPairStep q k (enc c q, enc τφ q)).2).testBit 0 = false :=
-      iterPairStep_white_all_of_window_four_pow q hq (enc c q, enc τφ q)
-        (enc_lt c q) (enc_lt τφ q) 0 W hwin_white
-    have hseed_eq : ∀ N, W ≤ N → seedOfSeq c N τφ = X := by
-      intro N hN
-      apply Nat.eq_of_testBit_eq
-      intro k
-      by_cases hkW : k < W
-      · have hpreN := seedOfSeq_prefix_consistent c W (N - W) τφ
-        rw [show W + (N - W) = N by omega] at hpreN
-        have hpreW := seedOfSeq_prefix_consistent c W (4 ^ q) τφ
-        have hbN : (seedOfSeq c N τφ).testBit k = (seedOfSeq c W τφ).testBit k := by
-          rw [← hpreN, Nat.testBit_mod_two_pow]
-          simp [hkW]
-        have hbW : (seedOfSeq c (W + 4 ^ q) τφ).testBit k = (seedOfSeq c W τφ).testBit k := by
-          rw [← hpreW, Nat.testBit_mod_two_pow]
-          simp [hkW]
-        rw [hbN, ← hbW, hseed_win]
-      · by_cases hkN : k < N
-        · have hconj := iterPairStep_snd_testBit_eq_seedOfSeq q hq c τφ hc hτφ_per
-            k 0 N hq hkN
-          simp only [Nat.add_zero] at hconj
-          rw [← hconj, hall_white k (by omega)]
-          exact (Nat.testBit_lt_two_pow
-            (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))).symm
-        · have hNlt := seedOfSeq_lt c N τφ
-          rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hNlt (Nat.pow_le_pow_right (by omega) (by omega))),
-            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))]
-    have hall_t : ∀ t, Rule30DrivenLeft.L c s t (-1) = τ (t + φ) := by
-      intro t
-      let N := max W (t + 1)
-      rw [hL_eq_tr, ← hseed_eq N (Nat.le_max_left _ _),
-        tr_seedOfSeq c N τφ t (Nat.lt_of_lt_of_le (Nat.lt_succ_self t) (Nat.le_max_right _ _)),
-        hτ_shift]
-    by_cases hnonempty : (∃ p : Int, p < 0 ∧ s p = true) ∨ (∃ t, c t = true)
-    · have hc_ep : Rule30Jen.EventuallyPeriodic c := ⟨0, q, hq, fun t _ => hc t⟩
-      have hcol_ep : Rule30Jen.EventuallyPeriodic (fun t => Rule30DrivenLeft.L c s t (-1)) :=
-        ⟨0, q, hq, fun t _ => by
-          dsimp only
-          rw [hall_t, hall_t, show t + q + φ = (t + φ) + q by omega, hτ]⟩
-      exact Rule30DrivenLeft.no_periodic_column_of_bounded hs hnonempty hc_ep
-        (by omega : (-1 : Int) < 0) hcol_ep
-    · have hs_white : ∀ p : Int, p < 0 → s p = false := by
-        intro p hp
-        cases hsp : s p with
-        | false => rfl
-        | true => exact False.elim (hnonempty (Or.inl ⟨p, hp, hsp⟩))
-      have hc_white : ∀ t, c t = false := by
-        intro t
-        cases hct : c t with
-        | false => rfl
-        | true => exact False.elim (hnonempty (Or.inr ⟨t, hct⟩))
-      have hL_white : ∀ t (p : Int), p < 0 → Rule30DrivenLeft.L c s t p = false := by
-        intro t
-        induction t with
-        | zero =>
-          intro p hp
-          rw [Rule30DrivenLeft.L_zero hp, hs_white p hp]
-        | succ t ih =>
-          intro p hp
-          rw [Rule30DrivenLeft.L_succ hp, ih (p - 1) (by omega), ih p hp]
-          by_cases hp1 : p + 1 < 0
-          · rw [ih (p + 1) hp1]; rfl
-          · have heq0 : p + 1 = 0 := by omega
-            rw [heq0, Rule30DrivenLeft.L_col0, hc_white]; rfl
-      have hτ_white : ∀ t, τ (t + φ) = false := by
-        intro t
-        rw [← hall_t t, hL_white t (-1) (by omega)]
-      rcases hne with ⟨t0, ht0⟩ | ⟨t0, ht0⟩
-      · rw [hc_white t0] at ht0; cases ht0
-      · have hτ_mul : ∀ m, τ (t0 + m * q) = τ t0 := by
-          intro m
-          induction m with
-          | zero => simp
-          | succ m ih =>
-            rw [Nat.succ_mul, show t0 + (m * q + q) = (t0 + m * q) + q by omega, hτ, ih]
-        have hbad := hτ_white (t0 + φ * q - φ)
-        have hle : φ ≤ φ * q := by
-          calc φ = φ * 1 := (Nat.mul_one φ).symm
-            _ ≤ φ * q := Nat.mul_le_mul_left φ hq
-        rw [show t0 + φ * q - φ + φ = t0 + φ * q by omega, hτ_mul φ, ht0] at hbad
-        cases hbad
-
-/-- Natural-number seed corollary of `periodic_target_disagreement_lt_add_four_pow`:
-for every `X < 2 ^ W`, `tr c X` disagrees with `τ (t + φ)` before tick `W + 4 ^ q`. -/
-theorem periodic_target_nat_seed_disagreement_lt_add_four_pow
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
-    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
-    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
-    (φ W X : Nat) (hX : X < 2 ^ W) :
-    ∃ t, t < W + 4 ^ q ∧ tr c X t ≠ τ (t + φ) := by
-  have hs : ∀ p : Int, p < -(W : Int) → startOf X p = false := by
-    intro p hp
-    have hp0 : p < 0 := by omega
-    simp only [startOf, ite_eq_left hp0]
-    exact Nat.testBit_lt_two_pow
-      (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))
-  obtain ⟨t, ht, hne_t⟩ :=
-    periodic_target_disagreement_lt_add_four_pow q hq c τ hc hτ hne φ W (startOf X) hs
-  exact ⟨t, ht, by rwa [tr_eq_L_col_m1]⟩
-
-/-- Zero-boundary corollary of `periodic_target_disagreement_lt_add_four_pow`:
-for every `q`-periodic target `τ` with at least one black tick and every `L₀ : Nat → Bool`
-vanishing beyond column `W`, column `1` of `Rule30ZeroBoundary.zrow L₀` disagrees with `τ (t + φ)`
-before tick `W + 4 ^ q`. -/
-theorem periodic_target_zrow_disagreement_lt_add_four_pow
-    (q : Nat) (hq : 0 < q) (τ : Nat → Bool)
-    (hτ : ∀ t, τ (t + q) = τ t) (hne : ∃ t, τ t = true)
-    (φ W : Nat) (L₀ : Nat → Bool) (hL₀ : ∀ i, W < i → L₀ i = false) :
-    ∃ t, t < W + 4 ^ q ∧ Rule30ZeroBoundary.zrow L₀ t 1 ≠ τ (t + φ) := by
-  let s : Int → Bool := fun p => if p < 0 then L₀ (-p).toNat else false
-  have hs : ∀ p : Int, p < -(W : Int) → s p = false := by
-    intro p hp
-    dsimp only [s]
-    rw [ite_eq_left (by omega)]
-    exact hL₀ (-p).toNat (by omega)
-  obtain ⟨t, ht, hne_t⟩ :=
-    periodic_target_disagreement_lt_add_four_pow q hq (fun _ => false) τ (fun _ => rfl) hτ
-      (Or.inr hne) φ W s hs
-  have hz := L_eq_zrow s t 1 (Nat.le_refl 1)
-  rw [show -((1 : Nat) : Int) = -1 by rfl] at hz
-  have hcongr : Rule30ZeroBoundary.zrow (fun j => s (-(j : Int))) t 1 =
-      Rule30ZeroBoundary.zrow L₀ t 1 := by
-    apply zrow_congr
-    intro j hj
-    dsimp only [s]
-    rw [ite_eq_left (by omega), show (- -(j : Int)).toNat = j by omega]
-  exact ⟨t, ht, by rwa [hz, hcongr] at hne_t⟩
-
-/-! #### Worked example: `targetW011Gap8` (`q = 24`, `pre = 1508`, `per = 14985`, `maxZ = 16`) -/
+/-! ### Section 4: `targetW011Gap8` worked example (`q = 24`, `pre = 1508`, `per = 14985`, `maxZ = 16`) -/
 
 /-- Effective period-3 boundary driver for `011` (`t % 3 = 1` is black). -/
 def drv011 (t : Nat) : Bool := t % 3 == 1
@@ -1227,8 +994,8 @@ private theorem check_w011_gap8_all :
   decide +kernel
 
 /-- All-horizon (`∀ W`) breakdown with ceiling `r ≤ 16` for `targetW011Gap8` at every phase `φ < 24`
-(including all 8 aligned phases `φ ∈ {0, 3, 6, 9, 12, 15, 18, 21}`), sharpening `t < W + 4 ^ 24`
-to `t ≤ W + 16` on this target via `checkPairOrbitAllCeiling`. -/
+(including all 8 aligned phases `φ ∈ {0, 3, 6, 9, 12, 15, 18, 21}`), giving `t ≤ W + 16` on this
+target via `checkPairOrbitAllCeiling`. -/
 theorem w011_gap8_all_horizon_breakdown (φ : Nat) (hφ : φ < 24) (W : Nat) :
     let cφ := fun t => drv011 (t + φ)
     let τφ := fun t => targetW011Gap8 (t + φ)
