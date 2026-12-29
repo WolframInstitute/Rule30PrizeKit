@@ -6,7 +6,6 @@ public import Ruliology.CellularAutomata.Rule30WhiteEndNine
 public import Ruliology.CellularAutomata.Rule30WhiteRunEight
 public import Ruliology.CellularAutomata.Rule30WordRotation
 public import Ruliology.CellularAutomata.Rule30White17Runs
-public import Ruliology.CellularAutomata.Rule30WideRuns
 public import Ruliology.CellularAutomata.Rule30GrammarRuns
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
@@ -44,8 +43,6 @@ theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
   (`100001`, `100111`) and `22` (`111101`).
 - `0^q 1111` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7`).
-- `0^q 111` is excluded for `q ≥ 16` in every column of every left-finite configuration
-  (`not_eventually_zeros_111_leftmost`, with `q = 16` from `Rule30WideRuns`).
 - Longer tails: `1^7` and `1^8` have bound `16` (`not_eventually_zeros_seven_black_leftmost`,
   `Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16`), `1101001` has `9`
   (`not_eventually_zeros_1101001_ge9_leftmost`, using a `d = 2` cyclic stratified certificate at
@@ -719,16 +716,6 @@ theorem not_eventually_black_white_leftmost {x : Int → Bool} {lo : Int}
     (fun a ha => by simp at ha; subst ha; exact ⟨hk, hq⟩)
   exact h1 (by simpa using hrot)
 
-/-- `0^q 111` is excluded for `q ≥ 16` in every column of every left-finite configuration. The
-case `q = 16` is `Rule30WideRuns.not_eventually_zeros_111_sixteen`. -/
-theorem not_eventually_zeros_111_leftmost {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int) (q : Nat) (hq : 16 ≤ q) :
-    ¬ EventuallyWordAt x j (List.replicate q false ++ List.replicate 3 true) := by
-  by_cases large : 17 ≤ q
-  · exact not_eventually_black_white_leftmost hlo hzero j 3 q (by decide) large
-  · obtain rfl : q = 16 := by omega
-    exact Rule30WideRuns.not_eventually_zeros_111_sixteen hlo hzero j
-
 end LeftFiniteWhite17
 
 /-! ## Part 3: Kernel-Checked Strip Certificates for Three-to-Six-Bit Cores (widths `6` to `12`) -/
@@ -800,15 +787,6 @@ theorem no_padded_word_black (k : Nat) (hk : 3 ≤ k) (q : Nat) (hq : 17 ≤ q) 
   intro h
   exact Rule30White17Runs.not_eventually_black_white k q (by omega) hq
     (eventuallyWord_swap (by simp; omega) h)
-
-/-- `0^q 111` is not an eventual word of the centre column for `q ≥ 16`. -/
-theorem not_eventuallyWord_zeros_111 (q : Nat) (hq : 16 ≤ q) :
-    ¬ EventuallyWord (List.replicate q false ++ [true, true, true]) := by
-  intro h
-  apply not_eventually_zeros_111_leftmost (x := seed) (lo := 0) (by decide)
-    (fun p hp => by simp [seed, show p ≠ 0 by omega]) 0 q hq
-  change EventuallyWordAt seed 0 (List.replicate q false ++ [true, true, true])
-  simpa only [EventuallyWordAt, EventuallyWord, evol_seed] using h
 
 /-- `0^q 1111` is not an eventual word of the centre column for `q ≥ 7`. -/
 theorem not_eventuallyWord_zeros_1111 (q : Nat) (hq : 7 ≤ q) :
@@ -1251,7 +1229,7 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, true, true, false, false, true] then 15
   else if v = [true, true, true, false, true, true] then 15
   else if v = [true, false, false, true, false, true] then 16
-  else if v = [true, true, true] then 16
+  else if v = [true, true, true] then 17
   else if v = [true, false, false, true] then 17
   else if v = [true, false, false, false, false, true] then 17
   else if v = [true, false, false, true, true, true] then 17
@@ -1297,7 +1275,7 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact not_eventuallyWord_zeros_one r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventuallyWord_zeros_11 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_101 (by simpa [sharpenedCoreBound] using hr)
-  · exact not_eventuallyWord_zeros_111 r (by simpa [sharpenedCoreBound] using hr)
+  · exact no_padded_word_black 3 (by decide) r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1011 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1101 (by simpa [sharpenedCoreBound] using hr)
