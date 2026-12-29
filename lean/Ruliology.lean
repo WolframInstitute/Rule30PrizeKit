@@ -852,6 +852,7 @@ public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
 public import Ruliology.CellularAutomata.Rule30QuotientPeriods
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWallComplexity
 public import Ruliology.CellularAutomata.Rule30MetallicClockCollapse
+public import Ruliology.CellularAutomata.Rule30GenuineEasternRightHalf
 
 /-!
 # Rule 30 Prize: Lean snapshot
