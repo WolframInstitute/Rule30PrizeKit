@@ -819,6 +819,7 @@ public import Ruliology.CellularAutomata.Rule30NoBeatComplete
 public import Ruliology.CellularAutomata.Rule30CrystalTruncationBounds
 public import Ruliology.CellularAutomata.Rule30MaskedHeadComplexity
 public import Ruliology.CellularAutomata.Rule30CheckerboardSeparatedLists
+public import Ruliology.CellularAutomata.Rule30SidewaysOrSensitization
 
 /-!
 # Rule 30 Prize: Lean snapshot
