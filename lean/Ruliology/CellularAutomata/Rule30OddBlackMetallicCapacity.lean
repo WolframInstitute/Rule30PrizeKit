@@ -289,7 +289,7 @@ def metallicCover (a m : Nat) : Bool → Nat → List (List Bool)
         (List.range (a - 1)).flatMap (fun i =>
           (metallicCover a m true k).map (blockTrace a m (i + 1) ++ ·))
 
-private theorem length_flatMap_const {α β : Type} (xs : List α) (f : α → List β) (c : Nat)
+theorem length_flatMap_const {α β : Type} (xs : List α) (f : α → List β) (c : Nat)
     (h : ∀ x ∈ xs, (f x).length = c) : (xs.flatMap f).length = xs.length * c := by
   induction xs with
   | nil => simp
