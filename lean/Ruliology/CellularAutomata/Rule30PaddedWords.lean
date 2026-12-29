@@ -59,7 +59,7 @@ bounds:
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7`).
 - Longer tails: `1^8` has bound `16`
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16`), `1^7` has `12`
-  (`excluded_1111111`; also submission R30-20261123-9c655c), `1101001` has `6` (`excluded_1101001`, above `9` by
+  (`excluded_1111111`), `1101001` has `6` (`excluded_1101001`, from `9` on by
   `not_eventually_zeros_1101001_ge9_leftmost`), `1011011` has `6` (`excluded_1011011`),
   `1000011` and `1111011` have `8`, and `101111011` has `6` (`Rule30ShieldDiodeMixtures`).
 - Other pure black tails `1^k` (`k ≥ 9`) have bound `17`, and all other tails of length `≥ 7` use
