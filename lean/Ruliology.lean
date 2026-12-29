@@ -811,6 +811,7 @@ public import Ruliology.CellularAutomata.Rule30RightTipScreenedAnfAndLagDegree
 public import Ruliology.CellularAutomata.Rule30NoBeat
 public import Ruliology.CellularAutomata.Rule30EasternChannelAndEntropy
 public import Ruliology.CellularAutomata.Rule30DrivenLeftWeightEscape
+public import Ruliology.CellularAutomata.Rule30PeriodThreeGateObserver
 
 /-!
 # Rule 30 Prize: Lean snapshot
