@@ -166,7 +166,8 @@ theorem no_return {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 →
 /-- **Main step.** Take a pattern with leftmost black cell at `0`. Let column `i` have period `P` from tick `T` on, and let all left diagonals up to
 number `d` have the common period `L ≤ m` from tick `T` on. If some list of mask words covers every row and has at most `C` words of `m` masks beside
 every column word, then `d ≤ T + i + L + P * C`. -/
-theorem level_short {cand : List Bool → List (List Bool)} (cover : Covers cand) {m C : Nat} (count : ∀ c, c.length = m → (cand c).length ≤ C) {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
+theorem level_short {cand : List Bool → List (List Bool)} (cover : Covers cand) {m C : Nat} (count : ∀ c, c.length = m → (cand c).length ≤ C)
+    {x : Int → Bool} (x0 : x 0 = true) (white : ∀ p, p < 0 → x p = false) {i : Int} {T P L d : Nat} (hp : 0 < P)
     (hT : 0 ≤ T + i + L) (hL : 0 < L) (hn : L ≤ m) (per : ∀ t, T ≤ t → evol x (t+P) i = evol x t i)
     (common : ∀ e : Int, e ≤ d → ∀ s, T ≤ s → diag x e (s+L) = diag x e s) : (d:Int) ≤ T + i + L + P * C := by
   refine Classical.byContradiction fun big => ?_
