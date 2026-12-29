@@ -764,6 +764,8 @@ public import Ruliology.CellularAutomata.Rule30AlmostEveryLeft
 public import Ruliology.CellularAutomata.Rule30UndisturbedStarts
 public import Ruliology.CellularAutomata.Rule30PrescribedDiagonals
 public import Ruliology.CellularAutomata.Rule30UndisturbedWords
+public import Ruliology.CellularAutomata.Rule30WhiteDiagonalSearch
+public import Ruliology.CellularAutomata.Rule30UndisturbedLists
 public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
