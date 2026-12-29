@@ -822,6 +822,7 @@ public import Ruliology.CellularAutomata.Rule30CheckerboardSeparatedLists
 public import Ruliology.CellularAutomata.Rule30SidewaysOrSensitization
 public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 public import Ruliology.CellularAutomata.Rule30SidewaysPairCeilings
+public import Ruliology.CellularAutomata.Rule30PeriodTwoWallComplexity
 
 /-!
 # Rule 30 Prize: Lean snapshot
