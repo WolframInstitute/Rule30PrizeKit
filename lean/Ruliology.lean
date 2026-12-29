@@ -803,6 +803,9 @@ public import Ruliology.CellularAutomata.Rule30CrystalTruncationAndPatternFloors
 public import Ruliology.CellularAutomata.Rule30CheckerboardPerturbationCones
 public import Ruliology.CellularAutomata.Rule30RightSuperluminalCountsAndBounds
 public import Ruliology.CellularAutomata.Rule30PeriodThreeMultiCellCones
+public import Ruliology.CellularAutomata.Rule30Readiness
+public import Ruliology.CellularAutomata.Rule30StripReader
+public import Ruliology.CellularAutomata.Rule30GapReader
 
 /-!
 # Rule 30 Prize: Lean snapshot
