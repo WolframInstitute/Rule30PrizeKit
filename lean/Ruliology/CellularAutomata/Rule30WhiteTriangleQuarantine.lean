@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30SidewaysSynchronization
 
 /-!
 # Rule 30: universal East-Tip large-jump precursors and white-triangle quarantine
@@ -73,10 +74,6 @@ private theorem rule_true_of_left_true {b c : Bool} (h : rule true b c = true) :
 private theorem rule_true_of_left_mid_false {c : Bool} (h : rule false false c = true) :
     c = true := by
   cases c <;> simp [rule] at h ⊢
-
-private theorem evol_left (x : Int → Bool) (t : Nat) (p : Int) :
-    xor (evol x (t + 1) p) (evol x t p || evol x t (p + 1)) = evol x t (p - 1) :=
-  (rule_left (evol x t (p - 1)) (evol x t p) (evol x t (p + 1))).symm
 
 /-- Every eastward jump `+k` (`k ≥ 1`) from `x0` at time `t` forces a solid black bar
 `evol x t y = true` for all `x0 - 2 ≤ y ≤ x0 + k - 2`. -/
@@ -259,14 +256,14 @@ private theorem rowRev_eq_mod3Rev {x : Int → Bool} {r : Nat} {z base : Int} {o
 
 /-! ### Backward transitions (4, 16, 32, and 128 states) -/
 
-private def step4 (st : Bool × Bool) (r1x : Bool) : Bool × Bool :=
-  (xor r1x (st.1 || st.2), st.1)
+private abbrev step4 (st : Bool × Bool) (r1x : Bool) : Bool × Bool :=
+  Rule30SidewaysSynchronization.pairStep st.1 st.2 r1x
 
 private theorem step4_spec (x : Int → Bool) (t : Nat) (y : Int) :
     step4 (evol x t y, evol x t (y + 1)) (evol x (t + 1) y) =
     (evol x t (y - 1), evol x t y) := by
-  simp only [step4, Prod.mk.injEq, and_true]
-  exact evol_left x t y
+  simp only [step4, Rule30SidewaysSynchronization.pairStep, Prod.mk.injEq, and_true]
+  exact (rule_left _ _ _).symm
 
 private theorem runStep4_rowRev (x : Int → Bool) (t : Nat) (base : Int) :
     ∀ n : Nat,
@@ -290,10 +287,9 @@ private theorem step16_spec (x : Int → Bool) (t : Nat) (y : Int) :
       (evol x (t + 2) y) =
     (evol x (t + 1) (y - 1), evol x (t + 1) y, evol x t y, evol x t (y + 1)) := by
   simp only [step16, Prod.mk.injEq, and_true, true_and]
-  refine ⟨evol_left x (t + 1) y, ?_⟩
-  have h := evol_left x t (y + 1)
-  rw [show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega] at h
-  exact h
+  refine ⟨(rule_left _ _ _).symm, ?_⟩
+  rw [evol, show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega]
+  exact (rule_left _ _ _).symm
 
 private theorem runStep16_rowRev (x : Int → Bool) (t : Nat) (base : Int) :
     ∀ n : Nat,
@@ -324,10 +320,9 @@ private theorem step32_spec (x : Int → Bool) (t : Nat) (y : Int) :
     (evol x (t + 1) (y - 1), evol x (t + 1) y,
      evol x t y, evol x t (y + 1), evol x t (y + 2)) := by
   simp only [step32, Prod.mk.injEq, and_true, true_and]
-  refine ⟨evol_left x (t + 1) y, ?_⟩
-  have h := evol_left x t (y + 1)
-  rw [show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega] at h
-  exact h
+  refine ⟨(rule_left _ _ _).symm, ?_⟩
+  rw [evol, show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega]
+  exact (rule_left _ _ _).symm
 
 private theorem runStep32_rowRev (x : Int → Bool) (t : Nat) (base : Int) :
     ∀ n : Nat,
@@ -364,13 +359,11 @@ private theorem step128_spec (x : Int → Bool) (t : Nat) (y : Int) :
      evol x (t + 1) y, evol x (t + 1) (y + 1),
      evol x t (y + 1), evol x t (y + 2), evol x t (y + 3)) := by
   simp only [step128, Prod.mk.injEq, and_true, true_and]
-  refine ⟨evol_left x (t + 2) y, ?_, ?_⟩
-  · have h := evol_left x (t + 1) (y + 1)
-    rw [show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega] at h
-    exact h
-  · have h := evol_left x t (y + 2)
-    rw [show (y + 2) - 1 = y + 1 by omega, show (y + 2) + 1 = y + 3 by omega] at h
-    exact h
+  refine ⟨(rule_left _ _ _).symm, ?_, ?_⟩
+  · rw [evol, show (y + 1) - 1 = y by omega, show (y + 1) + 1 = y + 2 by omega]
+    exact (rule_left _ _ _).symm
+  · rw [evol, show (y + 2) - 1 = y + 1 by omega, show (y + 2) + 1 = y + 3 by omega]
+    exact (rule_left _ _ _).symm
 
 private theorem runStep128_rowRev (x : Int → Bool) (t : Nat) (base : Int) :
     ∀ n : Nat,
