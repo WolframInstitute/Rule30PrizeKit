@@ -20,6 +20,11 @@ public import Ruliology.CellularAutomata.Rule30Certificates.PaddedStratifiedSix
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedLayered110001
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredA
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredB
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesLong
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesShort
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees101101
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees1101001
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees111011
 
 /-!
 # Padded words: one bound for every tail
@@ -29,27 +34,33 @@ of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `
 `paddedBound u` combines bit-parallel parametric strip certificates (`fparamStripCert`, checked by
 the kernel with `decide +kernel` on strips of width `6` to `12`), stratified strip certificates
 from `Rule30StratifiedStripCertificates`, and a left-finite lift of the `W(17)` ranked-envelope
-theorem (`not_eventually_long_white_runs_leftmost`) to lower the bounds:
+theorem (`not_eventually_long_white_runs_leftmost`) and strip trees (`Rule30StripTrees`) to lower the
+bounds:
 
 - Every tail `u` with `u.length ≤ 4` satisfies `paddedBound u ≤ 17`, and is excluded for every
   `r ≥ 17` across every column of every left-finite configuration (`no_short_tail_leftFinite_17`,
   `no_padded_word_len_le_4_ge_17`).
 - The five-cell black-ended cores have bounds `8` (`10011`, `11101`, `11111`), `9` (`10111`,
-  `11011`), `10` (`10001`), `18` (`11001`) and `69` (`10101`).
-- The sixteen six-cell black-ended cores have bounds from `8` to `22` (`sharpenedCoreBound_le_22`),
+  `10001`, `11011`), `18` (`11001`) and `24` (`10101`).
+- Every tail with at most six cells is excluded for `r ≥ 24` in every column of every left-finite
+  configuration (`no_six_tail_leftFinite_24`).
+- The sixteen six-cell black-ended cores have bounds from `7` to `20` (`sharpenedCoreBound_le_20`),
   and each is excluded at its bound in every column of every left-finite configuration
   (`no_six_core_leftFinite`, `no_six_core_leftFinite_22`; centre column: `no_six_core_ge_22`).
-  The bounds are `8` (`101011`, `110011`), `9` (`101001`, `101111`, `110111`), `13` (`100011`),
-  `14` (`110001`, `110101`, `111111`), `15` (`101101`, `111001`, `111011`), `16` (`100101`), `17`
-  (`100001`, `100111`) and `22` (`111101`).
+  The bounds are `7` (`101011`), `8` (`110011`), `9` (`101001`, `101111`, `110111`, `111011`), `11`
+  (`101101`), `13` (`100011`, `110001`), `14` (`110101`, `111111`), `15` (`111001`), `16`
+  (`100101`), `17` (`100001`, `100111`) and `20` (`111101`).
+- Lists of blocks `0^r u` with different `r` are excluded for `10101` (`r ≥ 24`), `10001` and
+  `11011001` (`r ≥ 9`), `101111111001` and `101111111011` (`r ≥ 5`), by `excluded_blocks_10101` and
+  its companions.
 - `0^q 1011` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Mixed1011.no_single`). The same bound feeds `no_padded_word` through `sharpenedCoreBound`.
 - `0^q 1111` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7`).
-- Longer tails: `1^7` and `1^8` have bound `16` (`not_eventually_zeros_seven_black_leftmost`,
-  `Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16`), `1101001` has `9`
-  (`not_eventually_zeros_1101001_ge9_leftmost`, using a `d = 2` cyclic stratified certificate at
-  `r = 9`), `1011011` has `7` (`not_eventually_zeros_1011011_ge7_leftmost`),
+- Longer tails: `1^8` has bound `16`
+  (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16`), `1^7` has `12`
+  (`excluded_1111111`; also submission R30-20261123-9c655c), `1101001` has `6` (`excluded_1101001`, above `9` by
+  `not_eventually_zeros_1101001_ge9_leftmost`), `1011011` has `6` (`excluded_1011011`),
   `1000011` and `1111011` have `8`, and `101111011` has `6` (`Rule30ShieldDiodeMixtures`).
 - Other pure black tails `1^k` (`k ≥ 9`) have bound `17`, and all other tails of length `≥ 7` use
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
@@ -1205,6 +1216,204 @@ theorem not_eventually_zeros_1011011_ge7 (r : Nat) (hr : 7 ≤ r) :
   exact not_eventually_zeros_1011011_ge7_leftmost hlo hzero 0 r hr
     ((Rule30StratifiedStripCertificates.eventuallyWordAt_seed0_iff _).2 hew)
 
+/-! ## Lower bounds from strip trees
+
+`Rule30StripTrees` settles a word on strips of up to 47 cells. Where a white tick of the certificate
+may repeat, one check excludes every list of blocks `0^r u`, and the white runs of the blocks may
+differ. The other certificates settle single words below the bounds above. None of the bounds is
+shown to be least. -/
+
+/-- Every repeating list of blocks `0^r 10101` with `r ≥ 24` is excluded, in every column of every
+left-finite configuration. The white runs of the blocks may differ. -/
+theorem excluded_blocks_10101 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r, r ∈ rs → 24 ≤ r) :
+    Rule30StripTrees.Excluded (Rule30StripTrees.blocks
+      [true, false, true, false, true] rs) :=
+  Rule30StripTrees.excluded_blocks (h := 6) _ (by decide)
+    (fun p hp => Rule30StripTrees.tick_of_ticks Rule30Certificates.PaddedTreesLong.ticks24_10101 p
+      (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
+    Rule30Certificates.PaddedTreesLong.loop24_10101 rs hne hrs
+
+/-- `0^r 10101` for `r ≥ 24`. -/
+theorem excluded_10101 (r : Nat) (hr : 24 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, false, true]) := by
+  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+    excluded_blocks_10101 [r] (by simp) (by simpa using hr)
+
+/-- Every repeating list of blocks `0^r 10001` with `r ≥ 9` is excluded, in every column of every
+left-finite configuration. The white runs of the blocks may differ. -/
+theorem excluded_blocks_10001 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r, r ∈ rs → 9 ≤ r) :
+    Rule30StripTrees.Excluded (Rule30StripTrees.blocks
+      [true, false, false, false, true] rs) :=
+  Rule30StripTrees.excluded_blocks (h := 5) _ (by decide)
+    (fun p hp => Rule30StripTrees.tick_of_ticks Rule30Certificates.PaddedTreesLong.ticks9_10001 p
+      (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
+    Rule30Certificates.PaddedTreesLong.loop9_10001 rs hne hrs
+
+/-- `0^r 10001` for `r ≥ 9`. -/
+theorem excluded_10001 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, false, false, true]) := by
+  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+    excluded_blocks_10001 [r] (by simp) (by simpa using hr)
+
+/-- Every repeating list of blocks `0^r 11011001` with `r ≥ 9` is excluded, in every column of every
+left-finite configuration. The white runs of the blocks may differ. -/
+theorem excluded_blocks_11011001 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r, r ∈ rs → 9 ≤ r) :
+    Rule30StripTrees.Excluded (Rule30StripTrees.blocks
+      [true, true, false, true, true, false, false, true] rs) :=
+  Rule30StripTrees.excluded_blocks (h := 6) _ (by decide)
+    (fun p hp => Rule30StripTrees.tick_of_ticks Rule30Certificates.PaddedTreesLong.ticks9_11011001 p
+      (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
+    Rule30Certificates.PaddedTreesLong.loop9_11011001 rs hne hrs
+
+/-- `0^r 11011001` for `r ≥ 9`. -/
+theorem excluded_11011001 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, false, true, true, false, false, true]) := by
+  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+    excluded_blocks_11011001 [r] (by simp) (by simpa using hr)
+
+/-- Every repeating list of blocks `0^r 101111111001` with `r ≥ 5` is excluded, in every column of every
+left-finite configuration. The white runs of the blocks may differ. -/
+theorem excluded_blocks_101111111001 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r, r ∈ rs → 5 ≤ r) :
+    Rule30StripTrees.Excluded (Rule30StripTrees.blocks
+      [true, false, true, true, true, true, true, true, true, false, false, true] rs) :=
+  Rule30StripTrees.excluded_blocks (h := 2) _ (by decide)
+    (fun p hp => Rule30StripTrees.tick_of_ticks Rule30Certificates.PaddedTreesLong.ticks5_101111111001 p
+      (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
+    Rule30Certificates.PaddedTreesLong.loop5_101111111001 rs hne hrs
+
+/-- `0^r 101111111001` for `r ≥ 5`. -/
+theorem excluded_101111111001 (r : Nat) (hr : 5 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, true, true, true, true, true, true, false, false, true]) := by
+  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+    excluded_blocks_101111111001 [r] (by simp) (by simpa using hr)
+
+/-- Every repeating list of blocks `0^r 101111111011` with `r ≥ 5` is excluded, in every column of every
+left-finite configuration. The white runs of the blocks may differ. -/
+theorem excluded_blocks_101111111011 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r, r ∈ rs → 5 ≤ r) :
+    Rule30StripTrees.Excluded (Rule30StripTrees.blocks
+      [true, false, true, true, true, true, true, true, true, false, true, true] rs) :=
+  Rule30StripTrees.excluded_blocks (h := 2) _ (by decide)
+    (fun p hp => Rule30StripTrees.tick_of_ticks Rule30Certificates.PaddedTreesLong.ticks5_101111111011 p
+      (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
+    Rule30Certificates.PaddedTreesLong.loop5_101111111011 rs hne hrs
+
+/-- `0^r 101111111011` for `r ≥ 5`. -/
+theorem excluded_101111111011 (r : Nat) (hr : 5 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, true, true, true, true, true, true, false, true, true]) := by
+  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+    excluded_blocks_101111111011 [r] (by simp) (by simpa using hr)
+
+/-- `0^r 111` for `r ≥ 15`. -/
+theorem excluded_111 (r : Nat) (hr : 15 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, true]) := by
+  by_cases h : 17 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      no_short_tail_leftFinite_17 hlo hzero i _ (by decide) r h
+  · have h : r = 15 ∨ r = 16 := by omega
+    rcases h with rfl | rfl
+    · exact Rule30Certificates.PaddedTreesShort.excluded15_111
+    · exact Rule30Certificates.PaddedTreesShort.excluded16_111
+
+/-- `0^r 1001` for `r ≥ 16`. -/
+theorem excluded_1001 (r : Nat) (hr : 16 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, false, true]) := by
+  by_cases h : 17 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      no_short_tail_leftFinite_17 hlo hzero i _ (by decide) r h
+  · obtain rfl : r = 16 := by omega
+    exact Rule30Certificates.PaddedTreesShort.excluded16_1001
+
+/-- `0^r 101011` for `r ≥ 7`. -/
+theorem excluded_101011 (r : Nat) (hr : 7 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, false, true, true]) := by
+  by_cases h : 8 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101011_ge8 hlo hzero i r h
+  · obtain rfl : r = 7 := by omega
+    exact Rule30Certificates.PaddedTreesShort.excluded7_101011
+
+/-- `0^r 101101` for `r ≥ 11`. -/
+theorem excluded_101101 (r : Nat) (hr : 11 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, true, false, true]) := by
+  by_cases h : 15 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101101_ge15 hlo hzero i r h
+  · have h : r = 11 ∨ r = 12 ∨ r = 13 ∨ r = 14 := by omega
+    rcases h with rfl | rfl | rfl | rfl
+    · exact Rule30Certificates.PaddedTreesShort.excluded11_101101
+    · exact Rule30Certificates.PaddedTreesShort.excluded12_101101
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_101101
+    · exact Rule30Certificates.PaddedTrees101101.excluded14_101101
+
+/-- `0^r 110001` for `r ≥ 13`. -/
+theorem excluded_110001 (r : Nat) (hr : 13 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, false, false, false, true]) := by
+  by_cases h : 14 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      Rule30Certificates.PaddedLayered110001.not_eventually_0q_110001_ge14 hlo hzero i r h
+  · obtain rfl : r = 13 := by omega
+    exact Rule30Certificates.PaddedTreesShort.excluded13_110001
+
+/-- `0^r 111011` for `r ≥ 9`. -/
+theorem excluded_111011 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, true, false, true, true]) := by
+  by_cases h : 15 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      Rule30Certificates.PaddedLayeredB.not_eventually_0q_111011_ge15 hlo hzero i r h
+  · have h : r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 ∨ r = 14 := by omega
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact Rule30Certificates.PaddedTreesShort.excluded9_111011
+    · exact Rule30Certificates.PaddedTreesShort.excluded10_111011
+    · exact Rule30Certificates.PaddedTreesShort.excluded11_111011
+    · exact Rule30Certificates.PaddedTrees111011.excluded12_111011
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_111011
+    · exact Rule30Certificates.PaddedTreesShort.excluded14_111011
+
+/-- `0^r 111101` for `r ≥ 20`. -/
+theorem excluded_111101 (r : Nat) (hr : 20 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, true, true, false, true]) := by
+  by_cases h : 22 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      Rule30Certificates.PaddedLayeredA.not_eventually_0q_111101_ge22 hlo hzero i r h
+  · have h : r = 20 ∨ r = 21 := by omega
+    rcases h with rfl | rfl
+    · exact Rule30Certificates.PaddedTreesShort.excluded20_111101
+    · exact Rule30Certificates.PaddedTreesShort.excluded21_111101
+
+/-- `0^r 1011011` for `r ≥ 6`. -/
+theorem excluded_1011011 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, false, true, true, false, true, true]) := by
+  by_cases h : 7 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      not_eventually_zeros_1011011_ge7_leftmost hlo hzero i r h
+  · obtain rfl : r = 6 := by omega
+    exact Rule30Certificates.PaddedTreesShort.excluded6_1011011
+
+/-- `0^r 1101001` for `r ≥ 6`. -/
+theorem excluded_1101001 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, false, true, false, false, true]) := by
+  by_cases h : 9 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      not_eventually_zeros_1101001_ge9_leftmost hlo hzero i r h
+  · have h : r = 6 ∨ r = 7 ∨ r = 8 := by omega
+    rcases h with rfl | rfl | rfl
+    · exact Rule30Certificates.PaddedTrees1101001.excluded6_1101001
+    · exact Rule30Certificates.PaddedTreesShort.excluded7_1101001
+    · exact Rule30Certificates.PaddedTreesShort.excluded8_1101001
+
+/-- `0^r 1111111` for `r ≥ 12`. -/
+theorem excluded_1111111 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded
+    (List.replicate r false ++ [true, true, true, true, true, true, true]) := by
+  by_cases h : 16 ≤ r
+  · exact fun _ _ hlo hzero i =>
+      not_eventually_zeros_seven_black_leftmost hlo hzero i r h
+  · have h : r = 12 ∨ r = 13 ∨ r = 14 ∨ r = 15 := by omega
+    rcases h with rfl | rfl | rfl | rfl
+    · exact Rule30Certificates.PaddedTreesShort.excluded12_1111111
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_1111111
+    · exact Rule30Certificates.PaddedTreesShort.excluded14_1111111
+    · exact Rule30Certificates.PaddedTreesShort.excluded15_1111111
+
 /-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
 
 /-- Core-specific sharpened white-padding bound for black-ended cores of length `≤ 6`. -/
@@ -1215,7 +1424,7 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, true, false, false, true, true] then 8
   else if v = [true, true, true, false, true] then 8
   else if v = [true, true, true, true, true] then 8
-  else if v = [true, false, true, false, true, true] then 8
+  else if v = [true, false, true, false, true, true] then 7
   else if v = [true] then 9
   else if v = [true, false, true] then 9
   else if v = [true, false, true, true] then 7
@@ -1225,22 +1434,22 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, false, true, false, false, true] then 9
   else if v = [true, false, true, true, true, true] then 9
   else if v = [true, true, false, true, true, true] then 9
-  else if v = [true, false, false, false, true] then 10
+  else if v = [true, false, false, false, true] then 9
   else if v = [true, false, false, false, true, true] then 13
-  else if v = [true, true, false, false, false, true] then 14
+  else if v = [true, true, false, false, false, true] then 13
   else if v = [true, true, false, true, false, true] then 14
   else if v = [true, true, true, true, true, true] then 14
-  else if v = [true, false, true, true, false, true] then 15
+  else if v = [true, false, true, true, false, true] then 11
   else if v = [true, true, true, false, false, true] then 15
-  else if v = [true, true, true, false, true, true] then 15
+  else if v = [true, true, true, false, true, true] then 9
   else if v = [true, false, false, true, false, true] then 16
-  else if v = [true, true, true] then 17
-  else if v = [true, false, false, true] then 17
+  else if v = [true, true, true] then 15
+  else if v = [true, false, false, true] then 16
   else if v = [true, false, false, false, false, true] then 17
   else if v = [true, false, false, true, true, true] then 17
   else if v = [true, true, false, false, true] then 18
-  else if v = [true, true, true, true, false, true] then 22
-  else if v = [true, false, true, false, true] then 69
+  else if v = [true, true, true, true, false, true] then 20
+  else if v = [true, false, true, false, true] then 24
   else 74
 
 /-- Strip leading and trailing `false` cells from a Boolean word to recover its black-ended core. -/
@@ -1249,18 +1458,18 @@ def trimFalse (u : List Bool) : List Bool :=
 
 /-- A white-padding bound for every tail `u : List Bool`:
 - tails of at most six cells use `sharpenedCoreBound` of their black-ended core (`7` if all white);
-- `1^7` and `1^8` have `16`, `1101001` has `9`, `1000011` and `1111011` have `8`, `1011011` has `7`,
-  and `101111011` has `6`;
+- `1^8` has `16`, `1^7` has `12`, `1000011` and `1111011` have `8`, and `1101001`, `1011011` and
+  `101111011` have `6`;
 - other pure black tails have `17`, and every other tail has
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`. -/
 def paddedBound (u : List Bool) : Nat :=
   if u.length ≤ 6 then
     if u.all (! ·) then 7
     else sharpenedCoreBound (trimFalse u)
-  else if u = [true, true, true, true, true, true, true] then 16
+  else if u = [true, true, true, true, true, true, true] then 12
   else if u = [true, true, true, true, true, true, true, true] then 16
-  else if u = [true, true, false, true, false, false, true] then 9
-  else if u = [true, false, true, true, false, true, true] then 7
+  else if u = [true, true, false, true, false, false, true] then 6
+  else if u = [true, false, true, true, false, true, true] then 6
   else if u = [true, false, false, false, false, true, true] then 8
   else if u = [true, true, true, true, false, true, true] then 8
   else if u = [true, false, true, true, true, true, false, true, true] then 6
@@ -1280,15 +1489,14 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact not_eventuallyWord_zeros_one r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventuallyWord_zeros_11 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_101 (by simpa [sharpenedCoreBound] using hr)
-  · exact no_padded_word_black 3 (by decide) r (by simpa [sharpenedCoreBound] using hr)
-  · exact lift_fparam_seed (by decide) (by decide) cert_1001 (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_111 r (by simpa [sharpenedCoreBound] using hr)).center
+  · exact (excluded_1001 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact not_eventuallyWord_zeros_1011 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1101 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7_center r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_10001_ge10_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_10001 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact lift_fparam_seed (by decide) (by decide) cert_10011 (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30FiveTail.no_five_tail_seed [true, false, true, false, true] (by decide) r
-      (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_10101 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact lift_fparam_seed (by decide) (by decide) cert_10111 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11011 (by simpa [sharpenedCoreBound] using hr)
@@ -1299,16 +1507,16 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact lift_fparam_seed (by decide) (by decide) cert_100101 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedLayeredA.not_eventually_0q_100111_ge17_center r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_101001 (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101011_ge8_center r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101101_ge15_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_101011 r (by simpa [sharpenedCoreBound] using hr)).center
+  · exact (excluded_101101 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact lift_fparam_seed (by decide) (by decide) cert_101111 (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayered110001.not_eventually_0q_110001_ge14_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_110001 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact lift_fparam_seed (by decide) (by decide) cert_110011 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedLayeredB.not_eventually_0q_110101_ge14_center r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventually_zeros_110111_ge9 r (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_111001_ge15_center r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayeredB.not_eventually_0q_111011_ge15_center r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayeredA.not_eventually_0q_111101_ge22_center r (by simpa [sharpenedCoreBound] using hr)
+  · exact (excluded_111011 r (by simpa [sharpenedCoreBound] using hr)).center
+  · exact (excluded_111101 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_111111_ge14_center r (by simpa [sharpenedCoreBound] using hr)
 
 private def wordsLe6 : List (List Bool) := (List.range 7).flatMap Rule30Jen.allLists
@@ -1414,10 +1622,10 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
       exact no_sharpened_core_seed v hv (b + (r + a)) (by omega) hrot
   · by_cases h7b : u = [true, true, true, true, true, true, true]
     · subst h7b
-      have hq : 16 ≤ r := by
+      have hq : 12 ≤ r := by
         unfold paddedBound at hr
         simpa using hr
-      exact not_eventually_zeros_seven_black r hq
+      exact (excluded_1111111 r hq).center
     · by_cases h8b : u = [true, true, true, true, true, true, true, true]
       · subst h8b
         have hq : 16 ≤ r := by
@@ -1426,16 +1634,16 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
         exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16_center r hq
       · by_cases h7a : u = [true, true, false, true, false, false, true]
         · subst h7a
-          have hq : 9 ≤ r := by
+          have hq : 6 ≤ r := by
             unfold paddedBound at hr
             simpa using hr
-          exact not_eventually_zeros_1101001_ge9 r hq
+          exact (excluded_1101001 r hq).center
         · by_cases h7c : u = [true, false, true, true, false, true, true]
           · subst h7c
-            have hq : 7 ≤ r := by
+            have hq : 6 ≤ r := by
               unfold paddedBound at hr
               simpa using hr
-            exact not_eventually_zeros_1011011_ge7 r hq
+            exact (excluded_1011011 r hq).center
           · by_cases h7d : u = [true, false, false, false, false, true, true]
             · subst h7d
               have hq : 8 ≤ r := by
@@ -1542,18 +1750,18 @@ theorem no_six_core_leftFinite {x : Int → Bool} {lo : Int}
   · exact Rule30Certificates.PaddedLayeredA.not_eventually_0q_100111_ge17 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 9 [true, false, true, false, false, true] 8 4
       (by decide) (by decide) cert_101001 r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101011_ge8 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101101_ge15 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
+  · exact excluded_101011 r (by simpa [sharpenedCoreBound] using hr) hlo hzero j
+  · exact excluded_101101 r (by simpa [sharpenedCoreBound] using hr) hlo hzero j
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 9 [true, false, true, true, true, true] 6 2
       (by decide) (by decide) cert_101111 r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayered110001.not_eventually_0q_110001_ge14 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
+  · exact excluded_110001 r (by simpa [sharpenedCoreBound] using hr) hlo hzero j
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 8 [true, true, false, false, true, true] 9 2
       (by decide) (by decide) cert_110011 r (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedLayeredB.not_eventually_0q_110101_ge14 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
   · exact not_eventually_zeros_110111_ge9_leftmost hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_111001_ge15 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayeredB.not_eventually_0q_111011_ge15 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
-  · exact Rule30Certificates.PaddedLayeredA.not_eventually_0q_111101_ge22 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
+  · exact excluded_111011 r (by simpa [sharpenedCoreBound] using hr) hlo hzero j
+  · exact excluded_111101 r (by simpa [sharpenedCoreBound] using hr) hlo hzero j
   · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_111111_ge14 hlo hzero j r (by simpa [sharpenedCoreBound] using hr)
 
 /-- For every configuration `x` with a leftmost black cell, every column `j`, every six-cell
@@ -1574,5 +1782,73 @@ theorem no_six_core_ge_22 (v : List Bool) (hv : v ∈ sixCores) (r : Nat) (hr : 
     unfold seed0; simp [show p ≠ 0 by omega]
   exact no_six_core_leftFinite_22 hlo hzero 0 v hv r hr
     ((Rule30StratifiedStripCertificates.eventuallyWordAt_seed0_iff _).2 hew)
+
+private theorem sharpenedCoreBound_le_20_check :
+    sixCores.all (fun v => decide (sharpenedCoreBound v ≤ 20)) = true := by
+  decide +kernel
+
+/-- Every six-cell black-ended core `v` has `sharpenedCoreBound v ≤ 20`. -/
+theorem sharpenedCoreBound_le_20 (v : List Bool) (hv : v ∈ sixCores) :
+    sharpenedCoreBound v ≤ 20 :=
+  decide_eq_true_eq.mp (List.all_eq_true.mp sharpenedCoreBound_le_20_check v hv)
+
+/-- Every six-cell black-ended core is excluded for `r ≥ 20`, in every column of every left-finite
+configuration. -/
+theorem no_six_core_leftFinite_20 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (v : List Bool) (hv : v ∈ sixCores) (r : Nat) (hr : 20 ≤ r) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ v) :=
+  no_six_core_leftFinite hlo hzero j v hv r (Nat.le_trans (sharpenedCoreBound_le_20 v hv) hr)
+
+/-- The five-cell black-ended cores in every column of every left-finite configuration. -/
+theorem no_five_core_leftFinite_24 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (v : List Bool) (hv : v ∈ fiveCores) (r : Nat) (hr : 24 ≤ r) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ v) := by
+  simp only [fiveCores, List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact excluded_10001 r (by omega) hlo hzero j
+  · exact not_eventually_fparam_word_leftmost hlo hzero j false 8 _ 9 4
+      (by decide) (by decide) cert_10011 r (by omega)
+  · exact excluded_10101 r hr hlo hzero j
+  · exact not_eventually_fparam_word_leftmost hlo hzero j false 9 _ 8 3
+      (by decide) (by decide) cert_10111 r (by omega)
+  · exact not_eventually_fparam_word_leftmost hlo hzero j false 18 _ 10 2
+      (by decide) (by decide) cert_11001 r (by omega)
+  · exact not_eventually_fparam_word_leftmost hlo hzero j false 9 _ 6 2
+      (by decide) (by decide) cert_11011 r (by omega)
+  · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_11101_ge8 hlo hzero j r
+      (by omega)
+  · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_11111_ge8 hlo hzero j r
+      (by omega)
+
+/-- **Every tail of at most six cells** after a white run of at least 24 ticks, in every column of
+every configuration with a leftmost black cell. The bound 24 comes from `10101` alone. -/
+theorem no_six_tail_leftFinite_24 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (u : List Bool) (hu : u.length ≤ 6) (r : Nat) (hr : 24 ≤ r) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ u) := by
+  intro hword
+  rcases Rule30SixTailReduction.decomposition u hu with hz | ⟨a, b, v, hv, he⟩
+  · refine no_short_tail_leftFinite_17 hlo hzero j [] (by decide) (r + u.length) (by omega) ?_
+    rwa [List.eq_replicate_of_mem hz, List.replicate_append_replicate,
+      ← List.append_nil (List.replicate _ _)] at hword
+  · rw [he] at hword
+    have hw : Rule30FiniteStrips.EventuallyWord x j
+        ((List.replicate r false ++ List.replicate a false ++ v) ++ List.replicate b false) := by
+      simpa only [List.append_assoc] using hword
+    have hrot := Rule30WordRotation.eventuallyWord_swap (by simp; omega) hw
+    rw [show List.replicate b false ++ (List.replicate r false ++ List.replicate a false ++ v) =
+        List.replicate (b + (r + a)) false ++ v by
+      rw [List.replicate_append_replicate, ← List.append_assoc,
+        List.replicate_append_replicate]] at hrot
+    rcases List.mem_append.mp hv with hv | hv
+    · rcases List.mem_append.mp hv with hv | hv
+      · have hlen : v.length ≤ 4 := by
+          simp only [shortCores, List.mem_cons, List.not_mem_nil, or_false] at hv
+          rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+        exact no_short_tail_leftFinite_17 hlo hzero j v hlen _ (by omega) hrot
+      · exact no_five_core_leftFinite_24 hlo hzero j v hv _ (by omega) hrot
+    · exact no_six_core_leftFinite_20 hlo hzero j v hv _ (by omega) hrot
 
 end Ruliology.CellularAutomata.Rule30PaddedWords
