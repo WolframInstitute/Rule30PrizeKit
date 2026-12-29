@@ -358,13 +358,13 @@ theorem seedOfTrace_first_disagreement (c : Nat → Bool) (W Δ r : Nat) (z : Li
 
 /-! ### Section 3: Finite-weight left configurations and arbitrary-driver `popcount` escape equivalence -/
 
-private theorem popcount_eq_mod_add_div (n : Nat) :
+theorem popcount_eq_mod_add_div (n : Nat) :
     popcount n = n % 2 + popcount (n / 2) := by
   by_cases h : n = 0
   · subst h; simp [popcount_zero]
   · exact popcount_step h
 
-private theorem popcount_two_mul_add (q b : Nat) (hb : b < 2) :
+theorem popcount_two_mul_add (q b : Nat) (hb : b < 2) :
     popcount (2 * q + b) = b + popcount q := by
   rw [popcount_eq_mod_add_div]
   have h1 : (2 * q + b) % 2 = b := by omega
