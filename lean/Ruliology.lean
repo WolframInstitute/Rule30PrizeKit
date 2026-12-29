@@ -550,6 +550,7 @@ public import Ruliology.CellularAutomata.Rule30DrivenLogWindow
 public import Ruliology.CellularAutomata.Rule30HybridNinety
 public import Ruliology.CellularAutomata.Rule30NinetyWest
 public import Ruliology.CellularAutomata.Rule30PairEcho
+public import Ruliology.CellularAutomata.Rule30PairWindow
 public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
 public import Ruliology.CellularAutomata.Rule30CompletePacket
