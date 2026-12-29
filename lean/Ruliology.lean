@@ -824,26 +824,6 @@ public import Ruliology.CellularAutomata.Rule30SidewaysOrSensitization
 public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 public import Ruliology.CellularAutomata.Rule30SidewaysPairCeilings
 public import Ruliology.CellularAutomata.Rule30StripTrees
-
-/-!
-# Rule 30 Prize: Lean snapshot
-
-This is a snapshot of the `ruliology-lean` catalog taken on 2026-10-15.
-
-It imports the catalog's 40 `Rule30*` modules, in the order of the catalog root. Their import
-closure is 54 modules: these 40, the 13 data modules in `Rule30Certificates/`, and
-`BusyBeaverLifetimes`, which `Rule30Blocks` imports. All 54 are copied from the catalog, byte for
-byte except one docstring sentence in `Rule30ZeroBoundaryWidth52`, and `SHA256SUMS` holds their
-SHA-256 hashes.
-
-It then imports the modules added in the kit since; `README.md` lists them under "Added in the
-kit".
-
-Core Lean 4.35.0, no dependencies. `README.md` maps the modules, names the headline theorems and
-says how to build.
--/
-
-@[expose] public section
 public import Ruliology.CellularAutomata.Rule30SingletonSupport
 public import Ruliology.CellularAutomata.Rule30SupportResidues
 public import Ruliology.CellularAutomata.Rule30TwoSupportJump
@@ -869,3 +849,23 @@ public import Ruliology.CellularAutomata.Rule30LagHighBand
 public import Ruliology.CellularAutomata.Rule30DissipationBarrier
 public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
 public import Ruliology.CellularAutomata.Rule30QuotientPeriods
+
+/-!
+# Rule 30 Prize: Lean snapshot
+
+This is a snapshot of the `ruliology-lean` catalog taken on 2026-10-15.
+
+It imports the catalog's 40 `Rule30*` modules, in the order of the catalog root. Their import
+closure is 54 modules: these 40, the 13 data modules in `Rule30Certificates/`, and
+`BusyBeaverLifetimes`, which `Rule30Blocks` imports. All 54 are copied from the catalog, byte for
+byte except one docstring sentence in `Rule30ZeroBoundaryWidth52`, and `SHA256SUMS` holds their
+SHA-256 hashes.
+
+It then imports the modules added in the kit since; `README.md` lists them under "Added in the
+kit".
+
+Core Lean 4.35.0, no dependencies. `README.md` maps the modules, names the headline theorems and
+says how to build.
+-/
+
+@[expose] public section
