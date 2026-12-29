@@ -816,6 +816,7 @@ public import Ruliology.CellularAutomata.Rule30DrivenLeftWeightEscape
 public import Ruliology.CellularAutomata.Rule30PeriodThreeGateObserver
 public import Ruliology.CellularAutomata.Rule30Problem3CrossingDiagrams
 public import Ruliology.CellularAutomata.Rule30NoBeatComplete
+public import Ruliology.CellularAutomata.Rule30CrystalTruncationBounds
 
 /-!
 # Rule 30 Prize: Lean snapshot
