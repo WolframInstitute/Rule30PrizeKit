@@ -456,11 +456,11 @@ private theorem testBit_one_shiftLeft (z y : Nat) : (1 <<< z).testBit y = decide
   rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
   by_cases h : y = z <;> simp [h, Ne.symm]
 
-private def encodeBits (f : Nat → Bool) : Nat → Nat
+def encodeBits (f : Nat → Bool) : Nat → Nat
   | 0 => 0
   | k + 1 => encodeBits f k ||| if f (k + 1) then 1 <<< k else 0
 
-private theorem encodeBits_lt (f : Nat → Bool) : ∀ K, encodeBits f K < 2 ^ K
+theorem encodeBits_lt (f : Nat → Bool) : ∀ K, encodeBits f K < 2 ^ K
   | 0 => by show 0 < 1; decide
   | k + 1 => by
     have ih := encodeBits_lt f k
@@ -471,12 +471,12 @@ private theorem encodeBits_lt (f : Nat → Bool) : ∀ K, encodeBits f K < 2 ^ K
     · simp only [↓reduceIte, Nat.shiftLeft_eq, Nat.one_mul]
       exact Nat.or_lt_two_pow (by omega) h2
 
-private theorem testBit_eq_false_of_lt_two_pow {x K j : Nat} (hx : x < 2 ^ K) (hj : K ≤ j) :
+theorem testBit_eq_false_of_lt_two_pow {x K j : Nat} (hx : x < 2 ^ K) (hj : K ≤ j) :
     x.testBit j = false := by
   simp [Nat.testBit_eq_decide_div_mod_eq,
     Nat.div_eq_of_lt (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide) hj))]
 
-private theorem testBit_encodeBits (f : Nat → Bool) :
+theorem testBit_encodeBits (f : Nat → Bool) :
     ∀ K j, j < K → (encodeBits f K).testBit j = f (j + 1)
   | 0, _, hj => by omega
   | k + 1, j, hj => by
@@ -494,14 +494,14 @@ private theorem testBit_encodeBits (f : Nat → Bool) :
       · have hjeq : j = k := by omega
         subst j; simp [hf]
 
-private theorem encodeBits_congr {f g : Nat → Bool} :
+theorem encodeBits_congr {f g : Nat → Bool} :
     ∀ K, (∀ i, 1 ≤ i → i ≤ K → f i = g i) → encodeBits f K = encodeBits g K
   | 0, _ => rfl
   | k + 1, h => by
     simp only [encodeBits]
     rw [encodeBits_congr k (fun i h1 h2 => h i h1 (by omega)), h (k + 1) (by omega) (Nat.le_refl _)]
 
-private theorem encodeBits_testBit (x K : Nat) (hx : x < 2 ^ K) :
+theorem encodeBits_testBit (x K : Nat) (hx : x < 2 ^ K) :
     encodeBits (fun i => x.testBit (i - 1)) K = x := by
   apply Nat.eq_of_testBit_eq
   intro j
@@ -520,15 +520,8 @@ private def stripStepState (K : Nat) (cBit : Bool) (x : Nat) (eBit : Bool) : Nat
 private def stripTwoStep (K : Nat) (x : Nat) (e0 e1 : Bool) : Nat :=
   stripStepState K true (stripStepState K false x e0) e1
 
-private def stripState (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) : Nat :=
+def stripState (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) : Nat :=
   encodeBits (fun i => stripEvol K cExt e s₀ t i) K
-
-private theorem stripEvol_zero_col' (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
-    stripEvol K cExt e s₀ t 0 = cExt t := by cases t <;> simp [stripEvol]
-
-private theorem stripEvol_east_col' (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
-    stripEvol K cExt e s₀ t (K + 1) = e t := by
-  cases t <;> simp [stripEvol, show ¬ (K + 1 ≤ K) by omega]
 
 private theorem stripState_succ (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
     stripState K cExt e s₀ (t + 1) =
@@ -540,7 +533,7 @@ private theorem stripState_succ (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat)
   have hL : stripEvol K cExt e s₀ t (i - 1) =
       if i - 1 = 0 then cExt t else (encodeBits (fun i => stripEvol K cExt e s₀ t i) K).testBit (i - 1 - 1) := by
     by_cases hi1 : i - 1 = 0
-    · rw [ite_eq_left hi1, hi1, stripEvol_zero_col']
+    · rw [ite_eq_left hi1, hi1, stripEvol_zero_col]
     · rw [ite_eq_right hi1, testBit_encodeBits _ K (i - 1 - 1) (by omega), show i - 1 - 1 + 1 = i - 1 by omega]
   have hM : stripEvol K cExt e s₀ t i =
       (encodeBits (fun i => stripEvol K cExt e s₀ t i) K).testBit (i - 1) := by
@@ -550,7 +543,7 @@ private theorem stripState_succ (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat)
       else e t := by
     by_cases hiK : i - 1 + 1 < K
     · rw [ite_eq_left hiK, testBit_encodeBits _ K (i - 1 + 1) hiK, show i - 1 + 1 + 1 = i + 1 by omega]
-    · rw [ite_eq_right hiK, show i + 1 = K + 1 by omega, stripEvol_east_col']
+    · rw [ite_eq_right hiK, show i + 1 = K + 1 by omega, stripEvol_east_col]
   rw [hL, hM, hR]
 
 private theorem stripState_two_step (K : Nat) (e s₀ : Nat → Bool) (k : Nat) :
@@ -584,7 +577,7 @@ private theorem stripEvol_congr_e (K : Nat) (cExt : Nat → Bool) {e₁ e₂ : N
       rw [ih (j - 1) (by omega), ih j hj]
       by_cases hjK : j + 1 ≤ K
       · rw [ih (j + 1) hjK]
-      · rw [show j + 1 = K + 1 by omega, stripEvol_east_col', stripEvol_east_col', h t (Nat.lt_succ_self t)]
+      · rw [show j + 1 = K + 1 by omega, stripEvol_east_col, stripEvol_east_col, h t (Nat.lt_succ_self t)]
 
 private def stepMaskAux (K mask : Nat) (b : Bool) : Nat → Nat
   | 0 => 0
@@ -881,7 +874,7 @@ private theorem fibWords_length (n : Nat) :
 /-- Exact cardinality of `altFibWords n`: `fib (n + 2)`. -/
 theorem altFibWords_length (n : Nat) : (altFibWords n).length = fib (n + 2) := (fibWords_length n).1
 
-private def fibMask1 : Bool → Nat | false => 3 | true => 1
+def fibMask1 : Bool → Nat | false => 3 | true => 1
 private def fibMask3 : Bool → Nat | false => 0xb7 | true => 0x55
 
 private theorem fibMask1_step : ∀ (s b : Bool),

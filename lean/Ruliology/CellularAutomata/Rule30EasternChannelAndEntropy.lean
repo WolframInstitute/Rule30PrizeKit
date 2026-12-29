@@ -865,11 +865,11 @@ theorem easternStripObs_anti {K K' : Nat} (hKK' : K ≤ K') (c m : List Bool) :
   rw [stripEvol_restrict hKK' (fun t => c.getD t false) e' s₀' i 1 (by omega)]
   exact h i hi
 
-private theorem stripEvol_zero_col (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
+theorem stripEvol_zero_col (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
     stripEvol K cExt e s₀ t 0 = cExt t := by
   cases t <;> simp [stripEvol]
 
-private theorem stripEvol_east_col (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
+theorem stripEvol_east_col (K : Nat) (cExt e s₀ : Nat → Bool) (t : Nat) :
     stripEvol K cExt e s₀ t (K + 1) = e t := by
   cases t <;> simp [stripEvol, show ¬ (K + 1 ≤ K) by omega]
 

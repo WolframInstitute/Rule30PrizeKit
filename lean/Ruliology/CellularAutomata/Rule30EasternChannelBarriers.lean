@@ -107,7 +107,7 @@ def runMask (K : Nat) : Nat → List Bool → List Bool → Nat
   | mask, _, [] => mask
   | mask, c :: cs, m :: ms => runMask K (stepMask K mask c m) cs ms
 
-private theorem runMask_append (K mask : Nat) (c₁ c₂ m₁ m₂ : List Bool)
+theorem runMask_append (K mask : Nat) (c₁ c₂ m₁ m₂ : List Bool)
     (h₁ : c₁.length = m₁.length) :
     runMask K mask (c₁ ++ c₂) (m₁ ++ m₂) = runMask K (runMask K mask c₁ m₁) c₂ m₂ := by
   induction c₁ generalizing mask m₁ with
@@ -888,7 +888,7 @@ private theorem nodup_append_of_disjoint {α : Type} {l₁ l₂ : List α}
     · exact ha h
     · exact hdisj a (List.mem_cons_self ..) h
 
-private theorem nodup_map_append_prefix (p : List Bool) {l : List (List Bool)} (hl : l.Nodup) :
+theorem nodup_map_append_prefix (p : List Bool) {l : List (List Bool)} (hl : l.Nodup) :
     (l.map (p ++ ·)).Nodup := by
   apply Rule30Jen.nodup_map_of_inj _ hl
   intro a _ b _ h
