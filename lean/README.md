@@ -35,7 +35,7 @@ You need [elan](https://github.com/leanprover/elan); it installs Lean 4.35.0 fro
 
 `lake build` builds everything, but a cold build runs modules in parallel. The four `Rule30Certificates/ZeroBoundaryWidth52Chunks*` modules take about 20 s and 3 GB each, so a cold parallel build can need about 12.5 GB before the contributed tail modules below. Build these heavy data modules sequentially too.
 
-Building one module at a time is safest; each `lake build` below compiles exactly one module, and peak memory stays under 4 GB.
+Building one module at a time is safest; each `lake build` below compiles exactly one module, and peak memory stays under 6 GB.
 
 ```sh
 cd lean
@@ -170,12 +170,17 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30BulkDensityPrices` | 51 s | 1.4 GB |
 | `Rule30BlackAncestorCensus` | 48 s | 2.1 GB |
 | `Rule30BulkLowerDensity` | 16 s | 2.2 GB |
-| `Rule30Certificates/TrapPatterns` | 14 s (M3) | 1.0 GB |
-| `Rule30Certificates/TrapBlocks` | 11 s (M3) | 0.8 GB |
+| `Rule30Certificates/TrapPatterns` | 23 s | 1.0 GB |
+| `Rule30Certificates/TrapBlocks` | 16 s | 0.9 GB |
+| `Rule30Certificates/Mixed1011Data` | 7 s | 2.9 GB |
+| `Rule30Certificates/PeriodFour0111Perturbations` | 5 s | 1.4 GB |
+| `Rule30CrystalTruncationAndPatternFloors` | 13 s | 1.7 GB |
+| `Rule30Certificates/Readiness` | 9 s | 4.5 GB |
+| `Rule30Certificates/StripReader` | 8 s | 1.6 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, and the rows from BulkDensityPrices to BulkLowerDensity on 2026-12-29, each with built imports. The Readiness and StripReader rows were measured on Windows x86-64 on 2026-12-28, with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, and the rows from BulkDensityPrices to StripReader on 2026-12-29, each with built imports.
 
 ### Contributed stripe-front modules
 
@@ -223,8 +228,6 @@ compiled. Peak memory is the maximum resident set size.
 | Module | Time | Peak memory |
 |---|---|---|
 | `Rule30Certificates/OuterCoverDriven` | 102 s | 2.1 GB |
-| `Rule30Certificates/Readiness` | 10 s | 2.4 GB |
-| `Rule30Certificates/StripReader` | 8 s | 1.3 GB |
 | `Rule30OuterCover` | 0.4 s | 0.3 GB |
 
 To check axioms, compile a file outside this folder from here:
