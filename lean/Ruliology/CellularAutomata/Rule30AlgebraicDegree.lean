@@ -159,7 +159,7 @@ private theorem coneVarsDesc_distinct (n : Int) : forall K : Nat, DistinctList (
   | 0 => .nil
   | K + 1 => .cons (by rw [mem_coneVarsDesc]; rintro ⟨j, hj, heq⟩; omega) (coneVarsDesc_distinct n K)
 
-private theorem psum_congr_low : forall (k : Nat) (F1 F2 : (Nat -> Bool) -> Bool),
+theorem psum_congr_low : forall (k : Nat) (F1 F2 : (Nat -> Bool) -> Bool),
     (forall q : Nat -> Bool, (forall i : Nat, k ≤ i -> q i = false) -> F1 q = F2 q) ->
     psum 0 k F1 = psum 0 k F2
   | 0, F1, F2, h => h (fun _ => false) (fun _ _ => rfl)
