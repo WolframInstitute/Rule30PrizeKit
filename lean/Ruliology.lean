@@ -850,6 +850,7 @@ public import Ruliology.CellularAutomata.Rule30LagHighBand
 public import Ruliology.CellularAutomata.Rule30DissipationBarrier
 public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
 public import Ruliology.CellularAutomata.Rule30QuotientPeriods
+public import Ruliology.CellularAutomata.Rule30PeriodTwoWallComplexity
 
 /-!
 # Rule 30 Prize: Lean snapshot
