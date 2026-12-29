@@ -860,3 +860,4 @@ public import Ruliology.CellularAutomata.Rule30AllReturnMarkerBridge
 public import Ruliology.CellularAutomata.Rule30LagHighBand
 public import Ruliology.CellularAutomata.Rule30DissipationBarrier
 public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
+public import Ruliology.CellularAutomata.Rule30QuotientPeriods
