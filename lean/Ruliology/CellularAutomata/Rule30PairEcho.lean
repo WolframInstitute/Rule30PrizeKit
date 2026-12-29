@@ -15,6 +15,8 @@ decides Problem 1.
 * `pair_echo` (`Three`): the left neighbor of the center is the xor of the black pairs of the center (two consecutive black ticks) at the delays `1, 2, 4, 8, …`.
 * `no_period` (`Three`): let `p` be odd, let every nonzero residue modulo `p` be a power of two, and let `p > 2 a + 1`. If the center has period `2^a p` from
   some tick on, it is white at every tick. Examples: `19 * 2^a` for `a ≤ 8` and `101 * 2^a` for `a ≤ 49`.
+* `no_odd_period`, `no_power_of_two` (`Three`): if the center has an odd period, or a period `2^a`, from some tick on, it is white at every tick, with no
+  other condition on the period. The argument was suggested by the reviewer of this module (sw1sh).
 * `quiet_burst_quiet`: beside Rule 30 on the cells `0, 1, 2, …`, from any start: if cell `0` and its left neighbor are white for `2^(80 w)` ticks, and again for
   `2^(80 w)` ticks after `w` more ticks, they are white in between.
 * `no_nested_explicit` (`Full`): let the center have period `2^a N` from some tick on, with any `N`, and let its black pairs from then on stand in the first `w + 1`
@@ -546,6 +548,80 @@ theorem no_period (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {p a : 
   | false => rfl
   | true => have := few_copies odd g (by omega) d b; omega
 
+/-! ### Odd periods and powers of two -/
+
+/-- For odd `N` some power of two with a large exponent is `1` modulo `N`. -/
+theorem pow_one {N : Nat} (odd : N % 2 = 1) (n : Nat) : ∃ j, n ≤ j ∧ ∃ q : Nat, 2^j = 1 + N*q := by
+  obtain ⟨p, q, lt, _, e⟩ := Rule30ZeroBoundaryBarriers.pigeonhole_gen (List.range N) (fun m => 2^m % N)
+    fun m => List.mem_range.2 (Nat.mod_lt _ (by omega))
+  obtain ⟨d, rfl⟩ : ∃ d, q = p + (d+1) := ⟨q-p-1, by omega⟩
+  have cop : Nat.Coprime N (2^p) := by
+    refine (Nat.Coprime.pow_left p ?_).symm
+    rw [Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl
+  have dv : N ∣ 2^(d+1) - 1 := by
+    refine cop.dvd_of_dvd_mul_left ?_
+    rw [Nat.mul_sub, Nat.mul_one, ← Nat.pow_add]
+    exact Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq e.symm)
+  have one : ∀ m, ∃ q, 2^((d+1)*m) = 1 + N*q := by
+    intro m; induction m with
+    | zero => exact ⟨0, rfl⟩
+    | succ m ih =>
+      obtain ⟨r, hr⟩ := ih; obtain ⟨s, hs⟩ := dv
+      have pos : 0 < 2^(d+1) := Nat.pow_pos (by decide)
+      refine ⟨s + r * 2^(d+1), ?_⟩
+      rw [Nat.mul_succ, Nat.pow_add, hr, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_assoc]; omega
+  exact ⟨(d+1)*n, Nat.le_mul_of_pos_left _ (by omega), one n⟩
+
+/-- **A pair excludes black `2^a` steps later.** Here the period is `2^a N` with `N` odd. -/
+theorem pair_then_white {N a : Nat} (odd : N % 2 = 1) (d : Word (2^a*N) c k1) {t : Int} (h : two c t = true) : c (t + 2^a) = false := by
+  obtain ⟨j, hj, q, e⟩ := pow_one odd k1
+  cases b : c (t + 2^a) with
+  | false => rfl
+  | true =>
+    have := avoid d (k := a + j) (by omega) b
+    have e' : (2:Int)^(a+j) = 2^a + ((2^a*N : Nat):Int)*(q:Int) := by
+      have := congrArg (fun z : Nat => ((2^a*z : Nat):Int)) e
+      simp only [← Nat.pow_add] at this
+      rw [Int.natCast_pow] at this
+      rw [show (2:Int) = ((2:Nat):Int) from rfl, this, Nat.mul_add, Nat.mul_one, ← Nat.mul_assoc, Int.natCast_add, Int.natCast_mul, Int.natCast_pow]
+    rw [show t + 2^a - 2^(a+j) = t + ((2^a*N : Nat):Int)*(-(q:Int)) by rw [e', Int.mul_neg]; omega, two_per d.per, h] at this
+    cases this
+
+/-- From a period of the center to a word. -/
+theorem white_of_words (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {P : Nat} (hP : 0 < P)
+    (no : ∀ (c : Int → Bool) (k : Nat), Word P c k → ∀ s, c s = false)
+    (hc : ∃ T, ∀ t, T ≤ t → x (t + P) 0 = x t 0) (t : Nat) : x t 0 = false := by
+  obtain ⟨T, hc⟩ := hc
+  obtain ⟨c, per, h⟩ := word_exists hP hc
+  have d := word m white hP per h
+  exact not_dying m white (T := T) (fun s hs => by rw [h s hs]; exact no c _ d s) t
+
+/-- **No odd period.** Rule 90 left of `-1`, rule 30 at `-1`, `0`, `1`, anything from cell `2` on, white left half. If the center has
+an odd period from some step on, it is white at every step. -/
+theorem no_odd_period (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {P : Nat} (odd : P % 2 = 1)
+    (hc : ∃ T, ∀ t, T ≤ t → x (t + P) 0 = x t 0) : ∀ t, x t 0 = false :=
+  white_of_words m white (by omega) (fun c k d s => by
+    cases b : c s with
+    | false => rfl
+    | true =>
+      obtain ⟨e, h, _⟩ := last_pair d b
+      have w := pair_then_white (a := 0) odd (by simpa using d) h
+      have := two_next h
+      rw [show e + 2^0 = e + 1 by rfl, this] at w; cases w) hc
+
+/-- **No power of two.** In the same machine the center has no period `2^a` from some step on, unless it is white at every step. -/
+theorem no_power_of_two (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat}
+    (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a) 0 = x t 0) : ∀ t, x t 0 = false :=
+  white_of_words m white (Nat.pow_pos (by decide)) (fun c k d s => by
+    cases b : c s with
+    | false => rfl
+    | true =>
+      obtain ⟨e, h, _⟩ := last_pair d b
+      have w := pair_then_white (N := 1) (a := a) rfl (by simpa using d) h
+      have p := d.per e
+      rw [Int.natCast_pow] at p
+      rw [show e + 2^a = e + ((2:Nat):Int)^a from rfl, p, two_black h] at w; cases w) hc
+
 theorem evol_const (b : Bool) (t : Nat) : evol (fun _ => b) (t+1) = fun _ => false := by
   induction t with
   | zero => funext p; show rule b b b = false; cases b <;> rfl
@@ -933,10 +1009,9 @@ theorem run_full (s) : Full (run (fun _ _ a b c => rule a b c) s) where
     have c : ¬ p < -1 := by omega
     simp only [run, c, ite_false, rule, ite_self]
 
-/-- Period `19 * 2^a` for `a ≤ 8`, period `101 * 2^a` for `a ≤ 49`. -/
-theorem nineteen {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 8)
+example {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 8)
     (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*19) 0 = x t 0) (t : Nat) : x t 0 = false := no_period m white (by decide) gen19 (by omega) hc t
-theorem hundred_one {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 49)
+example {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 49)
     (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*101) 0 = x t 0) (t : Nat) : x t 0 = false := no_period m white (by decide) gen101 (by omega) hc t
 
 example : (List.range 14).map (fun t => run (fun _ _ a b c => xor a (b || c)) (fun p => p == 0) t 0) = [true, true, false, true, true, true, true, true, false, true, false, false, false, false] := by decide +kernel
