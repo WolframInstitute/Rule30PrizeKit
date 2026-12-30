@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30SingleRowComplexity
+public import Ruliology.CellularAutomata.Rule30Rule210Clock
 
 /-!
 # Rule 30 on every `K`-th column, Rule 150 on the others
@@ -11,7 +12,8 @@ cells) at the others, from the row `x`.
 * `six_copies`: **for `K = 6`, every row that is black only at multiples of 6 is copied by
   Rule 90**: after `6 n` ticks the row is `n` ticks of Rule 90 on the sources, at spacing 6.
   `six_centre` gives the centre at every tick.
-* `two_copies`: the same for `K = 2`, if all black cells lie in one class modulo 4.
+* `two_copies`: the same for `K = 2`, if all black cells lie at multiples of 4,
+  or all at `2` modulo 4.
 * `copies_iff`: only for `K = 6` is every row at the multiples of `K` copied.
 * `copy_iff`: one black cell is copied to `-K` and `K` if and only if `K = 2` or `K = 6`.
 * `centre_white`: from one black cell the centre is then white from tick 2 on.
@@ -29,9 +31,6 @@ eventually white centre, and the same machine has a column that never repeats.
 Limits. All these patterns are Rule 90 in disguise. From other rows, for example two black cells
 at `0` and `1` with `K = 6`, nothing is proved here. Nothing here applies to Rule 30 itself.
 
-Credit. The law for every row at spacing 6 and the short proof for the checkerboard are due to
-the review by @sw1sh.
-
 Related work. S. Karmakar, "An Experiment with Some Rule 30 and Rule 150 Hybrid Non-linear
 Cellular Automata for Cryptography"; J. Gravner and D. Griffeath, "The One-Dimensional Exactly 1
 Cellular Automaton: Replication, Periodicity, and Chaos from Finite Seeds" (Rule 22).
@@ -41,6 +40,7 @@ Cellular Automaton: Replication, Periodicity, and Chaos from Finite Seeds" (Rule
 
 namespace Ruliology.CellularAutomata.Rule30SelfCopy
 open Rule30Jen (rule EventuallyPeriodic)
+open Rule30Rule210Clock (run90)
 open Rule30SingleRowComplexity (r90Cell interleave row60_even row90_interleaved)
 
 /-- Rule 30 at the columns divisible by `K`, Rule 150 at the others, from the row `x`. -/
@@ -50,20 +50,15 @@ def mixed (K : Nat) (x : Int → Bool) : Nat → Int → Bool
     if i % (K : Int) = 0 then rule (mixed K x t (i - 1)) (mixed K x t i) (mixed K x t (i + 1))
     else xor (xor (mixed K x t (i - 1)) (mixed K x t i)) (mixed K x t (i + 1))
 
-/-- Rule 90 from the row `s`. -/
-def ninety (s : Int → Bool) : Nat → Int → Bool
-  | 0, j => s j
-  | n + 1, j => xor (ninety s n (j - 1)) (ninety s n (j + 1))
-
 /-- One black cell. -/
 def seed (i : Int) : Bool := decide (i = 0)
 
 /-! ### Rule 90 from one black cell -/
 
-theorem ninety_seed (n : Nat) : ∀ j : Int, ninety seed n j = r90Cell n j := by
+theorem run90_seed (n : Nat) : ∀ j : Int, run90 seed n j = r90Cell n j := by
   induction n with
-  | zero => intro j; by_cases h : j = 0 <;> simp [ninety, seed, r90Cell, h]
-  | succ n ih => intro j; rw [ninety, r90Cell, ih, ih]
+  | zero => intro j; by_cases h : j = 0 <;> simp [run90, seed, r90Cell, h]
+  | succ n ih => intro j; rw [run90, r90Cell, ih, ih]
 
 theorem r90_outside (t : Nat) :
     ∀ i : Int, i < -(t : Int) ∨ (t : Int) < i → r90Cell t i = false := by
@@ -169,34 +164,34 @@ theorem col_mod {K r : Nat} (hr : r < K) (j : Int) :
 theorem wave_law {u : List (List Nat)} {K : Nat} {good : Bool → Bool → Bool} (hK : 0 < K)
     (ok : Check u K good) {x s₀ : Int → Bool}
     (first : ∀ r < K, ∀ j : Int, x ((r : Int) + K * j) = (s₀ j && decide (r = 0)))
-    (apart : ∀ n j, good (ninety s₀ n j) (ninety s₀ n (j + 1)) = true) (n : Nat) :
+    (apart : ∀ n j, good (run90 s₀ n j) (run90 s₀ n (j + 1)) = true) (n : Nat) :
     ∀ s < K, ∀ r < K, ∀ j : Int,
-      mixed K x (K * n + s) ((r : Int) + K * j) = val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) s r := by
+      mixed K x (K * n + s) ((r : Int) + K * j) = val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) s r := by
   have inner (n : Nat)
       (start : ∀ r < K, ∀ j : Int,
-        mixed K x (K * n) ((r : Int) + K * j) = val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) 0 r) :
+        mixed K x (K * n) ((r : Int) + K * j) = val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) 0 r) :
       ∀ s < K, (∀ r < K, ∀ j : Int,
-        mixed K x (K * n + s) ((r : Int) + K * j) = val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) s r) ∧
+        mixed K x (K * n + s) ((r : Int) + K * j) = val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) s r) ∧
         ∀ r < K, ∀ j : Int, mixed K x (K * n + s + 1) ((r : Int) + K * j) =
-          next u K (ninety s₀ n (j - 1)) (ninety s₀ n j) (ninety s₀ n (j + 1)) (ninety s₀ n (j + 1 + 1)) s r := by
+          next u K (run90 s₀ n (j - 1)) (run90 s₀ n j) (run90 s₀ n (j + 1)) (run90 s₀ n (j + 1 + 1)) s r := by
     have move (s : Nat) (h : ∀ r < K, ∀ j : Int,
-        mixed K x (K * n + s) ((r : Int) + K * j) = val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) s r) :
+        mixed K x (K * n + s) ((r : Int) + K * j) = val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) s r) :
         ∀ r < K, ∀ j : Int, mixed K x (K * n + s + 1) ((r : Int) + K * j) =
-          next u K (ninety s₀ n (j - 1)) (ninety s₀ n j) (ninety s₀ n (j + 1)) (ninety s₀ n (j + 1 + 1)) s r := by
+          next u K (run90 s₀ n (j - 1)) (run90 s₀ n j) (run90 s₀ n (j + 1)) (run90 s₀ n (j + 1 + 1)) s r := by
       intro r hr j
       have back : (K : Int) * (j - 1) = K * j - K := by rw [Int.mul_sub, Int.mul_one]
       have forth : (K : Int) * (j + 1) = K * j + K := by rw [Int.mul_add, Int.mul_one]
       have left : mixed K x (K * n + s) ((r : Int) + K * j - 1) =
-          if r = 0 then val u K (ninety s₀ n (j - 1)) (ninety s₀ n j) s (K - 1)
-          else val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) s (r - 1) := by
+          if r = 0 then val u K (run90 s₀ n (j - 1)) (run90 s₀ n j) s (K - 1)
+          else val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) s (r - 1) := by
         by_cases z : r = 0
         · rw [ite_eq_left z, show (r : Int) + K * j - 1 = ((K - 1 : Nat) : Int) + K * (j - 1) by omega,
             h _ (by omega), show j - 1 + 1 = j by omega]
         · rw [ite_eq_right z, show (r : Int) + K * j - 1 = ((r - 1 : Nat) : Int) + K * j by omega,
             h _ (by omega)]
       have right : mixed K x (K * n + s) ((r : Int) + K * j + 1) =
-          if r + 1 = K then val u K (ninety s₀ n (j + 1)) (ninety s₀ n (j + 1 + 1)) s 0
-          else val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) s (r + 1) := by
+          if r + 1 = K then val u K (run90 s₀ n (j + 1)) (run90 s₀ n (j + 1 + 1)) s 0
+          else val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) s (r + 1) := by
         by_cases z : r + 1 = K
         · rw [ite_eq_left z, show (r : Int) + K * j + 1 = ((0 : Nat) : Int) + K * (j + 1) by omega,
             h _ hK]
@@ -214,25 +209,25 @@ theorem wave_law {u : List (List Nat)} {K : Nat} {good : Bool → Bool → Bool}
     | succ s ih =>
       have old := (ih (by omega)).2
       have now : ∀ r < K, ∀ j : Int, mixed K x (K * n + (s + 1)) ((r : Int) + K * j) =
-          val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) (s + 1) r := by
+          val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) (s + 1) r := by
         intro r hr j
-        have e := ok.2 s (by omega) r hr _ _ _ (ninety s₀ n (j + 1 + 1))
+        have e := ok.2 s (by omega) r hr _ _ _ (run90 s₀ n (j + 1 + 1))
           (by have := apart n (j - 1); rwa [show j - 1 + 1 = j by omega] at this)
           (apart n j) (apart n (j + 1))
         rw [← Nat.add_assoc, old r hr j, e, ite_eq_right (by omega)]
       exact ⟨now, move (s + 1) now⟩
   have start : ∀ r < K, ∀ j : Int,
-      mixed K x (K * n) ((r : Int) + K * j) = val u K (ninety s₀ n j) (ninety s₀ n (j + 1)) 0 r := by
+      mixed K x (K * n) ((r : Int) + K * j) = val u K (run90 s₀ n j) (run90 s₀ n (j + 1)) 0 r := by
     induction n with
-    | zero => intro r hr j; rw [ok.1 r hr, Nat.mul_zero, mixed, first r hr, ninety]
+    | zero => intro r hr j; rw [ok.1 r hr, Nat.mul_zero, mixed, first r hr, run90]
     | succ n ih =>
       intro r hr j
-      have e := ok.2 (K - 1) (by omega) r hr (ninety s₀ n (j - 1)) (ninety s₀ n j) (ninety s₀ n (j + 1))
-        (ninety s₀ n (j + 1 + 1))
+      have e := ok.2 (K - 1) (by omega) r hr (run90 s₀ n (j - 1)) (run90 s₀ n j) (run90 s₀ n (j + 1))
+        (run90 s₀ n (j + 1 + 1))
         (by have := apart n (j - 1); rwa [show j - 1 + 1 = j by omega] at this)
         (apart n j) (apart n (j + 1))
       rw [show K * (n + 1) = K * n + (K - 1) + 1 by rw [Nat.mul_succ]; omega,
-        (inner n ih (K - 1) (by omega)).2 r hr j, e, ite_eq_left (by omega), ok.1 r hr, ninety,
+        (inner n ih (K - 1) (by omega)).2 r hr j, e, ite_eq_left (by omega), ok.1 r hr, run90,
         Bool.and_comm]
   intro s hs
   exact (inner n start s hs).1
@@ -254,9 +249,9 @@ theorem first_row {K : Nat} {x : Int → Bool} (h : ∀ i : Int, i % (K : Int) �
 
 theorem copies_of_check {u : List (List Nat)} {K : Nat} {good : Bool → Bool → Bool} (hK : 0 < K)
     (ok : Check u K good) {x : Int → Bool} (h : ∀ i : Int, i % (K : Int) ≠ 0 → x i = false)
-    (apart : ∀ n j, good (ninety (fun j => x (K * j)) n j) (ninety (fun j => x (K * j)) n (j + 1)) = true)
+    (apart : ∀ n j, good (run90 (fun j => x (K * j)) n j) (run90 (fun j => x (K * j)) n (j + 1)) = true)
     (n : Nat) (i : Int) :
-    mixed K x (K * n) i = (decide (i % (K : Int) = 0) && ninety (fun j => x (K * j)) n (i / K)) := by
+    mixed K x (K * n) i = (decide (i % (K : Int) = 0) && run90 (fun j => x (K * j)) n (i / K)) := by
   obtain ⟨r, hr, e, z⟩ := place hK i
   have w := wave_law hK ok (first_row h) apart n 0 hK r hr (i / K)
   rw [← e, Nat.add_zero, ok.1 r hr] at w
@@ -264,48 +259,48 @@ theorem copies_of_check {u : List (List Nat)} {K : Nat} {good : Bool → Bool �
 
 /-- **Spacing 6: Rule 90 copies every row that is black only at multiples of 6.** -/
 theorem six_copies {x : Int → Bool} (h : ∀ i : Int, i % 6 ≠ 0 → x i = false) (n : Nat) (i : Int) :
-    mixed 6 x (6 * n) i = (decide (i % 6 = 0) && ninety (fun j => x (6 * j)) n (i / 6)) :=
+    mixed 6 x (6 * n) i = (decide (i % 6 = 0) && run90 (fun j => x (6 * j)) n (i / 6)) :=
   copies_of_check (K := 6) (by decide) check6 h (fun _ _ => rfl) n i
 
 /-- The centre for spacing 6: that of Rule 90 at the ticks `6 n` and `6 n + 1`, else white. -/
 theorem six_centre {x : Int → Bool} (h : ∀ i : Int, i % 6 ≠ 0 → x i = false) (n t : Nat) (ht : t < 6) :
-    mixed 6 x (6 * n + t) 0 = (decide (t < 2) && ninety (fun j => x (6 * j)) n 0) := by
+    mixed 6 x (6 * n + t) 0 = (decide (t < 2) && run90 (fun j => x (6 * j)) n 0) := by
   have w := wave_law (K := 6) (by decide) check6 (first_row h) (fun _ _ => rfl) n t ht 0 (by decide) 0
   have shape : ∀ t < 6, ∀ b c : Bool, val waves6 6 b c t 0 = (decide (t < 2) && b) := by decide
   rw [shape t ht] at w
   exact w
 
-theorem ninety_class {s : Int → Bool} {c : Int} (h : ∀ j, s j = true → (j - c) % 2 = 0) (n : Nat) :
-    ∀ j : Int, ninety s n j = true → (n + j - c) % 2 = 0 := by
+theorem run90_class {s : Int → Bool} {c : Int} (h : ∀ j, s j = true → (j - c) % 2 = 0) (n : Nat) :
+    ∀ j : Int, run90 s n j = true → (n + j - c) % 2 = 0 := by
   induction n with
   | zero => intro j e; have := h j e; omega
   | succ n ih =>
     intro j e
-    rw [ninety] at e
-    cases h1 : ninety s n (j - 1) with
+    rw [run90] at e
+    cases h1 : run90 s n (j - 1) with
     | true => have := ih _ h1; omega
     | false =>
-      cases h2 : ninety s n (j + 1) with
+      cases h2 : run90 s n (j + 1) with
       | true => have := ih _ h2; omega
       | false => rw [h1, h2] at e; cases e
 
-theorem ninety_apart {s : Int → Bool} {c : Int} (h : ∀ j, s j = true → (j - c) % 2 = 0) (n : Nat)
-    (j : Int) : (!(ninety s n j && ninety s n (j + 1))) = true := by
-  cases h1 : ninety s n j with
+theorem run90_apart {s : Int → Bool} {c : Int} (h : ∀ j, s j = true → (j - c) % 2 = 0) (n : Nat)
+    (j : Int) : (!(run90 s n j && run90 s n (j + 1))) = true := by
+  cases h1 : run90 s n j with
   | false => rfl
   | true =>
-    cases h2 : ninety s n (j + 1) with
+    cases h2 : run90 s n (j + 1) with
     | false => rfl
     | true =>
-      have a := ninety_class h n j h1
-      have b := ninety_class h n (j + 1) h2
+      have a := run90_class h n j h1
+      have b := run90_class h n (j + 1) h2
       omega
 
 /-- Spacing 2: the same if all black cells are at `2 c` modulo 4. -/
 theorem two_copies {x : Int → Bool} (c : Int) (h : ∀ i, x i = true → (i - 2 * c) % 4 = 0) (n : Nat)
-    (i : Int) : mixed 2 x (2 * n) i = (decide (i % 2 = 0) && ninety (fun j => x (2 * j)) n (i / 2)) := by
+    (i : Int) : mixed 2 x (2 * n) i = (decide (i % 2 = 0) && run90 (fun j => x (2 * j)) n (i / 2)) := by
   refine copies_of_check (K := 2) (by decide) check2 (fun i z => ?_)
-    (ninety_apart (c := c) fun j e => ?_) n i
+    (run90_apart (c := c) fun j e => ?_) n i
   · cases e : x i with
     | false => rfl
     | true => have := h i e; omega
@@ -323,10 +318,10 @@ theorem seed_sources {K : Nat} (hK : 0 < K) : (fun j : Int => seed (K * j)) = se
 
 /-- One black cell, copied once. -/
 theorem copy_shape {K : Nat} (hK : 0 < K) (i : Int) :
-    (decide (i % (K : Int) = 0) && ninety seed 1 (i / K)) = decide (i = -(K : Int) ∨ i = K) := by
-  have one : ∀ j : Int, ninety seed 1 j = decide (j = -1 ∨ j = 1) := by
+    (decide (i % (K : Int) = 0) && run90 seed 1 (i / K)) = decide (i = -(K : Int) ∨ i = K) := by
+  have one : ∀ j : Int, run90 seed 1 j = decide (j = -1 ∨ j = 1) := by
     intro j
-    rw [ninety, ninety, ninety, seed, seed]
+    rw [run90, run90, run90, seed, seed]
     by_cases p : j = 1
     · subst p; decide
     · by_cases q : j = -1
@@ -355,16 +350,16 @@ theorem centre_white {K : Nat} (hK : K = 2 ∨ K = 6) (t : Nat) (ht : 2 ≤ t) :
     mixed K seed t 0 = false := by
   rcases hK with rfl | rfl
   · have w := wave_law (K := 2) (by decide) check2 (first_row (seed_row 2))
-      (ninety_apart (c := 0) fun j e => by have := of_decide_eq_true e; omega) (t / 2) (t % 2)
+      (run90_apart (c := 0) fun j e => by have := of_decide_eq_true e; omega) (t / 2) (t % 2)
       (Nat.mod_lt _ (by decide)) 0 (by decide) 0
     have shape : ∀ s < 2, ∀ b c : Bool, val waves2 2 b c s 0 = b := by decide
     obtain ⟨m, hm⟩ : ∃ m, t / 2 = m + 1 := ⟨t / 2 - 1, by omega⟩
-    rw [Nat.div_add_mod, shape _ (Nat.mod_lt _ (by decide)), seed_sources (by decide), ninety_seed, hm,
+    rw [Nat.div_add_mod, shape _ (Nat.mod_lt _ (by decide)), seed_sources (by decide), run90_seed, hm,
       r90_zero] at w
     exact w
   · have w := six_centre (seed_row 6) (t / 6) (t % 6) (Nat.mod_lt _ (by decide))
     rw [Nat.div_add_mod, show (fun j : Int => seed (6 * j)) = seed from seed_sources (K := 6) (by decide),
-      ninety_seed] at w
+      run90_seed] at w
     rw [w]
     by_cases c : t % 6 < 2
     · obtain ⟨m, hm⟩ : ∃ m, t / 6 = m + 1 := ⟨t / 6 - 1, by omega⟩
@@ -558,7 +553,7 @@ theorem copy_iff {K : Nat} (hK : 0 < K) :
 /-- **Only for `K = 6` does Rule 90 copy every row that is black only at multiples of `K`.** -/
 theorem copies_iff {K : Nat} (hK : 0 < K) :
     (∀ x : Int → Bool, (∀ i : Int, i % (K : Int) ≠ 0 → x i = false) → ∀ i : Int, mixed K x K i =
-      (decide (i % (K : Int) = 0) && ninety (fun j => x (K * j)) 1 (i / K))) ↔ K = 6 := by
+      (decide (i % (K : Int) = 0) && run90 (fun j => x (K * j)) 1 (i / K))) ↔ K = 6 := by
   constructor
   · intro h
     have one := (copy_iff hK).1 fun i => by
@@ -576,10 +571,10 @@ theorem copies_iff {K : Nat} (hK : 0 < K) :
 /-- For `K = 2` the column at `-2` is the column `-1` of Rule 90 at half speed. -/
 theorem column_eq (t : Nat) : mixed 2 seed t (-2) = r90Cell (t / 2) (-1) := by
   have w := wave_law (K := 2) (by decide) check2 (first_row (seed_row 2))
-    (ninety_apart (c := 0) fun j e => by have := of_decide_eq_true e; omega) (t / 2) (t % 2)
+    (run90_apart (c := 0) fun j e => by have := of_decide_eq_true e; omega) (t / 2) (t % 2)
     (Nat.mod_lt _ (by decide)) 0 (by decide) (-1)
   have shape : ∀ s < 2, ∀ b c : Bool, val waves2 2 b c s 0 = b := by decide
-  rw [Nat.div_add_mod, shape _ (Nat.mod_lt _ (by decide)), seed_sources (by decide), ninety_seed] at w
+  rw [Nat.div_add_mod, shape _ (Nat.mod_lt _ (by decide)), seed_sources (by decide), run90_seed] at w
   exact w
 
 /-- For `K = 2` the column at `-2` is black at `2 n` and `2 n + 1` with `n + 1 = 2 ^ k`, `k ≥ 1`. -/
