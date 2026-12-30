@@ -476,7 +476,7 @@ private theorem popcount_eq_filter_range (X : Nat) :
 
 /-- A left-half configuration `s : Int → Bool` has at most `B` black cells on `p < 0`. -/
 def HasAtMostBlack (B : Nat) (s : Int → Bool) : Prop :=
-  ∃ pts : List Nat, pts.Nodup ∧ pts.length ≤ B ∧
+  ∃ pts : List Nat, pts.length ≤ B ∧
     ∀ k : Nat, s (-1 - (k : Int)) = true → k ∈ pts
 
 private theorem foldl_max_ge : ∀ (l : List Nat) (acc : Nat),
@@ -492,7 +492,7 @@ private theorem foldl_max_ge : ∀ (l : List Nat) (acc : Nat),
 /-- Every left-half configuration with `HasAtMostBlack B s` is finitely supported. -/
 theorem finSupp_of_hasAtMostBlack {B : Nat} {s : Int → Bool} (h : HasAtMostBlack B s) :
     ∃ M : Nat, ∀ p : Int, p < -(M : Int) → s p = false := by
-  obtain ⟨pts, _, _, hpts⟩ := h
+  obtain ⟨pts, _, hpts⟩ := h
   refine ⟨pts.foldl max 0 + 1, fun p hp => ?_⟩
   cases hs : s p with
   | false => rfl
@@ -524,7 +524,7 @@ private theorem nodup_length_le_of_subset :
 Hamming weight at most `B`. -/
 theorem popcount_enc_le {B : Nat} {s : Int → Bool} (h : HasAtMostBlack B s) (M : Nat) :
     popcount (enc (fun i => s (-1 - (i : Int))) M) ≤ B := by
-  obtain ⟨pts, _, hlen, hpts⟩ := h
+  obtain ⟨pts, hlen, hpts⟩ := h
   let X := enc (fun i => s (-1 - (i : Int))) M
   rw [popcount_eq_filter_range X M (enc_lt _ M)]
   have hnd : ((List.range M).filter (fun k => X.testBit k)).Nodup :=
