@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30EasternRuns
 public import Ruliology.CellularAutomata.Rule30FiniteBlackRuns
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers
 
@@ -16,6 +17,10 @@ the Rule 30 inverse in the left argument, and a second guard beyond the
 requested patch. The latter keeps agreement advancing while the west is
 rewritten for the next request.
 
+`Rule30MultiStrainHealing.evol_altZ_shield_and_two_ninths_invasion` gives
+speed 2/9 for a checkerboard filling the whole west. Here `hold` and `gain`
+need only a finite checkerboard ending at a black cell.
+
 synchronized_universal interleaves a universal orbit with prescribed data.
 All spatial and temporal words recur at shared dates, and the two colour
 frequencies at each site have lower limit zero at common prefix lengths.
@@ -23,7 +28,9 @@ seed_shadow takes the prescribed data from the single-cell history.
 
 For a given orbit, rich_iff, payloads_iff and remote_iff characterize
 recurrent row universality by finite observations on the west alone.
-The seed instances are conditional. No prize problem is resolved.
+For Problem 1, `seed_checkerboard` needs just one pattern at each of
+arbitrarily large scales k, a checkerboard on [-10k-2,-2k] ending black.
+Whether the single seed produces these patterns remains open.
 -/
 
 @[expose] public section
@@ -32,16 +39,18 @@ namespace Ruliology.CellularAutomata.Rule30WestControl
 
 open Rule30Jen (rule EventuallyPeriodic)
 open Rule30Realization (evol)
-open Rule30ZeroBoundaryBarriers (evol_succ evol_restart evol_local)
+open Rule30ZeroBoundaryBarriers (evol_succ evol_restart evol_local prescribe)
 
 abbrev Row := Int → Bool
 
 /-- The phase with a black cell at the endpoint b. -/
 def stripe (b p : Int) : Bool := decide ((b - p) % 2 = 0)
 
+/-- The row alternates on the inclusive interval [a,b], in the phase black at b. -/
 def Guard (x : Row) (a b : Int) : Prop :=
   ∀ p, a ≤ p → p ≤ b → x p = stripe b p
 
+/-- The rows agree at b and everywhere to its west. -/
 def SameWest (x y : Row) (b : Int) : Prop := ∀ p, p ≤ b → x p = y p
 
 theorem stripe_shift (b p : Int) : stripe (b+2) p = stripe b p := by
@@ -132,79 +141,17 @@ theorem transport {x y : Row} {a b : Int} (g : Guard x a b)
     rw [evol_restart, evol_restart, show 9+(t-9) = t by omega] at hv
     exact hv
 
-/-! ## Solving for the data west of a prescribed right tail -/
-
-/-- Reconstruct one earlier row to the left of b. The first two entries are
-at b+1 and b. The two later inputs of each OR have already been read. -/
-def scan (R y : Row) (b : Int) : Nat → Bool
-  | 0 => R (b+1)
-  | 1 => R b
-  | n+2 => xor (y (b-n)) (scan R y b (n+1) || scan R y b n)
-
-def parent (R y : Row) (b : Int) : Row :=
-  fun p => if b ≤ p then R p else scan R y b (b+1-p).toNat
-
-theorem parent_pos (R y : Row) (b : Int) (n : Nat) :
-    parent R y b (b+1-n) = scan R y b n := by
-  match n with
-  | 0 => simp [parent, scan]
-  | 1 => simp [parent, scan]
-  | n+2 =>
-    unfold parent
-    rw [ite_eq_right (by omega), show (b+1 - (b+1-((n+2:Nat):Int))).toNat = n+2 by omega]
-
-theorem parent_step (R y : Row) (b p : Int) (hp : p ≤ b) :
-    evol (parent R y b) 1 p = y p := by
-  let n := (b-p).toNat
-  have hn : p = b - n := by dsimp [n]; omega
-  rw [evol_succ]
-  simp only [evol, rule]
-  rw [show p-1 = b+1-((n+2:Nat):Int) by omega, parent_pos,
-    show p+1 = b+1-n by omega, parent_pos,
-    show p = b+1-((n+1:Nat):Int) by omega, parent_pos, scan]
-  rw [Rule30Realization.xor_xor_cancel]
-  congr 1
-  omega
-
-theorem east_fixed {x r : Row} {a : Int} (h : ∀ p, a < p → x p = r p)
-    (t : Nat) (p : Int) (hp : a + t < p) : evol x t p = evol r t p :=
-  evol_local (a := p-t) (b := p+t) (fun q hq _ => h q (by omega)) t p (by omega) (by omega)
-
-/-- The leftmost variable of every output supplies one free input bit. -/
-theorem prescribe (t : Nat) (b : Int) (R y : Row) :
-    ∃ x : Row, (∀ p, b-t < p → x p = R p) ∧ SameWest (evol x t) y b := by
-  induction t generalizing b y with
-  | zero =>
-    exact ⟨fun p => if p ≤ b then y p else R p,
-      fun p hp => ite_eq_right (by omega), fun p hp => ite_eq_left hp⟩
-  | succ t ih =>
-    let z := parent (evol R t) y b
-    obtain ⟨x, hx, hz⟩ := ih (b-1) z
-    refine ⟨x, fun p hp => hx p (by omega), ?_⟩
-    have he : evol x t = z := by
-      funext p
-      by_cases h : p ≤ b-1
-      · exact hz p h
-      · rw [east_fixed hx t p (by omega)]
-        dsimp [z, parent]
-        rw [ite_eq_left (by omega)]
-    intro p hp
-    rw [← evol_restart x t 1 p]
-    change evol (evol x t) 1 p = _
-    rw [he]
-    exact parent_step _ _ _ _ hp
-
 /-- A whole prescribed output half-line is attainable with one choice of the
 west that works against *every* choice strictly east of b. -/
 theorem force_half (b : Int) (k t : Nat) (ht : 9*k+2 ≤ t) (target : Row) :
     ∃ x : Row, Guard x (b+2*k-t+1) b ∧
       ∀ y : Row, SameWest y x b → SameWest (evol y t) target (b+2*k) := by
-  obtain ⟨x, hx, hx'⟩ := prescribe t (b+2*k) (stripe b) target
+  obtain ⟨x, hx', hx⟩ := prescribe target (stripe b) (b+2*k+1) t
   have g : Guard x (b+2*k-t+1) b := fun p hp _ => hx p (by omega)
   refine ⟨x, g, ?_⟩
   intro y he p hp
   exact ((transport g (x := x) (y := y) (fun q hq => (he q hq).symm)
-    k t ht (by omega)) p hp).symm.trans (hx' p hp)
+    k t ht (by omega)) p hp).symm.trans (hx' p (by omega))
 
 /-- The finite form. Only the cells from l−t to b need to be set. Both
 infinite tails are allowed to vary, independently and arbitrarily. -/
@@ -347,10 +294,13 @@ theorem visit (r : Int) (l : Nat → Int) (z : Row) (N : Nat) :
 
 /-! ## Every finite patch and both extremes of the time average -/
 
+/-- Every finite centred patch recurs arbitrarily late, at dates shared by all rows in A. -/
 def RowsOften (A : Family) : Prop :=
   ∀ (r N : Nat) (z : Row), ∃ t : Nat, N ≤ t ∧
     ∀ y, A y → ∀ p : Int, -(r:Int) ≤ p → p ≤ r → evol y t p = z p
 
+/-- At each fixed site every finite time word recurs arbitrarily late,
+at dates shared by all rows in A. -/
 def WordsOften (A : Family) : Prop :=
   ∀ (p : Int) (m N : Nat) (w : Nat → Bool), ∃ t : Nat, N ≤ t ∧
     ∀ y, A y → ∀ i, i < m → evol y (t+i) p = w i
@@ -520,24 +470,7 @@ theorem rich_iff (x : Row) (b : Int) :
     obtain ⟨s, _, he⟩ := h (a.natAbs + b.natAbs) 0 z
     exact ⟨s, fun p hp hq => he x rfl p (by omega) (by omega)⟩
 
-/-- A sufficient condition on the actual single-seed rows. This does not
-prove that the hypothesis holds. -/
-theorem seed_criterion (b : Int)
-    (h : ∀ (a : Int) (z : Row), ∃ s, ∀ p, a ≤ p → p ≤ b → Rule30Jen.cell s p = z p) :
-    Rule30Prize.Problem1 := by
-  have hr : Rich Rule30Realization.seed b := by
-    intro a z
-    obtain ⟨s, hs⟩ := h a z
-    refine ⟨s, ?_⟩
-    intro p hp hq
-    rw [Rule30Realization.evol_seed]
-    exact hs p hp hq
-  have hw := words_of_rows ((rich_iff _ b).mp hr)
-  have hn := no_period hw (y := Rule30Realization.seed) rfl 0
-  change ¬ EventuallyPeriodic (fun t => Rule30Jen.cell t 0)
-  simpa only [Rule30Realization.evol_seed] using hn
-
-/-! ## A sparse family of tests on the actual seed
+/-! ## A sparse family of tests for recurrent row universality
 
 With k = floor(r/2) + 1 the tested window ends at -1 or -2.
 Only the 2r+1 bits immediately to the left of the guard vary.
@@ -586,13 +519,6 @@ theorem payloads_iff (x : Row) :
     refine ⟨r, Nat.le_refl _, ?_⟩
     intro z _
     exact ((rich_iff x (cut r)).mpr h) _ z
-
-theorem seed_payloads (h : ∀ R : Nat, ∃ r, R ≤ r ∧ Payloads Rule30Realization.seed r) :
-    Rule30Prize.Problem1 := by
-  have hr := (payloads_iff _).mp h
-  have hn := no_period (words_of_rows hr) (y := Rule30Realization.seed) rfl 0
-  change ¬ EventuallyPeriodic (fun t => Rule30Jen.cell t 0)
-  simpa only [Rule30Realization.evol_seed] using hn
 
 /-- Repeated binary thinning, using arbitrarily large indices. -/
 def Often (S : Nat → Prop) := ∀ N, ∃ j, N ≤ j ∧ S j
@@ -672,7 +598,7 @@ theorem phase_step {P Q : Phase} (h : P.feeds Q) (z : Row) :
       P.ready y ∧ SameWest (evol y P.ticks) z Q.edge := by
   obtain ⟨h1,h2,h3⟩ := h
   let tail : Row := fun p => if P.free < p then P.data p else stripe P.edge p
-  obtain ⟨v, hv, hz⟩ := prescribe P.ticks Q.edge tail z
+  obtain ⟨v, hz, hv⟩ := prescribe z tail (Q.edge+1) P.ticks
   have hm : P.matchesRow v := fun p hp _ => (hv p (by omega)).trans (ite_eq_left hp)
   have ht : Q.edge - P.ticks < P.base := by
     unfold Phase.ticks Phase.base
@@ -690,7 +616,7 @@ theorem phase_step {P Q : Phase} (h : P.feeds Q) (z : Row) :
   refine ⟨⟨fun p hp hq => (hy p hq).trans (hm p hp hq), gy⟩, ?_⟩
   intro p hp
   exact (transport gy hy P.blocks P.ticks (Nat.le_refl _)
-    (by unfold Phase.base Phase.ticks; omega) p (by omega)).trans (hz p hp)
+    (by unfold Phase.base Phase.ticks; omega) p (by omega)).trans (hz p (by omega))
 
 abbrev Plan := Nat → Phase
 
@@ -1031,8 +957,10 @@ theorem runs_of_plateaus {A : Family} (h : Plateaus A) : LongRuns A := by
   obtain ⟨u, hu, he⟩ := h p.natAbs K m b
   exact ⟨u, hu, fun y hy q hq => (he y hy q hq p (by omega) (by omega)).trans hb⟩
 
+/-- The allowance g eventually stays above every fixed bound. -/
 def Diverges (g : Nat → Nat) : Prop := ∀ m, ∃ n, ∀ t, n ≤ t → m ≤ g t
 
+/-- Every row in A displays the prescribed patch of Z i on [-i,i] at time T i. -/
 def Broadcast (A : Family) (T : Nat → Nat) (Z : Nat → Row) : Prop :=
   ∀ y, A y → ∀ i : Nat, ∀ p : Int, -(i:Int) ≤ p → p ≤ i → evol y (T i) p = Z i p
 
@@ -1111,6 +1039,8 @@ The window is [-10k-2,-2k]. It contains k+1 data cells followed by
 7k+2 alternating cells. The forced output occupies [-k,0].
 -/
 
+/-- Every assignment to the k+1 cells preceding the alternating guard occurs
+at least once on [-10k-2,-2k] during the evolution of x. -/
 def Remote (x : Row) (k : Nat) : Prop :=
   ∀ z : Row, Guard z (-9*(k:Int)-1) (-2*(k:Int)) →
     ∃ s, Cylinder (-10*(k:Int)-2) (-2*(k:Int)) z (evol x s)
@@ -1139,23 +1069,54 @@ theorem remote_iff (x : Row) :
     intro z _
     exact ((rich_iff x (-2*(k:Int))).mpr h) _ z
 
-/-- An explicit sufficient condition stated only in terms of the genuine
-single-cell history. No unbounded coverage is asserted. -/
-theorem seed_remote
+/-! ## One checkerboard suffices for a long black run -/
+
+/-- After k blocks of nine ticks, the guard has gained 2k cells on its right
+and spent 9k cells on its left. -/
+theorem gain_blocks {x : Row} {a b : Int} (g : Guard x a b) (k : Nat)
+    (len : a + 7*k + 1 ≤ b) :
+    Guard (evol x (9*k)) (a + 9*k) (b + 2*k) := by
+  induction k with
+  | zero => simpa [Guard, evol] using g
+  | succ k ih =>
+    have h := gain (ih (by omega)) (by omega)
+    have step : evol (evol x (9*k)) 9 = evol x (9*(k+1)) := by
+      funext p
+      rw [evol_restart, Nat.mul_succ]
+    rw [step, show a + 9*(k:Int) + 9 = a + 9*((k+1:Nat):Int) by omega,
+      show b + 2*(k:Int) + 2 = b + 2*((k+1:Nat):Int) by omega] at h
+    exact h
+
+/-- An alternating block on [-10k-2,-2k] ending black reaches the centre
+after 9k ticks and keeps it black for at least k+3 ticks. -/
+theorem checkerboard_run {x : Row} {k : Nat}
+    (g : Guard x (-10*(k:Int)-2) (-2*(k:Int))) :
+    Rule30EasternRuns.Run x (9*k) 0 (k+3) true := by
+  have h : Guard (evol x (9*k)) (-(k:Int)-2) 0 := by
+    have h := gain_blocks g k (by omega)
+    rw [show -10*(k:Int)-2 + 9*k = -(k:Int)-2 by omega,
+      show -2*(k:Int) + 2*k = 0 by omega] at h
+    exact h
+  intro u hu
+  rw [← evol_restart x (9*k) u]
+  exact (hold h u 0 (by omega) (by omega)).trans (stripe_black 0)
+
+/-- Problem 1 follows if the single seed shows one checkerboard ending black
+on [-10k-2,-2k] for arbitrarily large k. Its occurrence is an open hypothesis. -/
+theorem seed_checkerboard
     (h : ∀ K : Nat, ∃ k : Nat, K ≤ k ∧
-      ∀ z : Row, Guard z (-9*(k:Int)-1) (-2*(k:Int)) →
-        ∃ s, ∀ p, -10*(k:Int)-2 ≤ p → p ≤ -2*(k:Int) → Rule30Jen.cell s p = z p) :
+      ∃ s, Guard (Rule30Jen.cell s) (-10*(k:Int)-2) (-2*(k:Int))) :
     Rule30Prize.Problem1 := by
-  have hr : ∀ K : Nat, ∃ k, K ≤ k ∧ Remote Rule30Realization.seed k := by
-    intro K
-    obtain ⟨k, hk, H⟩ := h K
-    refine ⟨k, hk, ?_⟩
-    intro z g
-    obtain ⟨s, hs⟩ := H z g
-    refine ⟨s, ?_⟩
+  apply Rule30EasternRuns.problem1_of_solid (i := 0)
+  intro n
+  obtain ⟨k, hk, s, g⟩ := h n
+  have hg : Guard (evol Rule30Realization.seed s) (-10*(k:Int)-2) (-2*(k:Int)) := by
     intro p hp hq
     rw [Rule30Realization.evol_seed]
-    exact hs p hp hq
-  exact seed_payloads ((payloads_iff _).mpr ((remote_iff _).mp hr))
+    exact g p hp hq
+  refine ⟨s + 9*k, true, ?_⟩
+  intro u hu
+  rw [Nat.add_assoc, ← evol_restart]
+  exact checkerboard_run hg u (by omega)
 
 end Ruliology.CellularAutomata.Rule30WestControl
