@@ -88,6 +88,7 @@ public import Ruliology.CellularAutomata.Rule30MaskedRepeatLags
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancy
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancySix
 public import Ruliology.CellularAutomata.Rule30LightCone
+public import Ruliology.CellularAutomata.Rule30CenterPrefixPass
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30RadiusTwoClock
 public import Ruliology.CellularAutomata.Rule30DividedDifference
@@ -722,6 +723,7 @@ public import Ruliology.CellularAutomata.Rule30FactorBalanceAndSurjectivity
 public import Ruliology.CellularAutomata.Rule30QuadraticTails
 public import Ruliology.CellularAutomata.Rule30FixedWalsh
 public import Ruliology.CellularAutomata.Rule30AutomaticColumns
+public import Ruliology.CellularAutomata.Rule30AutomaticBridge
 public import Ruliology.CellularAutomata.Rule30CanonicalFactors
 public import Ruliology.CellularAutomata.Rule30BiclosingFactors
 public import Ruliology.CellularAutomata.Rule30ChristolTranscendence
