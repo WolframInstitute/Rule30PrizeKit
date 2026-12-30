@@ -856,6 +856,7 @@ public import Ruliology.CellularAutomata.Rule30MetallicClockCollapse
 public import Ruliology.CellularAutomata.Rule30GenuineEasternRightHalf
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearPeriodBounds
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111TiledBlocks
+public import Ruliology.CellularAutomata.Rule30MultiPulseMetallicCollapse
 
 /-!
 # Rule 30 Prize: Lean snapshot
