@@ -872,6 +872,7 @@ public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
 public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
 public import Ruliology.CellularAutomata.Rule30WidthFiveFactors
 public import Ruliology.CellularAutomata.Rule30AsymmetricReversibleFactors
+public import Ruliology.CellularAutomata.Rule30OrderSevenWalshDual
 
 /-!
 # Rule 30 Prize: Lean snapshot
