@@ -1076,7 +1076,9 @@ private theorem mem_zeroRunWords_iff (n : Nat) (m : List Bool) :
         rw [List.getElem_replicate]
         exact hmb 0 i (Nat.zero_lt_succ _) hi (Nat.zero_le i) rfl
 
-private theorem rh_single_lt (r : Nat) :
+/-- Strictly ahead of the light cone of a single right-half seed at `r + 1` beside an all-white
+center column, `Rule30Realization.rh` vanishes. -/
+theorem rh_single_lt (r : Nat) :
     ∀ (t : Nat) (p : Int), 1 ≤ p → p + (t : Int) < (r + 1 : Int) →
       rh (fun q => decide (q = (r + 1 : Int))) (fun _ => false) t p = false
   | 0, p, _, hlt => by
@@ -1106,7 +1108,9 @@ private theorem rh_single_edge (r : Nat) :
     · rw [ite_eq_left hp1]; rfl
     · rw [ite_eq_right hp1, rh_single_lt r t (p - 1) (by omega) (by omega)]; rfl
 
-private theorem rh_single_col1_ge (r : Nat) :
+/-- From time `r` onward, column `1` of `Rule30Realization.rh` driven by an all-white center
+column with a single right-half seed at `r + 1` stays black. -/
+theorem rh_single_col1_ge (r : Nat) :
     ∀ t, r ≤ t → rh (fun q => decide (q = (r + 1 : Int))) (fun _ => false) t 1 = true
   | 0, h => by
     have hr : r = 0 := by omega

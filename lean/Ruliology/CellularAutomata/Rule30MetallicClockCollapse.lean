@@ -14,32 +14,40 @@ public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 
 This module analyzes the all-width eastern strip observer hierarchy
 `Rule30EasternChannelAndEntropy.EasternStripObs K` and the full-line eastern channel
-`Rule30EasternChannelAndEntropy.GenuineEasternObs` on the two-parameter family of periodic
-odd-black center clocks `oddBlackClock a n = (0^a 1)^n` (`clockBlock a = List.replicate a false ++ [true]`,
-the length-`n * (a + 1)` prefix of `Rule30OddBlackMetallicCapacity.oddBlackClock a 0` and equal to
+`Rule30EasternChannelAndEntropy.GenuineEasternObs` on periodic odd-black center clocks
+`multiOddBlackClock a m n = (0^a 1^(2 * m + 1))^n` (specializing at `m = 0` to
+`oddBlackClock a n = (0^a 1)^n`, the length-`n * (a + 1)` prefix of
+`Rule30OddBlackMetallicCapacity.oddBlackClock a 0` and equal to
 `Rule30PeriodicClockFork.repWord n (List.replicate a false ++ [true])`, with
 `oddBlackClock 1 n = Rule30ZeroBoundaryBarriers.altWord n`). Together with the `K = 0`
 characterization of `Rule30EasternChannelAndEntropy.easternStripObs_zero_width`, the module
-establishes a width-1/2 metallic plateau, width-3 drop, and width-8 constant-size collapse across
-observer widths `K`:
+establishes a width-1/2 metallic plateau (with width-2 invariance in `m`), width-3 drop, and
+width-8 constant-size collapse across observer widths `K`:
 
-1. Universal width-`1` and width-`2` metallic-ratio exactness (`∀ a ≥ 1, ∀ K ∈ {1, 2}, ∀ n : Nat`):
-   - Defines `obsBlock a r = List.replicate r false ++ List.replicate (a + 1 - r) true` (`0 ≤ r ≤ a`)
-     and the duplicate-free block observation language `metallicObsWords a n` of `n` concatenated
-     monotone blocks in which `r = 0` (`1^(a + 1)`) cannot immediately follow a block with `r < a`.
-   - Proves `(metallicObsWords a n).Nodup` (`metallicObsWords_nodup`), exact cardinality
-     `(metallicObsWords a n).length = Rule30OddBlackMetallicCapacity.metallicCount a n`
-     (`metallicObsWords_length`), and `a ^ n ≤ metallicCount a n` (`pow_le_metallicCount`).
+1. Universal width-`2` `m`-invariant metallic-ratio exactness (`∀ a ≥ 1, ∀ m n : Nat`) and
+   `m = 0` width-`1`/`2` exactness (`∀ a ≥ 1, ∀ K ∈ {1, 2}, ∀ n : Nat`):
+   - Defines `multiClockBlock a m = 0^a 1^(2 * m + 1)`, `multiOddBlackClock a m n`,
+     `multiObsBlock a m r = obsBlock (a + 2 * m) r` (`0 ≤ r ≤ a`), and the duplicate-free block
+     observation language `multiMetallicObsWords a m n` of `n` concatenated monotone blocks in which
+     `r = 0` cannot immediately follow a block with `r < a` (specializing at `m = 0` to
+     `clockBlock a`, `oddBlackClock a n`, `obsBlock a r`, and `metallicObsWords a n`
+     definitionally).
+   - Proves `(multiMetallicObsWords a m n).Nodup` (`multiMetallicObsWords_nodup`), exact
+     cardinality `(multiMetallicObsWords a m n).length = Rule30OddBlackMetallicCapacity.metallicCount a n`
+     (`multiMetallicObsWords_length`), and `a ^ n ≤ metallicCount a n` (`pow_le_metallicCount`),
+     with `metallicObsWords_nodup` and `metallicObsWords_length` as `m = 0` specializations.
    - Through the exact width-`K` subset-automaton bridge
-     `Rule30EasternChannelBarriers.easternStripObs_iff_runMask_ne_zero` (`EasternStripObs K c m` iff
-     `m.length = c.length` and `runMask K (fullMask K) c m ≠ 0`), proves
-     `EasternStripObs K (oddBlackClock a n) m ↔ m ∈ metallicObsWords a n` for every `a ≥ 1`,
-     `1 ≤ K ≤ 2`, and `n : Nat` (`easternStripObs_oddBlackClock_one_two_iff`), and hence
+     `Rule30EasternChannelBarriers.easternStripObs_iff_runMask_ne_zero`, proves
+     `EasternStripObs 2 (multiOddBlackClock a m n) w ↔ w ∈ multiMetallicObsWords a m n` for every
+     `a ≥ 1`, `m : Nat`, and `n : Nat` (`easternStripObs_two_multiOddBlackClock_iff`), and at
+     `m = 0` proves `EasternStripObs K (oddBlackClock a n) m ↔ m ∈ metallicObsWords a n` for every
+     `a ≥ 1`, `1 ≤ K ≤ 2`, and `n : Nat` (`easternStripObs_oddBlackClock_one_two_iff`), and hence
      `EasternStripObs 2 (oddBlackClock a n) m ↔ EasternStripObs 1 (oddBlackClock a n) m`
      (`easternStripObs_two_iff_one_oddBlackClock`). Compare the driven-west cover bound in
      `Rule30OddBlackMetallicCapacity.odd_black_metallic_trace_cover_and_bound` and the automaton
      counts in `Rule30PeriodicClockFork.words_multiPulse_exact_and_metallic`: here the same
-     metallic count is attained exactly by both `EasternStripObs 1` and `EasternStripObs 2`.
+     metallic count is attained exactly by `EasternStripObs 2` for all `m` and by
+     `EasternStripObs 1` at `m = 0`.
 
 2. Sharp width-`3` obstruction threshold (`a = 1` versus every `a ≥ 2`):
    - At `a = 1`, `oddBlackClock 1 n = altWord n` (`oddBlackClock_one_eq_altWord`), so
@@ -53,42 +61,43 @@ observer widths `K`:
      and in `GenuineEasternObs` (`not_easternStripObs_three_oddBlackClock_two`), giving
      `metallic_plateau_broken_at_width_three` for every `a ≥ 2`.
 
-3. Complete constant-size (`a + 8`) width-`8` and full-line channel collapse (`∀ a ≥ 11, ∀ n ≥ 2`):
-   - Defines `lockedClockObsWords a n`, enumerating without duplicates the `a + 8` words whose
-     block zero-run counts are `(r₁, r₂, 2, 2, ..., 2)` with `(r₁, r₂)` ranging over the `a - 3`
-     pairs `(r₁, 2)` (`0 ≤ r₁ ≤ a - 4`) plus the `11` boundary pairs `(a - 3, 1)`, `(a - 3, 2)`,
-     `(a - 2, 2)`, `(a - 2, 5)`, `(a - 2, 6)`, `(a - 1, 1)`, `(a - 1, 2)`, `(a, 0)`, `(a, 1)`,
-     `(a, 2)`, `(a, 3)` (`lockedClockObsWords_nodup`, `lockedClockObsWords_length`).
+3. Complete constant-size width-`8` and full-line channel collapse (`∀ a ≥ 10, ∀ n ≥ 2`):
+   - Defines `lockedPairs a` and `lockedClockObsWords a n`, enumerating without duplicates the
+     words whose block zero-run counts are `(r₁, r₂, 2, 2, ..., 2)` with `(r₁, r₂)` ranging over
+     `(if a = 10 then [(3, 1)] else [])`, the `a - 3` pairs `(r₁, 2)` (`0 ≤ r₁ ≤ a - 4`), and the
+     `11` boundary pairs `(a - 3, 1)`, `(a - 3, 2)`, `(a - 2, 2)`, `(a - 2, 5)`, `(a - 2, 6)`,
+     `(a - 1, 1)`, `(a - 1, 2)`, `(a, 0)`, `(a, 1)`, `(a, 2)`, `(a, 3)`. This has length `19` at
+     `a = 10` and `a + 8` for `a ≥ 11` (`lockedClockObsWords_nodup`, `lockedClockObsWords_length`).
    - Using `K = 8` (`256`-bit) subset-mask fixed-point and monotone over-approximation checks on a
-     38-state `(c = 0, obs = 1)`-closed invariant mask, proves
-     `EasternStripObs 8 (oddBlackClock a n) m → m ∈ lockedClockObsWords a n` for every `a ≥ 11` and
+     38-state `(c = 0, obs = 1)`-closed invariant mask (plus the `r₁ = 3` mask at `a = 10`), proves
+     `EasternStripObs 8 (oddBlackClock a n) m → m ∈ lockedClockObsWords a n` for every `a ≥ 10` and
      `n ≥ 2` (`easternStripObs_eight_oddBlackClock_subset_locked`).
    - Using the period-4 left-diagonal recurrence `Rule30Diagonals.D` (`D_zero`, `D_one`, `D_step`;
      compare `Rule30Diagonals.D_periodic`) on diagonals `0 .. 9` for `t ≥ 5` together with
-     `Rule30EasternChannelAndEntropy.genuineEasternObs_iff_rh`, constructs an
-     explicit full-line right-half realization for every one of the `a + 8` words, proving exact
-     coincidence `GenuineEasternObs (oddBlackClock a n) m ↔ m ∈ lockedClockObsWords a n`
+     `Rule30EasternChannelAndEntropy.genuineEasternObs_iff_rh`, constructs an explicit full-line
+     right-half realization for every word in `lockedClockObsWords a n`, proving exact coincidence
+     `GenuineEasternObs (oddBlackClock a n) m ↔ m ∈ lockedClockObsWords a n`
      (`genuineEasternObs_oddBlackClock_iff`) and all-`K ≥ 8` hierarchy collapse
      `EasternStripObs K (oddBlackClock a n) m ↔ GenuineEasternObs (oddBlackClock a n) m`
      (`easternStripObs_ge_eight_hierarchy_collapse`).
    - Combines Sections 1 and 3 into `oddBlackClock_constant_vs_metallic_separation`: for every
-     `a ≥ 11`, `n ≥ 2`, and `1 ≤ K ≤ 2`, every duplicate-free list of genuine full-line
-     observations has length at most `a + 8`, while `EasternStripObs K` admits `metallicCount a n ≥ a ^ n`
-     distinct words.
+     `a ≥ 10`, `n ≥ 2`, and `1 ≤ K ≤ 2`, every duplicate-free list of genuine full-line
+     observations has length at most `if a = 10 then 19 else a + 8`, while `EasternStripObs K`
+     admits `metallicCount a n ≥ a ^ n` distinct words.
 
 Finite kernel checks in this module are limited to small width-`1, 2, 3` mask transitions,
-`24` fixed-width `K = 8` (`256`-bit) subset-mask transition and inclusion identities (checked via
+`28` fixed-width `K = 8` (`256`-bit) subset-mask transition and inclusion identities (checked via
 `decide +kernel`), the `t = 5` base case and step transitions of the 10-diagonal single-seed
 left-edge recurrence, the `a = 2, n = 3` membership witness
-`obsBlock 2 1 ++ obsBlock 2 2 ++ obsBlock 2 0 ∈ metallicObsWords 2 3`, and `10` finite
-`≤ 11`-cell right-half evolution checks. Whereas `Rule30Readiness` settles single-black-tick (`r = 1`) runs across six wide runs of white
-gap `≥ 16` (and `≥ 10` from level 1), here on `(0^a 1)^n` every width-`≥ 8` strip and full-line
-evolution locks to `r_k = 2` from block `3` onward for every `a ≥ 11` and `n ≥ 2` with exact
-total observation count `a + 8`. Both bounds are sharp (computed, not proved in this module): for
-`a = 10`, `GenuineEasternObs (oddBlackClock 10 n)` has 19 words (`n ≥ 2`) rather than `a + 8 = 18`
-with a different list, and at strip width `K = 7` with `a = 11`,
-`EasternStripObs 7 (oddBlackClock 11 n)` grows with `n` (24, 36, 48 words for `n = 2, 3, 4`). Rule
-30 Prize Problems 1 to 3 remain open.
+`obsBlock 2 1 ++ obsBlock 2 2 ++ obsBlock 2 0 ∈ metallicObsWords 2 3`, `10` finite `≤ 11`-cell
+right-half evolution checks, and `2` finite `22`-step right-half simulation checks for
+`(3, 1)` and `(3, 2)` at `a = 10` (`decide +kernel`). Whereas `Rule30Readiness` settles
+single-black-tick (`r = 1`) runs across six wide runs of white gap `≥ 16` (and `≥ 10` from level
+1), here on `(0^a 1)^n` every width-`≥ 8` strip and full-line evolution locks to `r_k = 2` from
+block `3` onward for every `a ≥ 10` and `n ≥ 2` with exact total observation count `19` at `a = 10`
+and `a + 8` for `a ≥ 11`. At strip width `K = 7` with `a = 11`, computed counts grow with `n`
+(`24, 36, 48` words for `n = 2, 3, 4`; not proved in this module). Rule 30 Prize Problems 1 to 3
+remain open.
 -/
 
 @[expose] public section
@@ -106,28 +115,62 @@ open Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 
 /-! ## Definitions of Periodic Odd-Black Center Clocks and Block Observations -/
 
-/-- One period `0^a 1` of length `a + 1` of the odd-black center clock. -/
-def clockBlock (a : Nat) : List Bool := List.replicate a false ++ [true]
+/-- One multi-pulse period `0^a 1^(2 * m + 1)` of length `a + (2 * m + 1)`. -/
+def multiClockBlock (a m : Nat) : List Bool :=
+  List.replicate a false ++ List.replicate (2 * m + 1) true
+
+/-- The `n`-block periodic multi-pulse odd-black center word `(0^a 1^(2 * m + 1))^n` of length
+`n * (a + (2 * m + 1))`, matching the length-`n * (a + 2 * m + 1)` prefix of
+`Rule30OddBlackMetallicCapacity.oddBlackClock a m` and
+`Rule30PeriodicClockFork.repWord n (multiClockBlock a m)`. -/
+def multiOddBlackClock (a m n : Nat) : List Bool :=
+  (List.replicate n (multiClockBlock a m)).flatten
+
+/-- One period `0^a 1` of length `a + 1` of the odd-black center clock (`multiClockBlock a 0`). -/
+def clockBlock (a : Nat) : List Bool := multiClockBlock a 0
 
 /-- The `n`-block periodic odd-black center word `(0^a 1)^n` of length `n * (a + 1)`, equal to
-the length-`n * (a + 1)` prefix of `Rule30OddBlackMetallicCapacity.oddBlackClock a 0` and to
+`multiOddBlackClock a 0 n`, to the length-`n * (a + 1)` prefix of
+`Rule30OddBlackMetallicCapacity.oddBlackClock a 0`, and to
 `Rule30PeriodicClockFork.repWord n (List.replicate a false ++ [true])`. -/
-def oddBlackClock (a n : Nat) : List Bool := (List.replicate n (clockBlock a)).flatten
+def oddBlackClock (a n : Nat) : List Bool := multiOddBlackClock a 0 n
 
 /-- One monotone observation block `0^r 1^(a + 1 - r)` of length `a + 1` (for `r ≤ a`). -/
 def obsBlock (a r : Nat) : List Bool := List.replicate r false ++ List.replicate (a + 1 - r) true
 
-private theorem clockBlock_length (a : Nat) : (clockBlock a).length = a + 1 := by simp [clockBlock]
+/-- One multi-pulse monotone observation block `0^r 1^(a + 2 * m + 1 - r)` of length
+`a + (2 * m + 1)` (for `r ≤ a`), equal to `obsBlock (a + 2 * m) r`. -/
+def multiObsBlock (a m r : Nat) : List Bool := obsBlock (a + 2 * m) r
+
+/-- Length of one multi-pulse clock period `multiClockBlock a m`. -/
+theorem multiClockBlock_length (a m : Nat) :
+    (multiClockBlock a m).length = a + (2 * m + 1) := by simp [multiClockBlock]
+
+/-- At `n = 0`, `multiOddBlackClock a m 0` is empty. -/
+theorem multiOddBlackClock_zero (a m : Nat) : multiOddBlackClock a m 0 = [] := rfl
+
+/-- Unrolling lemma for `multiOddBlackClock a m (n + 1)`. -/
+theorem multiOddBlackClock_succ (a m n : Nat) :
+    multiOddBlackClock a m (n + 1) = multiClockBlock a m ++ multiOddBlackClock a m n := by
+  simp [multiOddBlackClock, List.replicate_succ]
+
+/-- Length of `multiOddBlackClock a m n`. -/
+theorem multiOddBlackClock_length (a m n : Nat) :
+    (multiOddBlackClock a m n).length = n * (a + (2 * m + 1)) := by
+  induction n with
+  | zero => simp [multiOddBlackClock]
+  | succ n ih =>
+    rw [multiOddBlackClock_succ, List.length_append, multiClockBlock_length, ih,
+      Nat.add_comm, ← Nat.succ_mul]
+
+private theorem clockBlock_length (a : Nat) : (clockBlock a).length = a + 1 :=
+  multiClockBlock_length a 0
 private theorem oddBlackClock_zero (a : Nat) : oddBlackClock a 0 = [] := rfl
 private theorem oddBlackClock_succ (a n : Nat) :
-    oddBlackClock a (n + 1) = clockBlock a ++ oddBlackClock a n := by
-  simp [oddBlackClock, List.replicate_succ]
-
-private theorem oddBlackClock_length (a n : Nat) : (oddBlackClock a n).length = n * (a + 1) := by
-  induction n with
-  | zero => simp [oddBlackClock]
-  | succ n ih =>
-    rw [oddBlackClock_succ, List.length_append, clockBlock_length, ih, Nat.succ_mul, Nat.add_comm]
+    oddBlackClock a (n + 1) = clockBlock a ++ oddBlackClock a n :=
+  multiOddBlackClock_succ a 0 n
+private theorem oddBlackClock_length (a n : Nat) : (oddBlackClock a n).length = n * (a + 1) :=
+  multiOddBlackClock_length a 0 n
 
 theorem obsBlock_length (a r : Nat) (hr : r ≤ a) : (obsBlock a r).length = a + 1 := by
   simp [obsBlock]; omega
@@ -137,6 +180,15 @@ private theorem obsBlock_count_false (a r : Nat) : (obsBlock a r).count false = 
 
 theorem obsBlock_inj {a r₁ r₂ : Nat} (h : obsBlock a r₁ = obsBlock a r₂) : r₁ = r₂ := by
   simpa only [obsBlock_count_false] using congrArg (fun l => l.count false) h
+
+/-- Length of one multi-pulse monotone observation block `multiObsBlock a m r` (for `r ≤ a`). -/
+theorem multiObsBlock_length (a m r : Nat) (hr : r ≤ a) :
+    (multiObsBlock a m r).length = a + (2 * m + 1) := by
+  rw [multiObsBlock, obsBlock_length (a + 2 * m) r (by omega)]; omega
+
+private theorem multiObsBlock_inj {a m r₁ r₂ : Nat}
+    (h : multiObsBlock a m r₁ = multiObsBlock a m r₂) : r₁ = r₂ :=
+  obsBlock_inj h
 
 /-- At `a = 1`, `oddBlackClock 1 n` coincides identically with `Rule30ZeroBoundaryBarriers.altWord n`. -/
 theorem oddBlackClock_one_eq_altWord (n : Nat) : oddBlackClock 1 n = altWord n := by
@@ -255,21 +307,35 @@ private theorem list_eq_take_snoc {α : Type} (l : List α) (n : Nat) (hl : l.le
   · have hieq : i = n := by omega
     subst i; rw [List.getElem_append_right (by simp; omega)]; simp [hl]
 
-private def stepBlockMask (K mask a r : Nat) : Nat :=
-  stepMask K (iterTick K false true (a - r) (iterTick K false false r mask)) true true
+/-- One-block subset-mask transition across `multiClockBlock a m` and `multiObsBlock a m r`. -/
+def stepMultiBlockMask (K mask a m r : Nat) : Nat :=
+  iterTick K true true (2 * m + 1) (iterTick K false true (a - r) (iterTick K false false r mask))
 
-private theorem runMask_clockBlock_obsBlock (K init a r : Nat) (hr : r ≤ a) :
-    runMask K init (clockBlock a) (obsBlock a r) = stepBlockMask K init a r := by
-  have hc : clockBlock a = List.replicate r false ++ List.replicate (a - r) false ++ [true] := by
-    rw [clockBlock, List.replicate_append_replicate, show r + (a - r) = a by omega]
-  have hm : obsBlock a r = List.replicate r false ++ List.replicate (a - r) true ++ [true] := by
-    simp only [obsBlock, show a + 1 - r = (a - r) + 1 by omega,
-      List.replicate_succ', List.append_assoc]
-  rw [hc, hm,
+private def stepBlockMask (K mask a r : Nat) : Nat :=
+  stepMultiBlockMask K mask a 0 r
+
+/-- Running `runMask` across `multiClockBlock a m` and `multiObsBlock a m r` reduces to
+`stepMultiBlockMask`. -/
+theorem runMask_multiClockBlock_multiObsBlock (K init a m r : Nat) (hr : r ≤ a) :
+    runMask K init (multiClockBlock a m) (multiObsBlock a m r) =
+      stepMultiBlockMask K init a m r := by
+  have hc : multiClockBlock a m =
+      List.replicate r false ++ List.replicate (a - r) false ++ List.replicate (2 * m + 1) true := by
+    rw [multiClockBlock, List.replicate_append_replicate, show r + (a - r) = a by omega]
+  have hw : multiObsBlock a m r =
+      List.replicate r false ++ List.replicate (a - r) true ++ List.replicate (2 * m + 1) true := by
+    rw [multiObsBlock, obsBlock, List.append_assoc, List.replicate_append_replicate,
+      show a - r + (2 * m + 1) = a + 2 * m + 1 - r by omega]
+  rw [hc, hw,
     runMask_append K init _ _ _ _ (by simp : (List.replicate r false ++ List.replicate (a - r) false).length =
       (List.replicate r false ++ List.replicate (a - r) true).length),
-    runMask_append K init _ _ _ _ (by simp), runMask_replicate, runMask_replicate]
+    runMask_append K init _ _ _ _ (by simp),
+    runMask_replicate, runMask_replicate, runMask_replicate]
   rfl
+
+private theorem runMask_clockBlock_obsBlock (K init a r : Nat) (hr : r ≤ a) :
+    runMask K init (clockBlock a) (obsBlock a r) = stepBlockMask K init a r :=
+  runMask_multiClockBlock_multiObsBlock K init a 0 r hr
 
 theorem stepMask_true_false_zero {K : Nat} (hK : 1 ≤ K) (mask : Nat) :
     stepMask K mask true false = 0 := by
@@ -277,6 +343,20 @@ theorem stepMask_true_false_zero {K : Nat} (hK : 1 ≤ K) (mask : Nat) :
   cases h : (stepMask K mask true false).testBit y
   · simp
   · obtain ⟨_, _, _, _, hobs, _⟩ := (stepMask_testBit_iff hK mask true false y).mp h; simp at hobs
+
+private theorem runMask_black_all_true {K : Nat} (hK : 1 ≤ K) :
+    ∀ (k init : Nat) (u : List Bool),
+      u.length = k → runMask K init (List.replicate k true) u ≠ 0 →
+      u = List.replicate k true
+  | 0, _, u, hu, _ => List.eq_nil_of_length_eq_zero hu
+  | k + 1, _, [], hu, _ => by simp at hu
+  | k + 1, init, false :: us, _, hne => by
+    simp only [List.replicate_succ, runMask, stepMask_true_false_zero hK] at hne
+    exact False.elim (hne (runMask_zero hK _ _))
+  | k + 1, init, true :: us, hu, hne => by
+    simp only [List.replicate_succ, runMask] at hne
+    rw [List.replicate_succ,
+      runMask_black_all_true hK k (stepMask K init true true) us (by simpa using hu) hne]
 
 private theorem stepMask_01_00_zero {K : Nat} (hK : 1 ≤ K) (mask : Nat) :
     stepMask K (stepMask K mask false true) false false = 0 := by
@@ -329,115 +409,138 @@ theorem runMask_white_monotone {K : Nat} (hK : 1 ≤ K) :
     simp only [List.replicate_succ, runMask] at hne
     exact hall n init ws (by simpa using hlen) hne
 
+/-- Characterization of non-vanishing `runMask` across one multi-pulse clock block
+`multiClockBlock a m`. -/
+theorem runMask_multiClockBlock_ne_zero_iff {K : Nat} (hK : 1 ≤ K) (init a m : Nat)
+    (blk : List Bool) (hlen : blk.length = a + (2 * m + 1)) :
+    runMask K init (multiClockBlock a m) blk ≠ 0 ↔
+      ∃ r ≤ a, blk = multiObsBlock a m r ∧ stepMultiBlockMask K init a m r ≠ 0 := by
+  constructor
+  · intro hne
+    have hdecomp : blk = blk.take a ++ blk.drop a := (List.take_append_drop a blk).symm
+    have hwlen : (blk.take a).length = a := by simp [hlen]
+    have hblen : (blk.drop a).length = 2 * m + 1 := by simp [hlen]
+    rw [hdecomp, multiClockBlock,
+      runMask_append K init _ _ _ _ (by rw [List.length_replicate, hwlen])] at hne
+    have hneW : runMask K init (List.replicate a false) (blk.take a) ≠ 0 := fun hz => by
+      rw [hz, runMask_zero hK] at hne; exact hne rfl
+    obtain ⟨r, hr, hw_eq⟩ := runMask_white_monotone hK a init (blk.take a) hwlen hneW
+    have hb_eq := runMask_black_all_true hK (2 * m + 1) _ (blk.drop a) hblen hne
+    have hblk : blk = multiObsBlock a m r := by
+      rw [hdecomp, hw_eq, hb_eq, multiObsBlock, obsBlock, List.append_assoc,
+        List.replicate_append_replicate, show a - r + (2 * m + 1) = a + 2 * m + 1 - r by omega]
+    refine ⟨r, hr, hblk, ?_⟩
+    rw [← runMask_multiClockBlock_multiObsBlock K init a m r hr, ← hblk, hdecomp,
+      multiClockBlock, runMask_append K init _ _ _ _ (by rw [List.length_replicate, hwlen])]
+    exact hne
+  · rintro ⟨r, hr, rfl, hne⟩
+    rwa [runMask_multiClockBlock_multiObsBlock K init a m r hr]
+
 private theorem runMask_clockBlock_ne_zero_iff {K : Nat} (hK : 1 ≤ K) (init a : Nat)
     (blk : List Bool) (hlen : blk.length = a + 1) :
     runMask K init (clockBlock a) blk ≠ 0 ↔
-      ∃ r ≤ a, blk = obsBlock a r ∧ stepBlockMask K init a r ≠ 0 := by
-  constructor
-  · intro hne
-    have hsplit := list_eq_take_snoc blk a hlen
-    have hwlen : (blk.take a).length = a := by simp [hlen]
-    rw [hsplit, clockBlock, runMask_append K init _ _ _ _ (by rw [List.length_replicate, hwlen])] at hne
-    have hne1 : stepMask K (runMask K init (List.replicate a false) (blk.take a))
-        true (blk[a]'(by omega)) ≠ 0 := hne
-    cases hlast : blk[a]'(by omega)
-    · rw [hlast, stepMask_true_false_zero hK] at hne1; exact False.elim (hne1 rfl)
-    · rw [hlast] at hne1
-      have hneW : runMask K init (List.replicate a false) (blk.take a) ≠ 0 := fun hz => by
-        rw [hz, stepMask_zero hK] at hne1; exact hne1 rfl
-      obtain ⟨r, hr, hw_eq⟩ := runMask_white_monotone hK a init (blk.take a) hwlen hneW
-      have hblk : blk = obsBlock a r := by
-        rw [hsplit, hw_eq, hlast]
-        simp only [obsBlock, show a + 1 - r = (a - r) + 1 by omega,
-          List.replicate_succ', List.append_assoc]
-      refine ⟨r, hr, hblk, ?_⟩
-      have hstep := runMask_clockBlock_obsBlock K init a r hr
-      rw [← hblk, hsplit, hlast, clockBlock,
-        runMask_append K init _ _ _ _ (by rw [List.length_replicate, hwlen])] at hstep
-      exact fun hz => hne1 (hstep.trans hz)
-  · rintro ⟨r, hr, rfl, hne⟩
-    rwa [runMask_clockBlock_obsBlock K init a r hr]
+      ∃ r ≤ a, blk = obsBlock a r ∧ stepBlockMask K init a r ≠ 0 :=
+  runMask_multiClockBlock_ne_zero_iff hK init a 0 blk hlen
 
 private theorem stepBlockMask_mono {K m₁ m₂ : Nat} (hK : 1 ≤ K) (a r : Nat) (h : maskSub m₁ m₂) :
     maskSub (stepBlockMask K m₁ a r) (stepBlockMask K m₂ a r) :=
   stepMask_mono hK true true (iterTick_mono hK false true (a - r) (iterTick_mono hK false false r h))
 
-/-! ## Section 1: Universal Width-`1` and Width-`2` Metallic-Ratio Exactness -/
+/-! ## Section 1: Universal Width-`2` (`∀ m`) and Width-`1` (`m = 0`) Metallic-Ratio Exactness -/
 
 /-- Recursive block-level enumerator for the metallic-ratio observation language on
-`oddBlackClock a n`, indexed by whether `r = 0` is forbidden (`forcedZero = true`). -/
-def metallicObsWordsFrom (a : Nat) : Bool → Nat → List (List Bool)
+`multiOddBlackClock a m n`, indexed by whether `r = 0` is forbidden (`forcedZero = true`). -/
+def multiMetallicObsWordsFrom (a m : Nat) : Bool → Nat → List (List Bool)
   | _, 0 => [[]]
   | false, n + 1 =>
-      (metallicObsWordsFrom a false n).map (obsBlock a a ++ ·) ++
+      (multiMetallicObsWordsFrom a m false n).map (multiObsBlock a m a ++ ·) ++
         (List.range a).flatMap (fun r =>
-          (metallicObsWordsFrom a true n).map (obsBlock a r ++ ·))
+          (multiMetallicObsWordsFrom a m true n).map (multiObsBlock a m r ++ ·))
   | true, n + 1 =>
-      (metallicObsWordsFrom a false n).map (obsBlock a a ++ ·) ++
+      (multiMetallicObsWordsFrom a m false n).map (multiObsBlock a m a ++ ·) ++
         (List.range (a - 1)).flatMap (fun i =>
-          (metallicObsWordsFrom a true n).map (obsBlock a (i + 1) ++ ·))
+          (multiMetallicObsWordsFrom a m true n).map (multiObsBlock a m (i + 1) ++ ·))
+
+/-- Duplicate-free list of length-`n * (a + 2 * m + 1)` masked eastern observations on
+`multiOddBlackClock a m n` consisting of `n` monotone blocks `multiObsBlock a m r` (`0 ≤ r ≤ a`)
+in which `r = 0` cannot immediately follow a block with `r < a`. -/
+def multiMetallicObsWords (a m n : Nat) : List (List Bool) :=
+  multiMetallicObsWordsFrom a m false n
+
+/-- Recursive block-level enumerator for `oddBlackClock a n` (`multiMetallicObsWordsFrom a 0`). -/
+def metallicObsWordsFrom (a : Nat) : Bool → Nat → List (List Bool) :=
+  multiMetallicObsWordsFrom a 0
 
 /-- Explicit duplicate-free list of length-`n * (a + 1)` masked eastern observations on
-`oddBlackClock a n` consisting of `n` blocks `obsBlock a r` (`0 ≤ r ≤ a`) in which `r = 0`
-cannot immediately follow a block with `r < a`. -/
+`oddBlackClock a n` (`multiMetallicObsWords a 0 n`). -/
 def metallicObsWords (a n : Nat) : List (List Bool) :=
-  metallicObsWordsFrom a false n
+  multiMetallicObsWords a 0 n
 
-private theorem metallicObsWordsFrom_step_lengths (a n : Nat) :
-    (metallicObsWordsFrom a false (n + 1)).length =
-      (metallicObsWordsFrom a false n).length + a * (metallicObsWordsFrom a true n).length ∧
-    (metallicObsWordsFrom a true (n + 1)).length =
-      (metallicObsWordsFrom a false n).length + (a - 1) * (metallicObsWordsFrom a true n).length := by
+private theorem multiMetallicObsWordsFrom_step_lengths (a m n : Nat) :
+    (multiMetallicObsWordsFrom a m false (n + 1)).length =
+      (multiMetallicObsWordsFrom a m false n).length +
+        a * (multiMetallicObsWordsFrom a m true n).length ∧
+    (multiMetallicObsWordsFrom a m true (n + 1)).length =
+      (multiMetallicObsWordsFrom a m false n).length +
+        (a - 1) * (multiMetallicObsWordsFrom a m true n).length := by
   constructor
-  · simp only [metallicObsWordsFrom, List.length_append, List.length_map]
-    rw [length_flatMap_const (List.range a) _ (metallicObsWordsFrom a true n).length (fun _ _ => by simp)]
+  · simp only [multiMetallicObsWordsFrom, List.length_append, List.length_map]
+    rw [length_flatMap_const (List.range a) _ (multiMetallicObsWordsFrom a m true n).length
+      (fun _ _ => by simp)]
     simp
-  · simp only [metallicObsWordsFrom, List.length_append, List.length_map]
-    rw [length_flatMap_const (List.range (a - 1)) _ (metallicObsWordsFrom a true n).length
+  · simp only [multiMetallicObsWordsFrom, List.length_append, List.length_map]
+    rw [length_flatMap_const (List.range (a - 1)) _ (multiMetallicObsWordsFrom a m true n).length
       (fun _ _ => by simp)]
     simp
 
-/-- Exact cardinality of `metallicObsWords a n`: equals `Rule30OddBlackMetallicCapacity.metallicCount a n`. -/
-theorem metallicObsWords_length (a n : Nat) (ha : 1 ≤ a) :
-    (metallicObsWords a n).length = metallicCount a n := by
+/-- Exact cardinality of `multiMetallicObsWords a m n`: equals
+`Rule30OddBlackMetallicCapacity.metallicCount a n`, independent of `m`. -/
+theorem multiMetallicObsWords_length (a m n : Nat) (ha : 1 ≤ a) :
+    (multiMetallicObsWords a m n).length = metallicCount a n := by
   obtain ⟨a', rfl⟩ : ∃ a', a = a' + 1 := ⟨a - 1, by omega⟩
   have hrec : ∀ k,
-      (metallicObsWordsFrom (a' + 1) false (k + 2)).length =
-        (a' + 1) * (metallicObsWordsFrom (a' + 1) false (k + 1)).length +
-          (metallicObsWordsFrom (a' + 1) false k).length := by
+      (multiMetallicObsWordsFrom (a' + 1) m false (k + 2)).length =
+        (a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m false (k + 1)).length +
+          (multiMetallicObsWordsFrom (a' + 1) m false k).length := by
     intro k
-    have h1 := metallicObsWordsFrom_step_lengths (a' + 1) k
-    have h2 := (metallicObsWordsFrom_step_lengths (a' + 1) (k + 1)).1
+    have h1 := multiMetallicObsWordsFrom_step_lengths (a' + 1) m k
+    have h2 := (multiMetallicObsWordsFrom_step_lengths (a' + 1) m (k + 1)).1
     have hsub : a' + 1 - 1 = a' := by omega
     rw [hsub] at h1; rw [h2, h1.2, h1.1]
-    have hdist : (a' + 1) * ((metallicObsWordsFrom (a' + 1) false k).length +
-          a' * (metallicObsWordsFrom (a' + 1) true k).length) =
-        (a' + 1) * (metallicObsWordsFrom (a' + 1) false k).length +
-          a' * ((a' + 1) * (metallicObsWordsFrom (a' + 1) true k).length) := by
+    have hdist : (a' + 1) * ((multiMetallicObsWordsFrom (a' + 1) m false k).length +
+          a' * (multiMetallicObsWordsFrom (a' + 1) m true k).length) =
+        (a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m false k).length +
+          a' * ((a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m true k).length) := by
       rw [Nat.mul_add]; congr 1
       rw [← Nat.mul_assoc, Nat.mul_comm (a' + 1) a', Nat.mul_assoc]
-    have hlin : (a' + 1) * (metallicObsWordsFrom (a' + 1) false k).length =
-        a' * (metallicObsWordsFrom (a' + 1) false k).length +
-          (metallicObsWordsFrom (a' + 1) false k).length := by rw [Nat.add_mul, Nat.one_mul]
-    have hdist2 : (a' + 1) * ((metallicObsWordsFrom (a' + 1) false k).length +
-          (a' + 1) * (metallicObsWordsFrom (a' + 1) true k).length) =
-        ((metallicObsWordsFrom (a' + 1) false k).length +
-          (a' + 1) * (metallicObsWordsFrom (a' + 1) true k).length) +
-        a' * (metallicObsWordsFrom (a' + 1) false k).length +
-        a' * ((a' + 1) * (metallicObsWordsFrom (a' + 1) true k).length) := by
+    have hlin : (a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m false k).length =
+        a' * (multiMetallicObsWordsFrom (a' + 1) m false k).length +
+          (multiMetallicObsWordsFrom (a' + 1) m false k).length := by rw [Nat.add_mul, Nat.one_mul]
+    have hdist2 : (a' + 1) * ((multiMetallicObsWordsFrom (a' + 1) m false k).length +
+          (a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m true k).length) =
+        ((multiMetallicObsWordsFrom (a' + 1) m false k).length +
+          (a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m true k).length) +
+        a' * (multiMetallicObsWordsFrom (a' + 1) m false k).length +
+        a' * ((a' + 1) * (multiMetallicObsWordsFrom (a' + 1) m true k).length) := by
       rw [Nat.add_mul, Nat.one_mul, Nat.mul_add]; omega
     rw [hdist, hdist2]; omega
   have hpair : ∀ k,
-      (metallicObsWordsFrom (a' + 1) false k).length = metallicCount (a' + 1) k ∧
-      (metallicObsWordsFrom (a' + 1) false (k + 1)).length = metallicCount (a' + 1) (k + 1) := by
+      (multiMetallicObsWordsFrom (a' + 1) m false k).length = metallicCount (a' + 1) k ∧
+      (multiMetallicObsWordsFrom (a' + 1) m false (k + 1)).length = metallicCount (a' + 1) (k + 1) := by
     intro k
     induction k with
     | zero =>
       refine ⟨rfl, ?_⟩
-      have h1 := (metallicObsWordsFrom_step_lengths (a' + 1) 0).1
-      simp [metallicObsWordsFrom, metallicCount] at h1 ⊢; omega
+      have h1 := (multiMetallicObsWordsFrom_step_lengths (a' + 1) m 0).1
+      simp [multiMetallicObsWordsFrom, metallicCount] at h1 ⊢; omega
     | succ k ih => refine ⟨ih.2, ?_⟩; rw [hrec k, ih.2, ih.1]; rfl
   exact (hpair n).1
+
+/-- Exact cardinality of `metallicObsWords a n`: equals
+`Rule30OddBlackMetallicCapacity.metallicCount a n`. -/
+theorem metallicObsWords_length (a n : Nat) (ha : 1 ≤ a) :
+    (metallicObsWords a n).length = metallicCount a n :=
+  multiMetallicObsWords_length a 0 n ha
 
 /-- Exponential lower bound on the metallic-ratio count: `a ^ n ≤ metallicCount a n`. -/
 theorem pow_le_metallicCount (a n : Nat) : a ^ n ≤ metallicCount a n := by
@@ -452,7 +555,9 @@ theorem pow_le_metallicCount (a n : Nat) : a ^ n ≤ metallicCount a n := by
       rw [Nat.pow_succ, Nat.mul_comm]
       have hmul := Nat.mul_le_mul_left a hk1; omega
 
-private theorem nodup_flatMap_obsBlock (a : Nat) (f : Nat → Nat)
+/-- Prepending distinct observation blocks `obsBlock a (f i)` to a duplicate-free tail list
+preserves `Nodup`. -/
+theorem nodup_flatMap_obsBlock (a : Nat) (f : Nat → Nat)
     (hf_inj : ∀ i j, f i = f j → i = j) {xs : List Nat}
     (hf_le : ∀ i, i ∈ xs → f i ≤ a) (hxs : xs.Nodup)
     {tail : List (List Bool)} (htail : tail.Nodup) :
@@ -471,41 +576,45 @@ private theorem nodup_flatMap_obsBlock (a : Nat) (f : Nat → Nat)
       rw [obsBlock_length a (f x) (hf_le x (by simp)), obsBlock_length a (f y) (hf_le y (by simp [hy]))]
     exact hx_not (hf_inj x y (obsBlock_inj (List.append_inj huv hlen).1) ▸ hy)
 
-private theorem metallicObsWordsFrom_nodup (a : Nat) (ha : 1 ≤ a) :
-    ∀ (n : Nat) (b : Bool), (metallicObsWordsFrom a b n).Nodup
-  | 0, _ => by simp [metallicObsWordsFrom]
+private theorem multiMetallicObsWordsFrom_nodup (a m : Nat) :
+    ∀ (n : Nat) (b : Bool), (multiMetallicObsWordsFrom a m b n).Nodup
+  | 0, _ => by simp [multiMetallicObsWordsFrom]
   | n + 1, false => by
-    simp only [metallicObsWordsFrom, List.nodup_append]
-    refine ⟨nodup_map_append_prefix _ (metallicObsWordsFrom_nodup a ha n false),
-      nodup_flatMap_obsBlock a (fun i => i) (fun _ _ h => h)
+    simp only [multiMetallicObsWordsFrom, List.nodup_append]
+    refine ⟨nodup_map_append_prefix _ (multiMetallicObsWordsFrom_nodup a m n false),
+      nodup_flatMap_obsBlock (a + 2 * m) (fun i => i) (fun _ _ h => h)
         (fun i hi => by have := List.mem_range.mp hi; omega) List.nodup_range
-        (metallicObsWordsFrom_nodup a ha n true),
+        (multiMetallicObsWordsFrom_nodup a m n true),
       fun u hu v hv huv => ?_⟩
     obtain ⟨t₁, _, rfl⟩ := List.mem_map.mp hu
     obtain ⟨r, hr, hv'⟩ := List.mem_flatMap.mp hv
     obtain ⟨t₂, _, rfl⟩ := List.mem_map.mp hv'
     have hrlt : r < a := List.mem_range.mp hr
-    have hlen : (obsBlock a a).length = (obsBlock a r).length := by
-      rw [obsBlock_length a a (Nat.le_refl a), obsBlock_length a r (by omega)]
-    have heq := obsBlock_inj (List.append_inj huv hlen).1; omega
+    have hlen : (multiObsBlock a m a).length = (multiObsBlock a m r).length := by
+      rw [multiObsBlock_length a m a (Nat.le_refl a), multiObsBlock_length a m r (by omega)]
+    have heq := multiObsBlock_inj (List.append_inj huv hlen).1; omega
   | n + 1, true => by
-    simp only [metallicObsWordsFrom, List.nodup_append]
-    refine ⟨nodup_map_append_prefix _ (metallicObsWordsFrom_nodup a ha n false),
-      nodup_flatMap_obsBlock a (· + 1) (fun _ _ h => by omega)
+    simp only [multiMetallicObsWordsFrom, List.nodup_append]
+    refine ⟨nodup_map_append_prefix _ (multiMetallicObsWordsFrom_nodup a m n false),
+      nodup_flatMap_obsBlock (a + 2 * m) (· + 1) (fun _ _ h => by omega)
         (fun i hi => by have := List.mem_range.mp hi; omega) List.nodup_range
-        (metallicObsWordsFrom_nodup a ha n true),
+        (multiMetallicObsWordsFrom_nodup a m n true),
       fun u hu v hv huv => ?_⟩
     obtain ⟨t₁, _, rfl⟩ := List.mem_map.mp hu
     obtain ⟨i, hi, hv'⟩ := List.mem_flatMap.mp hv
     obtain ⟨t₂, _, rfl⟩ := List.mem_map.mp hv'
     have hilt : i < a - 1 := List.mem_range.mp hi
-    have hlen : (obsBlock a a).length = (obsBlock a (i + 1)).length := by
-      rw [obsBlock_length a a (Nat.le_refl a), obsBlock_length a (i + 1) (by omega)]
-    have heq := obsBlock_inj (List.append_inj huv hlen).1; omega
+    have hlen : (multiObsBlock a m a).length = (multiObsBlock a m (i + 1)).length := by
+      rw [multiObsBlock_length a m a (Nat.le_refl a), multiObsBlock_length a m (i + 1) (by omega)]
+    have heq := multiObsBlock_inj (List.append_inj huv hlen).1; omega
+
+/-- All words in `multiMetallicObsWords a m n` are pairwise distinct. -/
+theorem multiMetallicObsWords_nodup (a m n : Nat) : (multiMetallicObsWords a m n).Nodup :=
+  multiMetallicObsWordsFrom_nodup a m n false
 
 /-- All words in `metallicObsWords a n` are pairwise distinct for every `a ≥ 1`. -/
-theorem metallicObsWords_nodup (a n : Nat) (ha : 1 ≤ a) : (metallicObsWords a n).Nodup :=
-  metallicObsWordsFrom_nodup a ha n false
+theorem metallicObsWords_nodup (a n : Nat) (_ha : 1 ≤ a) : (metallicObsWords a n).Nodup :=
+  multiMetallicObsWords_nodup a 0 n
 
 /-! ### Exact Width-`1` and Width-`2` Block Transitions -/
 
@@ -531,6 +640,9 @@ theorem k2_step_5_01 : stepMask 2 0x5 false true = 0 := by decide
 theorem k2_step_d_11 : stepMask 2 0xd true true = 0xf := by decide
 theorem k2_step_2_11 : stepMask 2 0x2 true true = 0x5 := by decide
 theorem k2_step_a_11 : stepMask 2 0xa true true = 0x5 := by decide
+private theorem k2_step_f_11 : stepMask 2 0xf true true = 0xf := by decide
+private theorem k2_step_5_11 : stepMask 2 0x5 true true = 0xe := by decide
+private theorem k2_step_e_11 : stepMask 2 0xe true true = 0x5 := by decide
 
 private theorem k1_iter00_pos (b : Bool) (r : Nat) (hr : 1 ≤ r) :
     iterTick 1 false false r (fibMask1 b) = 3 := by
@@ -544,12 +656,16 @@ theorem k1_iter01_pos (k : Nat) (hk : 1 ≤ k) :
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   simp only [iterTick, k1_step_3_01, iterTick_fixed k1_step_2_01]
 
+private theorem stepBlockMask_def (K mask a r : Nat) :
+    stepBlockMask K mask a r =
+      stepMask K (iterTick K false true (a - r) (iterTick K false false r mask)) true true := rfl
+
 private theorem stepBlockMask_one (a : Nat) (ha : 1 ≤ a) (b : Bool) (r : Nat) (hr : r ≤ a) :
     stepBlockMask 1 (fibMask1 b) a r =
       if r = a then fibMask1 false
       else if b && (r == 0) then 0
       else fibMask1 true := by
-  unfold stepBlockMask
+  rw [stepBlockMask_def]
   by_cases hra : r = a
   · subst hra
     rw [Nat.sub_self, iterTick, k1_iter00_pos b r ha, k1_step_3_11, ite_eq_left rfl]; rfl
@@ -579,99 +695,134 @@ theorem k2_iter01_f_pos (k : Nat) (hk : 1 ≤ k) :
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   simp only [iterTick, k2_step_f_01, iterTick_fixed k2_step_a_01]
 
-private theorem k2_iter01_d_pos (k : Nat) (hk : 1 ≤ k) :
-    stepMask 2 (iterTick 2 false true k 0xd) true true = 0x5 := by
+private theorem k2_iter11_even_5 : ∀ m, iterTick 2 true true (2 * m) 0x5 = 0x5
+  | 0 => rfl
+  | m + 1 => by
+    rw [show 2 * (m + 1) = 2 + 2 * m by omega, iterTick_add]
+    simp [iterTick, k2_step_5_11, k2_step_e_11, k2_iter11_even_5 m]
+
+private theorem k2_iter11_odd_d (m : Nat) :
+    iterTick 2 true true (2 * m + 1) 0xd = 0xf := by
+  rw [show 2 * m + 1 = 1 + 2 * m by omega, iterTick_add]
+  simp [iterTick, k2_step_d_11, iterTick_fixed k2_step_f_11]
+
+private theorem k2_iter11_odd_a (m : Nat) :
+    iterTick 2 true true (2 * m + 1) 0xa = 0x5 := by
+  rw [show 2 * m + 1 = 1 + 2 * m by omega, iterTick_add]
+  simp [iterTick, k2_step_a_11, k2_iter11_even_5 m]
+
+private theorem k2_iter11_odd_2 (m : Nat) :
+    iterTick 2 true true (2 * m + 1) 0x2 = 0x5 := by
+  rw [show 2 * m + 1 = 1 + 2 * m by omega, iterTick_add]
+  simp [iterTick, k2_step_2_11, k2_iter11_even_5 m]
+
+private theorem k2_iter01_d_odd (k m : Nat) (hk : 1 ≤ k) :
+    iterTick 2 true true (2 * m + 1) (iterTick 2 false true k 0xd) = 0x5 := by
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   cases k' with
-  | zero => simp [iterTick, k2_step_d_01, k2_step_2_11]
+  | zero =>
+    rw [show iterTick 2 false true 1 0xd = 0x2 by rw [iterTick, k2_step_d_01, iterTick]]
+    exact k2_iter11_odd_2 m
   | succ k'' =>
-    simp [iterTick, k2_step_d_01, k2_step_2_01, iterTick_fixed k2_step_a_01, k2_step_a_11]
+    rw [show iterTick 2 false true (k'' + 1 + 1) 0xd = 0xa by
+      rw [iterTick, k2_step_d_01, iterTick, k2_step_2_01, iterTick_fixed k2_step_a_01]]
+    exact k2_iter11_odd_a m
 
-private theorem stepBlockMask_two (a : Nat) (ha : 1 ≤ a) (b : Bool) (r : Nat) (hr : r ≤ a) :
-    stepBlockMask 2 (metallicMask2 b) a r =
+private theorem stepMultiBlockMask_two {a : Nat} (ha : 1 ≤ a) (m : Nat) (b : Bool) (r : Nat)
+    (hr : r ≤ a) :
+    stepMultiBlockMask 2 (metallicMask2 b) a m r =
       if r = a then metallicMask2 false
       else if b && (r == 0) then 0
       else metallicMask2 true := by
-  unfold stepBlockMask
+  unfold stepMultiBlockMask
   by_cases hra : r = a
   · subst hra
-    rw [Nat.sub_self, iterTick, k2_iter00_pos b r ha, k2_step_d_11, ite_eq_left rfl]; rfl
+    rw [Nat.sub_self, iterTick, k2_iter00_pos b r ha, k2_iter11_odd_d m, ite_eq_left rfl]; rfl
   · simp only [hra, ↓reduceIte]
     have har : 1 ≤ a - r := by omega
     by_cases hr0 : r = 0
     · subst hr0
       cases b
-      · simp [metallicMask2, iterTick, k2_iter01_f_pos a ha, k2_step_a_11]
+      · simp only [Nat.sub_zero, Bool.false_and, Bool.false_eq_true, ↓reduceIte, metallicMask2]
+        rw [iterTick, k2_iter01_f_pos a ha, k2_iter11_odd_a m]
       · obtain ⟨k', hk'⟩ : ∃ k', a = k' + 1 := ⟨a - 1, by omega⟩
-        simp only [Nat.sub_zero, hk', metallicMask2, iterTick, k2_step_5_01,
-          iterTick_zero (by decide : 1 ≤ 2), stepMask_zero (by decide : 1 ≤ 2),
-          Bool.true_and, beq_self_eq_true, ↓reduceIte]
+        simp only [Nat.sub_zero, hk', Bool.true_and, beq_self_eq_true, ↓reduceIte, metallicMask2]
+        rw [show iterTick 2 false false 0 5 = 5 from rfl,
+          show iterTick 2 false true (k' + 1) 5 = 0 by
+            rw [iterTick, k2_step_5_01, iterTick_zero (by decide : 1 ≤ 2)],
+          iterTick_zero (by decide : 1 ≤ 2)]
     · have hbeq : (r == 0) = false := beq_false_of_ne hr0
       simp only [hbeq, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
-      rw [k2_iter00_pos b r (by omega), k2_iter01_d_pos (a - r) har]; rfl
+      rw [k2_iter00_pos b r (by omega), k2_iter01_d_odd (a - r) m har]; rfl
 
-private theorem mem_metallicObsWordsFrom_iff_runMask (K : Nat) (hK : 1 ≤ K)
-    (maskOf : Bool → Nat) (hne : ∀ b, maskOf b ≠ 0) (a : Nat) (ha : 1 ≤ a)
+private theorem mem_multiMetallicObsWordsFrom_iff_runMask (K : Nat) (hK : 1 ≤ K)
+    (m : Nat) (maskOf : Bool → Nat) (hne : ∀ b, maskOf b ≠ 0) (a : Nat) (ha : 1 ≤ a)
     (hblk : ∀ b r, r ≤ a →
-      stepBlockMask K (maskOf b) a r =
+      stepMultiBlockMask K (maskOf b) a m r =
         if r = a then maskOf false else if b && (r == 0) then 0 else maskOf true) :
-    ∀ (n : Nat) (b : Bool) (m : List Bool),
-      m ∈ metallicObsWordsFrom a b n ↔
-        m.length = n * (a + 1) ∧ runMask K (maskOf b) (oddBlackClock a n) m ≠ 0
-  | 0, b, m => by
-    simp only [metallicObsWordsFrom, List.mem_singleton, Nat.zero_mul, oddBlackClock_zero, runMask]
+    ∀ (n : Nat) (b : Bool) (w : List Bool),
+      w ∈ multiMetallicObsWordsFrom a m b n ↔
+        w.length = n * (a + (2 * m + 1)) ∧
+          runMask K (maskOf b) (multiOddBlackClock a m n) w ≠ 0
+  | 0, b, w => by
+    simp only [multiMetallicObsWordsFrom, List.mem_singleton, Nat.zero_mul,
+      multiOddBlackClock_zero, runMask]
     exact ⟨fun h => h ▸ ⟨rfl, hne b⟩, fun ⟨hl, _⟩ => List.eq_nil_of_length_eq_zero hl⟩
-  | n + 1, b, m => by
-    have hsplit_len : (n + 1) * (a + 1) = (a + 1) + n * (a + 1) := by
+  | n + 1, b, w => by
+    let blkLen := a + (2 * m + 1)
+    have hsplit_len : (n + 1) * blkLen = blkLen + n * blkLen := by
       rw [Nat.succ_mul, Nat.add_comm]
     constructor
     · intro hmem
       have hjoin (r : Nat) (hr : r ≤ a) (next : Bool) (t : List Bool)
-          (ht : t ∈ metallicObsWordsFrom a next n)
-          (hstep : stepBlockMask K (maskOf b) a r = maskOf next) :
-          (obsBlock a r ++ t).length = (n + 1) * (a + 1) ∧
-          runMask K (maskOf b) (oddBlackClock a (n + 1)) (obsBlock a r ++ t) ≠ 0 := by
-        obtain ⟨htlen, htne⟩ := (mem_metallicObsWordsFrom_iff_runMask K hK maskOf hne a ha hblk n next t).mp ht
-        refine ⟨by rw [List.length_append, obsBlock_length a r hr, htlen, hsplit_len], ?_⟩
-        rw [oddBlackClock_succ,
-          runMask_append K _ _ _ _ _ (by rw [clockBlock_length, obsBlock_length a r hr]),
-          runMask_clockBlock_obsBlock K _ a r hr, hstep]
+          (ht : t ∈ multiMetallicObsWordsFrom a m next n)
+          (hstep : stepMultiBlockMask K (maskOf b) a m r = maskOf next) :
+          (multiObsBlock a m r ++ t).length = (n + 1) * blkLen ∧
+          runMask K (maskOf b) (multiOddBlackClock a m (n + 1))
+            (multiObsBlock a m r ++ t) ≠ 0 := by
+        obtain ⟨htlen, htne⟩ :=
+          (mem_multiMetallicObsWordsFrom_iff_runMask K hK m maskOf hne a ha hblk n next t).mp ht
+        refine ⟨by rw [List.length_append, multiObsBlock_length a m r hr, htlen, hsplit_len], ?_⟩
+        rw [multiOddBlackClock_succ,
+          runMask_append K _ _ _ _ _ (by rw [multiClockBlock_length, multiObsBlock_length a m r hr]),
+          runMask_multiClockBlock_multiObsBlock K _ a m r hr, hstep]
         exact htne
       cases b
-      · simp only [metallicObsWordsFrom, List.mem_append, List.mem_map, List.mem_flatMap,
+      · simp only [multiMetallicObsWordsFrom, List.mem_append, List.mem_map, List.mem_flatMap,
           List.mem_range] at hmem
         rcases hmem with ⟨t, ht, rfl⟩ | ⟨r, hr, t, ht, rfl⟩
         · exact hjoin a (Nat.le_refl a) false t ht (by simp [hblk false a (Nat.le_refl a)])
         · exact hjoin r (by omega) true t ht (by simp [hblk false r (by omega), show r ≠ a by omega])
-      · simp only [metallicObsWordsFrom, List.mem_append, List.mem_map, List.mem_flatMap,
+      · simp only [multiMetallicObsWordsFrom, List.mem_append, List.mem_map, List.mem_flatMap,
           List.mem_range] at hmem
         rcases hmem with ⟨t, ht, rfl⟩ | ⟨i, hi, t, ht, rfl⟩
         · exact hjoin a (Nat.le_refl a) false t ht (by simp [hblk true a (Nat.le_refl a)])
         · exact hjoin (i + 1) (by omega) true t ht
             (by simp [hblk true (i + 1) (by omega), show i + 1 ≠ a by omega])
     · rintro ⟨hlen, hne'⟩
-      have hdecomp : m = m.take (a + 1) ++ m.drop (a + 1) := (List.take_append_drop (a + 1) m).symm
-      have htake_len : (m.take (a + 1)).length = a + 1 := by simp; omega
-      have hdrop_len : (m.drop (a + 1)).length = n * (a + 1) := by simp; omega
-      rw [hdecomp, oddBlackClock_succ,
-        runMask_append K _ _ _ _ _ (by rw [clockBlock_length, htake_len])] at hne'
-      have hblk_ne : runMask K (maskOf b) (clockBlock a) (m.take (a + 1)) ≠ 0 := fun hz => by
-        rw [hz, runMask_zero hK] at hne'; exact hne' rfl
+      have hlen' : w.length = blkLen + n * blkLen := hlen.trans hsplit_len
+      have hdecomp : w = w.take blkLen ++ w.drop blkLen := (List.take_append_drop blkLen w).symm
+      have htake_len : (w.take blkLen).length = blkLen := by simp [hlen']
+      have hdrop_len : (w.drop blkLen).length = n * blkLen := by simp [hlen']
+      rw [hdecomp, multiOddBlackClock_succ,
+        runMask_append K _ _ _ _ _ (by rw [multiClockBlock_length, htake_len])] at hne'
+      have hblk_ne : runMask K (maskOf b) (multiClockBlock a m) (w.take blkLen) ≠ 0 :=
+        fun hz => by rw [hz, runMask_zero hK] at hne'; exact hne' rfl
       obtain ⟨r, hr, htake_eq, _⟩ :=
-        (runMask_clockBlock_ne_zero_iff hK (maskOf b) a (m.take (a + 1)) htake_len).mp hblk_ne
-      rw [htake_eq, runMask_clockBlock_obsBlock K _ a r hr, hblk b r hr] at hne'
+        (runMask_multiClockBlock_ne_zero_iff hK (maskOf b) a m (w.take blkLen) htake_len).mp hblk_ne
+      rw [htake_eq, runMask_multiClockBlock_multiObsBlock K _ a m r hr, hblk b r hr] at hne'
       rw [hdecomp, htake_eq]
       by_cases hra : r = a
       · subst r
         simp only [ite_true] at hne'
-        have ht := (mem_metallicObsWordsFrom_iff_runMask K hK maskOf hne a ha hblk n false
-          (m.drop (a + 1))).mpr ⟨hdrop_len, hne'⟩
+        have ht := (mem_multiMetallicObsWordsFrom_iff_runMask K hK m maskOf hne a ha hblk n false
+          (w.drop blkLen)).mpr ⟨hdrop_len, hne'⟩
         cases b <;> exact List.mem_append_left _ (List.mem_map.mpr ⟨_, ht, rfl⟩)
       · simp only [hra, ↓reduceIte] at hne'
         cases b
         · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hne'
-          have ht := (mem_metallicObsWordsFrom_iff_runMask K hK maskOf hne a ha hblk n true
-            (m.drop (a + 1))).mpr ⟨hdrop_len, hne'⟩
+          have ht := (mem_multiMetallicObsWordsFrom_iff_runMask K hK m maskOf hne a ha hblk n true
+            (w.drop blkLen)).mpr ⟨hdrop_len, hne'⟩
           exact List.mem_append_right _ (List.mem_flatMap.mpr
             ⟨r, List.mem_range.mpr (by omega), List.mem_map.mpr ⟨_, ht, rfl⟩⟩)
         · by_cases hr0 : r = 0
@@ -679,16 +830,39 @@ private theorem mem_metallicObsWordsFrom_iff_runMask (K : Nat) (hK : 1 ≤ K)
             exact False.elim (hne' (runMask_zero hK _ _))
           · have hbeq : (r == 0) = false := beq_false_of_ne hr0
             simp only [hbeq, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at hne'
-            have ht := (mem_metallicObsWordsFrom_iff_runMask K hK maskOf hne a ha hblk n true
-              (m.drop (a + 1))).mpr ⟨hdrop_len, hne'⟩
+            have ht := (mem_multiMetallicObsWordsFrom_iff_runMask K hK m maskOf hne a ha hblk n true
+              (w.drop blkLen)).mpr ⟨hdrop_len, hne'⟩
             refine List.mem_append_right _ (List.mem_flatMap.mpr
               ⟨r - 1, List.mem_range.mpr (by omega), ?_⟩)
             rw [show r - 1 + 1 = r by omega]
             exact List.mem_map.mpr ⟨_, ht, rfl⟩
 
-/-- Exact width-`1` and width-`2` characterization across the entire `(a, n)` family: for every
-`a ≥ 1`, `1 ≤ K ≤ 2`, `n : Nat`, and `m`, `EasternStripObs K (oddBlackClock a n) m` holds if and
-only if `m ∈ metallicObsWords a n`. -/
+/-- Universal width-`2` `m`-invariant metallic exactness: for every `a ≥ 1`, every `m : Nat`
+(`m = 0` and all `m ≥ 1`), and every `n : Nat`, `EasternStripObs 2 (multiOddBlackClock a m n) w`
+holds if and only if `w ∈ multiMetallicObsWords a m n` (cardinality `metallicCount a n`,
+bidirectional width-`2` strip exactness alongside the trace cover bound of
+`Rule30OddBlackMetallicCapacity.odd_black_metallic_trace_cover_and_bound` and
+`Rule30OddBlackMetallicCapacity.odd_black_east_reset`). -/
+theorem easternStripObs_two_multiOddBlackClock_iff {a : Nat} (ha : 1 ≤ a) (m n : Nat)
+    (w : List Bool) :
+    EasternStripObs 2 (multiOddBlackClock a m n) w ↔ w ∈ multiMetallicObsWords a m n := by
+  constructor
+  · intro hobs
+    have hlen : w.length = (multiOddBlackClock a m n).length := hobs.1
+    have hne := (easternStripObs_iff_runMask_ne_zero 2 _ w hlen).mp hobs
+    rw [multiOddBlackClock_length] at hlen
+    exact (mem_multiMetallicObsWordsFrom_iff_runMask 2 (by decide) m metallicMask2
+      (by intro b; cases b <;> decide) a ha (stepMultiBlockMask_two ha m) n false w).mpr
+      ⟨hlen, hne⟩
+  · intro hmem
+    obtain ⟨hlen, hne⟩ := (mem_multiMetallicObsWordsFrom_iff_runMask 2 (by decide) m metallicMask2
+      (by intro b; cases b <;> decide) a ha (stepMultiBlockMask_two ha m) n false w).mp hmem
+    rw [← multiOddBlackClock_length a m n] at hlen
+    exact (easternStripObs_iff_runMask_ne_zero 2 _ w hlen).mpr hne
+
+/-- Exact width-`1` and width-`2` characterization across the entire `(a, n)` family (`m = 0`):
+for every `a ≥ 1`, `1 ≤ K ≤ 2`, `n : Nat`, and `m`, `EasternStripObs K (oddBlackClock a n) m`
+holds if and only if `m ∈ metallicObsWords a n`. -/
 theorem easternStripObs_oddBlackClock_one_two_iff {a K : Nat} (ha : 1 ≤ a) (hK1 : 1 ≤ K)
     (hK2 : K ≤ 2) (n : Nat) (m : List Bool) :
     EasternStripObs K (oddBlackClock a n) m ↔ m ∈ metallicObsWords a n := by
@@ -698,14 +872,11 @@ theorem easternStripObs_oddBlackClock_one_two_iff {a K : Nat} (ha : 1 ≤ a) (hK
     have hlen : m.length = (oddBlackClock a n).length := h1obs.1
     have h1 := (easternStripObs_iff_runMask_ne_zero 1 _ m hlen).mp h1obs
     rw [oddBlackClock_length] at hlen
-    exact (mem_metallicObsWordsFrom_iff_runMask 1 (by decide) fibMask1
+    exact (mem_multiMetallicObsWordsFrom_iff_runMask 1 (by decide) 0 fibMask1
       (by intro b; cases b <;> decide) a ha (stepBlockMask_one a ha) n false m).mpr ⟨hlen, h1⟩
   · intro hmem
-    obtain ⟨hlen, h2⟩ := (mem_metallicObsWordsFrom_iff_runMask 2 (by decide) metallicMask2
-      (by intro b; cases b <;> decide) a ha (stepBlockMask_two a ha) n false m).mp hmem
-    rw [← oddBlackClock_length a n] at hlen
     exact easternStripObs_anti hK2 _ m
-      ((easternStripObs_iff_runMask_ne_zero 2 _ m hlen).mpr h2)
+      ((easternStripObs_two_multiOddBlackClock_iff ha 0 n m).mpr hmem)
 
 /-- Widening from width `1` to width `2` rejects no words on every `oddBlackClock a n` (`a ≥ 1`). -/
 theorem easternStripObs_two_iff_one_oddBlackClock {a : Nat} (ha : 1 ≤ a) (n : Nat)
@@ -735,7 +906,7 @@ private theorem k3_11_01 : stepMask 3 0x11 false true = 0 := by decide
 
 private theorem k3_stepBlock_a_sub_one (a : Nat) (ha : 2 ≤ a) :
     stepBlockMask 3 0xff a (a - 1) = 0x54 := by
-  unfold stepBlockMask
+  rw [stepBlockMask_def]
   rw [show a - (a - 1) = 1 by omega]
   by_cases ha2 : a = 2
   · subst ha2; simp [iterTick, k3_step_ff_00, k3_d9_01_11]
@@ -753,23 +924,22 @@ theorem not_easternStripObs_three_oddBlackClock_ge_three {a : Nat} (ha : 3 ≤ a
   let w := obsBlock a (a - 1) ++ obsBlock a a
   have h2 : EasternStripObs 2 (oddBlackClock a 2) w := by
     rw [easternStripObs_oddBlackClock_one_two_iff (by omega) (by decide) (by decide) 2 w]
-    simp only [metallicObsWords, metallicObsWordsFrom, List.mem_append,
-      List.mem_flatMap, List.mem_range, List.mem_map, List.mem_singleton]
+    simp only [metallicObsWords, multiMetallicObsWords, multiMetallicObsWordsFrom,
+      List.mem_append, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_singleton]
     right; refine ⟨a - 1, by omega, obsBlock a a, ?_, rfl⟩
-    left; exact ⟨[], rfl, by simp⟩
+    left; exact ⟨[], rfl, by simp [multiObsBlock]⟩
   have h3 : ¬ EasternStripObs 3 (oddBlackClock a 2) w := by
     intro hobs
     have hne := (easternStripObs_iff_runMask_ne_zero 3 _ w hobs.1).mp hobs
     have hclk : oddBlackClock a 2 = clockBlock a ++ clockBlock a := by
-      simp [oddBlackClock, List.replicate_succ]
+      simp [oddBlackClock, multiOddBlackClock, clockBlock, List.replicate_succ]
     rw [hclk, runMask_append 3 _ _ _ _ _ (by rw [clockBlock_length, obsBlock_length a (a - 1) (by omega)]),
       runMask_clockBlock_obsBlock 3 _ a (a - 1) (by omega),
       runMask_clockBlock_obsBlock 3 _ a a (Nat.le_refl a)] at hne
     change stepBlockMask 3 (stepBlockMask 3 0xff a (a - 1)) a a ≠ 0 at hne
     rw [k3_stepBlock_a_sub_one a (by omega)] at hne
     have hzero : stepBlockMask 3 0x54 a a = 0 := by
-      unfold stepBlockMask
-      rw [show a = 3 + (a - 3) by omega, iterTick_add, k3_54_00_3,
+      rw [stepBlockMask_def, show a = 3 + (a - 3) by omega, iterTick_add, k3_54_00_3,
         iterTick_zero (by decide : 1 ≤ 3), iterTick_zero (by decide : 1 ≤ 3),
         stepMask_zero (by decide : 1 ≤ 3)]
     exact hne hzero
@@ -790,17 +960,18 @@ theorem not_easternStripObs_three_oddBlackClock_two :
     intro hobs
     have hne := (easternStripObs_iff_runMask_ne_zero 3 _ w hobs.1).mp hobs
     have hclk : oddBlackClock 2 3 = clockBlock 2 ++ clockBlock 2 ++ clockBlock 2 := by
-      simp [oddBlackClock, List.replicate_succ, List.append_assoc]
+      simp [oddBlackClock, multiOddBlackClock, clockBlock, List.replicate_succ, List.append_assoc]
     rw [hclk,
-      runMask_append 3 _ _ _ _ _ (by simp [obsBlock, clockBlock]),
-      runMask_append 3 _ _ _ _ _ (by simp [obsBlock, clockBlock]),
+      runMask_append 3 _ _ _ _ _ (by simp [obsBlock, clockBlock, multiClockBlock]),
+      runMask_append 3 _ _ _ _ _ (by simp [obsBlock, clockBlock, multiClockBlock]),
       runMask_clockBlock_obsBlock 3 _ 2 1 (by decide),
       runMask_clockBlock_obsBlock 3 _ 2 2 (by decide),
       runMask_clockBlock_obsBlock 3 _ 2 0 (by decide)] at hne
     change stepBlockMask 3 (stepBlockMask 3 (stepBlockMask 3 0xff 2 1) 2 2) 2 0 ≠ 0 at hne
     rw [k3_stepBlock_a_sub_one 2 (by decide), k3_54_blk2_2] at hne
     have hzero : stepBlockMask 3 0x11 2 0 = 0 := by
-      simp [stepBlockMask, iterTick, k3_11_01, stepMask_zero (by decide : 1 ≤ 3)]
+      rw [stepBlockMask_def]
+      simp [iterTick, k3_11_01, stepMask_zero (by decide : 1 ≤ 3)]
     exact hne hzero
   exact ⟨h2, h3, fun hgen => h3 (easternStripObs_of_genuine 3 _ _ hgen)⟩
 
@@ -818,10 +989,12 @@ theorem metallic_plateau_broken_at_width_three {a : Nat} (ha : 2 ≤ a) :
   · exact ⟨2, obsBlock a (a - 1) ++ obsBlock a a,
       not_easternStripObs_three_oddBlackClock_ge_three (by omega)⟩
 
-/-! ## Section 3: Complete Constant-Size (`a + 8`) Width-`8` and Full-Line Collapse (`a ≥ 11, n ≥ 2`) -/
+/-! ## Section 3: Complete Constant-Size Width-`8` and Full-Line Collapse (`a ≥ 10, n ≥ 2`) -/
 
-/-- The `a + 8` admissible initial two-block zero-run pairs `(r₁, r₂)` for `a ≥ 11`. -/
+/-- The admissible initial two-block zero-run pairs `(r₁, r₂)` for `a ≥ 10`: includes `(3, 1)`
+when `a = 10` (`19` pairs total) and otherwise consists of `a + 8` pairs (`a ≥ 11`). -/
 def lockedPairs (a : Nat) : List (Nat × Nat) :=
+  (if a = 10 then [(3, 1)] else []) ++
   (List.range (a - 3)).map (fun r₁ => (r₁, 2)) ++
   [(a - 3, 1), (a - 3, 2),
    (a - 2, 2), (a - 2, 5), (a - 2, 6),
@@ -833,40 +1006,62 @@ locked blocks of zero-run count `2`. -/
 def lockedWord (a n r₁ r₂ : Nat) : List Bool :=
   obsBlock a r₁ ++ obsBlock a r₂ ++ (List.replicate (n - 2) (obsBlock a 2)).flatten
 
-/-- Explicit list of all `a + 8` locked eastern observation words on `oddBlackClock a n` (`a ≥ 11, n ≥ 2`). -/
+/-- Explicit list of all locked eastern observation words on `oddBlackClock a n` (`a ≥ 10, n ≥ 2`):
+length `19` at `a = 10` and `a + 8` for `a ≥ 11`. -/
 def lockedClockObsWords (a n : Nat) : List (List Bool) :=
   (lockedPairs a).map (fun p => lockedWord a n p.1 p.2)
 
-/-- Exact cardinality of `lockedClockObsWords a n`: constant `a + 8` independent of `n`. -/
-theorem lockedClockObsWords_length {a : Nat} (ha : 11 ≤ a) (n : Nat) :
-    (lockedClockObsWords a n).length = a + 8 := by
-  simp [lockedClockObsWords, lockedPairs]; omega
+/-- Exact cardinality of `lockedClockObsWords a n` for `a ≥ 10`: `19` at `a = 10` and `a + 8`
+for `a ≥ 11`. -/
+theorem lockedClockObsWords_length {a : Nat} (ha : 10 ≤ a) (n : Nat) :
+    (lockedClockObsWords a n).length = if a = 10 then 19 else a + 8 := by
+  by_cases ha10 : a = 10
+  · subst ha10; simp [lockedClockObsWords, lockedPairs]
+  · simp [lockedClockObsWords, lockedPairs, ha10]; omega
 
-private theorem lockedPairs_bounds {a : Nat} (ha : 11 ≤ a) {p : Nat × Nat}
+private theorem lockedPairs_bounds {a : Nat} (ha : 10 ≤ a) {p : Nat × Nat}
     (hp : p ∈ lockedPairs a) : p.1 ≤ a ∧ p.2 ≤ a := by
   simp only [lockedPairs, List.mem_append, List.mem_map, List.mem_range, List.mem_cons,
     List.not_mem_nil, or_false] at hp
-  rcases hp with ⟨r, hr, rfl⟩ | h
+  rcases hp with (h10 | ⟨r, hr, rfl⟩) | h
+  · by_cases ha10 : a = 10
+    · simp only [ha10, ite_true, List.mem_singleton] at h10
+      subst h10; exact ⟨by omega, by omega⟩
+    · simp [ha10] at h10
   · exact ⟨by omega, by omega⟩
   · rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact ⟨by omega, by omega⟩
 
-private theorem lockedPairs_nodup {a : Nat} (ha : 11 ≤ a) : (lockedPairs a).Nodup := by
-  simp only [lockedPairs, List.nodup_append]
-  refine ⟨Rule30Jen.nodup_map_of_inj _ List.nodup_range (fun _ _ _ _ h => (Prod.mk.inj h).1),
-    ?_, fun x hx y hy hxy => ?_⟩
-  · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-      Prod.mk.injEq, List.nodup_nil, and_true]
-    repeat' (first | apply And.intro | (intro h; omega))
-  · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hx
-    have hrlt : r < a - 3 := List.mem_range.mp hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    subst hxy
-    rcases hy with h | h | h | h | h | h | h | h | h | h | h <;>
-      · have := (Prod.mk.inj h).1; omega
+private theorem lockedPairs_nodup {a : Nat} (ha : 10 ≤ a) : (lockedPairs a).Nodup := by
+  have hbase :
+      ((List.range (a - 3)).map (fun r₁ => (r₁, 2)) ++
+        [(a - 3, 1), (a - 3, 2),
+         (a - 2, 2), (a - 2, 5), (a - 2, 6),
+         (a - 1, 1), (a - 1, 2),
+         (a, 0), (a, 1), (a, 2), (a, 3)]).Nodup := by
+    rw [List.nodup_append]
+    refine ⟨Rule30Jen.nodup_map_of_inj _ List.nodup_range (fun _ _ _ _ h => (Prod.mk.inj h).1),
+      ?_, fun x hx y hy hxy => ?_⟩
+    · simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+        Prod.mk.injEq, List.nodup_nil, and_true]
+      repeat' (first | apply And.intro | (intro h; omega))
+    · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hx
+      have hrlt : r < a - 3 := List.mem_range.mp hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+      subst hxy
+      rcases hy with h | h | h | h | h | h | h | h | h | h | h <;>
+        · have := (Prod.mk.inj h).1; omega
+  unfold lockedPairs
+  rw [List.append_assoc]
+  by_cases ha10 : a = 10
+  · subst ha10
+    simp only [ite_true, List.singleton_append, List.nodup_cons]
+    refine ⟨?_, hbase⟩
+    decide
+  · simp [ha10, hbase]
 
-/-- All `a + 8` words in `lockedClockObsWords a n` are pairwise distinct for every `a ≥ 11`. -/
-theorem lockedClockObsWords_nodup {a : Nat} (ha : 11 ≤ a) (n : Nat) :
+/-- All words in `lockedClockObsWords a n` are pairwise distinct for every `a ≥ 10`. -/
+theorem lockedClockObsWords_nodup {a : Nat} (ha : 10 ≤ a) (n : Nat) :
     (lockedClockObsWords a n).Nodup := by
   apply Rule30Jen.nodup_map_of_inj _ (lockedPairs_nodup ha)
   intro p₁ hp₁ p₂ hp₂ heq
@@ -935,6 +1130,15 @@ theorem k8_P1_r3_dead : iterTick 8 false false 3 maskP1 = 0 := by decide +kernel
 
 theorem k8_P0_r4_dead : iterTick 8 false false 4 maskP0 = 0 := by decide +kernel
 
+private def mask10R3 : Nat :=
+  0x1014100400101014101400100010001410141004001000100014001000100014
+
+private theorem k8_10_r3_eq : stepBlockMask 8 (fullMask 8) 10 3 = mask10R3 := by decide +kernel
+private theorem k8_10_r3_r0_dead : stepMask 8 mask10R3 false true = 0 := by decide +kernel
+private theorem k8_10_r3_r3_dead : iterTick 8 false false 3 mask10R3 = 0 := by decide +kernel
+private theorem k8_P0_r3_to_P :
+    maskSubBool (stepBlockMask 8 maskP0 10 3) maskP = true := by decide +kernel
+
 theorem k8_iter00_ge6 (r : Nat) (hr : 6 ≤ r) :
     iterTick 8 false false r (fullMask 8) = maskW6 := by
   rw [show r = (4 + 2) + (r - 6) by omega, iterTick_add, iterTick_add,
@@ -943,8 +1147,7 @@ theorem k8_iter00_ge6 (r : Nat) (hr : 6 ≤ r) :
 private theorem k8_sub_P_of_sub_U {m a r k : Nat} (hk : k ≤ a - r)
     (hsub : maskSub (iterTick 8 false true k (iterTick 8 false false r m)) maskU) :
     maskSub (stepBlockMask 8 m a r) maskP := by
-  unfold stepBlockMask
-  rw [show a - r = k + (a - r - k) by omega, iterTick_add, ← k8_P_eq]
+  rw [stepBlockMask_def, show a - r = k + (a - r - k) by omega, iterTick_add, ← k8_P_eq]
   exact stepMask_mono (by decide : 1 ≤ 8) true true
     (maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false true (a - r - k) hsub)
       (iterTick_sub_of_closed (by decide : 1 ≤ 8) (maskSub_of_subBool k8_U_closed) (a - r - k)))
@@ -952,27 +1155,26 @@ private theorem k8_sub_P_of_sub_U {m a r k : Nat} (hk : k ≤ a - r)
 private theorem k8_dead_of_step01_zero {m a r : Nat} (har : 1 ≤ a - r)
     (hz : stepMask 8 (iterTick 8 false false r m) false true = 0) :
     stepBlockMask 8 m a r = 0 := by
-  unfold stepBlockMask
-  rw [show a - r = 1 + (a - r - 1) by omega, iterTick_add]
+  rw [stepBlockMask_def, show a - r = 1 + (a - r - 1) by omega, iterTick_add]
   simp [iterTick, hz, iterTick_zero (by decide : 1 ≤ 8), stepMask_zero (by decide : 1 ≤ 8)]
 
 private theorem k8_dead_of_iter00_zero {m a r k : Nat} (hr : k ≤ r)
     (hz : iterTick 8 false false k m = 0) :
     stepBlockMask 8 m a r = 0 := by
-  unfold stepBlockMask
-  rw [show r = k + (r - k) by omega, iterTick_add, hz,
+  rw [stepBlockMask_def, show r = k + (r - k) by omega, iterTick_add, hz,
     iterTick_zero (by decide : 1 ≤ 8), iterTick_zero (by decide : 1 ≤ 8),
     stepMask_zero (by decide : 1 ≤ 8)]
 
-/-- Universal width-`8` funnel into `maskP`: from any mask `M ⊆ fullMask 8`, any block with
-`r ≤ a - 4` (`a ≥ 11`) lands inside `maskP`. -/
-private theorem k8_block_le_sub4 {M a r : Nat} (ha : 11 ≤ a) (hr : r ≤ a - 4)
+private theorem k8_block_to_P {M a r : Nat} (hr : r + 8 ≤ a ∨ (4 ≤ r ∧ r + 4 ≤ a))
     (hM : maskSub M (fullMask 8)) :
     maskSub (stepBlockMask 8 M a r) maskP := by
-  have hle_full : maskSub (iterTick 8 false false r M) (fullMask 8) :=
-    maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false false r hM)
-      (iterTick_sub_full (by decide : 1 ≤ 8) false false r)
-  by_cases h4 : 4 ≤ r
+  rcases hr with h8 | ⟨h4, h4a⟩
+  · have hle_full : maskSub (iterTick 8 false false r M) (fullMask 8) :=
+      maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false false r hM)
+        (iterTick_sub_full (by decide : 1 ≤ 8) false false r)
+    exact k8_sub_P_of_sub_U (k := 8) (by omega)
+      (maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false true 8 hle_full)
+        (maskSub_of_subBool k8_full_to_U))
   · have hsubW4 : maskSub (iterTick 8 false false r M) maskW4 := by
       rw [show r = (r - 4) + 4 by omega, iterTick_add, ← k8_w4_eq]
       exact iterTick_mono (by decide : 1 ≤ 8) false false 4
@@ -981,11 +1183,8 @@ private theorem k8_block_le_sub4 {M a r : Nat} (ha : 11 ≤ a) (hr : r ≤ a - 4
     exact k8_sub_P_of_sub_U (k := 4) (by omega)
       (maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false true 4 hsubW4)
         (maskSub_of_subBool k8_w4_to_U))
-  · exact k8_sub_P_of_sub_U (k := 8) (by omega)
-      (maskSub_trans (iterTick_mono (by decide : 1 ≤ 8) false true 8 hle_full)
-        (maskSub_of_subBool k8_full_to_U))
 
-private theorem k8_from_P {M a r : Nat} (ha : 11 ≤ a) (hM : maskSub M maskP)
+private theorem k8_from_P {M a r : Nat} (ha : 10 ≤ a) (hM : maskSub M maskP)
     (hne : stepBlockMask 8 M a r ≠ 0) :
     r = 2 ∧ maskSub (stepBlockMask 8 M a r) maskP := by
   have hsub := stepBlockMask_mono (K := 8) (by decide) a r hM
@@ -997,9 +1196,10 @@ private theorem k8_from_P {M a r : Nat} (ha : 11 ≤ a) (hM : maskSub M maskP)
     · exact False.elim (hPne (k8_dead_of_step01_zero (by omega) k8_P_r0_dead))
     · exact False.elim (hPne (k8_dead_of_step01_zero (by omega) k8_P_r1_dead))
     · exact ⟨rfl, maskSub_trans hsub
-        (k8_block_le_sub4 ha (by omega) (k8_P_eq ▸ stepMask_sub_full (by decide : 1 ≤ 8) maskU true true))⟩
+        (k8_block_to_P (Or.inl (by omega))
+          (k8_P_eq ▸ stepMask_sub_full (by decide : 1 ≤ 8) maskU true true))⟩
 
-private theorem k8_tail_from_P {a : Nat} (ha : 11 ≤ a) :
+private theorem k8_tail_from_P {a : Nat} (ha : 10 ≤ a) :
     ∀ (k M : Nat) (tail : List Bool),
       maskSub M maskP →
       tail.length = k * (a + 1) →
@@ -1025,32 +1225,47 @@ private theorem k8_tail_from_P {a : Nat} (ha : 11 ≤ a) :
       hnext hdrop_len hne
     rw [hdecomp, htake_eq, htail]; simp [List.replicate_succ]
 
-private theorem k8_two_blocks_classify {a r₁ r₂ : Nat} (ha : 11 ≤ a) (hr₁ : r₁ ≤ a) (hr₂ : r₂ ≤ a)
+private theorem k8_two_blocks_classify {a r₁ r₂ : Nat} (ha : 10 ≤ a) (hr₁ : r₁ ≤ a) (hr₂ : r₂ ≤ a)
     (hne : stepBlockMask 8 (stepBlockMask 8 (fullMask 8) a r₁) a r₂ ≠ 0) :
-    (r₁, r₂) ∈ lockedPairs a ∧ maskSub (stepBlockMask 8 (stepBlockMask 8 (fullMask 8) a r₁) a r₂) maskP := by
+    (r₁, r₂) ∈ lockedPairs a ∧
+      maskSub (stepBlockMask 8 (stepBlockMask 8 (fullMask 8) a r₁) a r₂) maskP := by
   have hstep1_sub : maskSub (stepBlockMask 8 (fullMask 8) a r₁) (fullMask 8) :=
     stepMask_sub_full (by decide : 1 ≤ 8) _ true true
   by_cases hle : r₁ ≤ a - 4
-  · obtain ⟨rfl, hP⟩ := k8_from_P ha (k8_block_le_sub4 ha hle (maskSub_refl (fullMask 8))) hne
-    exact ⟨List.mem_append_left _ (List.mem_map.mpr ⟨r₁, List.mem_range.mpr (by omega), rfl⟩), hP⟩
+  · by_cases h10_3 : a = 10 ∧ r₁ = 3
+    · obtain ⟨rfl, rfl⟩ := h10_3
+      rw [k8_10_r3_eq] at hne hstep1_sub ⊢
+      by_cases h3 : 3 ≤ r₂
+      · exact False.elim (hne (k8_dead_of_iter00_zero h3 k8_10_r3_r3_dead))
+      · have hc2 : r₂ = 0 ∨ r₂ = 1 ∨ r₂ = 2 := by omega
+        rcases hc2 with rfl | rfl | rfl
+        · exact False.elim (hne (k8_dead_of_step01_zero (by decide) k8_10_r3_r0_dead))
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by decide)) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by decide)) hstep1_sub⟩
+    · obtain ⟨rfl, hP⟩ :=
+        k8_from_P ha (k8_block_to_P (by omega) (maskSub_refl (fullMask 8))) hne
+      have hmem : (r₁, 2) ∈ lockedPairs a := by
+        unfold lockedPairs
+        rw [List.append_assoc]
+        exact List.mem_append_right _
+          (List.mem_append_left _ (List.mem_map.mpr ⟨r₁, List.mem_range.mpr (by omega), rfl⟩))
+      exact ⟨hmem, hP⟩
   · have hcases : r₁ = a - 3 ∨ r₁ = a - 2 ∨ r₁ = a - 1 ∨ r₁ = a := by omega
     rcases hcases with hr1 | hr1 | hr1 | hr1
     · subst r₁
       have h1 : stepBlockMask 8 (fullMask 8) a (a - 3) = maskP3 := by
-        unfold stepBlockMask
-        rw [k8_iter00_ge6 (a - 3) (by omega), show a - (a - 3) = 3 by omega, k8_P3_eq]
+        rw [stepBlockMask_def, k8_iter00_ge6 (a - 3) (by omega), show a - (a - 3) = 3 by omega, k8_P3_eq]
       rw [h1] at hne hstep1_sub ⊢
       by_cases h3 : 3 ≤ r₂
       · exact False.elim (hne (k8_dead_of_iter00_zero h3 k8_P3_r3_dead))
       · have hc2 : r₂ = 0 ∨ r₂ = 1 ∨ r₂ = 2 := by omega
         rcases hc2 with rfl | rfl | rfl
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P3_r0_dead))
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
     · subst r₁
       have h1 : stepBlockMask 8 (fullMask 8) a (a - 2) = maskP2 := by
-        unfold stepBlockMask
-        rw [k8_iter00_ge6 (a - 2) (by omega), show a - (a - 2) = 2 by omega, k8_P2_eq]
+        rw [stepBlockMask_def, k8_iter00_ge6 (a - 2) (by omega), show a - (a - 2) = 2 by omega, k8_P2_eq]
       rw [h1] at hne hstep1_sub ⊢
       by_cases h7 : 7 ≤ r₂
       · exact False.elim (hne (k8_dead_of_iter00_zero h7 k8_P2_r7_dead))
@@ -1058,41 +1273,42 @@ private theorem k8_two_blocks_classify {a r₁ r₂ : Nat} (ha : 11 ≤ a) (hr�
         rcases hc2 with rfl | rfl | rfl | rfl | rfl | rfl | rfl
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P2_r0_dead))
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P2_r1_dead))
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P2_r3_dead))
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P2_r4_dead))
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (by omega) hstep1_sub⟩
     · subst r₁
       have h1 : stepBlockMask 8 (fullMask 8) a (a - 1) = maskP1 := by
-        unfold stepBlockMask
-        rw [k8_iter00_ge6 (a - 1) (by omega), show a - (a - 1) = 1 by omega, k8_P1_eq]
+        rw [stepBlockMask_def, k8_iter00_ge6 (a - 1) (by omega), show a - (a - 1) = 1 by omega, k8_P1_eq]
       rw [h1] at hne hstep1_sub ⊢
       by_cases h3 : 3 ≤ r₂
       · exact False.elim (hne (k8_dead_of_iter00_zero h3 k8_P1_r3_dead))
       · have hc2 : r₂ = 0 ∨ r₂ = 1 ∨ r₂ = 2 := by omega
         rcases hc2 with rfl | rfl | rfl
         · exact False.elim (hne (k8_dead_of_step01_zero (by omega) k8_P1_r0_dead))
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
     · subst r₁
       have h1 : stepBlockMask 8 (fullMask 8) a a = maskP0 := by
-        unfold stepBlockMask
-        rw [k8_iter00_ge6 a (by omega), Nat.sub_self, iterTick, k8_P0_eq]
+        rw [stepBlockMask_def, k8_iter00_ge6 a (by omega), Nat.sub_self, iterTick, k8_P0_eq]
       rw [h1] at hne hstep1_sub ⊢
       by_cases h4 : 4 ≤ r₂
       · exact False.elim (hne (k8_dead_of_iter00_zero h4 k8_P0_r4_dead))
       · have hc2 : r₂ = 0 ∨ r₂ = 1 ∨ r₂ = 2 ∨ r₂ = 3 := by omega
         rcases hc2 with rfl | rfl | rfl | rfl
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
-        · exact ⟨by simp [lockedPairs], k8_block_le_sub4 ha (by omega) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
+        · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
+        · by_cases ha10 : a = 10
+          · subst ha10; exact ⟨by simp [lockedPairs], maskSub_of_subBool k8_P0_r3_to_P⟩
+          · exact ⟨by simp [lockedPairs], k8_block_to_P (Or.inl (by omega)) hstep1_sub⟩
 
-/-- Width-`8` constant-size collapse upper bound: for every `a ≥ 11` and every `n ≥ 2`, every word
-admitted by `EasternStripObs 8 (oddBlackClock a n)` belongs to `lockedClockObsWords a n`. -/
-theorem easternStripObs_eight_oddBlackClock_subset_locked {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n)
-    (m : List Bool) :
+/-- Width-`8` constant-size collapse upper bound for every `a ≥ 10` and `n ≥ 2`: every word
+admitted by `EasternStripObs 8 (oddBlackClock a n)` belongs to `lockedClockObsWords a n`
+(`19` words at `a = 10`, `a + 8` words for `a ≥ 11`). -/
+theorem easternStripObs_eight_oddBlackClock_subset_locked {a n : Nat} (ha : 10 ≤ a)
+    (hn : 2 ≤ n) (m : List Bool) :
     EasternStripObs 8 (oddBlackClock a n) m → m ∈ lockedClockObsWords a n := by
   intro hobs
   have hlen : m.length = (oddBlackClock a n).length := hobs.1
@@ -1223,7 +1439,9 @@ private theorem rh_col1_eq_simRhCol1 (R : Int → Bool) (cFun : Nat → Bool) :
       simpa [simRhCol1, show t0 + (s + 1) = t0 + 1 + s by omega,
         List.getD_eq_getElem?_getD] using ih
 
-private theorem rh_empty_before_black {cFun : Nat → Bool} :
+/-- An empty driven right half stays white at every site `p ≥ 1` up to time `t` whenever the
+center column `cFun` is white on `0 .. t - 1`. -/
+theorem rh_empty_before_black {cFun : Nat → Bool} :
     ∀ (t : Nat) (p : Int), 1 ≤ p → (∀ s < t, cFun s = false) →
       rh (fun _ => false) cFun t p = false
   | 0, _, _, _ => rfl
@@ -1273,11 +1491,11 @@ private theorem oddBlackClock_getD (a n t : Nat) (ht : t < n * (a + 1)) :
     · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [clockBlock_length]; exact hlt),
         Nat.mod_eq_of_lt hlt]
       by_cases hta : t < a
-      · rw [clockBlock, List.getElem?_append_left (by simp; exact hta),
+      · rw [clockBlock, multiClockBlock, List.getElem?_append_left (by simp; exact hta),
           List.getElem?_replicate, ite_eq_left hta, Option.getD_some]
         simp [show t ≠ a by omega]
       · have hteq : t = a := by omega
-        subst hteq; simp [clockBlock]
+        subst hteq; simp [clockBlock, multiClockBlock]
     · have hge : (clockBlock a).length ≤ t := by rw [clockBlock_length]; omega
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right hge, clockBlock_length]
       have hmod : (t - (a + 1)) % (a + 1) = t % (a + 1) := by
@@ -1330,7 +1548,7 @@ private theorem obsBlock_getD_ge {a r i : Nat} (hri : r ≤ i) (hi : i < a + 1) 
     List.getElem?_append_right (by rw [List.length_replicate]; exact hri),
     List.length_replicate, List.getElem?_replicate, ite_eq_left (by omega)]; rfl
 
-private theorem rh_extract_locked_pair {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n) (R : Int → Bool) :
+private theorem rh_extract_locked_pair {a n : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n) (R : Int → Bool) :
     ∃ q₁ q₂, (q₁, q₂) ∈ lockedPairs a ∧
       GenuineEasternObs (oddBlackClock a n) (lockedWord a n q₁ q₂) ∧
       (∀ i < a + 1,
@@ -1348,7 +1566,8 @@ private theorem rh_extract_locked_pair {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n
     have hilt : i < c.length := by simpa [m] using hi
     simp [m, cFun]
   have hm_mem : m ∈ lockedClockObsWords a n :=
-    easternStripObs_eight_oddBlackClock_subset_locked ha hn m (easternStripObs_of_genuine 8 c m hm_gen)
+    easternStripObs_eight_oddBlackClock_subset_locked ha hn m
+      (easternStripObs_of_genuine 8 c m hm_gen)
   obtain ⟨⟨q₁, q₂⟩, hq_mem, hmq⟩ := List.mem_map.mp hm_mem
   have hqb := lockedPairs_bounds ha hq_mem
   have hlen_c : c.length = n * (a + 1) := oddBlackClock_length a n
@@ -1399,7 +1618,7 @@ private theorem eq_run_of_block_obs {a n r q : Nat} (hn : 2 ≤ n) (hr : r ≤ a
     · omega
 
 private theorem realize_special_pair {a n d pad phase r₂ : Nat}
-    (ha : 11 ≤ a) (hn : 2 ≤ n) (hd : d ≤ 3) (hpad : pad ≤ 1) (hph : phase < 4)
+    (ha : 10 ≤ a) (hn : 2 ≤ n) (hd : d ≤ 3) (hpad : pad ≤ 1) (hph : phase < 4)
     (hr₂ : r₂ ≤ 6) (hfit : d + r₂ + 2 ≤ pad + 10)
     (hspec : simSpecCheck d pad phase r₂ = true) :
     GenuineEasternObs (oddBlackClock a n) (lockedWord a n (a - d) r₂) := by
@@ -1501,7 +1720,8 @@ private theorem realize_special_pair {a n d pad phase r₂ : Nat}
       rw [show T0 + (d + 1 + r₂) = a + 1 + r₂ by omega, hget] at hs; exact hs
   rwa [hq₁, hq₂] at hq_gen
 
-private theorem realize_le_sub4 {a n r₁ : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n) (hr₁ : r₁ ≤ a - 4) :
+private theorem realize_le_sub4 {a n r₁ : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n) (hr₁ : r₁ ≤ a - 4)
+    (hne10_3 : ¬ (a = 10 ∧ r₁ = 3)) :
     GenuineEasternObs (oddBlackClock a n) (lockedWord a n r₁ 2) := by
   let R := shiftedCellSeed (r₁ + 1) 0
   obtain ⟨q₁, q₂, hq_mem, hq_gen, hobs1, _⟩ := rh_extract_locked_pair ha hn R
@@ -1517,13 +1737,97 @@ private theorem realize_le_sub4 {a n r₁ : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n) 
     subst hq₁
     simp only [lockedPairs, List.mem_append, List.mem_map, List.mem_range, List.mem_cons,
       List.not_mem_nil, or_false] at hq_mem
-    rcases hq_mem with ⟨_, _, h⟩ | h
+    rcases hq_mem with (h10 | ⟨_, _, h⟩) | h
+    · by_cases ha10 : a = 10
+      · simp only [ha10, ite_true, List.mem_singleton] at h10
+        exact False.elim (hne10_3 ⟨ha10, (Prod.mk.inj h10).1⟩)
+      · simp [ha10] at h10
     · exact (Prod.mk.inj h).2.symm
     · rcases h with h | h | h | h | h | h | h | h | h | h | h <;>
         · have := (Prod.mk.inj h).1; omega
   rwa [hq₁, hq₂] at hq_gen
 
-private theorem realize_empty_pair {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n) :
+private theorem realize_clock10_3_seed {n r₂ seedMask : Nat} (hn : 2 ≤ n)
+    (hsim : List.zipWith (· || ·) (oddBlackClock 10 2)
+        (simRhCol1 (decBoolList 22 seedMask) (oddBlackClock 10 2)) =
+      obsBlock 10 3 ++ obsBlock 10 r₂) :
+    GenuineEasternObs (oddBlackClock 10 n) (lockedWord 10 n 3 r₂) := by
+  let c := oddBlackClock 10 n
+  let cFun : Nat → Bool := fun t => c.getD t false
+  let seed := decBoolList 22 seedMask
+  let R : Int → Bool := fun q => if 1 ≤ q then seed.getD (q - 1).toNat false else false
+  let m : List Bool := (List.range c.length).map fun i => cFun i || rh R cFun i 1
+  have hm_gen : GenuineEasternObs c m := by
+    refine (genuineEasternObs_iff_rh c m).mpr ⟨by simp [m], R, fun i hi => ?_⟩
+    have hilt : i < c.length := by simpa [m] using hi
+    simp [m, cFun]
+  have hm_mem : m ∈ lockedClockObsWords 10 n :=
+    easternStripObs_eight_oddBlackClock_subset_locked (Nat.le_refl 10) hn m
+      (easternStripObs_of_genuine 8 c m hm_gen)
+  obtain ⟨⟨q₁, q₂⟩, hq_mem, hmq⟩ := List.mem_map.mp hm_mem
+  have hqb := lockedPairs_bounds (Nat.le_refl 10) hq_mem
+  have hlen2 : (oddBlackClock 10 2).length = 22 := by decide
+  have h2_le : 22 ≤ c.length := by
+    rw [oddBlackClock_length]
+    exact Nat.mul_le_mul_right 11 hn
+  have hcol_len : (simRhCol1 seed (oddBlackClock 10 2)).length = 22 := by
+    have haux : ∀ (row cs : List Bool), (simRhCol1 row cs).length = cs.length := by
+      intro row cs; induction cs generalizing row with
+      | nil => rfl
+      | cons _ _ ih => simp [simRhCol1, ih]
+    rw [haux, hlen2]
+  have hpref : m.take 22 = obsBlock 10 3 ++ obsBlock 10 r₂ := by
+    have hsim_eq := rh_col1_eq_simRhCol1 R cFun (oddBlackClock 10 2) 0 seed
+      (by rw [decBoolList_length, hlen2]; exact Nat.le_refl 22)
+      (fun s hs => by
+        rw [hlen2] at hs
+        rw [Nat.zero_add]
+        change (oddBlackClock 10 n).getD s false = (oddBlackClock 10 2).getD s false
+        rw [oddBlackClock_getD 10 n s (by rw [oddBlackClock_length] at h2_le; omega),
+          oddBlackClock_getD 10 2 s (by omega)])
+      (fun j _ => by
+        simp only [rh, R, show (1 : Int) ≤ ((j + 1 : Nat) : Int) by omega, ite_true,
+          show (((j + 1 : Nat) : Int) - 1).toNat = j by omega])
+    rw [← hsim]
+    apply List.ext_getElem (by
+      rw [List.length_take, List.length_zipWith, hlen2, hcol_len]
+      simp [m, h2_le])
+    intro i hi1 hi2
+    have hi22 : i < 22 := by simp [m, h2_le] at hi1; omega
+    have hcol := hsim_eq i (by omega)
+    rw [Nat.zero_add] at hcol
+    have hc_i : cFun i = (oddBlackClock 10 2)[i]'(by omega) := by
+      change (oddBlackClock 10 n).getD i false = _
+      rw [oddBlackClock_getD 10 n i (by rw [oddBlackClock_length] at h2_le; omega)]
+      have h2 := oddBlackClock_getD 10 2 i (by omega)
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some] at h2
+      exact h2.symm
+    rw [List.getElem_take]
+    simp only [m, List.getElem_map, List.getElem_range, List.getElem_zipWith]
+    rw [hcol, hc_i, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega),
+      Option.getD_some]
+  have htake_q : (lockedWord 10 n q₁ q₂).take 22 = obsBlock 10 q₁ ++ obsBlock 10 q₂ := by
+    unfold lockedWord
+    have hlen12 : (obsBlock 10 q₁ ++ obsBlock 10 q₂).length = 22 := by
+      rw [List.length_append, obsBlock_length 10 q₁ hqb.1, obsBlock_length 10 q₂ hqb.2]
+    rw [List.take_append_of_le_length (by omega), ← hlen12, List.take_length]
+  have heq : obsBlock 10 q₁ ++ obsBlock 10 q₂ = obsBlock 10 3 ++ obsBlock 10 r₂ := by
+    rw [← htake_q, hmq, hpref]
+  have hsplit := List.append_inj heq
+    (by rw [obsBlock_length 10 q₁ hqb.1, obsBlock_length 10 3 (by decide)])
+  rw [obsBlock_inj hsplit.1, obsBlock_inj hsplit.2] at hmq
+  exact hmq ▸ hm_gen
+
+private theorem clock10_3_seeds_pass :
+    List.zipWith (· || ·) (oddBlackClock 10 2)
+      (simRhCol1 (decBoolList 22 0x48) (oddBlackClock 10 2)) =
+      obsBlock 10 3 ++ obsBlock 10 1 ∧
+    List.zipWith (· || ·) (oddBlackClock 10 2)
+      (simRhCol1 (decBoolList 22 0x8) (oddBlackClock 10 2)) =
+      obsBlock 10 3 ++ obsBlock 10 2 := by
+  decide +kernel
+
+private theorem realize_empty_pair {a n : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n) :
     GenuineEasternObs (oddBlackClock a n) (lockedWord a n a 0) := by
   let cFun : Nat → Bool := fun s => (oddBlackClock a n).getD s false
   have hc_lt : ∀ s < a, cFun s = false := fun s hs => by
@@ -1557,15 +1861,26 @@ private theorem realize_empty_pair {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n) :
       rh_empty_before_black a 2 (by decide) hc_lt]; rfl
   rwa [hq₁, hq₂] at hq_gen
 
-private theorem genuineEasternObs_oddBlackClock_of_mem_locked {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n)
+private theorem genuineEasternObs_oddBlackClock_of_mem_locked {a n : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n)
     (m : List Bool) (hm : m ∈ lockedClockObsWords a n) :
     GenuineEasternObs (oddBlackClock a n) m := by
   obtain ⟨⟨r₁, r₂⟩, hp, rfl⟩ := List.mem_map.mp hm
   dsimp only
   simp only [lockedPairs, List.mem_append, List.mem_map, List.mem_range, List.mem_cons,
     List.not_mem_nil, or_false] at hp
-  rcases hp with ⟨r, hr, h⟩ | h
-  · obtain ⟨h1, h2⟩ := Prod.mk.inj h; rw [← h1, ← h2]; exact realize_le_sub4 ha hn (by omega)
+  rcases hp with (h10 | ⟨r, hr, h⟩) | h
+  · by_cases ha10 : a = 10
+    · subst ha10
+      simp only [ite_true, List.mem_singleton] at h10
+      obtain ⟨h1, h2⟩ := Prod.mk.inj h10
+      rw [h1, h2]
+      exact realize_clock10_3_seed hn clock10_3_seeds_pass.1
+    · simp [ha10] at h10
+  · obtain ⟨h1, h2⟩ := Prod.mk.inj h; rw [← h1, ← h2]
+    by_cases h10_3 : a = 10 ∧ r = 3
+    · obtain ⟨ha10, hr3⟩ := h10_3; subst ha10; subst hr3
+      exact realize_clock10_3_seed hn clock10_3_seeds_pass.2
+    · exact realize_le_sub4 ha hn (by omega) h10_3
   · obtain ⟨s1, s2, s3, s4, s5, s6, s7, s8, s9, s10⟩ := simSpec_all_pass
     rcases h with h | h | h | h | h | h | h | h | h | h | h
     · obtain ⟨h1, h2⟩ := Prod.mk.inj h; rw [h1, h2]
@@ -1591,40 +1906,42 @@ private theorem genuineEasternObs_oddBlackClock_of_mem_locked {a n : Nat} (ha : 
     · obtain ⟨h1, h2⟩ := Prod.mk.inj h; rw [h1, h2]
       simpa using realize_special_pair ha hn (by decide) (by decide) (by decide) (by decide) (by decide) s9
 
-/-- Exact full-line characterization for every `a ≥ 11` and every `n ≥ 2`: the genuine full-line
-masked eastern observations on `oddBlackClock a n` are precisely the `a + 8` words
-`lockedClockObsWords a n`. -/
-theorem genuineEasternObs_oddBlackClock_iff {a n : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n)
+/-- Exact full-line characterization for every `a ≥ 10` and every `n ≥ 2`: the genuine full-line
+masked eastern observations on `oddBlackClock a n` are precisely the words
+`lockedClockObsWords a n` (`19` words at `a = 10`, `a + 8` words for `a ≥ 11`). -/
+theorem genuineEasternObs_oddBlackClock_iff {a n : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n)
     (m : List Bool) :
     GenuineEasternObs (oddBlackClock a n) m ↔ m ∈ lockedClockObsWords a n :=
-  ⟨fun h => easternStripObs_eight_oddBlackClock_subset_locked ha hn m (easternStripObs_of_genuine 8 _ _ h),
+  ⟨fun h => easternStripObs_eight_oddBlackClock_subset_locked ha hn m
+      (easternStripObs_of_genuine 8 _ _ h),
    genuineEasternObs_oddBlackClock_of_mem_locked ha hn m⟩
 
-/-- Complete hierarchy collapse from width `K = 8` onward: for every `K ≥ 8`, `a ≥ 11`, `n ≥ 2`,
-and `m`, the width-`K` eastern strip observer coincides identically with the exact full-line
-eastern channel `GenuineEasternObs`. -/
-theorem easternStripObs_ge_eight_hierarchy_collapse {K a n : Nat} (hK : 8 ≤ K) (ha : 11 ≤ a)
-    (hn : 2 ≤ n) (m : List Bool) :
+/-- Complete hierarchy collapse from width `K = 8` onward for every `a ≥ 10` and `n ≥ 2`: the
+width-`K` eastern strip observer coincides identically with the exact full-line eastern channel
+`GenuineEasternObs`. -/
+theorem easternStripObs_ge_eight_hierarchy_collapse {K a n : Nat} (hK : 8 ≤ K)
+    (ha : 10 ≤ a) (hn : 2 ≤ n) (m : List Bool) :
     EasternStripObs K (oddBlackClock a n) m ↔ GenuineEasternObs (oddBlackClock a n) m :=
   ⟨fun h => (genuineEasternObs_oddBlackClock_iff ha hn m).mpr
-      (easternStripObs_eight_oddBlackClock_subset_locked ha hn m (easternStripObs_anti hK _ _ h)),
+      (easternStripObs_eight_oddBlackClock_subset_locked ha hn m
+        (easternStripObs_anti hK _ _ h)),
    easternStripObs_of_genuine K _ _⟩
 
 /-- Constant-versus-exponential separation between full-line (and width-`K ≥ 8`) observations and
-width-`K ∈ {1, 2}` strip observations on `oddBlackClock a n`: for every `a ≥ 11`, `n ≥ 2`, and
+width-`K ∈ {1, 2}` strip observations on `oddBlackClock a n`: for every `a ≥ 10`, `n ≥ 2`, and
 `1 ≤ K ≤ 2`, every duplicate-free list `L` of genuine full-line observations has length at most
-`a + 8`, whereas `EasternStripObs K` admits the duplicate-free list `metallicObsWords a n` of
-exact size `metallicCount a n ≥ a ^ n`. -/
-theorem oddBlackClock_constant_vs_metallic_separation {a n K : Nat} (ha : 11 ≤ a) (hn : 2 ≤ n)
+`19` when `a = 10` and `a + 8` when `a ≥ 11`, whereas `EasternStripObs K` admits the
+duplicate-free list `metallicObsWords a n` of exact size `metallicCount a n ≥ a ^ n`. -/
+theorem oddBlackClock_constant_vs_metallic_separation {a n K : Nat} (ha : 10 ≤ a) (hn : 2 ≤ n)
     (hK1 : 1 ≤ K) (hK2 : K ≤ 2) (L : List (List Bool))
     (hL_nodup : L.Nodup) (hL_gen : ∀ m ∈ L, GenuineEasternObs (oddBlackClock a n) m) :
-    L.length ≤ a + 8 ∧
+    L.length ≤ (if a = 10 then 19 else a + 8) ∧
     ∃ S : List (List Bool),
       S.Nodup ∧
       (∀ m ∈ S, EasternStripObs K (oddBlackClock a n) m) ∧
       S.length = metallicCount a n ∧
       a ^ n ≤ S.length := by
-  have hL_le : L.length ≤ a + 8 := by
+  have hL_le : L.length ≤ (if a = 10 then 19 else a + 8) := by
     rw [← lockedClockObsWords_length ha n]
     exact Rule30Jen.length_le_of_subset hL_nodup
       (fun m hm => (genuineEasternObs_oddBlackClock_iff ha hn m).mp (hL_gen m hm))
