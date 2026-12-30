@@ -102,7 +102,8 @@ def mergeDedupAux : Nat → List Nat → List Nat → List Nat
 def mergeDedup (xs ys : List Nat) : List Nat :=
   mergeDedupAux (xs.length + ys.length) xs ys
 
-private theorem mem_mergeDedupAux {z : Nat} :
+/-- Forward membership preservation for `mergeDedupAux`. -/
+theorem mem_mergeDedupAux {z : Nat} :
     ∀ (fuel : Nat) {xs ys : List Nat}, z ∈ xs ∨ z ∈ ys → z ∈ mergeDedupAux fuel xs ys
   | 0, xs, ys, h => by
     unfold mergeDedupAux
@@ -139,16 +140,50 @@ private theorem mem_mergeDedupAux {z : Nat} :
           · exact List.mem_cons_self
           · exact List.mem_cons_of_mem _ (mem_mergeDedupAux fuel (Or.inr hy'))
 
-private theorem mem_mergeDedup {z : Nat} {xs ys : List Nat}
+/-- Reverse membership inclusion for `mergeDedupAux`: every output element comes from `xs` or
+`ys`. -/
+theorem mem_of_mem_mergeDedupAux {z : Nat} :
+    ∀ (fuel : Nat) {xs ys : List Nat}, z ∈ mergeDedupAux fuel xs ys → z ∈ xs ∨ z ∈ ys
+  | 0, xs, ys, h => List.mem_append.mp (by simpa [mergeDedupAux] using h)
+  | _ + 1, [], ys, h => Or.inr (by simpa [mergeDedupAux] using h)
+  | _ + 1, x :: xs, [], h => Or.inl (by simpa [mergeDedupAux] using h)
+  | fuel + 1, x :: xs, y :: ys, h => by
+    unfold mergeDedupAux at h
+    split at h
+    · rcases List.mem_cons.mp h with rfl | h'
+      · exact Or.inl List.mem_cons_self
+      · rcases mem_of_mem_mergeDedupAux fuel h' with hx | hy
+        · exact Or.inl (List.mem_cons_of_mem _ hx)
+        · exact Or.inr (List.mem_cons_of_mem _ hy)
+    · split at h
+      · rcases List.mem_cons.mp h with rfl | h'
+        · exact Or.inl List.mem_cons_self
+        · rcases mem_of_mem_mergeDedupAux fuel h' with hx | hy
+          · exact Or.inl (List.mem_cons_of_mem _ hx)
+          · exact Or.inr hy
+      · rcases List.mem_cons.mp h with rfl | h'
+        · exact Or.inr List.mem_cons_self
+        · rcases mem_of_mem_mergeDedupAux fuel h' with hx | hy
+          · exact Or.inl hx
+          · exact Or.inr (List.mem_cons_of_mem _ hy)
+
+/-- Forward membership preservation for `mergeDedup`. -/
+theorem mem_mergeDedup {z : Nat} {xs ys : List Nat}
     (h : z ∈ xs ∨ z ∈ ys) : z ∈ mergeDedup xs ys :=
   mem_mergeDedupAux (xs.length + ys.length) h
+
+/-- Exact membership characterization for `mergeDedup`. -/
+theorem mem_mergeDedup_iff {z : Nat} {xs ys : List Nat} :
+    z ∈ mergeDedup xs ys ↔ z ∈ xs ∨ z ∈ ys :=
+  ⟨mem_of_mem_mergeDedupAux (xs.length + ys.length), mem_mergeDedup⟩
 
 def mergePairs : List (List Nat) → List (List Nat)
   | [] => []
   | [a] => [a]
   | a :: b :: rest => mergeDedup a b :: mergePairs rest
 
-private theorem mem_mergePairs {z : Nat} :
+/-- Forward membership preservation for `mergePairs`. -/
+theorem mem_mergePairs {z : Nat} :
     ∀ {ls : List (List Nat)}, (∃ l ∈ ls, z ∈ l) → ∃ l ∈ mergePairs ls, z ∈ l
   | [], ⟨_, h, _⟩ => by cases h
   | [a], ⟨l, hl, hz⟩ => ⟨l, hl, hz⟩
@@ -162,11 +197,28 @@ private theorem mem_mergePairs {z : Nat} :
       · obtain ⟨l', hl'm, hz'⟩ := mem_mergePairs ⟨l, hl'', hz⟩
         exact ⟨l', List.mem_cons_of_mem _ hl'm, hz'⟩
 
+/-- Exact membership characterization for `mergePairs`. -/
+theorem mem_mergePairs_iff {z : Nat} :
+    ∀ {ls : List (List Nat)}, (∃ l ∈ mergePairs ls, z ∈ l) ↔ (∃ l ∈ ls, z ∈ l)
+  | [] => ⟨fun ⟨_, h, _⟩ => (by cases h), fun ⟨_, h, _⟩ => (by cases h)⟩
+  | [a] => Iff.rfl
+  | a :: b :: rest => by
+    constructor
+    · rintro ⟨l, hl, hz⟩
+      rcases List.mem_cons.mp hl with rfl | hl'
+      · rcases mem_mergeDedup_iff.mp hz with ha | hb
+        · exact ⟨a, List.mem_cons_self, ha⟩
+        · exact ⟨b, List.mem_cons_of_mem _ List.mem_cons_self, hb⟩
+      · obtain ⟨l', hl'm, hz'⟩ := mem_mergePairs_iff.mp ⟨l, hl', hz⟩
+        exact ⟨l', List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl'm), hz'⟩
+    · exact mem_mergePairs
+
 def flattenLists : List (List Nat) → List Nat
   | [] => []
   | a :: rest => a ++ flattenLists rest
 
-private theorem mem_flattenLists {z : Nat} :
+/-- Forward membership preservation for `flattenLists`. -/
+theorem mem_flattenLists {z : Nat} :
     ∀ {ls : List (List Nat)}, (∃ l ∈ ls, z ∈ l) → z ∈ flattenLists ls
   | [], ⟨_, h, _⟩ => by cases h
   | a :: rest, ⟨l, hl, hz⟩ => by
@@ -174,13 +226,27 @@ private theorem mem_flattenLists {z : Nat} :
     · exact List.mem_append_left _ hz
     · exact List.mem_append_right _ (mem_flattenLists ⟨l, hl', hz⟩)
 
+/-- Exact membership characterization for `flattenLists`. -/
+theorem mem_flattenLists_iff {z : Nat} :
+    ∀ {ls : List (List Nat)}, z ∈ flattenLists ls ↔ ∃ l ∈ ls, z ∈ l
+  | [] => ⟨fun h => (by cases h), fun ⟨_, h, _⟩ => (by cases h)⟩
+  | a :: rest => by
+    constructor
+    · intro h
+      rcases List.mem_append.mp h with ha | hrest
+      · exact ⟨a, List.mem_cons_self, ha⟩
+      · obtain ⟨l, hl, hz⟩ := mem_flattenLists_iff.mp hrest
+        exact ⟨l, List.mem_cons_of_mem _ hl, hz⟩
+    · exact mem_flattenLists
+
 def mergeAllAux : Nat → List (List Nat) → List Nat
   | _, [] => []
   | _, [a] => a
   | 0, ls => flattenLists ls
   | fuel + 1, ls => mergeAllAux fuel (mergePairs ls)
 
-private theorem mem_mergeAllAux {z : Nat} :
+/-- Forward membership preservation for `mergeAllAux`. -/
+theorem mem_mergeAllAux {z : Nat} :
     ∀ (fuel : Nat) (ls : List (List Nat)), (∃ l ∈ ls, z ∈ l) → z ∈ mergeAllAux fuel ls
   | _, [], ⟨_, h, _⟩ => by cases h
   | _, [a], ⟨l, hl, hz⟩ => by
@@ -188,7 +254,18 @@ private theorem mem_mergeAllAux {z : Nat} :
     · simpa [mergeAllAux] using hz
     · cases h'
   | 0, a :: b :: rest, h => mem_flattenLists h
-  | fuel + 1, a :: b :: rest, h => mem_mergeAllAux fuel (mergePairs (a :: b :: rest)) (mem_mergePairs h)
+  | fuel + 1, a :: b :: rest, h =>
+    mem_mergeAllAux fuel (mergePairs (a :: b :: rest)) (mem_mergePairs h)
+
+/-- Exact membership characterization for `mergeAllAux`. -/
+theorem mem_mergeAllAux_iff {z : Nat} :
+    ∀ (fuel : Nat) (ls : List (List Nat)), z ∈ mergeAllAux fuel ls ↔ ∃ l ∈ ls, z ∈ l
+  | _, [] => ⟨fun h => (by simp [mergeAllAux] at h), fun ⟨_, h, _⟩ => (by cases h)⟩
+  | _, [a] =>
+    ⟨fun hz => ⟨a, List.mem_cons_self, by simpa [mergeAllAux] using hz⟩, mem_mergeAllAux _ [a]⟩
+  | 0, a :: b :: rest => mem_flattenLists_iff
+  | fuel + 1, a :: b :: rest =>
+    (mem_mergeAllAux_iff fuel (mergePairs (a :: b :: rest))).trans mem_mergePairs_iff
 
 def stepPairsSparse (K : Nat) (a : Bool) : List Nat → List (List Nat)
   | [] => []

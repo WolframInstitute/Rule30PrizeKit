@@ -3,18 +3,12 @@ module
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearPeriodBounds
 
 /-!
-# Rule 30: open-chain reduction, top-quotient lifting, and sub-`2q` period plateaus
+# Rule 30: open-chain reduction, top-quotient lifting, and deadline bridges
 
 Builds on `Rule30SidewaysLinearPeriodBounds` to formalize the structural mechanisms governing
-longest nonzero open-chain white runs `maxZ(q)` on the `q`-bit sideways pair automaton
-`Rule30SidewaysPairCeilings.iterPairStep q` beyond `q = 4`. Meet-in-the-middle enumeration through
-`q = 22` gives `[1, 2, 4, 6, 7, 8, 9, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28]`
-(computed, not proved in this module), which attains `q + 5` for each `q ∈ [10, 18]` and `q + 6`
-for each `q ∈ [19, 22]` (computed, not proved in this module). This module proves:
-`OpenWhiteCeiling 5 8` and `OpenWhiteCeiling q (2 * q - 2)` for every `q ≥ 5`;
-`OpenWhiteCeiling 14 20` and `OpenWhiteCeiling q (2 * q - 8)` for every `q ≥ 14`;
-`¬ OpenWhiteCeiling q (q + 5)` for every `q ≥ 10`; `¬ OpenWhiteCeiling q (q + 6)` for every
-`q ≥ 19`; and exact `OpenWhiteCeiling 14 20 ∧ ¬ OpenWhiteCeiling 14 19` at `q = 14`.
+longest nonzero open-chain white runs on the `q`-bit sideways pair automaton
+`Rule30SidewaysPairCeilings.iterPairStep q`. Concrete open-chain ceilings and lower bounds through
+`q = 39` are proved in `Rule30SidewaysLeftFrontDuality`.
 
 1. `q`-independent open-chain reduction and universal surplus monotonicity (`∀ q ≥ 1`):
    * `openPairStep (p : Nat × Nat) := (p.2, (p.2 >>> 1) ^^^ (p.2 ||| p.1))` and `iterOpenPairStep`.
@@ -25,10 +19,10 @@ for each `q ∈ [19, 22]` (computed, not proved in this module). This module pro
    * `openPairStep_eq_zero_iff` and `iterOpenPairStep_eq_zero_iff`: backward `(0, 0)` rigidity on
      all of `Nat × Nat`, derived from `perStep_eq_openPairStep_of_even` and
      `Rule30SidewaysLinearPeriodBounds.perStep_eq_zero_iff`.
-   * `openPairStep_shiftLeft_one`, `iterOpenPairStep_shiftLeft_white_run`,
-     `openWhiteCeiling_of_succ`, and `openWhiteCeiling_of_add`: shifting any pair left by `k` bits
-     delays its first black bit `0` by `k` steps, so the surplus `maxZ(q) - q` is monotonically
-     non-decreasing in `q`.
+   * `openPairStep_shiftLeft_one`, `iterOpenPairStep_shiftLeft_one_of_white`,
+     `iterOpenPairStep_shiftLeft_white_run`, `openWhiteCeiling_of_succ`, and
+     `openWhiteCeiling_of_add`: shifting any pair left by `k` bits delays its first black bit `0`
+     by `k` steps, so the surplus `maxZ(q) - q` is monotonically non-decreasing in `q`.
 2. Autonomous top-`s` quotient and universal sub-`2q` lift:
    * `openPairStep_shiftRight` and `iterOpenPairStep_shiftRight`: right shift `>>> s` commutes
      with `openPairStep` and `iterOpenPairStep` with no side conditions.
@@ -36,37 +30,17 @@ for each `q ∈ [19, 22]` (computed, not proved in this module). This module pro
      via triangular phase erosion, right-shift equivariance, backward `(0, 0)` rigidity, and
      `Rule30SidewaysLinearPeriodBounds.iterPairStep_eq_zero_of_white_run` to
      `OpenWhiteCeiling q (2 * (q - s) + M)`.
-3. Triangular-cone layer checker, `q = 5` and `q = 14` kernel checks, and universal deadline bridge:
-   * `checkOpenChainCeiling` evolves bit columns top-down from bit `q - 1` to bit `0`, pruning at
-     every layer against the triangular zero cone `[j + 1, L - j]` and deduplicating column states
-     of nonzero prefixes via `List.insert`; `openWhiteCeiling_of_checkOpenChainCeiling` proves
-     soundness for all `q, L : Nat`.
-   * Two `decide +kernel` checks (`openWhiteCeiling_five_eight` at `(5, 8)` and
-     `openWhiteCeiling_fourteen_twenty` at `(14, 20)`) lift via `openWhiteCeiling_lift` to
-     `OpenWhiteCeiling q (2 * q - 2)` for every `q ≥ 5` (`openWhiteCeiling_ge_five`) and
-     `OpenWhiteCeiling q (2 * q - 8)` for every `q ≥ 14` (`openWhiteCeiling_ge_fourteen`).
+3. Universal deadline bridges and open-witness lower-bound lift:
    * Five general `OpenWhiteCeiling` deadline bridge theorems
      (`periodic_target_disagreement_lt_add_of_openWhiteCeiling` through
      `periodic_target_disagreement_of_left_weight_le_of_openWhiteCeiling`, factored through
-     `Rule30SidewaysLinearPeriodBounds`), plus one concrete instantiation
-     `periodic_target_disagreement_lt_add_sub_eight` (`t < W + (2 * q - 8)` for every `q ≥ 14`).
-4. General open-witness lower-bound lift, plateau lower bounds, and sharpness at `q = 14`:
+     `Rule30SidewaysLinearPeriodBounds`).
    * `exists_periodic_driver_disagreement_of_open_witness`: any nonzero pair at period `q₀` with an
      open-chain white run of length `L` yields `(q₀ + k)`-periodic `(c, τ)` agreeing on `t < L + k`
      and first disagreeing at `t = L + k` for every `k : Nat`.
-   * Left-shifting `(9, 838)` (`16` open-chain step/bit `rfl` checks at `q = 10`) yields
-     `¬ OpenWhiteCeiling q (q + 5)` and an explicit `q`-periodic witness agreeing on `t < q + 5`
-     and first disagreeing at `t = q + 5` for every `q ≥ 10` (`not_openWhiteCeiling_add_five`,
-     `exists_periodic_driver_disagreement_at_add_five`), establishing exact sharpness at `q = 14`
-     (`openWhiteCeiling_fourteen_sharp`: `OpenWhiteCeiling 14 20 ∧ ¬ OpenWhiteCeiling 14 19`).
-   * Left-shifting `(263177, 219974)` (`26` open-chain step/bit `rfl` checks at `q = 19`) yields
-     `¬ OpenWhiteCeiling q (q + 6)` and first disagreement at `t = q + 6` for every `q ≥ 19`
-     (`not_openWhiteCeiling_add_six`, `exists_periodic_driver_disagreement_at_add_six`).
 
 No link to `fits3`, `GapOK`, or a right half; aperiodic gate streams are not addressed. Core Lean
-only; only `openWhiteCeiling_five_eight` and `openWhiteCeiling_fourteen_twenty` use
-`decide +kernel`. `Q01`, `Q01Gap`, `Left001`, `Left011`, and the Rule 30 Prize problems remain
-open.
+only. `Q01`, `Q01Gap`, `Left001`, `Left011`, and the Rule 30 Prize problems remain open.
 -/
 
 @[expose] public section
@@ -235,7 +209,8 @@ theorem openPairStep_shiftLeft_one {p : Nat × Nat} (h0 : p.2.testBit 0 = false)
       have hge : 1 ≤ j + 1 := by omega
       simp [hge, show 1 + (j + 1) - 1 = 1 + j by omega, show j + 1 - 1 = j by omega]
 
-private theorem iterOpenPairStep_shiftLeft_one_of_white (L : Nat) (p : Nat × Nat)
+/-- Along any white window of `iterOpenPairStep`, left-shifting by `1` commutes with iteration. -/
+theorem iterOpenPairStep_shiftLeft_one_of_white (L : Nat) (p : Nat × Nat)
     (hwhite : ∀ j, j < L → ((iterOpenPairStep j p).2).testBit 0 = false) :
     ∀ r, r ≤ L →
       iterOpenPairStep r (p.1 <<< 1, p.2 <<< 1) =
@@ -438,351 +413,7 @@ theorem openWhiteCeiling_lift {s M q : Nat} (hsq : s ≤ q) (hceil : OpenWhiteCe
       exact hw r hr
     exact iterPairStep_eq_zero_of_white_run hd ha_d hb_d hwhite_d
 
-/-! ### Section 3: Triangular-cone layer checker, `q = 5` and `q = 14` checks, and deadline bridge -/
-
-/-- Kernel-friendly column evolution using `div`, `mod`, `add`, and `mul`. Maintains
-`aboveRem = aboveShift / 2 ^ (k - 2)` and `bitPow = 2 ^ (k - 1)`, checking the triangular zero
-cone `[loZero, hiZero]` at each step `k`. -/
-def evolveColLoop (loZero hiZero : Nat) :
-    Nat → Nat → Nat → Nat → Bool → Bool → Nat → Option Nat
-  | _, 0, _, _, _, _, acc => some acc
-  | k, r + 1, aboveRem, bitPow, gPrev2, gPrev1, acc =>
-    let gk := xor (aboveRem % 2 == 1) (gPrev1 || gPrev2)
-    if loZero ≤ k && k ≤ hiZero && gk then none
-    else
-      let acc' := if gk then acc + bitPow else acc
-      evolveColLoop loZero hiZero (k + 1) r (aboveRem / 2) (bitPow * 2) gPrev1 gk acc'
-
-/-- Evolves column `j` from shifted parent column `aboveShift` (encoding bits `1 .. maxK - 1` of
-column `j + 1`) and initial bits `(b0, b1)`, returning `some` shifted bits `1 .. maxK` of column
-`j` iff the triangular zero cone `[loZero, hiZero]` holds. -/
-def evolveColShift (aboveShift loZero hiZero maxK : Nat) (b0 b1 : Bool) : Option Nat :=
-  if loZero ≤ 1 && 1 ≤ hiZero && b1 then none
-  else if maxK = 0 then some 0
-  else
-    let initAcc := if b1 then 1 else 0
-    if maxK = 1 then some initAcc
-    else evolveColLoop loZero hiZero 2 (maxK - 1) aboveShift 2 b0 b1 initAcc
-
-/-- Inserts the evolved column for one `(b0, b1)` branch into the deduplicated accumulator list
-using core `List.insert` when the triangular zero cone holds. -/
-def pushBranch (aboveShift loZero hiZero maxK : Nat) (b0 b1 : Bool) (acc : List Nat) : List Nat :=
-  match evolveColShift aboveShift loZero hiZero maxK b0 b1 with
-  | none => acc
-  | some col => acc.insert col
-
-/-- Propagates all four `(b0, b1)` branches for each column state of a nonzero prefix in the
-previous layer. -/
-def stepLayerList (loZero hiZero maxK : Nat) : List Nat → List Nat → List Nat
-  | [], acc => acc
-  | col :: rest, acc =>
-    let acc1 := pushBranch col loZero hiZero maxK false false acc
-    let acc2 := pushBranch col loZero hiZero maxK false true acc1
-    let acc3 := pushBranch col loZero hiZero maxK true false acc2
-    let acc4 := pushBranch col loZero hiZero maxK true true acc3
-    stepLayerList loZero hiZero maxK rest acc4
-
-/-- Top-down deduplicated propagation of column states of nonzero prefixes from layer `rem - 1`
-down to `0`. The unique all-zero prefix state `aboveShift = 0` seeds its three nonzero branches
-`(false, true)`, `(true, false)`, and `(true, true)` at every layer `j`. -/
-def runOpenChainLayers (L : Nat) : Nat → List Nat → List Nat
-  | 0, nzStates => nzStates
-  | j + 1, nzStates =>
-    let loZero := j + 1
-    let hiZero := L - j
-    let maxK := L - j
-    let acc0 := stepLayerList loZero hiZero maxK nzStates []
-    let acc1 := pushBranch 0 loZero hiZero maxK false true acc0
-    let acc2 := pushBranch 0 loZero hiZero maxK true false acc1
-    let acc3 := pushBranch 0 loZero hiZero maxK true true acc2
-    runOpenChainLayers L j acc3
-
-/-- Executable triangular-cone open-chain ceiling checker for `(q, L)`. -/
-def checkOpenChainCeiling (q L : Nat) : Bool :=
-  (runOpenChainLayers L q []).isEmpty
-
-private def colShiftEnc (a b j M : Nat) : Nat :=
-  enc (fun i => (openSeq a b (i + 1)).testBit j) M
-
-private theorem evolveColLoop_sound {a b j loZero hiZero maxK : Nat}
-    (hcone : ∀ k, loZero ≤ k → k ≤ hiZero → (openSeq a b k).testBit j = false) :
-    ∀ (rem k : Nat), 2 ≤ k → k + rem = maxK + 1 →
-      evolveColLoop loZero hiZero k rem
-        (colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2))
-        (2 ^ (k - 1))
-        ((openSeq a b (k - 2)).testBit j)
-        ((openSeq a b (k - 1)).testBit j)
-        (colShiftEnc a b j (k - 1)) =
-      some (colShiftEnc a b j maxK)
-  | 0, k, hk2, hsum => by
-    have hk : k - 1 = maxK := by omega
-    rw [evolveColLoop, hk]
-  | rem + 1, k, hk2, hsum => by
-    unfold evolveColLoop
-    have hk_le : k ≤ maxK := by omega
-    have hbit_above :
-        ((colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) % 2 == 1) =
-        (openSeq a b (k - 1)).testBit (j + 1) := by
-      have htb : (colShiftEnc a b (j + 1) (maxK - 1)).testBit (k - 2) =
-          decide ((colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) % 2 = 1) :=
-        Nat.testBit_eq_decide_div_mod_eq
-      have hbeq : ((colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) % 2 == 1) =
-          (colShiftEnc a b (j + 1) (maxK - 1)).testBit (k - 2) := by
-        rw [htb]
-        cases h : (colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) % 2 == 1 <;> simp_all
-      rw [hbeq, colShiftEnc, testBit_enc]
-      have hlt : k - 2 < maxK - 1 := by omega
-      simp [hlt, show k - 2 + 1 = k - 1 by omega]
-    have hgk_eq :
-        xor ((colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) % 2 == 1)
-          ((openSeq a b (k - 1)).testBit j || (openSeq a b (k - 2)).testBit j) =
-        (openSeq a b k).testBit j := by
-      rw [hbit_above]
-      have hstep := openSeq_step a b (k - 2)
-      rw [show (k - 2) + 1 = k - 1 by omega, show (k - 2) + 2 = k by omega] at hstep
-      have hbit := congrArg (·.testBit j) hstep
-      simpa [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftRight,
-        show 1 + j = j + 1 by omega] using hbit.symm
-    have hnot_prune :
-        (decide (loZero ≤ k) && decide (k ≤ hiZero) && (openSeq a b k).testBit j) = false := by
-      by_cases h1 : loZero ≤ k
-      · by_cases h2 : k ≤ hiZero
-        · simp [h1, h2, hcone k h1 h2]
-        · simp [h1, h2]
-      · simp [h1]
-    have hdiv_step :
-        (colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k - 2)) / 2 =
-        colShiftEnc a b (j + 1) (maxK - 1) / 2 ^ (k + 1 - 2) := by
-      rw [Nat.div_div_eq_div_mul, ← Nat.pow_succ]
-      congr 2; omega
-    have hpow_step : 2 ^ (k - 1) * 2 = 2 ^ (k + 1 - 1) := by
-      rw [← Nat.pow_succ]
-      congr 1; omega
-    have hacc_step :
-        (if (openSeq a b k).testBit j then colShiftEnc a b j (k - 1) + 2 ^ (k - 1)
-          else colShiftEnc a b j (k - 1)) =
-        colShiftEnc a b j (k + 1 - 1) := by
-      have hk1 : k + 1 - 1 = (k - 1) + 1 := by omega
-      rw [hk1, colShiftEnc, colShiftEnc, enc, show (k - 1) + 1 = k by omega]
-      cases (openSeq a b k).testBit j <;> simp [Nat.add_comm]
-    dsimp only
-    rw [hgk_eq, hnot_prune]
-    simp only [Bool.false_eq_true, ↓reduceIte, hdiv_step, hpow_step, hacc_step]
-    have hprev2 : k + 1 - 2 = k - 1 := by omega
-    have hprev1 : k + 1 - 1 = k := by omega
-    have ih := evolveColLoop_sound (maxK := maxK) hcone rem (k + 1) (by omega) (by omega)
-    simpa [hprev2, hprev1] using ih
-
-private theorem evolveColShift_sound {a b j loZero hiZero maxK : Nat}
-    (hcone : ∀ k, loZero ≤ k → k ≤ hiZero → (openSeq a b k).testBit j = false) :
-    evolveColShift (colShiftEnc a b (j + 1) (maxK - 1)) loZero hiZero maxK
-      ((openSeq a b 0).testBit j) ((openSeq a b 1).testBit j) =
-    some (colShiftEnc a b j maxK) := by
-  unfold evolveColShift
-  have hnot1 : (decide (loZero ≤ 1) && decide (1 ≤ hiZero) && (openSeq a b 1).testBit j) = false := by
-    by_cases h1 : loZero ≤ 1
-    · by_cases h2 : 1 ≤ hiZero
-      · simp [h1, h2, hcone 1 h1 h2]
-      · simp [h1, h2]
-    · simp [h1]
-  rw [hnot1]
-  simp only [Bool.false_eq_true, ↓reduceIte]
-  by_cases hm0 : maxK = 0
-  · subst hm0; rfl
-  · simp only [hm0, ↓reduceIte]
-    have hinit : (if (openSeq a b 1).testBit j = true then 1 else 0) = colShiftEnc a b j 1 := by
-      unfold colShiftEnc
-      cases h : (openSeq a b 1).testBit j <;> simp [enc, h]
-    by_cases hm1 : maxK = 1
-    · subst hm1
-      simp only [↓reduceIte, hinit]
-    · simp only [hm1, ↓reduceIte, hinit]
-      have hloop := evolveColLoop_sound (maxK := maxK) hcone (maxK - 1) 2 (Nat.le_refl 2) (by omega)
-      simpa using hloop
-
-private theorem mem_pushBranch_of_mem {above lo hi maxK : Nat} {b0 b1 : Bool}
-    {acc : List Nat} {y : Nat} (hy : y ∈ acc) :
-    y ∈ pushBranch above lo hi maxK b0 b1 acc := by
-  unfold pushBranch
-  cases evolveColShift above lo hi maxK b0 b1 with
-  | none => exact hy
-  | some col => exact List.mem_insert_of_mem hy
-
-private theorem mem_pushBranch_self {above lo hi maxK col : Nat} {b0 b1 : Bool} {acc : List Nat}
-    (heq : evolveColShift above lo hi maxK b0 b1 = some col) :
-    col ∈ pushBranch above lo hi maxK b0 b1 acc := by
-  unfold pushBranch
-  rw [heq]
-  exact List.mem_insert_self
-
-private theorem mem_stepLayerList_of_mem_acc {lo hi maxK : Nat} :
-    ∀ (xs acc : List Nat) {y : Nat}, y ∈ acc → y ∈ stepLayerList lo hi maxK xs acc
-  | [], _, _, hy => hy
-  | _ :: rest, _, _, hy =>
-    mem_stepLayerList_of_mem_acc rest _
-      (mem_pushBranch_of_mem (mem_pushBranch_of_mem (mem_pushBranch_of_mem
-        (mem_pushBranch_of_mem hy))))
-
-private theorem mem_stepLayerList_of_mem {lo hi maxK above col : Nat} {b0 b1 : Bool} :
-    ∀ (xs acc : List Nat), above ∈ xs →
-      evolveColShift above lo hi maxK b0 b1 = some col →
-      col ∈ stepLayerList lo hi maxK xs acc
-  | [], _, hmem, _ => by simp at hmem
-  | x :: rest, acc, hmem, heq => by
-    unfold stepLayerList
-    rcases List.mem_cons.mp hmem with rfl | hrest
-    · apply mem_stepLayerList_of_mem_acc rest
-      cases b0 <;> cases b1
-      · exact mem_pushBranch_of_mem (mem_pushBranch_of_mem (mem_pushBranch_of_mem
-          (mem_pushBranch_self heq)))
-      · exact mem_pushBranch_of_mem (mem_pushBranch_of_mem (mem_pushBranch_self heq))
-      · exact mem_pushBranch_of_mem (mem_pushBranch_self heq)
-      · exact mem_pushBranch_self heq
-    · exact mem_stepLayerList_of_mem rest _ hrest heq
-
-private def HasNonzeroAbove (a b rem : Nat) : Prop :=
-  ∃ m, rem ≤ m ∧ (a.testBit m = true ∨ b.testBit m = true)
-
-private theorem runOpenChainLayers_sound {a b L : Nat}
-    (htri : ∀ j k, j + 1 ≤ k → k ≤ L - j → (openSeq a b k).testBit j = false) :
-    ∀ (rem : Nat) (nzStates : List Nat),
-      (HasNonzeroAbove a b rem → colShiftEnc a b rem (L - rem) ∈ nzStates) →
-      HasNonzeroAbove a b 0 →
-      ∃ col, col ∈ runOpenChainLayers L rem nzStates
-  | 0, nzStates, hinv, h0 => ⟨colShiftEnc a b 0 (L - 0), hinv h0⟩
-  | j + 1, nzStates, hinv, h0 => by
-    unfold runOpenChainLayers
-    apply runOpenChainLayers_sound htri j
-    · intro hj
-      have hev := evolveColShift_sound (a := a) (b := b) (j := j) (loZero := j + 1)
-        (hiZero := L - j) (maxK := L - j) (fun k hk1 hk2 => htri j k hk1 hk2)
-      have hsub : L - j - 1 = L - (j + 1) := by omega
-      rw [hsub] at hev
-      by_cases hjp1 : HasNonzeroAbove a b (j + 1)
-      · have hmem0 : colShiftEnc a b j (L - j) ∈
-            stepLayerList (j + 1) (L - j) (L - j) nzStates [] :=
-          mem_stepLayerList_of_mem nzStates [] (hinv hjp1) hev
-        exact mem_pushBranch_of_mem (mem_pushBranch_of_mem (mem_pushBranch_of_mem hmem0))
-      · have hlt_pair : a < 2 ^ (j + 1) ∧ b < 2 ^ (j + 1) := by
-          have hall : ∀ m, j + 1 ≤ m → a.testBit m = false ∧ b.testBit m = false := by
-            intro m hm
-            constructor
-            · cases h : a.testBit m with
-              | false => rfl
-              | true => exact absurd ⟨m, hm, Or.inl h⟩ hjp1
-            · cases h : b.testBit m with
-              | false => rfl
-              | true => exact absurd ⟨m, hm, Or.inr h⟩ hjp1
-          constructor
-          · have hmod : a % 2 ^ (j + 1) = a := by
-              apply Nat.eq_of_testBit_eq
-              intro m
-              rw [Nat.testBit_mod_two_pow]
-              by_cases hm : m < j + 1
-              · simp [hm]
-              · simp [hm, (hall m (by omega)).1]
-            rw [← hmod]
-            exact Nat.mod_lt a (Nat.two_pow_pos _)
-          · have hmod : b % 2 ^ (j + 1) = b := by
-              apply Nat.eq_of_testBit_eq
-              intro m
-              rw [Nat.testBit_mod_two_pow]
-              by_cases hm : m < j + 1
-              · simp [hm]
-              · simp [hm, (hall m (by omega)).2]
-            rw [← hmod]
-            exact Nat.mod_lt b (Nat.two_pow_pos _)
-        have hcol0 : colShiftEnc a b (j + 1) (L - (j + 1)) = 0 := by
-          apply Nat.eq_of_testBit_eq
-          intro i
-          rw [colShiftEnc, testBit_enc, Nat.zero_testBit]
-          by_cases hi : i < L - (j + 1)
-          · have hseq_lt : openSeq a b (i + 1) < 2 ^ (j + 1) :=
-              (iterOpenPairStep_lt_two_pow i hlt_pair.1 hlt_pair.2).2
-            simp [hi, Nat.testBit_lt_two_pow hseq_lt]
-          · simp [hi]
-        rw [hcol0] at hev
-        have hbit_j : a.testBit j = true ∨ b.testBit j = true := by
-          obtain ⟨m, hm, htb⟩ := hj
-          by_cases hmj : m = j
-          · subst hmj; exact htb
-          · exact absurd ⟨m, by omega, htb⟩ hjp1
-        change evolveColShift 0 (j + 1) (L - j) (L - j) (a.testBit j) (b.testBit j) =
-          some (colShiftEnc a b j (L - j)) at hev
-        cases ha_j : a.testBit j <;> cases hb_j : b.testBit j
-        · rw [ha_j, hb_j] at hbit_j
-          rcases hbit_j with h | h <;> cases h
-        · rw [ha_j, hb_j] at hev
-          exact mem_pushBranch_of_mem (mem_pushBranch_of_mem (mem_pushBranch_self hev))
-        · rw [ha_j, hb_j] at hev
-          exact mem_pushBranch_of_mem (mem_pushBranch_self hev)
-        · rw [ha_j, hb_j] at hev
-          exact mem_pushBranch_self hev
-    · exact h0
-
-/-- Soundness of the executable top-down triangular-cone checker `checkOpenChainCeiling`. -/
-theorem openWhiteCeiling_of_checkOpenChainCeiling {q L : Nat}
-    (h : checkOpenChainCeiling q L = true) : OpenWhiteCeiling q L := by
-  intro a b ha hb hwhite
-  apply Classical.byContradiction
-  intro hne
-  have h0 : HasNonzeroAbove a b 0 := by
-    apply Classical.byContradiction
-    intro hno
-    apply hne
-    have hall : ∀ m, a.testBit m = false ∧ b.testBit m = false := by
-      intro m
-      constructor
-      · cases hm : a.testBit m with
-        | false => rfl
-        | true => exact absurd ⟨m, Nat.zero_le m, Or.inl hm⟩ hno
-      · cases hm : b.testBit m with
-        | false => rfl
-        | true => exact absurd ⟨m, Nat.zero_le m, Or.inr hm⟩ hno
-    apply Prod.ext <;> apply Nat.eq_of_testBit_eq <;> intro m
-    · simpa using (hall m).1
-    · simpa using (hall m).2
-  have hinv_q : HasNonzeroAbove a b q → colShiftEnc a b q (L - q) ∈ ([] : List Nat) := by
-    intro ⟨m, hm, htb⟩
-    rcases htb with h1 | h2
-    · have hf := Nat.testBit_lt_two_pow
-        (Nat.lt_of_lt_of_le ha (Nat.pow_le_pow_right (by decide) hm))
-      rw [hf] at h1; cases h1
-    · have hf := Nat.testBit_lt_two_pow
-        (Nat.lt_of_lt_of_le hb (Nat.pow_le_pow_right (by decide) hm))
-      rw [hf] at h2; cases h2
-  obtain ⟨col, hmem⟩ :=
-    runOpenChainLayers_sound (openSeq_triangular_erosion hwhite) q [] hinv_q h0
-  unfold checkOpenChainCeiling at h
-  cases hres : runOpenChainLayers L q [] with
-  | nil => rw [hres] at hmem; simp at hmem
-  | cons _ _ => rw [hres] at h; simp at h
-
-/-- Kernel check at `q = 5`: every nonzero `(a, b) ∈ [0, 2 ^ 5) ^ 2` hits a black bit `0` before
-step `8` (`maxZ(5) ≤ 7`). -/
-theorem openWhiteCeiling_five_eight : OpenWhiteCeiling 5 8 :=
-  openWhiteCeiling_of_checkOpenChainCeiling (by decide +kernel)
-
-/-- Universal `q ≥ 5` open-chain ceiling `OpenWhiteCeiling q (2 * q - 2)` (in place of
-`linearPeriodBound q = 2 * q - 1`). -/
-theorem openWhiteCeiling_ge_five {q : Nat} (hq : 5 ≤ q) :
-    OpenWhiteCeiling q (2 * q - 2) := by
-  have h := openWhiteCeiling_lift hq openWhiteCeiling_five_eight
-  rwa [show 2 * (q - 5) + 8 = 2 * q - 2 by omega] at h
-
-/-- Kernel check at `q = 14`: every nonzero `(a, b) ∈ [0, 2 ^ 14) ^ 2` hits a black bit `0` before
-step `20` (`maxZ(14) ≤ 19`). -/
-theorem openWhiteCeiling_fourteen_twenty : OpenWhiteCeiling 14 20 :=
-  openWhiteCeiling_of_checkOpenChainCeiling (by decide +kernel)
-
-/-- Universal `q ≥ 14` open-chain white-run ceiling `OpenWhiteCeiling q (2 * q - 8)` (giving
-`W + (2 * q - 8)` in place of `W + (2 * q - 1)` for every `q ≥ 14`). -/
-theorem openWhiteCeiling_ge_fourteen {q : Nat} (hq : 14 ≤ q) :
-    OpenWhiteCeiling q (2 * q - 8) := by
-  have h := openWhiteCeiling_lift hq openWhiteCeiling_fourteen_twenty
-  rwa [show 2 * (q - 14) + 20 = 2 * q - 8 by omega] at h
-
-/-! ### Universal deadline bridge from any `OpenWhiteCeiling q M` -/
+/-! ### Section 3: Universal deadline bridges and open-witness lower-bound lift -/
 
 /-- Universal bounded-support disagreement deadline from any `OpenWhiteCeiling q M`: every
 left-half configuration `s` vanishing below `-W` disagrees with `τ (t + φ)` before `W + M`. -/
@@ -839,18 +470,6 @@ theorem periodic_target_disagreement_of_left_weight_le_of_openWhiteCeiling
     ∃ t, t < M * (B + 1) ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) :=
   periodic_target_disagreement_of_left_weight_le_of_ceiling hq
     ((openWhiteCeiling_iff_iterPairStep q M).mp hceil) c τ hc hτ hne φ B s hs
-
-/-- Example concrete `q ≥ 14` bounded-support deadline: `t < W + (2 * q - 8)`. -/
-theorem periodic_target_disagreement_lt_add_sub_eight
-    (q : Nat) (hq : 14 ≤ q) (c τ : Nat → Bool)
-    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
-    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
-    (φ W : Nat) (s : Int → Bool) (hs : ∀ p : Int, p < -(W : Int) → s p = false) :
-    ∃ t, t < W + (2 * q - 8) ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) :=
-  periodic_target_disagreement_lt_add_of_openWhiteCeiling (by omega)
-    (openWhiteCeiling_ge_fourteen hq) c τ hc hτ hne φ W s hs
-
-/-! ### Section 4: General open-witness lower-bound lift and plateau lower bounds -/
 
 /-- General open-witness lower-bound lift: any nonzero pair `(a₀, b₀) ∈ [0, 2 ^ q₀) ^ 2` whose
 open-chain orbit stays even at bit `0` for all `r < L` and hits bit `0` equal to `true` at step `L`
@@ -937,85 +556,6 @@ theorem exists_periodic_driver_disagreement_of_open_witness
   · rw [Nat.zero_add, tr_eq_L_col_m1, hstart0] at hflip
     rw [hflip]
     cases τ (L + k) <;> decide
-
-private theorem witness_q10_white :
-    ∀ r, r < 15 → ((iterOpenPairStep r (9, 838)).2).testBit 0 = false := by
-  intro r hr
-  match r with
-  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 => rfl
-  | _ + 15 => omega
-
-private theorem witness_q10_black :
-    ((iterOpenPairStep 15 (9, 838)).2).testBit 0 = true := rfl
-
-/-- Universal `q + 5` plateau lower bound on `OpenWhiteCeiling` for every `q ≥ 10` (from the
-left-shifted `(9, 838)` packet). -/
-theorem not_openWhiteCeiling_add_five {q : Nat} (hq : 10 ≤ q) :
-    ¬ OpenWhiteCeiling q (q + 5) := by
-  intro hceil
-  have h10 : OpenWhiteCeiling 10 15 := by
-    have h := openWhiteCeiling_of_add (q := 10) (M := 15) (q - 10)
-    rw [show 10 + (q - 10) = q by omega, show 15 + (q - 10) = q + 5 by omega] at h
-    exact h hceil
-  have hz := h10 9 838 (by decide) (by decide) witness_q10_white
-  cases hz
-
-/-- Universal `q + 5` first-disagreement witness for every `q ≥ 10`: there exist `q`-periodic
-`(c, τ)` not both white whose all-white start agrees on column `-1` for all `t < q + 5` and first
-disagrees at `t = q + 5`. -/
-theorem exists_periodic_driver_disagreement_at_add_five {q : Nat} (hq : 10 ≤ q) :
-    ∃ (c τ : Nat → Bool),
-      (∀ t, c (t + q) = c t) ∧
-      (∀ t, τ (t + q) = τ t) ∧
-      ((∃ t, c t = true) ∨ (∃ t, τ t = true)) ∧
-      (∀ t, t < q + 5 → Rule30DrivenLeft.L c (fun _ => false) t (-1) = τ t) ∧
-      Rule30DrivenLeft.L c (fun _ => false) (q + 5) (-1) ≠ τ (q + 5) := by
-  have h := exists_periodic_driver_disagreement_of_open_witness (q₀ := 10) (L := 15)
-    (a₀ := 9) (b₀ := 838) (by decide) (by decide) (by decide) (by decide)
-    witness_q10_white witness_q10_black (q - 10)
-  simpa [show 10 + (q - 10) = q by omega, show 15 + (q - 10) = q + 5 by omega] using h
-
-private theorem witness_q19_white :
-    ∀ r, r < 25 → ((iterOpenPairStep r (263177, 219974)).2).testBit 0 = false := by
-  intro r hr
-  match r with
-  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
-  | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 => rfl
-  | _ + 25 => omega
-
-private theorem witness_q19_black :
-    ((iterOpenPairStep 25 (263177, 219974)).2).testBit 0 = true := rfl
-
-/-- Universal `q + 6` plateau lower bound on `OpenWhiteCeiling` for every `q ≥ 19` (from the
-left-shifted `(263177, 219974)` packet). -/
-theorem not_openWhiteCeiling_add_six {q : Nat} (hq : 19 ≤ q) :
-    ¬ OpenWhiteCeiling q (q + 6) := by
-  intro hceil
-  have h19 : OpenWhiteCeiling 19 25 := by
-    have h := openWhiteCeiling_of_add (q := 19) (M := 25) (q - 19)
-    rw [show 19 + (q - 19) = q by omega, show 25 + (q - 19) = q + 6 by omega] at h
-    exact h hceil
-  have hz := h19 263177 219974 (by decide) (by decide) witness_q19_white
-  cases hz
-
-/-- Universal `q + 6` first-disagreement witness for every `q ≥ 19`: agrees on `t < q + 6` and
-first disagrees at `t = q + 6`. -/
-theorem exists_periodic_driver_disagreement_at_add_six {q : Nat} (hq : 19 ≤ q) :
-    ∃ (c τ : Nat → Bool),
-      (∀ t, c (t + q) = c t) ∧
-      (∀ t, τ (t + q) = τ t) ∧
-      ((∃ t, c t = true) ∨ (∃ t, τ t = true)) ∧
-      (∀ t, t < q + 6 → Rule30DrivenLeft.L c (fun _ => false) t (-1) = τ t) ∧
-      Rule30DrivenLeft.L c (fun _ => false) (q + 6) (-1) ≠ τ (q + 6) := by
-  have h := exists_periodic_driver_disagreement_of_open_witness (q₀ := 19) (L := 25)
-    (a₀ := 263177) (b₀ := 219974) (by decide) (by decide) (by decide) (by decide)
-    witness_q19_white witness_q19_black (q - 19)
-  simpa [show 19 + (q - 19) = q by omega, show 25 + (q - 19) = q + 6 by omega] using h
-
-/-- Exact sharpness at `q = 14`: `maxZ(14) = 19` (`OpenWhiteCeiling 14 20 ∧ ¬ OpenWhiteCeiling 14 19`). -/
-theorem openWhiteCeiling_fourteen_sharp :
-    OpenWhiteCeiling 14 20 ∧ ¬ OpenWhiteCeiling 14 19 :=
-  ⟨openWhiteCeiling_fourteen_twenty, not_openWhiteCeiling_add_five (q := 14) (by decide)⟩
 
 end Rule30SidewaysOpenChainPlateaus
 end Ruliology.CellularAutomata
