@@ -868,7 +868,6 @@ public import Ruliology.CellularAutomata.Rule30TwoSidedSidewaysLocks
 public import Ruliology.CellularAutomata.Rule30SidewaysLeftFrontDuality
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111WhiteWall
 public import Ruliology.CellularAutomata.Rule30LeftBand
-public import Ruliology.CellularAutomata.Rule30NinetyCheckerboard
 public import Ruliology.CellularAutomata.Rule30SelfCopy
 public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
 public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
