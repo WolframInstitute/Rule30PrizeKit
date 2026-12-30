@@ -864,6 +864,7 @@ public import Ruliology.CellularAutomata.Rule30CornerScreening
 public import Ruliology.CellularAutomata.Rule30EastLucasAnf
 public import Ruliology.CellularAutomata.Rule30DiagonalWaits
 public import Ruliology.CellularAutomata.Rule30TwoSidedSidewaysLocks
+public import Ruliology.CellularAutomata.Rule30SidewaysLeftFrontDuality
 
 /-!
 # Rule 30 Prize: Lean snapshot
