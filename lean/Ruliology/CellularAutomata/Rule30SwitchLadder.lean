@@ -2,7 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Rule210Clock
 public import Ruliology.CellularAutomata.Rule30RunBoundarySources
-public import Ruliology.CellularAutomata.Rule30DifferenceOrder
+public import Ruliology.CellularAutomata.Rule30GateClocks
 
 /-!
 # The switch ladder: Rule 30 as Rules 90 and 150 with its own pattern as the switch
@@ -20,8 +20,9 @@ one black cell, and `ladder (k + 1)` reads the right neighbours in the pattern o
   from `N = 2 ^ (k + 1)` to `2 N`, as soon as `(p + 1) (p + 2) < N`.** So on a block of length `N`
   the centre has no period up to about the square root of `N`.
 * `two_not_periodic`: hence the centre of rung 2 is not eventually periodic.
-* `edge_white`: on every rung, more and more cells inside the right end are white at the ticks `2 ^ k`.
-* `two_edge`: on rung 2 these are at least about `2 * 2 ^ (k / 2)` cells.
+* `edge_white`: **on every rung `j ≥ 1`, at tick `2 ^ k`, each cell at a distance `d ≥ 1` from the
+  right end with `(d + 1) ^ j < 2 ^ (j + k)` is white**, about `2 * 2 ^ (k / j)` cells.
+  `rung_edge` is the sharper recursive form.
 
 The proof for rung 2. Rung 1 is symmetric about `0` and a switch reads the cell to the right, so
 the switches of rung 2 are symmetric about `-1`. At a power of two a row of rung 2 is its two end
@@ -31,10 +32,11 @@ white cells at the right end then make all these columns white, but the column a
 
 This needs about `2 p` white cells at the right end. The cell at a fixed distance `d` from the
 right end, as a function of the tick, has an identically white difference of some order (`Vanish` of
-`Rule30DifferenceOrder`). On rung 0 the order grows like `d / 2`. By the exact picture the same
-holds on rung 1. One step of rung 2 multiplies by a switch from rung 1, which adds about `d / 2` to
-the order, so on rung 2 the order is at most about `d ^ 2 / 4`. If it is at most `2 ^ k`, the cell
-has period `2 ^ k` and is white at tick `2 ^ k`, as it is at tick 0.
+`Rule30DifferenceOrder`). On rung 0 the order grows like `d / 2`, and by the exact picture the same
+holds on rung 1. A step of a higher rung multiplies by a switch from the rung below, so its order is
+at most a sum of orders from below (`rung_order`), and on rung `j` it is at most `((d + 1) / 2) ^ j + 1`
+(`order_le`). If the order is at most `2 ^ k`, the cell has period `2 ^ k` and is white at tick
+`2 ^ k`, as it is at tick 0.
 
 Limits. Agreement through tick `k` says nothing about later ticks, and nothing here applies to
 Rule 30 itself. For the rungs from 3 on nothing is proved about the centre.
@@ -46,7 +48,8 @@ namespace Ruliology.CellularAutomata.Rule30SwitchLadder
 open Rule30Jen (rule cell EventuallyPeriodic)
 open Rule30Rule210Clock (run90 run90_succ run90_add run90_pow2)
 open Rule30RunBoundarySources (rule90_source_identity)
-open Rule30DifferenceOrder (dif difs difs_succ' difs_xor difs_const difs_two_pow Vanish)
+open Rule30DifferenceOrder (dif difs difs_succ' difs_two_pow Vanish)
+open Rule30GateClocks (vanish_xor vanish_const vanish_comp)
 
 /-- Rule 90 where the switch `m` is off, Rule 150 where it is on. -/
 def next (m x : Int → Bool) (i : Int) : Bool := xor (xor (x (i - 1)) (x (i + 1))) (m i && x i)
@@ -353,7 +356,7 @@ theorem C_side (k s : Nat) (hs : s + 2 ≤ 2 ^ (k + 1)) : C (2 ^ (k + 1) + s) (-
 theorem two_side (k s : Nat) (hs : s + 2 ≤ 2 ^ (k + 1)) :
     ladder 2 (2 ^ (k + 1) + s) (-1) = true := C_side k s hs
 
-/-! ### White cells at the right edge, on every rung -/
+/-! ### The cells near the right end, as functions of the tick -/
 
 /-- The cell at depth `e - 2` from the right edge. -/
 def depth (k e t : Nat) : Bool := ladder k t ((t : Int) + 2 - e)
@@ -382,53 +385,10 @@ theorem depth_succ_step (k e t : Nat) : depth (k + 1) (e + 2) (t + 1) =
     show ((t + 1 : Nat) : Int) + 2 - ((e + 2 : Nat) : Int) = (t : Int) + 2 - ((e + 1 : Nat) : Int) by omega,
     Bool.xor_assoc]
 
-/-- The cells near the right edge have a power of two as period. -/
-theorem depth_period (k e : Nat) : ∀ t, depth k e (t + 2 ^ e) = depth k e t := by
-  have lift {k e : Nat} (h : ∀ t, depth k e (t + 2 ^ e) = depth k e t) (t : Nat) :
-      depth k e (t + 2 ^ (e + 1)) = depth k e t := by
-    rw [Nat.pow_succ, Nat.mul_two, ← Nat.add_assoc, h, h]
-  induction k generalizing e with
-  | zero =>
-    induction e using Nat.strongRecOn with
-    | ind e ih =>
-      by_cases c : e < 2
-      · intro t; rw [depth_out _ _ _ c, depth_out _ _ _ c]
-      · obtain ⟨d, rfl⟩ : ∃ d, e = d + 2 := ⟨e - 2, by omega⟩
-        rw [show 2 ^ (d + 2) = 2 * 2 ^ (d + 1) by rw [Nat.pow_succ 2 (d + 1), Nat.mul_comm]]
-        exact Rule30Diagonals.xor_accum_periodic (depth_zero_step d) (lift (ih d (by omega)))
-  | succ k ihk =>
-    induction e using Nat.strongRecOn with
-    | ind e ih =>
-      by_cases c : e < 2
-      · intro t; rw [depth_out _ _ _ c, depth_out _ _ _ c]
-      · obtain ⟨d, rfl⟩ : ∃ d, e = d + 2 := ⟨e - 2, by omega⟩
-        rw [show 2 ^ (d + 2) = 2 * 2 ^ (d + 1) by rw [Nat.pow_succ 2 (d + 1), Nat.mul_comm]]
-        refine Rule30Diagonals.xor_accum_periodic (depth_succ_step k d) fun t => ?_
-        rw [lift (ih d (by omega)), lift (ihk d), ih (d + 1) (by omega)]
-
-/-- At tick `2 ^ k` the `k - 2` cells inside the right end are white. -/
-theorem edge_white (j k d : Nat) (pos : 0 < d) (h : d + 2 ≤ k) :
-    ladder j (2 ^ k) (((2 ^ k : Nat) : Int) - d) = false := by
-  have many : ∀ m, depth j (d + 2) (m * 2 ^ (d + 2)) = depth j (d + 2) 0 := by
-    intro m
-    induction m with
-    | zero => rw [Nat.zero_mul]
-    | succ m ih => rw [Nat.succ_mul, depth_period, ih]
-  have e := many (2 ^ (k - (d + 2)))
-  rw [← Nat.pow_add, show k - (d + 2) + (d + 2) = k by omega] at e
-  unfold depth at e
-  rw [show ((2 ^ k : Nat) : Int) + 2 - ((d + 2 : Nat) : Int) = ((2 ^ k : Nat) : Int) - d by omega,
-    zero_row] at e
-  rw [e]; exact decide_eq_false (by omega)
-
-/-! ### Rung 2 has far more white cells there -/
+/-! ### Difference orders -/
 
 theorem vanish_of_dif {k : Nat} {g : Nat → Bool} (h : Vanish k (dif g)) : Vanish (k + 1) g := by
   intro t; rw [difs_succ']; exact h t
-
-theorem vanish_xor {k : Nat} {f g : Nat → Bool} (hf : Vanish k f) (hg : Vanish k g) :
-    Vanish k (fun t => xor (f t) (g t)) := by
-  intro t; rw [difs_xor]; simp only [hf t, hg t]; rfl
 
 theorem vanish_white (k : Nat) : Vanish k (fun _ => false) := by
   have h : Vanish 0 (fun _ => false) := fun _ => rfl
@@ -528,73 +488,177 @@ theorem one_order (e : Nat) : Vanish ((e + 1) / 2) (depth 1 e) := by
       simp only [Bool.false_and, Bool.and_false]
       exact vanish_white _
 
-/-- On rung 2 the order grows like a square. -/
-theorem two_order (e : Nat) : Vanish (e * e / 4 + 1) (depth 2 (e + 1)) := by
-  induction e using Nat.strongRecOn with
-  | ind e ih =>
-    rcases e with _ | _ | e
-    · exact depth_white (by omega) _
-    · refine Rule30DifferenceOrder.Vanish.mono (k := 1) (vanish_of_dif ?_) (by omega)
-      rw [dif_of_step (depth_succ_step 1 0)]
-      intro t; simp [difs, depth_out]
-    · show Vanish ((e + 2) * (e + 2) / 4 + 1) (depth 2 (e + 1 + 2))
-      have sq : (e + 2) * (e + 2) = e * e + 4 * e + 4 := by
-        rw [Nat.mul_add, Nat.add_mul]; omega
-      have sq1 : (e + 1) * (e + 1) = e * e + 2 * e + 1 := by
-        rw [Nat.mul_add, Nat.add_mul]; omega
-      have fit : (e + 2) / 2 + (e + 1) * (e + 1) / 4 ≤ (e + 2) * (e + 2) / 4 := by
-        rw [sq, sq1]
-        obtain ⟨a, h | h⟩ : ∃ a, e = 2 * a ∨ e = 2 * a + 1 := ⟨e / 2, by omega⟩ <;> subst h
-        · rw [show 2 * a * (2 * a) = 4 * (a * a) by
-            rw [Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega]
-          omega
-        · rw [show (2 * a + 1) * (2 * a + 1) = 4 * (a * a) + 4 * a + 1 by
-            rw [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega]
-          omega
-      refine vanish_of_dif ?_
-      rw [dif_of_step (depth_succ_step 1 (e + 1))]
-      refine vanish_xor ((ih e (by omega)).mono (by omega)) ?_
-      have sw : Vanish ((e + 2) / 2 - 1 + 1) (fun t => !depth 1 (e + 1) t) := by
-        have h := vanish_xor (k := (e + 2) / 2 - 1 + 1) (f := fun _ => true)
-          (fun t => by rw [difs_const]) ((one_order (e + 1)).mono (by omega))
-        simpa using h
-      exact (vanish_and _ _ _ _ _ rfl sw (ih (e + 1) (by omega))).mono (by omega)
+/-- A bound for the difference order of the cell at distance `d` from the right end of rung `j + 1`:
+on a higher rung it is a sum of the bounds one rung below. -/
+def order : Nat → Nat → Nat
+  | 0, d => (d + 3) / 2
+  | _ + 1, 0 => 1
+  | _ + 1, 1 => 2
+  | j + 1, d + 2 => order j d + order (j + 1) (d + 1)
 
-/-- **On rung 2, at tick `2 ^ k`, every cell at a distance `d ≥ 1` from the right end with
-`(d + 1) ^ 2 < 4 * 2 ^ k` is white.** -/
-theorem two_edge (k d : Nat) (pos : 0 < d) (h : (d + 1) * (d + 1) < 4 * 2 ^ k) :
-    ladder 2 (2 ^ k) (((2 ^ k : Nat) : Int) - d) = false := by
-  have v := (two_order (d + 1)).mono (show _ ≤ 2 ^ k by omega) 0
+theorem order_pos (j d : Nat) : 1 ≤ order j d := by
+  induction j, d using order.induct with
+  | case1 d => simp only [order]; omega
+  | case2 => simp only [order]; omega
+  | case3 => simp only [order]; omega
+  | case4 j d _ ih => simp only [order]; omega
+
+theorem order_mono (j d : Nat) : order j d ≤ order j (d + 1) := by
+  rcases j with _ | j
+  · simp only [order]; omega
+  · rcases d with _ | d
+    · simp only [order]; omega
+    · simp only [order]; omega
+
+/-- **On every rung from 1 on, the cell at a fixed distance from the right end has a difference of
+order `order j d` that is identically white.** -/
+theorem rung_order (j d : Nat) : Vanish (order j d) (depth (j + 1) (d + 2)) := by
+  induction j generalizing d with
+  | zero => simp only [order]; exact one_order (d + 2)
+  | succ j ihj =>
+    induction d using Nat.strongRecOn with
+    | ind d ih =>
+      rcases d with _ | _ | d
+      · refine vanish_of_dif (k := 0) ?_
+        rw [dif_of_step (depth_succ_step (j + 1) 0)]
+        intro t; simp [difs, depth_out]
+      · refine vanish_of_dif (k := 1) ?_
+        rw [dif_of_step (depth_succ_step (j + 1) 1)]
+        simp only [depth_out _ 1 _ (by omega), Bool.not_false, Bool.true_and, Bool.false_xor]
+        exact ih 0 (by omega)
+      · have a := order_pos j d
+        have b := order_pos (j + 1) (d + 1)
+        have low : order (j + 1) d ≤ order (j + 1) (d + 1) := order_mono _ _
+        show Vanish (order j d + order (j + 1) (d + 1)) (depth (j + 1 + 1) (d + 2 + 2))
+        rw [show order j d + order (j + 1) (d + 1) = order j d + order (j + 1) (d + 1) - 1 + 1 by omega]
+        refine vanish_of_dif ?_
+        rw [dif_of_step (depth_succ_step (j + 1) (d + 2))]
+        refine vanish_xor ((ih d (by omega)).mono (by omega)) ?_
+        have sw := ihj d
+        rw [show order j d = order j d - 1 + 1 by omega] at sw
+        have cl := ih (d + 1) (by omega)
+        rw [show order (j + 1) (d + 1) = order (j + 1) (d + 1) - 1 + 1 by omega] at cl
+        exact (vanish_and _ _ _ _ _ rfl (vanish_comp (fun b => !b) sw) cl).mono (by omega)
+
+/-- **White cells inside the right end, on every rung.** At tick `2 ^ k` the cell at distance
+`d ≥ 1` from the right end of rung `j + 1` is white as soon as `order j d ≤ 2 ^ k`. -/
+theorem rung_edge (j k d : Nat) (pos : 0 < d) (h : order j d ≤ 2 ^ k) :
+    ladder (j + 1) (2 ^ k) (((2 ^ k : Nat) : Int) - d) = false := by
+  have v := (rung_order j d).mono h 0
   rw [difs_two_pow] at v
   unfold depth at v
   simp only at v
   rw [zero_row, decide_eq_false (by omega), Bool.xor_false, Nat.zero_add] at v
-  rwa [show ((2 ^ k : Nat) : Int) + 2 - ((d + 1 + 1 : Nat) : Int) = ((2 ^ k : Nat) : Int) - d by omega] at v
+  rwa [show ((2 ^ k : Nat) : Int) + 2 - ((d + 2 : Nat) : Int) = ((2 ^ k : Nat) : Int) - d by omega] at v
+
+theorem pow_add_le (x y n : Nat) : x ^ (n + 1) + y ^ (n + 1) ≤ (x + y) ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have a := Nat.mul_le_mul_right (x + y) ih
+    rw [Nat.add_mul, Nat.mul_add, Nat.mul_add] at a
+    rw [Nat.pow_succ x (n + 1), Nat.pow_succ y (n + 1), Nat.pow_succ (x + y) (n + 1)]
+    omega
+
+theorem pow_step (i d : Nat) (hd : 2 ≤ d) :
+    2 * (d - 1) ^ (i + 2) + d ^ (i + 3) + 2 ^ (i + 3) ≤ (d + 1) ^ (i + 3) := by
+  have grow : d ^ (i + 2) + 2 * d ^ (i + 1) ≤ (d + 1) ^ (i + 2) := by
+    have m : d ^ i ≤ (d + 1) ^ i := Nat.pow_le_pow_left (by omega) i
+    calc d ^ (i + 2) + 2 * d ^ (i + 1) = d ^ i * (d * d + 2 * d) := by
+          rw [Nat.pow_succ, Nat.pow_succ, Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm 2]
+      _ ≤ (d + 1) ^ i * ((d + 1) * (d + 1)) :=
+          Nat.mul_le_mul m (by rw [Nat.mul_add, Nat.add_mul]; omega)
+      _ = (d + 1) ^ (i + 2) := by rw [Nat.pow_succ, Nat.pow_succ, Nat.mul_assoc]
+  have a : (d - 1) ^ (i + 2) ≤ d ^ (i + 2) := Nat.pow_le_pow_left (by omega) _
+  have b : 2 ^ (i + 2) ≤ d ^ (i + 2) := Nat.pow_le_pow_left hd _
+  have c : d ^ (i + 3) + 2 * d ^ (i + 2) ≤ (d + 1) ^ (i + 2) * d := by
+    have c := Nat.mul_le_mul_right d grow
+    rw [Nat.add_mul, Nat.mul_assoc] at c
+    exact c
+  have e : (d - 1) ^ (i + 2) + 2 ^ (i + 2) ≤ (d - 1 + 2) ^ (i + 2) := pow_add_le (d - 1) 2 (i + 1)
+  rw [show d - 1 + 2 = d + 1 by omega] at e
+  rw [Nat.pow_succ (d + 1) (i + 2), Nat.mul_add, Nat.mul_one, Nat.pow_succ 2 (i + 2)]
+  omega
+
+/-- The bound in closed form: on rung `j` it grows like `(d / 2) ^ j`. -/
+theorem order_le (j d : Nat) : 2 ^ (j + 1) * (order j d - 1) ≤ (d + 1) ^ (j + 1) := by
+  rcases j with _ | j
+  · rw [Nat.zero_add, Nat.pow_one, Nat.pow_one]; simp only [order]; omega
+  · induction j generalizing d with
+    | zero =>
+      have sq : ∀ d, order 1 d = (d + 1) * (d + 1) / 4 + 1 := by
+        intro d
+        induction d using Nat.strongRecOn with
+        | ind d ih =>
+          rcases d with _ | _ | d
+          · rfl
+          · rfl
+          · simp only [order]
+            rw [ih (d + 1) (by omega)]
+            obtain ⟨a, h | h⟩ : ∃ a, d = 2 * a ∨ d = 2 * a + 1 := ⟨d / 2, by omega⟩ <;> subst h
+            · rw [show (2 * a + 1 + 1) * (2 * a + 1 + 1) = 4 * (a * a) + 8 * a + 4 by
+                  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega,
+                show (2 * a + 2 + 1) * (2 * a + 2 + 1) = 4 * (a * a) + 12 * a + 9 by
+                  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega]
+              omega
+            · rw [show (2 * a + 1 + 1 + 1) * (2 * a + 1 + 1 + 1) = 4 * (a * a) + 12 * a + 9 by
+                  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega,
+                show (2 * a + 1 + 2 + 1) * (2 * a + 1 + 2 + 1) = 4 * (a * a) + 16 * a + 16 by
+                  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm a 2 a]; omega]
+              omega
+      show 2 ^ 2 * (order 1 d - 1) ≤ (d + 1) ^ 2
+      rw [sq, show (d + 1) ^ 2 = (d + 1) * (d + 1) by rw [Nat.pow_succ, Nat.pow_one]]
+      omega
+    | succ j ihj =>
+      induction d with
+      | zero => simp [order]
+      | succ d ihd =>
+        rcases d with _ | d
+        · simp [order]
+        · have a := ihj d
+          have b := order_pos (j + 1) d
+          have c := order_pos (j + 1 + 1) (d + 1)
+          have p := pow_step j (d + 2) (by omega)
+          rw [show d + 2 - 1 = d + 1 by omega] at p
+          simp only [order]
+          rw [show order (j + 1) d + order (j + 1 + 1) (d + 1) - 1 =
+            (order (j + 1) d - 1) + (order (j + 1 + 1) (d + 1) - 1) + 1 by omega, Nat.mul_add, Nat.mul_add,
+            Nat.mul_one]
+          have a' : 2 ^ (j + 1 + 1 + 1) * (order (j + 1) d - 1) ≤ 2 * (d + 1) ^ (j + 1 + 1) := by
+            rw [Nat.pow_succ 2 (j + 1 + 1), Nat.mul_comm _ 2, Nat.mul_assoc]
+            exact Nat.mul_le_mul_left 2 a
+          exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add a' ihd) _) p
+
+/-- **The white edge in closed form, on every rung `j ≥ 1`**: at tick `2 ^ k` every cell at a
+distance `d ≥ 1` from the right end with `(d + 1) ^ j < 2 ^ (j + k)` is white, that is, about
+`2 * 2 ^ (k / j)` cells. -/
+theorem edge_white (j k d : Nat) (hj : 1 ≤ j) (pos : 0 < d) (h : (d + 1) ^ j < 2 ^ (j + k)) :
+    ladder j (2 ^ k) (((2 ^ k : Nat) : Int) - d) = false := by
+  obtain ⟨j, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  refine rung_edge j k d pos ?_
+  have a := Nat.lt_of_le_of_lt (order_le j d) h
+  rw [Nat.pow_add 2 (j + 1) k] at a
+  have b := Nat.lt_of_mul_lt_mul_left a
+  omega
 
 /-! ### The theorem -/
 
-/-- **Every period of the centre of rung 2 breaks inside one block.** For `p ≥ 1` and a block from
-`N = 2 ^ (k + 1)` to `2 N` with `(p + 1) (p + 2) < N`, two ticks of the block at distance `p` have
-different colours at the centre. -/
-theorem two_block (p k : Nat) (hp : 1 ≤ p) (h : (p + 1) * (p + 2) < 2 ^ (k + 1)) :
+/-- A period `p` of the centre of rung 2 breaks inside the block from `N = 2 ^ (k + 1)` to `2 N` if
+the `2 p + 2` cells inside the right end are white at tick `N`. -/
+theorem block_of_edge (p k : Nat) (hp : 1 ≤ p) (big : p + 2 < 2 ^ (k + 1))
+    (edge : ∀ d, 0 < d → d ≤ 2 * p + 2 →
+      ladder 2 (2 ^ (k + 1)) (((2 ^ (k + 1) : Nat) : Int) - d) = false) :
     ∃ t, 2 ^ (k + 1) ≤ t ∧ t + p + 2 < 2 ^ (k + 2) ∧ ladder 2 (t + p) 0 ≠ ladder 2 t 0 := by
   apply Classical.byContradiction
   intro none
   have per (t : Nat) (a : 2 ^ (k + 1) ≤ t) (b : t + p + 2 < 2 ^ (k + 2)) : C (t + p) 0 = C t 0 :=
     Classical.byContradiction fun c => none ⟨t, a, b, c⟩
-  have big : p + 2 ≤ (p + 1) * (p + 2) := Nat.le_mul_of_pos_left _ (by omega)
   have cone := B_cone k
   have side := C_side k
   have edge (d : Nat) (a : 0 < d) (b : d ≤ 2 * p + 2) :
-      C (2 ^ (k + 1)) (((2 ^ (k + 1) : Nat) : Int) - d) = false := by
-    refine two_edge (k + 1) d a (Nat.lt_of_le_of_lt (Nat.mul_le_mul (show d + 1 ≤ 2 * p + 3 by omega)
-      (show d + 1 ≤ 2 * p + 3 by omega)) ?_)
-    have x : (2 * p + 3) * (2 * p + 3) = 4 * (p * p) + 12 * p + 9 := by
-      rw [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm p 2 p]; omega
-    have y : (p + 1) * (p + 2) = p * p + 3 * p + 2 := by rw [Nat.mul_add, Nat.add_mul]; omega
-    omega
+      C (2 ^ (k + 1)) (((2 ^ (k + 1) : Nat) : Int) - d) = false := edge d a b
   rw [Nat.pow_succ 2 (k + 1)] at per
-  generalize 2 ^ (k + 1) = N at h big cone side edge per
+  generalize 2 ^ (k + 1) = N at big cone side edge per
   -- inside the cone the machine is Rule 150
   have pure (s : Nat) (i : Int) (lo : -1 ≤ i) (hi : i + 1 + s < N) :
       C (N + s + 1) i = xor (xor (C (N + s) (i - 1)) (C (N + s) (i + 1))) (C (N + s) i) := by
@@ -661,6 +725,21 @@ theorem two_block (p k : Nat) (hp : 1 ≤ p) (h : (p + 1) * (p + 2) < 2 ^ (k + 1
   have last := (down (N + 1 - (p + 3)) (-1) (by omega) (by omega)).1 0 hp
   rw [side 0 (by omega)] at last
   cases last
+
+/-- **Every period of the centre of rung 2 breaks inside one block.** For `p ≥ 1` and a block from
+`N = 2 ^ (k + 1)` to `2 N` with `(p + 1) (p + 2) < N`, two ticks of the block at distance `p` have
+different colours at the centre. -/
+theorem two_block (p k : Nat) (hp : 1 ≤ p) (h : (p + 1) * (p + 2) < 2 ^ (k + 1)) :
+    ∃ t, 2 ^ (k + 1) ≤ t ∧ t + p + 2 < 2 ^ (k + 2) ∧ ladder 2 (t + p) 0 ≠ ladder 2 t 0 := by
+  have big : p + 2 ≤ (p + 1) * (p + 2) := Nat.le_mul_of_pos_left _ (by omega)
+  refine block_of_edge p k hp (by omega) fun d a b => edge_white 2 (k + 1) d (by omega) a ?_
+  rw [Nat.pow_add 2 2 (k + 1), Nat.pow_succ (d + 1) 1, Nat.pow_one]
+  refine Nat.lt_of_le_of_lt (Nat.mul_le_mul (show d + 1 ≤ 2 * p + 3 by omega)
+    (show d + 1 ≤ 2 * p + 3 by omega)) ?_
+  have x : (2 * p + 3) * (2 * p + 3) = 4 * (p * p) + 12 * p + 9 := by
+    rw [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm p 2 p]; omega
+  have y : (p + 1) * (p + 2) = p * p + 3 * p + 2 := by rw [Nat.mul_add, Nat.add_mul]; omega
+  omega
 
 /-- **The centre of rung 2 is not eventually periodic.** -/
 theorem two_not_periodic : ¬ EventuallyPeriodic (fun t => ladder 2 t 0) := by
