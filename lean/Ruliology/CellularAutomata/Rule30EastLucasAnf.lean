@@ -1,52 +1,39 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30RightWall
 public import Ruliology.CellularAutomata.Rule30WedgeParity
 public import Ruliology.CellularAutomata.Rule30MahlerLucasEastAlgebra
 
 /-!
-# Backward right-edge Lucas ANF and five-step periodic diagonal recoil for Rule 30
+# Backward right-edge reconstruction and Lucas top-monomial ANF for Rule 30
 
-Three theorems concern Rule 30 in moving coordinates. At the right edge we
-reconstruct earlier rows. Along left-moving diagonals we bound the wait for a black cell.
+Two results analyze backward iteration `Rule30RightWall.previousN` along the right edge of Rule 30:
 
-1. Backward right-edge uniqueness and exact Lucas top-monomial ANF:
-   `Rule30RightWall.previous` inverts `Rule30RightWall.step`. Its `s`-fold iterate is
-   `Rule30RightWall.previousN s`. Any two right-edge rows `e₁, e₂` with `e₁ 0 = e₂ 0`
-   that satisfy the same backward-shrinking boundary values `previousN (B - j / 2) e j = target j`
-   for `1 ≤ j ≤ B` agree on all indices `0 ≤ j ≤ B` (`east_half_unique`). Summing over variables
-   `1, …, j - 2` via `Rule30WedgeParity.psum` with bit `0` black and all bits above `j - 2` white defines the top-monomial
-   algebraic normal form coefficient `anfTop s j`. It satisfies the two-term Pascal recurrence
-   `anfTop (s + 2) j = xor (anfTop (s + 1) (j - 2)) (anfTop s j)` for `j ≥ 5` and equals the exact
-   modulo-2 binomial coefficient `Rule30MahlerLucasEastAlgebra.binom2 (s + k) (2 * k - 1)` for even
-   `j = 2 * k` and `binom2 (s + k - 1) (2 * k)` for odd `j = 2 * k + 1` (`s ≥ 1`, `k ≥ 2`), giving
-   `anfTop (m + 1) (2 * m + 1) = true` and `anfTop m (2 * m) = false` for all `m ≥ 2`
-   (`east_lucas_anf`).
+1. Arbitrary-depth uniqueness (`east_half_unique`): because bit `j` enters
+   `Rule30RightWall.previousN s e j` linearly for every `s`, any two right-edge rows `e₁, e₂` with
+   `e₁ 0 = e₂ 0` satisfying `previousN (σ j) e₁ j = previousN (σ j) e₂ j` for all `1 ≤ j ≤ B`
+   (for any depth schedule `σ : Nat → Nat`) agree on all indices `0 ≤ j ≤ B`.
 
-2. Five-step recoil bound on periodic Rule 30 diagonal trajectories:
-   For `P ≥ 4`, let each diagonal be `P`-periodic in time and contain a black cell. Assume
-   `b (m + 2) (t + 1) = Rule30Jen.rule (b m t) (b (m + 1) t) (b (m + 2) t)` with wait times
-   `1 ≤ w m ≤ P` as defined by `PeriodicDiagTraj`. Every adjacent pair
-   obeys `w m + w (m + 1) ≤ 2 * P - 1`, every five consecutive wait times obey
-   `w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4) ≤ 3 * P + 2`, and every `L`-periodic wait
-   sequence obeys `5 * waitSum w 0 L ≤ L * (3 * P + 2)` (`periodic_diagonal_recoil_five`).
+2. Exact Lucas top-monomial ANF (`east_lucas_anf`): summing over variables `1, ..., j - 2` via
+   `Rule30WedgeParity.psum` with bit `0` black and all bits above `j - 2` white defines the
+   top-monomial algebraic normal form coefficient `anfTop s j`. It satisfies the two-term Pascal
+   recurrence `anfTop (s + 2) j = xor (anfTop (s + 1) (j - 2)) (anfTop s j)` for `j ≥ 5` and equals
+   `Rule30MahlerLucasEastAlgebra.binom2 (s + k) (2 * k - 1)` for even `j = 2 * k` and
+   `binom2 (s + k - 1) (2 * k)` for odd `j = 2 * k + 1` (`s ≥ 1`, `k ≥ 2`), giving
+   `anfTop (m + 1) (2 * m + 1) = true` and `anfTop m (2 * m) = false` for all `m ≥ 2`.
 
 Rule 30 Prize Problems 1 to 3 remain open.
 -/
 
 @[expose] public section
 
-namespace Ruliology.CellularAutomata.Rule30EastLucasAnfAndRecoilFive
+namespace Ruliology.CellularAutomata.Rule30EastLucasAnf
 
 set_option autoImplicit false
 
-open Rule30Jen (rule)
 open Rule30RightWall (previous previousN)
 open Rule30WedgeParity (upd upd_same upd_other upd_comm psum psum_xor Indep psum_indep psum_const)
 open Rule30MahlerLucasEastAlgebra (binom2 subset_bits pascal degree_outside diagonal_unit basis_period)
-
-/-! ### Part 1: Backward right-edge uniqueness and exact Lucas top-monomial ANF -/
 
 /-- Top-monomial ANF coefficient of `Rule30RightWall.previousN s (upd e 0 true) j` over
 variables `1, ..., j - 2` (with variables above `j - 2` fixed to `false`). -/
@@ -117,13 +104,14 @@ private theorem previousN_linear_last (s : Nat) :
     rw [Rule30RightWall.previousN, Rule30RightWall.previousN, hstep]
     exact ih j e₁ e₂ hj h
 
-/-- Uniqueness of the backward-shrinking right-edge boundary system for all `B : Nat`:
+/-- Uniqueness of backward right-edge reconstruction at arbitrary depths `σ : Nat → Nat`:
 any two right-edge rows `e₁, e₂` with `e₁ 0 = e₂ 0` satisfying
-`Rule30RightWall.previousN (B - j / 2) e j = target j` for all `1 ≤ j ≤ B` agree on `0 ≤ j ≤ B`. -/
-theorem east_half_unique (B : Nat) (target : Nat → Bool) (e₁ e₂ : Nat → Bool)
+`Rule30RightWall.previousN (σ j) e₁ j = Rule30RightWall.previousN (σ j) e₂ j` for all
+`1 ≤ j ≤ B` agree on `0 ≤ j ≤ B`. -/
+theorem east_half_unique (B : Nat) (σ : Nat → Nat) (e₁ e₂ : Nat → Bool)
     (h0 : e₁ 0 = e₂ 0)
-    (h₁ : ∀ j, 1 ≤ j → j ≤ B → Rule30RightWall.previousN (B - j / 2) e₁ j = target j)
-    (h₂ : ∀ j, 1 ≤ j → j ≤ B → Rule30RightWall.previousN (B - j / 2) e₂ j = target j) :
+    (hEq : ∀ j, 1 ≤ j → j ≤ B →
+      Rule30RightWall.previousN (σ j) e₁ j = Rule30RightWall.previousN (σ j) e₂ j) :
     ∀ j, j ≤ B → e₁ j = e₂ j := by
   intro j
   induction j using Nat.strongRecOn with
@@ -132,9 +120,9 @@ theorem east_half_unique (B : Nat) (target : Nat → Bool) (e₁ e₂ : Nat → 
     cases j with
     | zero => exact h0
     | succ j' =>
-      have hlin := previousN_linear_last (B - (j' + 1) / 2) (j' + 1) e₁ e₂ (by omega)
+      have hlin := previousN_linear_last (σ (j' + 1)) (j' + 1) e₁ e₂ (by omega)
         (fun i hi => ih i hi (by omega))
-      rw [h₁ (j' + 1) (by omega) hjB, h₂ (j' + 1) (by omega) hjB] at hlin
+      rw [hEq (j' + 1) (by omega) hjB] at hlin
       cases h1v : e₁ (j' + 1) <;> cases h2v : e₂ (j' + 1) <;> simp [h1v, h2v] at hlin ⊢
 
 private theorem binom2_pascal2 (n r : Nat) :
@@ -817,403 +805,4 @@ theorem east_lucas_anf :
   · rw [hOdd m (m + 1) hm (by omega), show m + 1 + m - 1 = 2 * m by omega, diagonal_unit]
   · rw [hEven m m hm (by omega), show m + m = 2 * m by omega, binom2_pred_even m (by omega)]
 
-/-! ### Part 2: Five-step recoil bound on periodic Rule 30 diagonal trajectories -/
-
-/-- A nonzero `P`-periodic sequence of Rule 30 diagonals (`P ≥ 4`) satisfying
-`b (m + 2) (t + 1) = Rule30Jen.rule (b m t) (b (m + 1) t) (b (m + 2) t)`, together with phases
-`p` and first-hit wait times `1 ≤ w m ≤ P`. -/
-def PeriodicDiagTraj (P : Nat) (b : Nat → Nat → Bool) (p w : Nat → Nat) : Prop :=
-  4 ≤ P ∧
-  (∀ m t, b m (t + P) = b m t) ∧
-  (∀ m, ∃ t, b m t = true) ∧
-  (∀ m t, b (m + 2) (t + 1) = Rule30Jen.rule (b m t) (b (m + 1) t) (b (m + 2) t)) ∧
-  (∀ m, 1 ≤ w m) ∧
-  (∀ m, w m ≤ P) ∧
-  (∀ m, p (m + 1) = p m + w m) ∧
-  (∀ m j, j < w m - 1 → b m (p m + j) = false) ∧
-  (∀ m, b m (p m + w m - 1) = true)
-
-/-- Sum of `L` consecutive wait times starting at index `m₀`. -/
-def waitSum (w : Nat → Nat) (m₀ : Nat) : Nat → Nat
-  | 0 => 0
-  | L + 1 => waitSum w m₀ L + w (m₀ + L)
-
-private theorem traj_per_mod {P : Nat} {b : Nat → Nat → Bool} (hP : 4 ≤ P)
-    (hPer : ∀ m t, b m (t + P) = b m t) (m t₁ t₂ : Nat) (h : t₁ % P = t₂ % P) :
-    b m t₁ = b m t₂ := by
-  have h1 := Rule30Jen.periodic_mul (f := b m) (T := 0) (P := P)
-    (fun t _ => hPer m t) (t₁ / P) (t₁ % P) (Nat.zero_le _)
-  have h2 := Rule30Jen.periodic_mul (f := b m) (T := 0) (P := P)
-    (fun t _ => hPer m t) (t₂ / P) (t₂ % P) (Nat.zero_le _)
-  have hP0 : 0 < P := by omega
-  rw [show t₁ % P + t₁ / P * P = t₁ by
-    have := Nat.div_add_mod t₁ P; rw [Nat.mul_comm] at this; omega] at h1
-  rw [show t₂ % P + t₂ / P * P = t₂ by
-    have := Nat.div_add_mod t₂ P; rw [Nat.mul_comm] at this; omega] at h2
-  rw [h1, h2, h]
-
-private theorem traj_zero_gap_cap {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) (m : Nat) :
-    w m + w (m + 1) ≤ 2 * P - 1 := by
-  obtain ⟨hP, hPer, hNz, hR30, _, hw_le, hp_next, hb_zero, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hwm : w m = P := by have := hw_le m; have := hw_le (m + 1); omega
-  have hwm1 : w (m + 1) = P := by have := hw_le m; have := hw_le (m + 1); omega
-  have hp1 : p (m + 1) = p m + P := by rw [hp_next, hwm]
-  have h1m : b m (p m + P - 1) = true := by
-    have := hb_one m; rwa [hwm] at this
-  have h1m1 : b (m + 1) (p m + P - 1) = true := by
-    have := hb_one (m + 1); rw [hp1, hwm1] at this
-    have hm : (p m + P + P - 1) % P = (p m + P - 1) % P := by
-      rw [show p m + P + P - 1 = (p m + P - 1) + P by omega]
-      exact Nat.add_mod_right _ P
-    rwa [traj_per_mod hP hPer (m + 1) _ _ hm] at this
-  have hz0 : b (m + 2) (p m + P) = false := by
-    have hr := hR30 m (p m + P - 1)
-    rw [show p m + P - 1 + 1 = p m + P by omega, h1m, h1m1] at hr
-    simpa [rule] using hr
-  have hzAll : ∀ j, j ≤ P - 1 → b (m + 2) (p m + P + j) = false := by
-    intro j
-    induction j with
-    | zero => intro _; simpa using hz0
-    | succ j ih =>
-      intro hj
-      have hbm : b m (p m + P + j) = false := by
-        rw [show p m + P + j = (p m + j) + P by omega, hPer]
-        exact hb_zero m j (by omega)
-      have hbm1 : b (m + 1) (p m + P + j) = false := by
-        rw [← hp1]
-        exact hb_zero (m + 1) j (by omega)
-      have hr := hR30 m (p m + P + j)
-      rw [show p m + P + j + 1 = p m + P + (j + 1) by omega, hbm, hbm1, ih (by omega)] at hr
-      simpa [rule] using hr
-  obtain ⟨t, ht⟩ := hNz (m + 2)
-  let j := (t + P - (p m + P) % P) % P
-  have hj : j ≤ P - 1 := by
-    have := Nat.mod_lt (t + P - (p m + P) % P) (by omega : 0 < P); omega
-  have hmod : (p m + P + j) % P = t % P := by
-    have hlt : (p m + P) % P < P := Nat.mod_lt _ (by omega)
-    have hsum : (p m + P) % P + (t + P - (p m + P) % P) = t + P := by omega
-    calc (p m + P + j) % P
-        = ((p m + P) % P + (t + P - (p m + P) % P) % P % P) % P := by rw [Nat.add_mod]
-      _ = ((p m + P) % P % P + (t + P - (p m + P) % P) % P) % P := by rw [Nat.mod_mod, Nat.mod_mod]
-      _ = ((p m + P) % P + (t + P - (p m + P) % P)) % P := by rw [← Nat.add_mod]
-      _ = (t + P) % P := by rw [hsum]
-      _ = t % P := Nat.add_mod_right t P
-  have hfalse := hzAll j hj
-  rw [traj_per_mod hP hPer (m + 2) _ _ hmod, ht] at hfalse
-  exact absurd hfalse (by decide)
-
-private theorem traj_no_P_then_1 {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) (m : Nat) (h1 : w (m + 2) = 1) :
-    w (m + 1) ≤ P - 1 := by
-  obtain ⟨hP, hPer, _, hR30, hw_ge, hw_le, hp_next, _, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hwm1 : w (m + 1) = P := by have := hw_le (m + 1); omega
-  have hbm : b m (p (m + 1) - 1) = true := by
-    have := hb_one m; rw [← hp_next m] at this; exact this
-  have hbm1 : b (m + 1) (p (m + 1) - 1) = true := by
-    have := hb_one (m + 1); rw [hwm1] at this
-    have hmod : (p (m + 1) + P - 1) % P = (p (m + 1) - 1) % P := by
-      have : 1 ≤ p (m + 1) := by have := hp_next m; have := hw_ge m; omega
-      rw [show p (m + 1) + P - 1 = (p (m + 1) - 1) + P by omega]
-      exact Nat.add_mod_right _ P
-    rwa [traj_per_mod hP hPer (m + 1) _ _ hmod] at this
-  have hbm2 : b (m + 2) (p (m + 1)) = false := by
-    have hge1 : 1 ≤ p (m + 1) := by have := hp_next m; have := hw_ge m; omega
-    have hr := hR30 m (p (m + 1) - 1)
-    rw [show p (m + 1) - 1 + 1 = p (m + 1) by omega, hbm, hbm1] at hr
-    simpa [rule] using hr
-  have hbm2_one : b (m + 2) (p (m + 1)) = true := by
-    have := hb_one (m + 2)
-    rw [h1, show p (m + 2) + 1 - 1 = p (m + 2) by omega, hp_next (m + 1), hwm1, hPer] at this
-    exact this
-  rw [hbm2] at hbm2_one
-  exact absurd hbm2_one (by decide)
-
-private theorem traj_arc_A {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) (m : Nat)
-    (h2 : 2 ≤ w (m + 2)) (hlt : w (m + 1) ≤ P - 1) :
-    w m + w (m + 1) ≤ P := by
-  obtain ⟨hP, hPer, _, hR30, hw_ge, _, hp_next, hb_zero, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hbm2 : b (m + 2) (p (m + 2)) = false := by
-    have := hb_zero (m + 2) 0 (by omega); simpa using this
-  have hge1 : 1 ≤ p (m + 2) := by
-    have hp2 : p (m + 2) = p (m + 1) + w (m + 1) := hp_next (m + 1)
-    have := hw_ge (m + 1); omega
-  have hbm1 : b (m + 1) (p (m + 2) - 1) = true := by
-    have := hb_one (m + 1); rw [← hp_next (m + 1)] at this; exact this
-  have hr := hR30 m (p (m + 2) - 1)
-  rw [show p (m + 2) - 1 + 1 = p (m + 2) by omega, hbm2, hbm1] at hr
-  have hbm_one : b m (p (m + 2) - 1) = true := by
-    cases hb : b m (p (m + 2) - 1)
-    · rw [hb] at hr; simp [rule] at hr
-    · rfl
-  let d := w m + w (m + 1) - P - 1
-  have hd_lt : d < w m - 1 := by omega
-  have hbm_zero : b m (p m + d) = false := hb_zero m d hd_lt
-  have hmod : (p (m + 2) - 1) % P = (p m + d) % P := by
-    have hp2 : p (m + 2) = p m + w m + w (m + 1) := by
-      rw [hp_next (m + 1), hp_next m]
-    rw [hp2, show p m + w m + w (m + 1) - 1 = (p m + d) + P by omega]
-    exact Nat.add_mod_right _ P
-  rw [traj_per_mod hP hPer m _ _ hmod, hbm_zero] at hbm_one
-  exact absurd hbm_one (by decide)
-
-private theorem traj_arc_B {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) (m : Nat)
-    (h2 : 2 ≤ w (m + 2)) (heq : w (m + 1) = P) :
-    w m + w (m + 2) ≤ P + 1 := by
-  have hgap := traj_zero_gap_cap tr m
-  obtain ⟨hP, hPer, _, hR30, _, hw_le, hp_next, hb_zero, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hwm2_le : w (m + 2) ≤ P := hw_le (m + 2)
-  have hwm_le : w m ≤ P - 1 := by omega
-  have hbm1_zero : b (m + 1) (p (m + 2) + w (m + 2) - 2) = false := by
-    have hp2 : p (m + 2) = p (m + 1) + P := by rw [hp_next (m + 1), heq]
-    rw [hp2, show p (m + 1) + P + w (m + 2) - 2 = (p (m + 1) + (w (m + 2) - 2)) + P by omega, hPer]
-    exact hb_zero (m + 1) (w (m + 2) - 2) (by omega)
-  have hbm2_zero : b (m + 2) (p (m + 2) + w (m + 2) - 2) = false := by
-    rw [show p (m + 2) + w (m + 2) - 2 = p (m + 2) + (w (m + 2) - 2) by omega]
-    exact hb_zero (m + 2) (w (m + 2) - 2) (by omega)
-  have hbm2_one : b (m + 2) (p (m + 2) + w (m + 2) - 1) = true := hb_one (m + 2)
-  have hr := hR30 m (p (m + 2) + w (m + 2) - 2)
-  rw [show p (m + 2) + w (m + 2) - 2 + 1 = p (m + 2) + w (m + 2) - 1 by omega,
-      hbm2_one, hbm1_zero, hbm2_zero] at hr
-  have hbm_one : b m (p (m + 2) + w (m + 2) - 2) = true := by
-    cases hb : b m (p (m + 2) + w (m + 2) - 2)
-    · rw [hb] at hr; simp [rule] at hr
-    · rfl
-  let d := w m + w (m + 2) - P - 2
-  have hd_lt : d < w m - 1 := by omega
-  have hbm_zero : b m (p m + d) = false := hb_zero m d hd_lt
-  have hmod : (p (m + 2) + w (m + 2) - 2) % P = (p m + d) % P := by
-    have hp2 : p (m + 2) = p m + w m + P := by
-      rw [hp_next (m + 1), hp_next m, heq]
-    rw [hp2, show p m + w m + P + w (m + 2) - 2 = ((p m + d) + P) + P by omega]
-    rw [Nat.add_mod_right, Nat.add_mod_right]
-  rw [traj_per_mod hP hPer m _ _ hmod, hbm_zero] at hbm_one
-  exact absurd hbm_one (by decide)
-
-private theorem recoil5_subcase {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w)
-    (hw2 : w 2 = 1) (hw3_lt : w 3 < P) (hw4_ge : 2 ≤ w 4) :
-    w 1 + w 3 + w 4 ≤ 2 * P := by
-  have hw1_le : w 1 ≤ P - 1 := traj_no_P_then_1 tr 0 hw2
-  obtain ⟨hP, hPer, _, hR30, hw_ge, hw_le, hp_next, hb_zero, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hw4_le : w 4 ≤ P := hw_le 4
-  have hp3 : p 3 = p 2 + 1 := by rw [hp_next 2, hw2]
-  have hp4 : p 4 = p 2 + 1 + w 3 := by rw [hp_next 3, hp3]
-  have hp2 : p 2 = p 1 + w 1 := hp_next 1
-  have hb4_p2 : b 4 (p 2) = false := by
-    let j := P - 1 - w 3
-    have hj : j < w 4 - 1 := by omega
-    have h0 := hb_zero 4 j hj
-    have hmod : (p 4 + j) % P = p 2 % P := by
-      rw [hp4, show p 2 + 1 + w 3 + j = p 2 + P by omega]
-      exact Nat.add_mod_right _ P
-    rw [← traj_per_mod hP hPer 4 _ _ hmod]; exact h0
-  have hb4_p2_1 : b 4 (p 2 + 1) = false := by
-    let j := P - w 3
-    have hj : j < w 4 - 1 := by omega
-    have h0 := hb_zero 4 j hj
-    have hmod : (p 4 + j) % P = (p 2 + 1) % P := by
-      rw [hp4, show p 2 + 1 + w 3 + j = (p 2 + 1) + P by omega]
-      exact Nat.add_mod_right _ P
-    rw [← traj_per_mod hP hPer 4 _ _ hmod]; exact h0
-  have hb2_p2 : b 2 (p 2) = true := by
-    have := hb_one 2; rw [hw2] at this; simpa using this
-  have hb3_p2 : b 3 (p 2) = true := by
-    have hr := hR30 2 (p 2)
-    rw [hb4_p2_1, hb2_p2, hb4_p2] at hr
-    cases hb : b 3 (p 2)
-    · rw [hb] at hr; simp [rule] at hr
-    · rfl
-  have hge1 : 1 ≤ p 2 := by have := hw_ge 1; omega
-  have hb1_m1 : b 1 (p 2 - 1) = true := by
-    have := hb_one 1; rw [← hp2] at this; exact this
-  have hb3_m1 : b 3 (p 2 - 1) = false := by
-    have hr := hR30 1 (p 2 - 1)
-    rw [show p 2 - 1 + 1 = p 2 by omega, hb3_p2, hb1_m1] at hr
-    cases h2 : b 2 (p 2 - 1) <;> cases h3 : b 3 (p 2 - 1) <;>
-      rw [h2, h3] at hr <;> first | rfl | exact absurd hr (by decide)
-  have hb3_arc : ∀ k, 1 ≤ k → k ≤ w 1 → b 3 (p 2 - k) = false := by
-    intro k hk1
-    induction k with
-    | zero => omega
-    | succ k' ih =>
-      intro hkle
-      cases k' with
-      | zero => exact hb3_m1
-      | succ k'' =>
-        have hprev := ih (by omega) (by omega)
-        have hbm1 : b 1 (p 2 - (k'' + 2)) = false := by
-          have : p 2 - (k'' + 2) = p 1 + (w 1 - (k'' + 2)) := by omega
-          rw [this]
-          exact hb_zero 1 (w 1 - (k'' + 2)) (by omega)
-        have hr := hR30 1 (p 2 - (k'' + 2))
-        rw [show p 2 - (k'' + 2) + 1 = p 2 - (k'' + 1) by omega, hprev, hbm1] at hr
-        cases h2 : b 2 (p 2 - (k'' + 2)) <;> cases h3 : b 3 (p 2 - (k'' + 2)) <;>
-          rw [h2, h3] at hr <;> first | rfl | exact absurd hr (by decide)
-  have hzero := hb3_arc (P - w 3) (by omega) (by omega)
-  have hone : b 3 (p 4 - 1) = true := by
-    have := hb_one 3; rw [← hp_next 3] at this; exact this
-  have hmod : (p 4 - 1) % P = (p 2 - (P - w 3)) % P := by
-    rw [hp4, show p 2 + 1 + w 3 - 1 = (p 2 - (P - w 3)) + P by omega]
-    exact Nat.add_mod_right _ P
-  rw [traj_per_mod hP hPer 3 _ _ hmod, hzero] at hone
-  exact absurd hone (by decide)
-
-private theorem recoil5_subcase_w3P {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w)
-    (hw2 : w 2 = 1) (hw3 : w 3 = P) (hw4_ge : 2 ≤ w 4) :
-    w 1 + w 4 ≤ P := by
-  have h34 : w 3 + w 4 ≤ 2 * P - 1 := traj_zero_gap_cap tr 3
-  obtain ⟨hP, hPer, _, hR30, _, _, hp_next, hb_zero, hb_one⟩ := tr
-  apply Nat.le_of_not_lt; intro h
-  have hw4_le : w 4 ≤ P - 1 := by omega
-  have hp3 : p 3 = p 2 + 1 := by rw [hp_next 2, hw2]
-  have hp4 : p 4 = p 3 + P := by rw [hp_next 3, hw3]
-  have hp2 : p 2 = p 1 + w 1 := hp_next 1
-  let t := p 3 + w 4 - 2
-  have hb3_t : b 3 t = false := by
-    rw [show t = p 3 + (w 4 - 2) by omega]
-    exact hb_zero 3 (w 4 - 2) (by omega)
-  have hb3_t1 : b 3 (t + 1) = false := by
-    rw [show t + 1 = p 3 + (w 4 - 1) by omega]
-    exact hb_zero 3 (w 4 - 1) (by omega)
-  have hb4_t : b 4 t = false := by
-    have h0 := hb_zero 4 (w 4 - 2) (by omega)
-    rw [hp4, show p 3 + P + (w 4 - 2) = t + P by omega, hPer] at h0
-    exact h0
-  have hb4_t1 : b 4 (t + 1) = true := by
-    have h1 := hb_one 4
-    rw [hp4, show p 3 + P + w 4 - 1 = (t + 1) + P by omega, hPer] at h1
-    exact h1
-  have hb2_t : b 2 t = true := by
-    have hr := hR30 2 t
-    rw [hb4_t1, hb3_t, hb4_t] at hr
-    cases h2 : b 2 t
-    · rw [h2] at hr; simp [rule] at hr
-    · rfl
-  have hb1_t : b 1 t = true := by
-    have hr := hR30 1 t
-    rw [hb3_t1, hb2_t, hb3_t] at hr
-    cases h1 : b 1 t
-    · rw [h1] at hr; simp [rule] at hr
-    · rfl
-  let d := w 1 + w 4 - P - 1
-  have hd_lt : d < w 1 - 1 := by omega
-  have hb1_zero : b 1 (p 1 + d) = false := hb_zero 1 d hd_lt
-  have hmod : t % P = (p 1 + d) % P := by
-    rw [show t = (p 1 + d) + P by omega]
-    exact Nat.add_mod_right _ P
-  rw [traj_per_mod hP hPer 1 _ _ hmod, hb1_zero] at hb1_t
-  exact absurd hb1_t (by decide)
-
-private theorem recoil5_bound_zero {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) :
-    w 0 + w 1 + w 2 + w 3 + w 4 ≤ 3 * P + 2 := by
-  have ⟨hP, _, _, _, hw_ge, hw_le, _, _, _⟩ := tr
-  have hw0 := hw_le 0; have hw1 := hw_le 1; have hw2 := hw_le 2
-  have hw3 := hw_le 3; have hw4 := hw_le 4
-  have hg0 := hw_ge 0; have hg1 := hw_ge 1; have hg2 := hw_ge 2
-  have hg3 := hw_ge 3; have hg4 := hw_ge 4
-  by_cases h2 : 2 ≤ w 2
-  · by_cases h1P : w 1 = P
-    · have hB : w 0 + w 2 ≤ P + 1 := traj_arc_B tr 0 h2 h1P
-      have hw2_lt : w 2 ≤ P - 1 := by
-        have h12 : w 1 + w 2 ≤ 2 * P - 1 := traj_zero_gap_cap tr 1; omega
-      have hw3_1 : w 3 = 1 := by
-        apply Nat.le_antisymm _ hg3
-        apply Nat.le_of_not_lt; intro h3
-        have hA : w 1 + w 2 ≤ P := traj_arc_A tr 1 h3 hw2_lt
-        omega
-      omega
-    · have hA : w 0 + w 1 ≤ P := traj_arc_A tr 0 h2 (show w 1 ≤ P - 1 by omega)
-      by_cases h4 : 2 ≤ w 4
-      · by_cases h3P : w 3 = P
-        · have hB : w 2 + w 4 ≤ P + 1 := traj_arc_B tr 2 h4 h3P; omega
-        · have hA2 : w 2 + w 3 ≤ P := traj_arc_A tr 2 h4 (show w 3 ≤ P - 1 by omega); omega
-      · have h23 := traj_zero_gap_cap tr 2; omega
-  · have hw2_1 : w 2 = 1 := by omega
-    by_cases h4 : 2 ≤ w 4
-    · by_cases h3_1 : w 3 = 1
-      · have h01 := traj_zero_gap_cap tr 0; omega
-      · by_cases h3P : w 3 = P
-        · have h14 := recoil5_subcase_w3P tr hw2_1 h3P h4; omega
-        · have h134 := recoil5_subcase tr hw2_1 (by omega) h4; omega
-    · have h01 := traj_zero_gap_cap tr 0; omega
-
-private theorem traj_shift {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) (k : Nat) :
-    PeriodicDiagTraj P (fun m => b (m + k)) (fun m => p (m + k)) (fun m => w (m + k)) := by
-  obtain ⟨hP, hPer, hNz, hR30, hw_ge, hw_le, hp_next, hb_zero, hb_one⟩ := tr
-  refine ⟨hP, fun m => hPer (m + k), fun m => hNz (m + k), fun m t => ?_,
-          fun m => hw_ge (m + k), fun m => hw_le (m + k), fun m => ?_,
-          fun m => hb_zero (m + k), fun m => hb_one (m + k)⟩
-  · have := hR30 (m + k) t
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using this
-  · have := hp_next (m + k)
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using this
-
-private theorem waitSum_shift (w : Nat → Nat) (m₀ L : Nat) :
-    waitSum w (m₀ + 1) L + w m₀ = waitSum w m₀ L + w (m₀ + L) := by
-  induction L with
-  | zero => simp [waitSum]
-  | succ L ih =>
-    simp only [waitSum]
-    rw [show m₀ + 1 + L = m₀ + (L + 1) by omega]
-    omega
-
-/-- Two-step zero-gap cap, five-step recoil bound, and periodic cycle-rate bound for every
-nonzero `P`-periodic Rule 30 diagonal trajectory (`P ≥ 4`): for every `m`,
-`w m + w (m + 1) ≤ 2 * P - 1` and `w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4) ≤ 3 * P + 2`;
-and for every `L`-periodic wait sequence (`∀ m, w (m + L) = w m`),
-`5 * waitSum w 0 L ≤ L * (3 * P + 2)`. -/
-theorem periodic_diagonal_recoil_five {P : Nat} {b : Nat → Nat → Bool} {p w : Nat → Nat}
-    (tr : PeriodicDiagTraj P b p w) :
-    (∀ m, w m + w (m + 1) ≤ 2 * P - 1) ∧
-    (∀ m, w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4) ≤ 3 * P + 2) ∧
-    (∀ L, (∀ m, w (m + L) = w m) → 5 * waitSum w 0 L ≤ L * (3 * P + 2)) := by
-  have h5 : ∀ m, w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4) ≤ 3 * P + 2 := by
-    intro m
-    have h := recoil5_bound_zero (traj_shift tr m)
-    simpa [Nat.zero_add, Nat.add_comm] using h
-  refine ⟨traj_zero_gap_cap tr, h5, ?_⟩
-  intro L hCyc
-  have h5sum : ∀ n, waitSum (fun m => w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4)) 0 n ≤
-      n * (3 * P + 2) := by
-    intro n
-    induction n with
-    | zero => simp [waitSum]
-    | succ n ih =>
-      simp only [waitSum, Nat.zero_add]
-      have hstep := h5 n
-      have hmul : (n + 1) * (3 * P + 2) = n * (3 * P + 2) + (3 * P + 2) := Nat.succ_mul n (3 * P + 2)
-      omega
-  have hrot : ∀ k, waitSum w k L = waitSum w 0 L := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      have hs := waitSum_shift w k L
-      rw [hCyc k] at hs
-      omega
-  have hlin : ∀ n, waitSum (fun m => w m + w (m + 1) + w (m + 2) + w (m + 3) + w (m + 4)) 0 n =
-      waitSum w 0 n + waitSum w 1 n + waitSum w 2 n + waitSum w 3 n + waitSum w 4 n := by
-    intro n
-    induction n with
-    | zero => simp [waitSum]
-    | succ n ih =>
-      simp only [waitSum, ih]
-      rw [show 0 + n = n by omega, show 1 + n = n + 1 by omega, show 2 + n = n + 2 by omega,
-          show 3 + n = n + 3 by omega, show 4 + n = n + 4 by omega]
-      omega
-  have hbound := h5sum L
-  rw [hlin L, hrot 1, hrot 2, hrot 3, hrot 4] at hbound
-  omega
-
-end Ruliology.CellularAutomata.Rule30EastLucasAnfAndRecoilFive
+end Ruliology.CellularAutomata.Rule30EastLucasAnf
