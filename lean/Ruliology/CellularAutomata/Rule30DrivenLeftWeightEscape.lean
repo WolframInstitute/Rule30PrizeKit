@@ -120,7 +120,7 @@ theorem L_col_m1_eq_tr_enc (c : Nat → Bool) (s : Int → Bool) {M t : Nat} (ht
 
 /-! ### Section 2: Arbitrary-driver inverse, prefix consistency, and exact first disagreement -/
 
-private theorem tr_congr (c : Nat → Bool) {t X₁ X₂ : Nat}
+theorem tr_congr (c : Nat → Bool) {t X₁ X₂ : Nat}
     (h : ∀ i, i < t + 1 → X₁.testBit i = X₂.testBit i) :
     tr c X₁ t = tr c X₂ t :=
   orb_agree c t (t + 1) h 0 (by omega)
@@ -387,7 +387,7 @@ private theorem popcount_add_two_pow_of_lt : ∀ (k y : Nat), y < 2 ^ k →
       popcount_add_two_pow_of_lt k (y / 2) hq, hdecomp2]
     omega
 
-private theorem popcount_mod_two_pow_le : ∀ (H X : Nat),
+theorem popcount_mod_two_pow_le : ∀ (H X : Nat),
     popcount (X % 2 ^ H) ≤ popcount X
   | 0, X => by simp [Nat.mod_one, popcount_zero]
   | H + 1, X => by
@@ -407,7 +407,7 @@ private theorem popcount_mod_two_pow_le : ∀ (H X : Nat),
     have ih := popcount_mod_two_pow_le H (X / 2)
     omega
 
-private theorem popcount_mod_two_pow_succ (X H : Nat) :
+theorem popcount_mod_two_pow_succ (X H : Nat) :
     popcount (X % 2 ^ (H + 1)) =
       popcount (X % 2 ^ H) + (if X.testBit H then 1 else 0) := by
   have hmod_eq : X % 2 ^ (H + 1) =
