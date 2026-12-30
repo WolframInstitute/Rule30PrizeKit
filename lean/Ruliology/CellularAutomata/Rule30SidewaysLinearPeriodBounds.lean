@@ -57,6 +57,10 @@ Define `linearPeriodBound q := if q ≤ 1 then 2 else 2 * q - 1`.
      `B : Nat` at `q = 1` (`2 * (B + 1) - 1`, `weight_tightness_q1_all_B`) and `q = 4`
      (`7 * (B + 1) - 1`, `weight_tightness_q4_all_B`).
 
+The bounded-support and bounded-Hamming-weight bridge theorems in Sections 2 and 3 are factored
+through `M`-parametric `*_of_ceiling` theorems taking an arbitrary white-run ceiling `M` on
+`iterPairStep q`.
+
 No link to `fits3`, `GapOK`, or a right half; aperiodic gate streams are not addressed. Core Lean
 only. `Q01`, `Q01Gap`, `Left001`, `Left011`, and the Rule 30 Prize problems remain open.
 -/
@@ -396,6 +400,8 @@ theorem iterPairStep_exists_black_in_window
 
 /-! ### Section 2: Universal linear-in-`q` bounded-support disagreement deadlines -/
 
+/-- Encoding a `q`-periodic pair `(c, τ)` not both identically white at any phase shift `φ`
+produces a nonzero pair in `[0, 2 ^ q) ^ 2`. -/
 private theorem enc_pair_ne_zero_of_exists_true
     {q : Nat} (hq : 0 < q) {c τ : Nat → Bool}
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
@@ -425,15 +431,17 @@ private theorem enc_pair_ne_zero_of_exists_true
       rw [periodic_mod hq hτ (u + φ₀), hmod_eq, ← periodic_mod hq hτ t, ht]
     simp [hu, hτu] at hbit
 
-/-- Every block `[W, W + linearPeriodBound q)` inside `seedOfSeq c N (fun t => τ (t + φ))`
-contains at least one `true` bit whenever `c, τ` are `q`-periodic and not both white. -/
-private theorem seedOfSeq_exists_black_in_block
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+/-- Every length-`M` block `[W, W + M)` of `seedOfSeq c N (fun t => τ (t + φ))` contains at least
+one `true` bit whenever `iterPairStep q` satisfies a white-run ceiling `M`. -/
+theorem seedOfSeq_exists_black_in_block_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (c τ : Nat → Bool)
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
     (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
-    (φ W N : Nat) (hN : W + linearPeriodBound q ≤ N) :
-    ∃ r, r < linearPeriodBound q ∧
-      (seedOfSeq c N (fun t => τ (t + φ))).testBit (W + r) = true := by
+    (φ W N : Nat) (hN : W + M ≤ N) :
+    ∃ r, r < M ∧ (seedOfSeq c N (fun t => τ (t + φ))).testBit (W + r) = true := by
   let φ₀ := φ % q
   let τφ : Nat → Bool := fun t => τ (t + φ₀)
   have hτφ_per : ∀ t, τφ (t + q) = τφ t := by
@@ -448,27 +456,37 @@ private theorem seedOfSeq_exists_black_in_block
     rw [Nat.add_mod t φ q, Nat.add_mod t (φ % q) q, Nat.mod_mod_of_dvd _ (Nat.dvd_refl q)]
   have hne_pair : (enc c q, enc τφ q) ≠ (0, 0) :=
     enc_pair_ne_zero_of_exists_true hq hc hτ hne φ
-  obtain ⟨r, hr, htrue⟩ := iterPairStep_exists_black_in_window hq (enc_lt c q) (enc_lt τφ q)
-    hne_pair hq W
-  have hconj := iterPairStep_snd_testBit_eq_seedOfSeq q hq c τφ hc hτφ_per (W + r) 0 N hq (by omega)
-  change ((iterPairStep q (W + r) (enc c q, enc τφ q)).2).testBit 0 =
-    (seedOfSeq c N τφ).testBit (W + r) at hconj
   have hseed_eq : seedOfSeq c N (fun t => τ (t + φ)) = seedOfSeq c N τφ := by
     have hfun : (fun t => τ (t + φ)) = τφ := funext hτ_shift
     rw [hfun]
-  exact ⟨r, hr, by rw [hseed_eq, ← hconj]; exact htrue⟩
+  apply exists_true_lt_of_not_all_false
+  intro hall
+  let stW := iterPairStep q W (enc c q, enc τφ q)
+  have hltW := iterPairStep_lt hq W (st := (enc c q, enc τφ q)) (enc_lt c q) (enc_lt τφ q)
+  have hwhiteW : ∀ r, r < M → ((iterPairStep q r stW).2).testBit 0 = false := by
+    intro r hr
+    have hconj := iterPairStep_snd_testBit_eq_seedOfSeq q hq c τφ hc hτφ_per (W + r) 0 N hq
+      (by omega)
+    change ((iterPairStep q (W + r) (enc c q, enc τφ q)).2).testBit 0 =
+      (seedOfSeq c N τφ).testBit (W + r) at hconj
+    rw [show iterPairStep q r stW = iterPairStep q (W + r) (enc c q, enc τφ q) by
+      dsimp only [stW]; rw [iterPairStep_add], hconj, ← hseed_eq]
+    exact hall r hr
+  have hzW : stW = (0, 0) := hceil stW.1 stW.2 hltW.1 hltW.2 hwhiteW
+  exact hne_pair ((iterPairStep_eq_zero_iff q W (enc c q) (enc τφ q)).mp hzW)
 
-/-- Universal linear-in-`q` disagreement deadline for every `q`-periodic driver `c` and `q`-periodic
-target `τ` not both identically white: for every phase `φ`, every support bound `W`, and every
-left-half configuration `s` vanishing below `-W`, column `-1` disagrees with `τ (t + φ)` before
-tick `W + linearPeriodBound q`. -/
-theorem periodic_target_disagreement_lt_add_linearPeriodBound
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+/-- Bounded-support disagreement deadline parameterized by any white-run ceiling `M` on
+`iterPairStep q`. -/
+theorem periodic_target_disagreement_lt_add_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (c τ : Nat → Bool)
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
     (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
     (φ W : Nat) (s : Int → Bool) (hs : ∀ p : Int, p < -(W : Int) → s p = false) :
-    ∃ t, t < W + linearPeriodBound q ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) := by
-  let H := W + linearPeriodBound q
+    ∃ t, t < W + M ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) := by
+  let H := W + M
   let p : Nat → Bool := fun t => decide (Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ))
   suffices hex : ∃ t, t < H ∧ p t = true by
     obtain ⟨t, ht, hpt⟩ := hex
@@ -496,12 +514,75 @@ theorem periodic_target_disagreement_lt_add_linearPeriodBound
     rw [Nat.mod_eq_of_lt hX_lt_H] at hmod
     exact hmod
   obtain ⟨r, _, hbit⟩ :=
-    seedOfSeq_exists_black_in_block q hq c τ hc hτ hne φ W H (Nat.le_refl H)
+    seedOfSeq_exists_black_in_block_of_ceiling hq hceil c τ hc hτ hne φ W H (Nat.le_refl H)
   rw [hseed] at hbit
   have hfalse : X.testBit (W + r) = false :=
     Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))
   rw [hfalse] at hbit
   cases hbit
+
+/-- Natural-number seed bounded-support disagreement deadline parameterized by any white-run
+ceiling `M` on `iterPairStep q`. -/
+theorem periodic_target_nat_seed_disagreement_lt_add_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (c τ : Nat → Bool)
+    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
+    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
+    (φ W X : Nat) (hX : X < 2 ^ W) :
+    ∃ t, t < W + M ∧ tr c X t ≠ τ (t + φ) := by
+  have hs : ∀ p : Int, p < -(W : Int) → startOf X p = false := by
+    intro p hp
+    have hp0 : p < 0 := by omega
+    simp only [startOf, ite_eq_left hp0]
+    exact Nat.testBit_lt_two_pow
+      (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))
+  obtain ⟨t, ht, hne_t⟩ :=
+    periodic_target_disagreement_lt_add_of_ceiling hq hceil c τ hc hτ hne φ W (startOf X) hs
+  exact ⟨t, ht, by rwa [tr_eq_L_col_m1]⟩
+
+/-- Zero-boundary bounded-support disagreement deadline parameterized by any white-run ceiling `M`
+on `iterPairStep q`. -/
+theorem periodic_target_zrow_disagreement_lt_add_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (τ : Nat → Bool) (hτ : ∀ t, τ (t + q) = τ t) (hne : ∃ t, τ t = true)
+    (φ W : Nat) (L₀ : Nat → Bool) (hL₀ : ∀ i, W < i → L₀ i = false) :
+    ∃ t, t < W + M ∧ Rule30ZeroBoundary.zrow L₀ t 1 ≠ τ (t + φ) := by
+  let s : Int → Bool := fun p => if p < 0 then L₀ (-p).toNat else false
+  have hs : ∀ p : Int, p < -(W : Int) → s p = false := by
+    intro p hp
+    dsimp only [s]
+    rw [ite_eq_left (by omega)]
+    exact hL₀ (-p).toNat (by omega)
+  obtain ⟨t, ht, hne_t⟩ :=
+    periodic_target_disagreement_lt_add_of_ceiling hq hceil (fun _ => false) τ
+      (fun _ => rfl) hτ (Or.inr hne) φ W s hs
+  have hz := L_eq_zrow s t 1 (Nat.le_refl 1)
+  rw [show -((1 : Nat) : Int) = -1 by rfl] at hz
+  have hcongr : Rule30ZeroBoundary.zrow (fun j => s (-(j : Int))) t 1 =
+      Rule30ZeroBoundary.zrow L₀ t 1 := by
+    apply zrow_congr
+    intro j hj
+    dsimp only [s]
+    rw [ite_eq_left (by omega), show (- -(j : Int)).toNat = j by omega]
+  exact ⟨t, ht, by rwa [hz, hcongr] at hne_t⟩
+
+/-- Universal linear-in-`q` disagreement deadline for every `q`-periodic driver `c` and `q`-periodic
+target `τ` not both identically white: for every phase `φ`, every support bound `W`, and every
+left-half configuration `s` vanishing below `-W`, column `-1` disagrees with `τ (t + φ)` before
+tick `W + linearPeriodBound q`. -/
+theorem periodic_target_disagreement_lt_add_linearPeriodBound
+    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
+    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
+    (φ W : Nat) (s : Int → Bool) (hs : ∀ p : Int, p < -(W : Int) → s p = false) :
+    ∃ t, t < W + linearPeriodBound q ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) :=
+  periodic_target_disagreement_lt_add_of_ceiling hq
+    (fun _ _ ha hb hw => iterPairStep_eq_zero_of_white_run hq ha hb hw)
+    c τ hc hτ hne φ W s hs
 
 /-- Clean `W + 2 * q` disagreement deadline for all `0 < q`. -/
 theorem periodic_target_disagreement_lt_add_two_mul
@@ -522,16 +603,10 @@ theorem periodic_target_nat_seed_disagreement_lt_add_linearPeriodBound
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
     (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
     (φ W X : Nat) (hX : X < 2 ^ W) :
-    ∃ t, t < W + linearPeriodBound q ∧ tr c X t ≠ τ (t + φ) := by
-  have hs : ∀ p : Int, p < -(W : Int) → startOf X p = false := by
-    intro p hp
-    have hp0 : p < 0 := by omega
-    simp only [startOf, ite_eq_left hp0]
-    exact Nat.testBit_lt_two_pow
-      (Nat.lt_of_lt_of_le hX (Nat.pow_le_pow_right (by omega) (by omega)))
-  obtain ⟨t, ht, hne_t⟩ :=
-    periodic_target_disagreement_lt_add_linearPeriodBound q hq c τ hc hτ hne φ W (startOf X) hs
-  exact ⟨t, ht, by rwa [tr_eq_L_col_m1]⟩
+    ∃ t, t < W + linearPeriodBound q ∧ tr c X t ≠ τ (t + φ) :=
+  periodic_target_nat_seed_disagreement_lt_add_of_ceiling hq
+    (fun _ _ ha hb hw => iterPairStep_eq_zero_of_white_run hq ha hb hw)
+    c τ hc hτ hne φ W X hX
 
 /-- Zero-boundary corollary: for every `q`-periodic target `τ` with at least one black tick and
 every `L₀ : Nat → Bool` vanishing beyond column `W`, column `1` of `Rule30ZeroBoundary.zrow L₀`
@@ -540,25 +615,10 @@ theorem periodic_target_zrow_disagreement_lt_add_linearPeriodBound
     (q : Nat) (hq : 0 < q) (τ : Nat → Bool)
     (hτ : ∀ t, τ (t + q) = τ t) (hne : ∃ t, τ t = true)
     (φ W : Nat) (L₀ : Nat → Bool) (hL₀ : ∀ i, W < i → L₀ i = false) :
-    ∃ t, t < W + linearPeriodBound q ∧ Rule30ZeroBoundary.zrow L₀ t 1 ≠ τ (t + φ) := by
-  let s : Int → Bool := fun p => if p < 0 then L₀ (-p).toNat else false
-  have hs : ∀ p : Int, p < -(W : Int) → s p = false := by
-    intro p hp
-    dsimp only [s]
-    rw [ite_eq_left (by omega)]
-    exact hL₀ (-p).toNat (by omega)
-  obtain ⟨t, ht, hne_t⟩ :=
-    periodic_target_disagreement_lt_add_linearPeriodBound q hq (fun _ => false) τ
-      (fun _ => rfl) hτ (Or.inr hne) φ W s hs
-  have hz := L_eq_zrow s t 1 (Nat.le_refl 1)
-  rw [show -((1 : Nat) : Int) = -1 by rfl] at hz
-  have hcongr : Rule30ZeroBoundary.zrow (fun j => s (-(j : Int))) t 1 =
-      Rule30ZeroBoundary.zrow L₀ t 1 := by
-    apply zrow_congr
-    intro j hj
-    dsimp only [s]
-    rw [ite_eq_left (by omega), show (- -(j : Int)).toNat = j by omega]
-  exact ⟨t, ht, by rwa [hz, hcongr] at hne_t⟩
+    ∃ t, t < W + linearPeriodBound q ∧ Rule30ZeroBoundary.zrow L₀ t 1 ≠ τ (t + φ) :=
+  periodic_target_zrow_disagreement_lt_add_of_ceiling hq
+    (fun _ _ ha hb hw => iterPairStep_eq_zero_of_white_run hq ha hb hw)
+    τ hτ hne φ W L₀ hL₀
 
 /-! ### Section 3: Universal bilinear bounded-Hamming-weight deadlines -/
 
@@ -592,26 +652,28 @@ private theorem popcount_div_two_pow_add_mod : ∀ (k X : Nat),
       popcount_eq_mod_add_div X, popcount_div_two_pow_add_mod k (X / 2)]
     omega
 
-/-- Block-wise Hamming-weight growth of reconstructed periodic inverse seeds: every block of
-`linearPeriodBound q` bits adds at least `1` to `popcount`. -/
-theorem popcount_seedOfSeq_ge_blocks
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+/-- Block-wise Hamming-weight growth of reconstructed periodic inverse seeds parameterized by any
+white-run ceiling `M` on `iterPairStep q`. -/
+theorem popcount_seedOfSeq_ge_blocks_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (c τ : Nat → Bool)
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
     (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
     (φ : Nat) :
-    ∀ m : Nat, m ≤ popcount (seedOfSeq c (linearPeriodBound q * m) (fun t => τ (t + φ)))
+    ∀ m : Nat, m ≤ popcount (seedOfSeq c (M * m) (fun t => τ (t + φ)))
   | 0 => Nat.zero_le _
   | m + 1 => by
-    let L := linearPeriodBound q
-    let W := L * m
-    have hmul : L * (m + 1) = W + L := Nat.mul_succ L m
+    let W := M * m
+    have hmul : M * (m + 1) = W + M := Nat.mul_succ M m
     rw [hmul]
-    let X := seedOfSeq c (W + L) (fun t => τ (t + φ))
+    let X := seedOfSeq c (W + M) (fun t => τ (t + φ))
     have hsplit := popcount_div_two_pow_add_mod W X
     have hpre : X % 2 ^ W = seedOfSeq c W (fun t => τ (t + φ)) :=
-      seedOfSeq_prefix_consistent c W L (fun t => τ (t + φ))
+      seedOfSeq_prefix_consistent c W M (fun t => τ (t + φ))
     obtain ⟨r, _, hbit⟩ :=
-      seedOfSeq_exists_black_in_block q hq c τ hc hτ hne φ W (W + L) (Nat.le_refl _)
+      seedOfSeq_exists_black_in_block_of_ceiling hq hceil c τ hc hτ hne φ W (W + M) (Nat.le_refl _)
     have hdiv_bit : (X / 2 ^ W).testBit r = true := by
       rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
       exact hbit
@@ -621,22 +683,23 @@ theorem popcount_seedOfSeq_ge_blocks
       simp at hdiv_bit
     have hdiv_pos : 0 < popcount (X / 2 ^ W) := popcount_pos_of_ne_zero _ hdiv_ne
     have hih : m ≤ popcount (seedOfSeq c W (fun t => τ (t + φ))) :=
-      popcount_seedOfSeq_ge_blocks q hq c τ hc hτ hne φ m
+      popcount_seedOfSeq_ge_blocks_of_ceiling hq hceil c τ hc hτ hne φ m
     rw [hpre] at hsplit
     change m + 1 ≤ popcount X
     omega
 
-/-- Universal bilinear bounded-Hamming-weight disagreement deadline: for every `0 < q`,
-`q`-periodic `(c, τ)` not both white, every phase `φ`, every weight budget `B`, and every
-left-half configuration `s` with `HasAtMostBlack B s` (of arbitrarily wide support), column `-1`
-disagrees with `τ (t + φ)` before tick `linearPeriodBound q * (B + 1)`. -/
-theorem periodic_target_disagreement_of_left_weight_le_linear
-    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+/-- Arbitrary-support bounded-Hamming-weight disagreement deadline parameterized by any white-run
+ceiling `M` on `iterPairStep q`. -/
+theorem periodic_target_disagreement_of_left_weight_le_of_ceiling
+    {q M : Nat} (hq : 0 < q)
+    (hceil : ∀ a b : Nat, a < 2 ^ q → b < 2 ^ q →
+      (∀ r, r < M → ((iterPairStep q r (a, b)).2).testBit 0 = false) → (a, b) = (0, 0))
+    (c τ : Nat → Bool)
     (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
     (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
     (φ B : Nat) (s : Int → Bool) (hs : HasAtMostBlack B s) :
-    ∃ t, t < linearPeriodBound q * (B + 1) ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) := by
-  let H := linearPeriodBound q * (B + 1)
+    ∃ t, t < M * (B + 1) ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) := by
+  let H := M * (B + 1)
   let p : Nat → Bool := fun t => decide (Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ))
   suffices hex : ∃ t, t < H ∧ p t = true by
     obtain ⟨t, ht, hpt⟩ := hex
@@ -657,10 +720,35 @@ theorem periodic_target_disagreement_of_left_weight_le_linear
     have hmod := seedOfSeq_eq_mod c H X (fun t => τ (t + φ)) htr_match
     rw [Nat.mod_eq_of_lt (enc_lt _ H)] at hmod
     exact hmod
-  have hge := popcount_seedOfSeq_ge_blocks q hq c τ hc hτ hne φ (B + 1)
+  have hge := popcount_seedOfSeq_ge_blocks_of_ceiling hq hceil c τ hc hτ hne φ (B + 1)
   have hle : popcount X ≤ B := popcount_enc_le hs H
   rw [hseed] at hge
   omega
+
+/-- Block-wise Hamming-weight growth of reconstructed periodic inverse seeds: every block of
+`linearPeriodBound q` bits adds at least `1` to `popcount`. -/
+theorem popcount_seedOfSeq_ge_blocks
+    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
+    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
+    (φ : Nat) :
+    ∀ m : Nat, m ≤ popcount (seedOfSeq c (linearPeriodBound q * m) (fun t => τ (t + φ))) :=
+  popcount_seedOfSeq_ge_blocks_of_ceiling hq
+    (fun _ _ ha hb hw => iterPairStep_eq_zero_of_white_run hq ha hb hw) c τ hc hτ hne φ
+
+/-- Universal bilinear bounded-Hamming-weight disagreement deadline: for every `0 < q`,
+`q`-periodic `(c, τ)` not both white, every phase `φ`, every weight budget `B`, and every
+left-half configuration `s` with `HasAtMostBlack B s` (of arbitrarily wide support), column `-1`
+disagrees with `τ (t + φ)` before tick `linearPeriodBound q * (B + 1)`. -/
+theorem periodic_target_disagreement_of_left_weight_le_linear
+    (q : Nat) (hq : 0 < q) (c τ : Nat → Bool)
+    (hc : ∀ t, c (t + q) = c t) (hτ : ∀ t, τ (t + q) = τ t)
+    (hne : (∃ t, c t = true) ∨ (∃ t, τ t = true))
+    (φ B : Nat) (s : Int → Bool) (hs : HasAtMostBlack B s) :
+    ∃ t, t < linearPeriodBound q * (B + 1) ∧ Rule30DrivenLeft.L c s t (-1) ≠ τ (t + φ) :=
+  periodic_target_disagreement_of_left_weight_le_of_ceiling hq
+    (fun _ _ ha hb hw => iterPairStep_eq_zero_of_white_run hq ha hb hw)
+    c τ hc hτ hne φ B s hs
 
 /-- Clean `2 * q * (B + 1)` bounded-Hamming-weight disagreement deadline for all `0 < q`. -/
 theorem periodic_target_disagreement_of_left_weight_le_two_mul
@@ -813,7 +901,9 @@ private theorem iterPairStep_mul_cycle {q L : Nat} {st : Nat × Nat}
   | m + 1 => by
     rw [Nat.succ_mul, iterPairStep_add, iterPairStep_mul_cycle hcyc m, hcyc]
 
-private theorem enc_testBit_mod {q x : Nat} (hx : x < 2 ^ q) :
+/-- Encoding the `q`-periodic bit-stream `fun t => x.testBit (t % q)` recovers `x` whenever
+`x < 2 ^ q`. -/
+theorem enc_testBit_mod {q x : Nat} (hx : x < 2 ^ q) :
     enc (fun t => x.testBit (t % q)) q = x := by
   apply Nat.eq_of_testBit_eq
   intro j
@@ -822,7 +912,9 @@ private theorem enc_testBit_mod {q x : Nat} (hx : x < 2 ^ q) :
   · simp [hj, Nat.mod_eq_of_lt hj]
   · simp [hj, Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega : 0 < 2) (by omega : q ≤ j)))]
 
-private theorem exists_testBit_mod_true_of_ne_zero {q a b : Nat}
+/-- Every nonzero pair `(a, b) ∈ [0, 2 ^ q) ^ 2` has at least one `true` bit in its `q`-periodic
+driver/target bit-streams. -/
+theorem exists_testBit_mod_true_of_ne_zero {q a b : Nat}
     (ha : a < 2 ^ q) (hb : b < 2 ^ q) (hne : (a, b) ≠ (0, 0)) :
     (∃ t, a.testBit (t % q) = true) ∨ (∃ t, b.testBit (t % q) = true) := by
   by_cases h1 : a = 0
