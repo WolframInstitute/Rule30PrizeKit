@@ -4,6 +4,8 @@ public import Ruliology.CellularAutomata.Rule30PulseRelay
 public import Ruliology.CellularAutomata.Rule30BorderCertificates
 public import Ruliology.CellularAutomata.Rule30MaskedJen
 public import Ruliology.CellularAutomata.Rule30WallPotential
+public import Ruliology.CellularAutomata.Rule30StratifiedStripCertificates
+public import Ruliology.CellularAutomata.Rule30WordRotation
 
 /-!
 # A shorter white gap after the two-black ignition
@@ -17,7 +19,12 @@ Rule30BorderCertificates supplies the black reading at site +1 after the prefix.
 It persists through the white ticks. The first later black center ends a pulse
 at +1 one tick later, giving equality on a box of width one. Apply the public
 Rule30PulseRelay or Rule30WallPotential estimates starting there, and use
-Rule30MaskedJen once agreement covers the period. No optimality claim.
+Rule30MaskedJen once agreement covers the period.
+
+For seven free letters, a second visit lowers the sufficient gap from 22 to 19.
+Use the existing parametric strip checker at width ten, with all sets computed
+from the rule. This case applies in every column with a leftmost black cell in
+the initial row. No optimality claim.
 -/
 
 @[expose] public section
@@ -235,6 +242,79 @@ theorem no_word (u : List Bool) (s : Nat) (hs : gap u.length ≤ s)
       List.getElem?_append_right (by omega),h7,List.getElem?_replicate_of_lt (by omega)]
     rfl
 
+open Rule30StratifiedStripCertificates
+open Rule30StripCertificates (fullSet)
+
+/- For seven free letters, use the same filler on two visits. Rotate the
+   period to lead with the s zeros. After one trigger, V contains the strips
+   at the next filler. When V does not yet decide the white readings, one
+   more trip suffices for the smaller set obtained with two more zeros.
+   The check includes entry, closure for all longer gaps and return. -/
+private def sevenCert (u : List Bool) : FParamCert :=
+  let trigger := ignitionShieldWord 0
+  let w := u ++ trigger
+  let W := fApplyWord 10 trigger (fullSet 10)
+  let V := fIterN 10 false 19 W
+  let direct := checkWordConst 10 w V
+  ⟨false, 19, w, 10, if direct then [fullSet 10] else [fullSet 10, V],
+    if direct then V else fIterN 10 false 2 V⟩
+
+-- Split by three leading letters to limit peak memory during kernel replay.
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 4000000 in
+private theorem byPrefix (a b c : Bool) :
+    (allLists 4).all (fun u => (sevenCert (a :: b :: c :: u)).check) = true := by
+  cases a <;> cases b <;> cases c <;> decide +kernel
+
+private theorem allSeven (u : List Bool) (hu : u.length = 7) :
+    (sevenCert u).check = true := by
+  match u with
+  | a :: b :: c :: v =>
+    have hv : v.length = 4 := by simpa using hu
+    exact List.all_eq_true.mp (byPrefix a b c) v (hv ▸ mem_allLists v)
+  | [] | [_] | [_, _] => simp at hu
+
+/-- At seven free letters the two-visit calculation lowers the sufficient
+    gap from 22 to 19, for any column of a configuration with a leftmost black cell. -/
+theorem seven_leftmost {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (i : Int)
+    (u : List Bool) (hu : u.length = 7) (s : Nat) (hs : 19 ≤ s) :
+    ¬ Rule30FiniteStrips.EventuallyWord x i
+      (ignitionShieldWord 0 ++ List.replicate s false ++ u) := by
+  have cert := allSeven u hu
+  intro h
+  rw [List.append_assoc] at h
+  have pos : 0 < (ignitionShieldWord 0 ++ (List.replicate s false ++ u)).length := by
+    simp only [List.length_append, List.length_replicate]
+    omega
+  have hrot := Rule30WordRotation.eventuallyWord_swap pos h
+  rw [List.append_assoc] at hrot
+  exact not_eventually_fParam_leftmost hlo hzero i (sevenCert u) cert s hs hrot
+
+/-- Combine the unrestricted-length transfer with the sharper seven-letter case. -/
+theorem no_eventual_word (u : List Bool) (s : Nat)
+    (hs : (if u.length = 7 then 19 else gap u.length) ≤ s) :
+    ¬ Rule30FiniteStrips.EventuallyWord seed 0
+      (ignitionShieldWord 0 ++ List.replicate s false ++ u) := by
+  split at hs
+  · rename_i hu
+    exact seven_leftmost (lo := 0) (by rfl)
+      (fun p hp => by simp [seed, show p ≠ 0 by omega]) 0 u hu s hs
+  · rintro ⟨a,ha⟩
+    have len : (ignitionShieldWord 0 ++ List.replicate s false ++ u).length =
+        7+s+u.length := by
+      rw [List.length_append, List.length_append, List.length_replicate]
+      rfl
+    apply no_word u s hs a a (by omega)
+    · intro i hi
+      change cell (a+i) 0 = _
+      rw [← evol_seed, ha _ (by omega), len, Nat.add_sub_cancel_left,
+        Nat.mod_eq_of_lt hi]
+    · intro t ht
+      change cell (t+(7+s+u.length)) 0 = cell t 0
+      rw [← evol_seed, ← evol_seed, ha _ (by omega), ha t ht, len,
+        show t+(7+s+u.length)-a = t-a+(7+s+u.length) by omega, Nat.add_mod_right]
+
 #print axioms first
 #print axioms high
 #print axioms pulseAt
@@ -254,4 +334,9 @@ theorem no_word (u : List Bool) (s : Nat) (hs : gap u.length ≤ s)
 #print axioms gap_27
 #print axioms excluded89
 #print axioms no_word
+#print axioms sevenCert
+#print axioms byPrefix
+#print axioms allSeven
+#print axioms seven_leftmost
+#print axioms no_eventual_word
 end Ruliology.CellularAutomata.Rule30IgnitionRelay
