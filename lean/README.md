@@ -209,10 +209,17 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30Certificates/FiveTailTube` | 115 s | 2.9 GB |
 | `Rule30FreeStripAmbiguity` | 12 s | 4.5 GB |
 | `Rule30Certificates/Readiness` | 6 s | 2.7 GB |
+| `Rule30CoincidentForks` | 8 s | 0.7 GB |
+| `Rule30Certificates/TrappedRunMasks` | 20 s | 2.9 GB |
+| `Rule30Certificates/PeriodThreeEntry` | 27 s | 2.5 GB |
+| `Rule30PeriodThreeLanguage` | 17 s | 1.7 GB |
+| `Rule30SingletonTowerAvoidance` | 12 s | 2.0 GB |
+| `Rule30BorderCertificates` | 13 s | 1.2 GB |
+| `Rule30Certificates/WallPotential` | 17 s | 1.9 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to Readiness on 2026-12-30, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, each with built imports.
 
 ### Contributed stripe-front modules
 
