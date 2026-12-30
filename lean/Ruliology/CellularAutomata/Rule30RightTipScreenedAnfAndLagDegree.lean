@@ -1127,7 +1127,8 @@ private theorem xorSum_leftDeriv_withRight2_eq_false (k : Nat) (hk : 2 ≤ k) (b
               exact xorSum_const (2 * (k + 3) - 4) (by omega) true
         exact haux (k + 3) (Nat.le_refl _)
 
-private theorem topCoeffLR_all_eq_true (k : Nat) (hk : 2 ≤ k) (a0 a1 b : Bool) :
+/-- The parity over the free interior of a right-tip slice is true for all boundary bits. -/
+theorem topCoeffLR_all_eq_true (k : Nat) (hk : 2 ≤ k) (a0 a1 b : Bool) :
     psum 0 (2 * k - 3) (fun u => F30 k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) = true := by
   have hfn : (fun u => F30 k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) =
       (fun u => xor a0 (xor (a1 && leftDeriv k (withRight2 (2 * k - 3) b u))
