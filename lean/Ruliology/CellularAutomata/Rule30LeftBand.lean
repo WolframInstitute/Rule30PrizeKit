@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30PairEcho
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30BinaryLimits
+public import Ruliology.CellularAutomata.Rule30StripTrees
 
 /-!
 # Any mixture of Rule 30 and Rule 90 left of the center
@@ -17,6 +18,7 @@ assumed about the right half, except where a theorem names the rules of the cent
 * `constant`: if the center has one color from some tick on, it is white at every tick.
 * `masked`: if the center has a period from some tick on and is not white at every tick, then the signal "center or right neighbor black" has no period from any
   tick on. For Rule 30 alone compare the masked form of Jen's theorem, `Rule30WallPotential.disagreement`.
+* `Mix.excluded`: every word that strip trees exclude (`Rule30StripTrees.Excluded`) is excluded at the center beside every mixture.
 
 * `same`: Rule 30 and `Band m` from the same row have the same center up to tick `2m + 5`, and no longer in general. So a word that breaks in some `Band m` by that
   tick does not repeat in Rule 30 (`rule30_of_deadline`).
@@ -395,5 +397,24 @@ theorem masked (h : Mix x G) (zero : ∀ t, x (t+1) 0 = xor (x t (-1)) (x t 0 ||
 example (rule : ∀ t p, x (t+1) p = xor (x t (p-1)) (x t p || x t (p+1))) (white : ∀ p, p < 0 → x 0 p = false) (hp : 0 < P)
     (cper : ∀ t, T ≤ t → x (t+P) 0 = x t 0) (answers : ∀ t, T ≤ t → (x (t+P) 0 || x (t+P) 1) = (x t 0 || x t 1)) : ∀ t, x t 0 = false :=
   masked (mix_rule30 (fun t p _ => rule t p) white) (fun t => rule t 0) hp cper hp answers
+
+/-- **Strip trees beside every mixture.** With Rule 30 at the center and right of it, and a black cell at the start, a word excluded by strip trees does not repeat
+at the center. -/
+theorem Mix.excluded (h : Mix x G) (east : ∀ t p, 0 ≤ p → x (t+1) p = xor (x t (p-1)) (x t p || x t (p+1))) (black : ∃ p, x 0 p = true)
+    {w : List Bool} (e : Rule30StripTrees.Excluded w) : ¬ Rule30StripTrees.Repeats x 0 w := by
+  obtain ⟨p, hp⟩ := black
+  have least : ∀ n : Nat, x 0 n = true → ∃ l : Nat, x 0 l = true ∧ ∀ k : Nat, k < l → x 0 k = false := fun n => by
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro b
+      by_cases c : ∃ k, k < n ∧ x 0 (k : Nat) = true
+      · obtain ⟨k, hk, d⟩ := c; exact ih k hk d
+      · exact ⟨n, b, fun k hk => Bool.eq_false_iff.2 fun d => c ⟨k, hk, d⟩⟩
+  have pos : 0 ≤ p := Int.not_lt.mp fun l => by rw [h.start p l] at hp; cases hp
+  obtain ⟨l, b, w'⟩ := least p.toNat (by rwa [show ((p.toNat : Nat) : Int) = p by omega])
+  refine e (lo := l) ⟨b, fun q hq => ?_, h.step, h.open_, east⟩
+  by_cases n : q < 0
+  · exact h.start q n
+  · have := w' q.toNat (by omega); rwa [show ((q.toNat : Nat) : Int) = q by omega] at this
 
 end Ruliology.CellularAutomata.Rule30LeftBand

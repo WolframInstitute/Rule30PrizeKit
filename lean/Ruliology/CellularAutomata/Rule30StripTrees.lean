@@ -11,8 +11,11 @@ tree. The cells east of the column, nearest first, lead to a leaf, and the leaf 
 they force at the next tick lead down the second. It checks that the rank never rises, whatever the
 cells beyond the leaf are, and that at an unchanged rank and a white tick the nearest cell is a bit
 of a table. The rank is then eventually constant, the east neighbor at white ticks is eventually
-periodic, and masked Jen excludes the word from every column of every row with a leftmost black cell
-(`not_eventually_of_ticks`). The strips themselves are not stored: a tree is one number.
+periodic, and masked Jen excludes the word (`not_repeats_of_ticks`). The strips themselves are not stored: a tree is one number.
+
+The trees see the cells right of the column only. So the rules left of it do not have to be Rule 30: each cell there may have its own rule, for example Rule 90,
+as long as a white cell lets its right neighbor through (`Row`). Masked Jen holds beside all these mixtures (`Row.masked`), and `Excluded` is stated for all of
+them. Rule 30 at every cell is one case (`Excluded.rule30`): there the word is excluded from every column of every row with a leftmost black cell.
 
 The trees may also sit on the nodes of a graph (`excluded_of_path`). If a white tick may be followed by
 itself, one finite check excludes every repeating list of blocks `0^r u` with `r ≥ R`, where the white
@@ -271,48 +274,102 @@ theorem eventually_const (f : Nat → Nat) (T : Nat) (h : ∀ t, T ≤ t → f (
         omega
   exact key (f T) T (Nat.le_refl _) (Nat.le_refl _)
 
-/-- The cells east of column `i` at tick `t`. -/
-def east (x : Int → Bool) (i : Int) (t k : Nat) : Bool := evol x t (i + 1 + k)
+/-! ### Rows with any mixture of rules on the left -/
 
-theorem east_succ (x : Int → Bool) (i : Int) (t : Nat) :
-    east x i (t + 1) = next (evol x t i) (east x i t) := by
+/-- A history with a leftmost black cell `lo` at the start and Rule 30 at every cell from `i` on. Each cell `p < i` has its own rule
+`xor left (G p self right)`, and a white cell lets its right neighbor through: `G p false r = r`. Rule 30 is `G p = or`, Rule 90 is `G p a b = b`. -/
+structure Row (x : Nat → Int → Bool) (i lo : Int) (G : Int → Bool → Bool → Bool) : Prop where
+  lead : x 0 lo = true
+  white : ∀ p, p < lo → x 0 p = false
+  west : ∀ t p, p < i → x (t+1) p = xor (x t (p-1)) (G p (x t p) (x t (p+1)))
+  open_ : ∀ p r, G p false r = r
+  east : ∀ t p, i ≤ p → x (t+1) p = xor (x t (p-1)) (x t p || x t (p+1))
+
+section
+variable {x : Nat → Int → Bool} {i lo : Int} {G : Int → Bool → Bool → Bool}
+
+/-- the leftmost black cell moves left by one cell in a tick -/
+theorem Row.front (h : Row x i lo G) : ∀ t : Nat, x t (lo-t) = true ∧ ∀ p, p < lo-t → x t p = false
+  | 0 => ⟨by simpa using h.lead, fun p hp => h.white p (by omega)⟩
+  | t+1 => by
+    obtain ⟨b, w⟩ := h.front t
+    have thru : ∀ p, x t (p-1) = false → x t p = false → x (t+1) p = x t (p+1) := fun p a c => by
+      by_cases l : p < i
+      · rw [h.west t p l, a, c, h.open_, Bool.false_xor]
+      · rw [h.east t p (by omega), a, c, Bool.false_or, Bool.false_xor]
+    refine ⟨?_, fun p hp => ?_⟩
+    · rw [thru _ (w _ (by omega)) (w _ (by omega)), show lo - ((t+1 : Nat) : Int) + 1 = lo - t by omega, b]
+    · rw [thru _ (w _ (by omega)) (w _ (by omega)), w _ (by omega)]
+
+/-- **Masked Jen beside every mixture.** Column `i` and, at the white ticks of column `i`, column `i+1` do not both have the period `P` from tick `T` on.
+For Rule 30 alone this is `Rule30FiniteMaskedJen.masked_jen`. -/
+theorem Row.masked (h : Row x i lo G) {T P : Nat} (hP : 0 < P) (h0 : ∀ t, T ≤ t → x (t+P) i = x t i)
+    (h1 : ∀ t, T ≤ t → x t i = false → x (t+P) (i+1) = x t (i+1)) : False := by
+  have left : ∀ t, T ≤ t → x (t+P) (i-1) = x t (i-1) := fun t ht => by
+    have a := h.east t i (Int.le_refl _)
+    have b := h.east (t+P) i (Int.le_refl _)
+    rw [show t+P+1 = t+1+P by omega, h0 _ (by omega), a, h0 t ht] at b
+    cases c : x t i
+    · rw [h1 t ht c, c] at b; revert b; cases x (t+P) (i-1) <;> cases x t (i-1) <;> cases x t (i+1) <;> simp
+    · rw [c] at b; revert b; cases x (t+P) (i-1) <;> cases x t (i-1) <;> simp
+  have cols : ∀ d : Nat, (∀ t, T ≤ t → x (t+P) (i-d) = x t (i-d)) ∧ ∀ t, T ≤ t → x (t+P) (i-d-1) = x t (i-d-1) := by
+    intro d
+    induction d with
+    | zero => exact ⟨by simpa using h0, by simpa using left⟩
+    | succ d ih =>
+      rw [show i - ((d+1 : Nat) : Int) = i-d-1 by omega]
+      refine ⟨ih.2, fun t ht => ?_⟩
+      have a := h.west t (i-d-1) (by omega)
+      have b := h.west (t+P) (i-d-1) (by omega)
+      rw [show t+P+1 = t+1+P by omega, ih.2 _ (by omega), a, ih.2 t ht, show i-d-1+1 = i-(d:Int) by omega, ih.1 t ht] at b
+      revert b; cases x (t+P) (i-d-1-1) <;> cases x t (i-d-1-1) <;> simp
+  have many : ∀ (n : Nat) (d : Nat), x (T+P*n) (i-d) = x T (i-d) := fun n d => by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [Nat.mul_succ, ← Nat.add_assoc, (cols d).1 _ (by omega), ih]
+  have le := Nat.le_mul_of_pos_left ((lo-i).toNat+1) hP
+  have e := many ((lo-i).toNat+1) (i - (lo - ((T+P*((lo-i).toNat+1) : Nat) : Int))).toNat
+  rw [show i - (((i - (lo - ((T+P*((lo-i).toNat+1) : Nat) : Int))).toNat : Nat) : Int) = lo - ((T+P*((lo-i).toNat+1) : Nat) : Int) by omega,
+    (h.front _).1, (h.front T).2 _ (by omega)] at e
+  cases e
+
+/-- The cells right of column `i` at tick `t`. -/
+def right (x : Nat → Int → Bool) (i : Int) (t k : Nat) : Bool := x t (i+1+k)
+
+theorem Row.right_succ (h : Row x i lo G) (t : Nat) : right x i (t+1) = next (x t i) (right x i t) := by
   funext k
-  show rule (evol x t (i + 1 + k - 1)) (evol x t (i + 1 + k)) (evol x t (i + 1 + k + 1)) = _
+  show x (t+1) (i+1+k) = _
+  rw [h.east t _ (by omega)]
   cases k with
-  | zero =>
-    show _ = xor (evol x t i) (evol x t (i + 1 + (0 : Nat)) || evol x t (i + 1 + (1 : Nat)))
-    rw [show i + 1 + ((0 : Nat) : Int) - 1 = i by omega,
-      show i + 1 + ((0 : Nat) : Int) + 1 = i + 1 + ((1 : Nat) : Int) by omega]
-    rfl
+  | zero => simp [next, right, Int.add_assoc]
   | succ k =>
-    show _ = xor (evol x t (i + 1 + (k : Nat)))
-      (evol x t (i + 1 + (k + 1 : Nat)) || evol x t (i + 1 + (k + 2 : Nat)))
-    rw [show i + 1 + ((k + 1 : Nat) : Int) - 1 = i + 1 + (k : Int) by omega,
-      show i + 1 + ((k + 1 : Nat) : Int) + 1 = i + 1 + ((k + 2 : Nat) : Int) by omega]
-    rfl
+    show _ = xor (x t (i+1+(k:Nat))) (x t (i+1+(k+1:Nat)) || x t (i+1+(k+2:Nat)))
+    rw [show i+1+((k+1:Nat):Int)-1 = i+1+(k:Int) by omega, show i+1+((k+1:Nat):Int)+1 = i+1+((k+2:Nat):Int) by omega]
 
-/-- **If every tick passes, the word is excluded** from every column of every row with a leftmost
-black cell, whatever the start of the repetition. -/
-theorem not_eventually_of_ticks {x : Int → Bool} {lo : Int} (hlo : x lo = true)
-    (hzero : ∀ p, p < lo → x p = false) (i : Int) {w : List Bool} (hw : 0 < w.length)
+/-- Column `i` repeats the word `w` from some tick on. -/
+def Repeats (x : Nat → Int → Bool) (i : Int) (w : List Bool) : Prop :=
+  ∃ T, ∀ t, T ≤ t → x t i = w.getD ((t-T) % w.length) false
+
+/-- **If every tick passes, the word is excluded** beside every mixture of rules on the left, whatever the start of the repetition. -/
+theorem not_repeats_of_ticks (h : Row x i lo G) {w : List Bool} (hw : 0 < w.length)
     {F : Form} {ms : List Nat} {top : Nat} {table tree : Nat → Nat}
     (ok : ∀ p, p < w.length → tickOK F ms top (table p) (w.getD p false) (tree p)
-      (tree ((p + 1) % w.length)) = true) : ¬ EventuallyWord x i w := by
+      (tree ((p + 1) % w.length)) = true) : ¬ Repeats x i w := by
   rintro ⟨T, hT⟩
-  let r : Nat → Nat := fun t => rank F ms (tree ((t - T) % w.length)) (east x i t)
+  let r : Nat → Nat := fun t => rank F ms (tree ((t - T) % w.length)) (right x i t)
   have edge : ∀ t, T ≤ t → r (t + 1) < r t ∨ (r (t + 1) = r t ∧
       (w.getD ((t - T) % w.length) false ||
-        ((table ((t - T) % w.length)).testBit (r t) == evol x t (i + 1))) = true) := by
+        ((table ((t - T) % w.length)).testBit (r t) == x t (i + 1))) = true) := by
     intro t ht
-    have h := tick_sound (ok _ (Nat.mod_lt (t - T) hw)) (ok _ (Nat.mod_lt _ hw)) (east x i t)
+    have h' := tick_sound (ok _ (Nat.mod_lt (t - T) hw)) (ok _ (Nat.mod_lt _ hw)) (right x i t)
     have hs : r (t + 1) = rank F ms (tree (((t - T) % w.length + 1) % w.length))
-        (next (w.getD ((t - T) % w.length) false) (east x i t)) := by
-      show rank F ms (tree ((t + 1 - T) % w.length)) (east x i (t + 1)) = _
-      rw [east_succ, hT t ht, show t + 1 - T = (t - T) + 1 by omega, Nat.mod_add_mod]
-    have h0 : east x i t 0 = evol x t (i + 1) := by
-      show evol x t (i + 1 + ((0 : Nat) : Int)) = _
+        (next (w.getD ((t - T) % w.length) false) (right x i t)) := by
+      show rank F ms (tree ((t + 1 - T) % w.length)) (right x i (t + 1)) = _
+      rw [h.right_succ, hT t ht, show t + 1 - T = (t - T) + 1 by omega, Nat.mod_add_mod]
+    have h0 : right x i t 0 = x t (i + 1) := by
+      show x t (i + 1 + ((0 : Nat) : Int)) = _
       congr 1; omega
-    rw [hs, ← h0]; exact h
+    rw [hs, ← h0]; exact h'
   obtain ⟨N, hN, hconst⟩ := eventually_const r T fun t ht => by
     rcases edge t ht with h | h
     · exact Nat.le_of_lt h
@@ -320,20 +377,21 @@ theorem not_eventually_of_ticks {x : Int → Bool} {lo : Int} (hlo : x lo = true
   have hphase : ∀ t, T ≤ t → (t + w.length - T) % w.length = (t - T) % w.length := by
     intro t ht
     rw [show t + w.length - T = (t - T) + w.length by omega, Nat.add_mod_right]
-  have hper : ∀ t, N ≤ t → evol x (t + w.length) i = evol x t i := by
+  have hper : ∀ t, N ≤ t → x (t + w.length) i = x t i := by
     intro t ht
     rw [hT t (by omega), hT (t + w.length) (by omega), hphase t (by omega)]
-  have near : ∀ t, N ≤ t → evol x t i = false →
-      evol x t (i + 1) = (table ((t - T) % w.length)).testBit (r N) := by
+  have near : ∀ t, N ≤ t → x t i = false →
+      x t (i + 1) = (table ((t - T) % w.length)).testBit (r N) := by
     intro t ht hwhite
     rcases edge t (by omega) with h | h
     · rw [hconst t ht, hconst (t + 1) (by omega)] at h; omega
     · have h2 := h.2
       rw [← hT t (by omega), hwhite, hconst t ht, Bool.false_or, beq_iff_eq] at h2
       exact h2.symm
-  refine Rule30FiniteMaskedJen.masked_jen hlo hzero i hw hper fun t ht hwhite => ?_
+  refine h.masked hw hper fun t ht hwhite => ?_
   rw [near t ht hwhite, near (t + w.length) (by omega) (by rw [hper t ht]; exact hwhite),
     hphase t (by omega)]
+end
 
 /-- The trees of one word with their widths, bounds and tables. -/
 structure Cert where
@@ -365,14 +423,26 @@ theorem tick_of_ticks {w : List Bool} {c : Cert} {s : Nat} :
 /-- `0^q u` as a word. -/
 def padded (q : Nat) (u : List Bool) : List Bool := List.replicate q false ++ u
 
-/-- The word is excluded from every column of every row with a leftmost black cell. -/
+/-- **The word is excluded beside every mixture**: it does not repeat in a column of a row with a leftmost black cell, with Rule 30 at the column and right of it,
+and any rules of the kind `Row` left of it. -/
 def Excluded (w : List Bool) : Prop :=
+  ∀ ⦃x : Nat → Int → Bool⦄ ⦃i lo : Int⦄ ⦃G : Int → Bool → Bool → Bool⦄, Row x i lo G → ¬ Repeats x i w
+
+/-- The word is excluded from every column of every Rule 30 row with a leftmost black cell. -/
+def Excluded30 (w : List Bool) : Prop :=
   ∀ ⦃x : Int → Bool⦄ ⦃lo : Int⦄, x lo = true → (∀ p, p < lo → x p = false) →
     ∀ i : Int, ¬ EventuallyWord x i w
 
+/-- Rule 30 at every cell is one of the mixtures. -/
+theorem row_rule30 {x : Int → Bool} {lo : Int} (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (i : Int) :
+    Row (evol x) i lo fun _ a b => a || b :=
+  ⟨hlo, hzero, fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+theorem Excluded.rule30 {w : List Bool} (h : Excluded w) : Excluded30 w := fun _ _ hlo hzero i => h (row_rule30 hlo hzero i)
+
 theorem excluded_of_ticks {w : List Bool} (c : Cert) (hw : 0 < w.length)
-    (ok : ∀ p, p < w.length → tick w c p = true) : Excluded w := fun _ _ hlo hzero i =>
-  not_eventually_of_ticks hlo hzero i hw (table := fun p => c.tables.getD p 0)
+    (ok : ∀ p, p < w.length → tick w c p = true) : Excluded w := fun _ _ _ _ h =>
+  not_repeats_of_ticks h hw (table := fun p => c.tables.getD p 0)
     (tree := fun p => c.trees.getD p 0) ok
 
 /-- **One word, one check.** -/
@@ -430,8 +500,8 @@ def step (w : List Bool) (c : Cert) (p q : Nat) : Bool :=
 /-- **A closed path excludes the colors it reads.** -/
 theorem excluded_of_path {v : List Bool} (c : Cert) {l : List Nat} (hl : 0 < l.length)
     (h : Path (fun p q => step v c p q = true) (l.getD 0 0) l (l.getD 0 0)) :
-    Excluded (l.map fun p => v.getD p false) := fun _ _ hlo hzero i =>
-  not_eventually_of_ticks hlo hzero i (by simpa using hl)
+    Excluded (l.map fun p => v.getD p false) := fun _ _ _ _ h' =>
+  not_repeats_of_ticks h' (by simpa using hl)
     (table := fun i => c.tables.getD (l.getD i 0) 0) (tree := fun i => c.trees.getD (l.getD i 0) 0)
     fun i hi => by
       have hi : i < l.length := by simpa using hi
@@ -558,7 +628,7 @@ theorem excluded_long {R h : Nat} {u : List Bool} (c : Cert) (hh : h < R)
   simpa [blocks] using this
 
 /-- An excluded word is not the end of the center column of the single black cell. -/
-theorem Excluded.center {w : List Bool} (h : Excluded w) :
+theorem Excluded30.center {w : List Bool} (h : Excluded30 w) :
     ¬ Rule30StripCertificates.EventuallyWord w := fun hc =>
   h (x := seed) (lo := 0) (by decide) (fun p hp => by simp [seed]; omega) 0
     ((eventuallyWord_periodic_and_seed_iff seed 0 w).2.mpr hc)
