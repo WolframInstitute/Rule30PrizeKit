@@ -130,7 +130,7 @@ theorem outside_support (a x : Nat → Bool) (W : Nat) (hx : ∀ p, W < p → x 
       rw [drv, ih p (by omega), ih (p + 1) (by omega), ih (p + 2) (by omega)]
       rfl
 
-private theorem rowOfNat_gt {x W : Nat} (hx : x < 2 ^ W) (p : Nat) (hp : W < p) :
+theorem rowOfNat_gt {x W : Nat} (hx : x < 2 ^ W) (p : Nat) (hp : W < p) :
     rowOfNat x p = false := by
   cases p with
   | zero => omega
@@ -181,7 +181,7 @@ private theorem wall_bit_zero (x t : Nat) :
     rwa [he]
   · exact fun h => ⟨_, h, rfl⟩
 
-private theorem first_zero (x t : Nat)
+theorem first_zero (x t : Nat)
     (h : ((t % 4 + 2) % 4, seg (packed (wordAt w0111) x t).testBit 13) ∈ wallStates)
     (h' : (((t - 1) % 4 + 2) % 4, seg (packed (wordAt w0111) x (t - 1)).testBit 13) ∉ wallStates) :
     FirstAt (rowOfNat x) t := by

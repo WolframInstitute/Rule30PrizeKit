@@ -855,6 +855,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoWallComplexity
 public import Ruliology.CellularAutomata.Rule30MetallicClockCollapse
 public import Ruliology.CellularAutomata.Rule30GenuineEasternRightHalf
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearPeriodBounds
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111TiledBlocks
 
 /-!
 # Rule 30 Prize: Lean snapshot
