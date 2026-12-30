@@ -18,6 +18,9 @@ them that is used.
 
 @[expose] public section
 
+-- The kernel checks run one after another, so that their memory does not add up.
+set_option Elab.async false
+
 namespace Ruliology.CellularAutomata.Rule30Readiness
 open Rule30FastImage
 open Rule30StripCertificates (fullSet)

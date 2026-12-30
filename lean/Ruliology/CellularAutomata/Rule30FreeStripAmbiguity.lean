@@ -19,6 +19,9 @@ transfers the two results to all widths. This concerns the free strip only.
 
 @[expose] public section
 
+-- The kernel checks run one after another, so that their memory does not add up.
+set_option Elab.async false
+
 namespace Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
 open Rule30StripCertificates
 

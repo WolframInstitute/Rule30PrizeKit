@@ -21,6 +21,9 @@ settling front and the transient above it: at ticks 16,000, 32,000, 48,000 and 6
 
 @[expose] public section
 
+-- The kernel checks run one after another, so that their memory does not add up.
+set_option Elab.async false
+
 namespace Ruliology.CellularAutomata.Rule30SeedLeftSide
 
 set_option autoImplicit false

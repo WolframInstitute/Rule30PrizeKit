@@ -12,6 +12,9 @@ predecessor implications are replayed by the ordinary Lean kernel.
 
 @[expose] public section
 
+-- The kernel checks run one after another, so that their memory does not add up.
+set_option Elab.async false
+
 -- Certificate component: Rule30Tube10101Defs
 /-! Kernel-checked finite certificate support for the five-bit white-padding theorem. -/
 

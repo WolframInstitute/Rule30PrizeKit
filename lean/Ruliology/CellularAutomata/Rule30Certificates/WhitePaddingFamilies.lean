@@ -11,6 +11,9 @@ the importing general theorems handle arbitrarily long white padding.
 
 @[expose] public section
 
+-- The kernel checks run one after another, so that their memory does not add up.
+set_option Elab.async false
+
 -- Certificate component: ForbiddenSuffix
 /-! Small vacuum-free suffix certificates, starting from every strip state.
 Both values of the unknown right boundary are included at every step.

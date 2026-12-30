@@ -175,7 +175,6 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30Certificates/Mixed1011Data` | 7 s | 2.9 GB |
 | `Rule30Certificates/PeriodFour0111Perturbations` | 5 s | 1.4 GB |
 | `Rule30CrystalTruncationAndPatternFloors` | 13 s | 1.7 GB |
-| `Rule30Certificates/Readiness` | 9 s | 4.5 GB |
 | `Rule30Certificates/StripReader` | 8 s | 1.6 GB |
 | `Rule30SidewaysPairCeilings` | 8 s | 1.4 GB |
 | `Rule30LeftRichness` | 50 s | 4.8 GB |
@@ -206,10 +205,14 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30SidewaysLocks` | 13 s | 1.2 GB |
 | `Rule30FourFronts` | 11 s | 2.5 GB |
 | `Rule30DoublingLanes` | 7 s | 1.4 GB |
+| `Rule30Certificates/WhitePaddingFamilies` | 206 s | 1.2 GB |
+| `Rule30Certificates/FiveTailTube` | 115 s | 2.9 GB |
+| `Rule30FreeStripAmbiguity` | 12 s | 4.5 GB |
+| `Rule30Certificates/Readiness` | 6 s | 2.7 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to DoublingLanes on 2026-12-30, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to Readiness on 2026-12-30, each with built imports.
 
 ### Contributed stripe-front modules
 
@@ -239,12 +242,10 @@ alone with its imports already compiled.
 
 ### Contributed white-padding modules
 
-Measured on Windows x64 with Lean 4.35.0 on 2026-10-24, each module built alone with its imports already compiled. Peak memory is the sum of the processes' RSS, sampled every 50 ms. The other 20 modules of this family build in under 3 s and 0.5 GB each.
+Measured on Windows x64 with Lean 4.35.0 on 2026-10-24, each module built alone with its imports already compiled. Peak memory is the sum of the processes' RSS, sampled every 50 ms. `WhitePaddingFamilies` and `FiveTailTube` are in the first table. The other 20 modules of this family build in under 3 s and 0.5 GB each.
 
 | Module | Time | Peak memory |
 |---|---|---|
-| `Rule30Certificates/WhitePaddingFamilies` | 285.22 s | 2372 MiB |
-| `Rule30Certificates/FiveTailTube` | 147.70 s | 3061 MiB |
 | `Rule30Certificates/SixTailBackward` | 84.51 s | 1376 MiB |
 | `Rule30Certificates/SixTailEndpoints` | 20.16 s | 656 MiB |
 | `Rule30SixTailReduction` | 7.12 s | 1222 MiB |
