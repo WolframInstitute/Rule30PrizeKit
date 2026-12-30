@@ -12,7 +12,7 @@ Reusing `Rule30Realization.evol`, `Rule30TopCoefficient.cons`, the unscreened AN
 classification `Rule30AlgebraicDegree.rule30_exact_anf_degree_all_n` (compare also
 `Rule30EveryConeCell`), and the eastern right-corner independence theorem
 `Rule30EvasivenessCertificate.right_corner_indep` (from `Rule30ConeNoiseStability`), this
-module establishes four structural theorems on the algebraic normal form (ANF) and truth-table
+module establishes five structural theorems on the algebraic normal form (ANF) and truth-table
 bias of Rule 30 light-cone functions `F30 k r = evol (embedRow k r) k 0`:
 
 1. `right_tip_screened_anf_deg_and_unique_top`: under `x_{-k} = x_k = 1`, `F30_LR k` is independent
@@ -27,7 +27,12 @@ bias of Rule 30 light-cone functions `F30 k r = evol (embedRow k r) k 0`:
    (`2k - 1` variables) and for every `k ≥ 3` and all boundary bits `a0, a1, b : Bool` on the
    right-tip-screened slice `(a0, a1, u, b, 1)` (`2k - 3` variables), the truth table has odd
    Hamming weight (`weightSum % 2 = 1`) and signed bias `|signedBias| % 4 = 2 ≠ 0`.
-4. `lag_collision_mask_anf_deg_and_unique_top`: for every `k : Nat` and `p ≥ 1` with
+4. `screened_lag_odd_weight_signed_bias_mod4`: for every `k ≥ 3`, every lag `1 ≤ p ≤ k`, and all
+   boundary bits `a0, a1, b : Bool`, the lag-`p` center difference
+   `xor (evol (embedRow k r) k 0) (evol (embedRow k r) (k - p) 0)` on the right-tip-screened slice
+   `r = cons a0 (cons a1 (withRight2 (2 * k - 3) b u))` (`2k - 3` variables) also has odd Hamming
+   weight (`weightSum % 2 = 1`) and signed bias `|signedBias| % 4 = 2 ≠ 0`.
+5. `lag_collision_mask_anf_deg_and_unique_top`: for every `k : Nat` and `p ≥ 1` with
    `k + p ≥ 3`, the lag-`p` collision mask
    `lagMask k p r = xor (evol (embedRow (k + p) r) (k + p) 0) (evol (embedRow (k + p) r) k 0)`
    has exact ANF degree `2(k + p) - 1` and unique top monomial
@@ -1078,54 +1083,50 @@ private theorem topCoeffLR_base_eq_true (k : Nat) (hk : 2 ≤ k) (b : Bool) : to
           cases topCoeffLR (k + 2) b <;> rfl
         rw [hstep, ih hk2]
 
+private theorem xorSum_leftDeriv_withRight2_gen (k m : Nat) (hm : 2 ≤ m) (b : Bool) :
+    psum 0 m (fun u => leftDeriv k (withRight2 m b u)) = false := by
+  have hD : (fun u => leftDeriv k (withRight2 m b u)) =
+      (fun u => xor (k % 2 == 1) (xorDiag k (withRight2 m b u))) := by
+    funext u; exact leftDeriv_eq_xorDiag k _
+  rw [hD, psum_xor 0, xorSum_const m (by omega), Bool.false_xor]
+  have haux : ∀ s : Nat,
+      psum 0 m (fun u => xorDiag s (withRight2 m b u)) = false := by
+    intro s
+    induction s with
+    | zero => exact xorSum_const m (by omega) false
+    | succ s ih =>
+      rw [show (fun u => xorDiag (s + 1) (withRight2 m b u)) =
+          (fun u => xor (xorDiag s (withRight2 m b u))
+                        (F30 s (withRight2 m b u))) from by
+        funext u; exact xorDiag_eq_fold s _]
+      rw [psum_xor 0, ih, Bool.false_xor]
+      cases s with
+      | zero =>
+        apply xorSum_eq_false_of_dependsOn_lt (m := 1) (by omega)
+        intro r₁ r₂ h
+        simp only [F30_zero]
+        rw [withRight2_ne (by omega) (by omega), withRight2_ne (by omega) (by omega)]
+        exact h 0 (Nat.zero_le _) (by omega)
+      | succ s =>
+        have hlen : m = (m - 1) + 1 := by omega
+        rw [hlen]
+        simp only [psum_first]
+        rw [← psum_xor 0]
+        have hlin : (fun r => xor (F30 (s + 1) (withRight2 ((m - 1) + 1) b (cons false r)))
+                                  (F30 (s + 1) (withRight2 ((m - 1) + 1) b (cons true r)))) =
+            (fun _ => true) := by
+          funext r
+          rw [withRight2_cons, withRight2_cons, F30_cons (s + 1) true]
+          cases F30 (s + 1) (cons false (withRight2 (m - 1) b r)) <;> rfl
+        rw [hlin]
+        exact xorSum_const (m - 1) (by omega) true
+  exact haux k
+
 private theorem xorSum_leftDeriv_withRight2_eq_false (k : Nat) (hk : 2 ≤ k) (b : Bool) :
     psum 0 (2 * k - 3) (fun u => leftDeriv k (withRight2 (2 * k - 3) b u)) = false := by
-  cases k with
-  | zero => omega
-  | succ k =>
-    cases k with
-    | zero => omega
-    | succ k =>
-      cases k with
-      | zero =>
-        cases b <;> decide
-      | succ k =>
-        have hD : (fun u => leftDeriv (k + 3) (withRight2 (2 * (k + 3) - 3) b u)) =
-            (fun u => xor ((k + 3) % 2 == 1) (xorDiag (k + 3) (withRight2 (2 * (k + 3) - 3) b u))) := by
-          funext u; exact leftDeriv_eq_xorDiag (k + 3) _
-        rw [hD, psum_xor 0, xorSum_const (2 * (k + 3) - 3) (by omega), Bool.false_xor]
-        have haux : ∀ s : Nat, s ≤ k + 3 →
-            psum 0 (2 * (k + 3) - 3) (fun u => xorDiag s (withRight2 (2 * (k + 3) - 3) b u)) = false := by
-          intro s hs
-          induction s with
-          | zero => exact xorSum_const (2 * (k + 3) - 3) (by omega) false
-          | succ s ih =>
-            rw [show (fun u => xorDiag (s + 1) (withRight2 (2 * (k + 3) - 3) b u)) =
-                (fun u => xor (xorDiag s (withRight2 (2 * (k + 3) - 3) b u))
-                              (F30 s (withRight2 (2 * (k + 3) - 3) b u))) from by
-              funext u; exact xorDiag_eq_fold s _]
-            rw [psum_xor 0, ih (by omega), Bool.false_xor]
-            cases s with
-            | zero =>
-              apply xorSum_eq_false_of_dependsOn_lt (m := 1) (by omega)
-              intro r₁ r₂ h
-              simp only [F30_zero]
-              rw [withRight2_ne (by omega) (by omega), withRight2_ne (by omega) (by omega)]
-              exact h 0 (Nat.zero_le _) (by omega)
-            | succ s =>
-              have hlen : 2 * (k + 3) - 3 = (2 * (k + 3) - 4) + 1 := by omega
-              rw [hlen]
-              simp only [psum_first]
-              rw [← psum_xor 0]
-              have hlin : (fun r => xor (F30 (s + 1) (withRight2 ((2 * (k + 3) - 4) + 1) b (cons false r)))
-                                        (F30 (s + 1) (withRight2 ((2 * (k + 3) - 4) + 1) b (cons true r)))) =
-                  (fun _ => true) := by
-                funext r
-                rw [withRight2_cons, withRight2_cons, F30_cons (s + 1) true]
-                cases F30 (s + 1) (cons false (withRight2 (2 * (k + 3) - 4) b r)) <;> rfl
-              rw [hlin]
-              exact xorSum_const (2 * (k + 3) - 4) (by omega) true
-        exact haux (k + 3) (Nat.le_refl _)
+  by_cases hk2 : k = 2
+  · subst hk2; cases b <;> decide
+  · exact xorSum_leftDeriv_withRight2_gen k (2 * k - 3) (by omega) b
 
 private theorem topCoeffLR_all_eq_true (k : Nat) (hk : 2 ≤ k) (a0 a1 b : Bool) :
     psum 0 (2 * k - 3) (fun u => F30 k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) = true := by
@@ -1742,6 +1743,110 @@ theorem odd_weight_signed_bias_mod4 :
   ⟨fun k hk => odd_weight_signedBias_mod4_aux (2 * k - 1) (by omega) _ (topCoeff_eq_true k (by omega)),
    fun k hk a0 a1 b => odd_weight_signedBias_mod4_aux (2 * k - 3) (by omega) _
      (topCoeffLR_all_eq_true k (by omega) a0 a1 b)⟩
+
+private theorem psum_screened_earlier_eq_false (k p : Nat) (hk : 3 ≤ k) (hp1 : 1 ≤ p) (hpk : p ≤ k)
+    (a0 a1 b : Bool) :
+    psum 0 (2 * k - 3) (fun u =>
+      evol (embedRow k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) (k - p) 0) = false := by
+  have heq : ∀ u : Nat → Bool,
+      evol (embedRow k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) (k - p) 0 =
+        F30 (k - p) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + p)) := by
+    intro u
+    have hshift := lagMask_eq_xor_shift (k - p) p (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))
+    have hkp : k - p + p = k := by omega
+    rw [hkp] at hshift
+    have hlag : lagMask (k - p) p (cons a0 (cons a1 (withRight2 (2 * k - 3) b u))) =
+        xor (F30 k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u))))
+            (evol (embedRow k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) (k - p) 0) := by
+      unfold lagMask F30
+      rw [hkp]
+    rw [hlag] at hshift
+    have hxor := congrArg (xor (F30 k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u))))) hshift
+    simpa [Bool.xor_left_comm, Bool.xor_self, Bool.false_xor] using hxor
+  rw [show (fun u => evol (embedRow k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) (k - p) 0) =
+      (fun u => F30 (k - p) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + p))) from
+    funext heq]
+  by_cases hp_eq1 : p = 1
+  · subst hp_eq1
+    have hshift1 : ∀ u : Nat → Bool,
+        F30 (k - 1) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + 1)) =
+        F30 (k - 1) (cons a1 (withRight2 (2 * k - 3) b u)) := fun _ => rfl
+    rw [show (fun u => F30 (k - 1) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + 1))) =
+        (fun u => F30 (k - 1) (cons a1 (withRight2 (2 * k - 3) b u))) from funext hshift1]
+    have hlen : 2 * k - 3 = (2 * k - 4) + 1 := by omega
+    rw [hlen]
+    simp only [psum_first]
+    rw [← psum_xor 0]
+    have hdiff : (fun w =>
+        xor (F30 (k - 1) (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons false w))))
+            (F30 (k - 1) (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons true w))))) =
+        (fun w => leftDeriv (k - 1) (withRight2 (2 * k - 4) b w)) := by
+      funext w
+      rw [withRight2_cons, withRight2_cons,
+          F30_cons_cons (k - 1) a1 false, F30_cons_cons (k - 1) a1 true]
+      cases a1 <;> cases leftDeriv (k - 1) (withRight2 (2 * k - 4) b w) <;>
+        cases F30 (k - 1) (cons false (cons false (withRight2 (2 * k - 4) b w))) <;> rfl
+    rw [hdiff]
+    exact xorSum_leftDeriv_withRight2_gen (k - 1) (2 * k - 4) (by omega) b
+  · by_cases hp_eq2 : p = 2
+    · subst hp_eq2
+      have hshift2 : ∀ u : Nat → Bool,
+          F30 (k - 2) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + 2)) =
+          F30 (k - 2) (withRight2 (2 * k - 3) b u) := fun _ => rfl
+      rw [show (fun u => F30 (k - 2) (fun i => cons a0 (cons a1 (withRight2 (2 * k - 3) b u)) (i + 2))) =
+          (fun u => F30 (k - 2) (withRight2 (2 * k - 3) b u)) from funext hshift2]
+      have hlen : 2 * k - 3 = (2 * k - 4) + 1 := by omega
+      rw [hlen]
+      simp only [psum_first]
+      rw [← psum_xor 0]
+      have hlin : (fun w =>
+          xor (F30 (k - 2) (withRight2 ((2 * k - 4) + 1) b (cons false w)))
+              (F30 (k - 2) (withRight2 ((2 * k - 4) + 1) b (cons true w)))) =
+          (fun _ => true) := by
+        funext w
+        rw [withRight2_cons, withRight2_cons, F30_cons (k - 2) true]
+        cases F30 (k - 2) (cons false (withRight2 (2 * k - 4) b w)) <;> rfl
+      rw [hlin]
+      exact xorSum_const (2 * k - 4) (by omega) true
+    · have hlen : 2 * k - 3 = (2 * k - 4) + 1 := by omega
+      rw [hlen]
+      simp only [psum_first]
+      rw [← psum_xor 0]
+      have hsame : (fun w =>
+          xor (F30 (k - p) (fun i => cons a0 (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons false w))) (i + p)))
+              (F30 (k - p) (fun i => cons a0 (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons true w))) (i + p)))) =
+          (fun _ => false) := by
+        funext w
+        have harg : (fun i => cons a0 (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons false w))) (i + p)) =
+            (fun i => cons a0 (cons a1 (withRight2 ((2 * k - 4) + 1) b (cons true w))) (i + p)) := by
+          funext i
+          obtain ⟨q, hq⟩ : ∃ q, i + p = q + 3 := ⟨i + p - 3, by omega⟩
+          rw [hq, withRight2_cons, withRight2_cons]
+          rfl
+        rw [harg, Bool.xor_self]
+      rw [hsame]
+      exact xorSum_const (2 * k - 4) (by omega) false
+
+/-- For every `k ≥ 3`, every lag `1 ≤ p ≤ k`, and all boundary bits `a0, a1, b : Bool`, the
+lag-`p` center difference `xor (evol (embedRow k r) k 0) (evol (embedRow k r) (k - p) 0)` on the
+right-tip-screened slice `r = cons a0 (cons a1 (withRight2 (2 * k - 3) b u))` (`2 * k - 3` free
+variables) has odd Hamming weight (`weightSum % 2 = 1`) and non-vanishing signed bias satisfying
+`|signedBias| % 4 = 2`. -/
+theorem screened_lag_odd_weight_signed_bias_mod4 (k p : Nat) (hk : 3 ≤ k) (hp1 : 1 ≤ p)
+    (hpk : p ≤ k) (a0 a1 b : Bool) :
+    let f : (Nat → Bool) → Bool := fun u =>
+      let r := cons a0 (cons a1 (withRight2 (2 * k - 3) b u))
+      xor (evol (embedRow k r) k 0) (evol (embedRow k r) (k - p) 0)
+    weightSum (2 * k - 3) f % 2 = 1 ∧
+    (signedBias (2 * k - 3) f).natAbs % 4 = 2 ∧
+    signedBias (2 * k - 3) f ≠ 0 := by
+  apply odd_weight_signedBias_mod4_aux (2 * k - 3) (by omega)
+  rw [psum_xor 0]
+  have h1 : psum 0 (2 * k - 3)
+      (fun u => evol (embedRow k (cons a0 (cons a1 (withRight2 (2 * k - 3) b u)))) k 0) = true :=
+    topCoeffLR_all_eq_true k (by omega) a0 a1 b
+  rw [h1, psum_screened_earlier_eq_false k p hk hp1 hpk a0 a1 b]
+  rfl
 
 /-- For every `k : Nat` and `p ≥ 1` with `k + p ≥ 3`, the lag-`p` collision mask
 `lagMask k p r = xor (evol (embedRow (k + p) r) (k + p) 0) (evol (embedRow (k + p) r) k 0)`
