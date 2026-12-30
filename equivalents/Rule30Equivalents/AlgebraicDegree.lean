@@ -31,7 +31,15 @@ the Möbius transform `coef Φ_t S = ∑_{U ⊆ S} Φ_t(1_U)`.
     induction on the length (`coef_side_top`).
 * `eq_Icc_of_coef_ne_zero`: for `t ≥ 3` this is the only monomial of degree `2t − 1`.
 * `coef_center_singleton`: the coefficient of `x_0` is the center column `c(t)`, so Problem 1
-  concerns the linear part of `Φ_t`.
+  concerns the linear part of `Φ_t`. That coefficient is the two-term Möbius sum
+  `Φ_t(0) + Φ_t(e_0)`, and `Φ_t(0) = 0`, so the identity restates `c(t)` as one coefficient of
+  `Φ_t` without making it cheaper or harder: extracting it is evaluating `Φ_t` at the seed. Prize
+  Problem 3 asks whether computing the `n`th cell of the center column requires at least `O(n)`
+  effort, a lower bound, and this identity bounds that effort in neither direction: a fast
+  evaluation of the coefficient would refute Problem 3 rather than support it. The `2^(2t+1)`
+  evaluations a Möbius transform needs are the cost of the whole normal form; for one monomial
+  the cost is `2^m` on `m` variables, which is `2` for `x_0` and `2^(2t-1)` for the top monomial,
+  and `coef_center_top` obtains that one, for `t ≥ 2`, without evaluating anywhere.
 * `walsh_center_eq_zero`, `card_center_true`: `Φ_t` is balanced, and uncorrelated with every affine
   function that does not involve `x_{-t}`: its Walsh coefficient there is `0`, because `Φ_t` flips
   with `x_{-t}`.
