@@ -7,7 +7,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.OrderSixWalsh
 
 Encodes seventeen exact spectral-space Farkas-Parseval dual witnesses covering all non-edge
 spatial offsets at width `m = 2 * d - 2` for orders `d` from `2` through `5`.
-`Rule30OrderSevenWalshDual` connects these certificates to `no_any_offset_coboundary_le_width_up_to_order_five`.
+`Rule30AnyOffsetWalsh` connects these certificates to `no_any_offset_coboundary_le_width_up_to_order_five`.
 -/
 
 @[expose] public section
@@ -15,7 +15,7 @@ spatial offsets at width `m = 2 * d - 2` for orders `d` from `2` through `5`.
 set_option Elab.async false
 set_option autoImplicit false
 
-namespace Ruliology.CellularAutomata.Rule30OrderSevenWalshDual
+namespace Ruliology.CellularAutomata.Rule30AnyOffsetWalsh
 
 open Rule30Jen Rule30OneStepWalshBarriers Rule30OrderSixWalsh
 
@@ -1778,4 +1778,4 @@ def specDual_d5_i7 : Vec 10 :=
 theorem specDual_d5_i7_ok : checkSmallSpecDual 5 8 7 specDual_d5_i7 = true := by
   decide +kernel
 
-end Ruliology.CellularAutomata.Rule30OrderSevenWalshDual
+end Ruliology.CellularAutomata.Rule30AnyOffsetWalsh

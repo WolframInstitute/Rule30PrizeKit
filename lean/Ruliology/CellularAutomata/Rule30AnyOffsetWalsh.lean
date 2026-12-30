@@ -1,13 +1,13 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Certificates.OrderSevenWalshDual
+public import Ruliology.CellularAutomata.Rule30Certificates.AnyOffsetWalsh
 public import Ruliology.CellularAutomata.Rule30OrderSixWalsh
 
 /-!
 # Arbitrary-offset Walsh coboundary obstructions and exact zero-column classification
 
 Extends `Rule30OrderSixWalsh` with four universal components using the seventeen interior dual
-certificates of `Rule30Certificates.OrderSevenWalshDual`. `Rule30Prize.Problem2` remains open.
+certificates of `Rule30Certificates.AnyOffsetWalsh`. `Rule30Prize.Problem2` remains open.
 
 - Spectral Farkas-Parseval reduction (`no_coboundary_le_width_of_spectral_dual`): lifts a spectral
   dual witness at width `m0` to exclude nonzero-scale one-step coboundaries at every width
@@ -15,7 +15,7 @@ certificates of `Rule30Certificates.OrderSevenWalshDual`. `Rule30Prize.Problem2`
 - Arbitrary spatial offset impossibility: algebraic edge proofs exclude all offsets outside or at
   the right edge (`no_shifted_coboundary_outside_or_right_edge`) and at the penultimate edge for
   orders `d ≥ 3` (`no_shifted_coboundary_penultimate_edge`), combining with the seventeen interior
-  spectral duals of `Rule30Certificates.OrderSevenWalshDual` to rule out every spatial offset
+  spectral duals of `Rule30Certificates.AnyOffsetWalsh` to rule out every spatial offset
   `s0 : Int` at width `m ≤ 2 * d - 2` for `2 ≤ d ≤ 5`
   (`no_any_offset_coboundary_le_width_up_to_order_five`).
 - Exact characterization of monomial zero columns (`pairGap3_iff_zero_walsh_column`): a nonempty
@@ -33,7 +33,7 @@ certificates of `Rule30Certificates.OrderSevenWalshDual`. `Rule30Prize.Problem2`
 set_option Elab.async false
 set_option autoImplicit false
 
-namespace Ruliology.CellularAutomata.Rule30OrderSevenWalshDual
+namespace Ruliology.CellularAutomata.Rule30AnyOffsetWalsh
 
 open Rule30Jen Rule30Prize Rule30Realization
 open Rule30CurtisHedlundShift (stepCfg)
@@ -3014,4 +3014,4 @@ theorem clusterGap3_coboundary_gauge_invariance {m : Nat} {B : List ClusterBlock
   rw [hdecomp, walshInner_add, hwi_sc,
       clusterGap3_zero_walsh_column hg hbd mask hw, Int.mul_zero, Int.add_zero]
 
-end Ruliology.CellularAutomata.Rule30OrderSevenWalshDual
+end Ruliology.CellularAutomata.Rule30AnyOffsetWalsh
