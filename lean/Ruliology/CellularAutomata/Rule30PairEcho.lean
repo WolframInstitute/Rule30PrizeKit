@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30NinetyWest
+public import Ruliology.CellularAutomata.Rule30PowerResidues
 public import Ruliology.CellularAutomata.Rule30SlabHistoryBands
 
 /-!
@@ -13,8 +14,10 @@ In `Full`, all cells from `-1` on follow Rule 30. The left half is white at the 
 decides Problem 1.
 
 * `pair_echo` (`Three`): the left neighbor of the center is the xor of the black pairs of the center (two consecutive black ticks) at the delays `1, 2, 4, 8, …`.
-* `no_period` (`Three`): let `p` be odd, let every nonzero residue modulo `p` be a power of two, and let `p > 2 a + 1`. If the center has period `2^a p` from
-  some tick on, it is white at every tick. Examples: `19 * 2^a` for `a ≤ 8` and `101 * 2^a` for `a ≤ 49`.
+* `no_period_pow` (`Three`): let `p > 1` be odd, let every number that `p` does not divide be a power of two or minus a power of two modulo `p`, and let none of
+  `2^1, …, 2^(2a)` be `1` modulo `p`. If the center has period `2^a p` from some tick on, it is white at every tick. The same holds for all periods `2^a p^e`, if
+  some power of two is `1` modulo `p` but not modulo `p^2`. Examples: `2^a 19^e` for `a ≤ 8` and `2^a 103^e` for `a ≤ 25`.
+* `settle` (`Three`): let `P = 2^v o` with `o` odd. The two rules of `Word` hold from level `v` on, not only from some late level on.
 * `no_odd_period`, `no_power_of_two` (`Three`): if the center has an odd period, or a period `2^a`, from some tick on, it is white at every tick, with no
   other condition on the period.
 * `quiet_burst_quiet`: beside Rule 30 on the cells `0, 1, 2, …`, from any start: if cell `0` and its left neighbor are white for `2^(80 w)` ticks, and again for
@@ -22,13 +25,15 @@ decides Problem 1.
 * `no_nested_explicit` (`Full`): let the center have period `2^a N` from some tick on, with any `N`, and let its black pairs from then on stand in the first `w + 1`
   places of the blocks of length `2^a`. If `a ≥ 80 w + 83`, the center is white at every tick.
 * `repeating_center` (`Full`): the two results together. If the first row is not white everywhere and the center has period `2^a N` from some tick on, then
-  `N ≤ 2 a + 1` when `N` is of the kind above, and for every `N` the black pairs do not all stand near the beginnings of the blocks.
+  one of `2^1, …, 2^(2a)` is `1` modulo `p` when `N` is `p` or a power of `p` of the kind above, and for every `N` the black pairs do not all stand near the beginnings of the blocks.
 
 Not decided: a repeating center with few blocks and pairs spread over the blocks, for example period `3 * 2^a` in general.
 
 **Method.** (1) Many blocks. A repeating word hears its own pairs at the delays `2^i`. At a black center the right neighbor has no influence, so no delayed pair falls
-on a black cell (`avoid`). At a run of pairs, the first quiet cell after it has to be supported by a delayed pair (`support`). For `p` rows modulo `2^a` this needs `p`
-different places, and there are only `2 a + 1` (`few_copies`). (2) Clustered pairs. Half a block after a cluster the left neighbor hears it again, and it hears
+on a black cell (`avoid`). At a run of pairs, the first quiet cell after it has to be supported by a delayed pair (`support`). Rows modulo `2^a` that differ by plus
+or minus a power of two exclude each other, so their supporting pairs need different places. In every class of rows modulo `p` some row hears nothing from far
+(`quiet`): otherwise the disturbances form a square table with an odd side, in which rows, columns and diagonals have the same even sum, and its lower half would be
+even and odd at once (`Rule30PowerResidues.triangle`). So the row of the run and the classes of `2^0, 2^1, …` need different places near the run, and there are only `2 a + 1` (`few_classes`). (2) Clustered pairs. Half a block after a cluster the left neighbor hears it again, and it hears
 nothing for a long time before and after. So cell `0` and its left neighbor are quiet, then not quiet for a short time, then quiet. At the last tick of the burst
 the cells `0, 1, 2, …` are black over a long stretch (`black_before`), and a long white run right before a wide black stretch is impossible by
 `Rule30SlabHistoryBands.white_run_before_black_slab`.
@@ -43,7 +48,8 @@ open Rule30Realization (evol)
 open Rule30ZeroBoundaryBarriers (evol_shift_all)
 open Rule30AgedLeftDiagonals (resetAge)
 open Rule30SlabHistoryBands (white_run_before_black_slab)
-open Rule30NinetyWest (first per_mul)
+open Rule30NinetyWest (first per_mul sum sum_congr)
+open Rule30PowerResidues
 
 /-! ### Sums of copies -/
 
@@ -271,157 +277,273 @@ theorem support (d : Word P c k1) {k : Nat} (hk : k1 ≤ k) {e : Int} (h : two c
     | true => right; unfold two; rw [b, b2]; rfl
     | false => left; exact ⟨b, by rw [this, b2]; rfl⟩
 
-/-! ### Counting the copies -/
-
-/-- every residue that is not `0` is a power of two modulo `p` -/
-def Generated (p : Nat) : Prop := ∀ y, y % p ≠ 0 → ∃ j, 2^j % p = y % p
-
-/-- and the exponent can be as large as we like -/
-theorem gen_large {p : Nat} (odd : p % 2 = 1) (g : Generated p) (n : Nat) : ∀ y, y % p ≠ 0 → ∃ j, n ≤ j ∧ 2^j % p = y % p := by
-  induction n with
-  | zero => intro y h; obtain ⟨j, h⟩ := g y h; exact ⟨j, Nat.zero_le _, h⟩
-  | succ n ih =>
-    intro y h
-    obtain ⟨z, hz⟩ : ∃ z, (2*z) % p = y % p := by
-      rcases Nat.mod_two_eq_zero_or_one y with c | c
-      · exact ⟨y/2, by congr 1; omega⟩
-      · exact ⟨(y+p)/2, by rw [show 2*((y+p)/2) = y + p by omega, Nat.add_mod_right]⟩
-    obtain ⟨j, h1, h2⟩ := ih z fun c => h (by rw [← hz, Nat.mul_mod, c]; simp)
-    exact ⟨j+1, by omega, by rw [← hz, Nat.pow_succ, Nat.mul_comm, Nat.mul_mod, h2, ← Nat.mul_mod]⟩
-
-theorem dvd_mul_of_odd {p a : Nat} (odd : p % 2 = 1) {z : Int} (h1 : ((2^a : Nat):Int) ∣ z) (h2 : (p:Int) ∣ z) : ((2^a*p : Nat):Int) ∣ z := by
-  refine Int.ofNat_dvd_left.2 (Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.Coprime.pow_left a ?_) (Int.ofNat_dvd_left.1 h1) (Int.ofNat_dvd_left.1 h2))
-  rw [Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl
-
-variable {p a : Nat}
-
-/-- a steady delay for every shift by a multiple of `2^a` that is not a period -/
-theorem delay (odd : p % 2 = 1) (g : Generated p) (ha : a ≤ k1) {z : Int} (h1 : ((2^a : Nat):Int) ∣ z) (h2 : ¬ (p:Int) ∣ z) :
-    ∃ j, k1 ≤ j ∧ ∃ q : Int, z = 2^j + ((2^a*p : Nat):Int)*q := by
-  have pp : (0:Int) < p := by omega
-  have n0 := Int.emod_nonneg z (show (p:Int) ≠ 0 by omega)
-  have n1 : (z % p).toNat % p ≠ 0 := by
-    intro c; apply h2
-    have := Int.emod_lt_of_pos z pp
-    rw [Nat.mod_eq_of_lt (by omega)] at c
-    exact Int.dvd_of_emod_eq_zero (by omega)
-  obtain ⟨j, hj, e⟩ := gen_large odd g k1 _ n1
-  refine ⟨j, hj, ?_⟩
-  have d2 : (p:Int) ∣ z - 2^j := by
-    apply Int.dvd_of_emod_eq_zero
-    have e' : ((2^j : Nat):Int) % p = (z % p) % p := by
-      have := congrArg (Nat.cast (R := Int)) e
-      rw [Int.natCast_emod, Int.natCast_emod, Int.toNat_of_nonneg n0] at this; exact this
-    rw [Int.emod_emod, Int.natCast_pow] at e'
-    exact Int.emod_eq_emod_iff_emod_sub_eq_zero.1 e'.symm
-  have d1 : ((2^a : Nat):Int) ∣ z - 2^j := by
-    refine Int.dvd_sub h1 ⟨((2^(j-a) : Nat):Int), ?_⟩
-    rw [← Int.natCast_mul, ← Nat.pow_add, show a + (j-a) = j by omega, Int.natCast_pow]; rfl
-  obtain ⟨q, h⟩ := dvd_mul_of_odd odd d1 d2
-  exact ⟨q, by omega⟩
-
-/-- at places that differ by a multiple of `2^a`, a pair and a black cell exclude each other, unless they are the same cell of the word -/
-theorem exclude (odd : p % 2 = 1) (g : Generated p) (ha : a ≤ k1) (d : Word (2^a*p) c k1) {x y : Int} (hx : c x = true) (hy : two c y = true)
-    (h : ((2^a : Nat):Int) ∣ x - y) : (p:Int) ∣ x - y := by
-  refine Classical.byContradiction fun n => ?_
-  obtain ⟨j, hj, q, e⟩ := delay odd g ha h n
-  have := avoid d hj hx
-  rw [show x - 2^j = y + ((2^a*p : Nat):Int)*q by omega, two_per d.per, hy] at this; cases this
+variable {p a N : Nat}
 
 theorem two_black {t : Int} (h : two c t = true) : c t = true := by unfold two at h; revert h; cases c t <;> simp
 theorem two_next {t : Int} (h : two c t = true) : c (t+1) = true := by unfold two at h; revert h; cases c t <;> simp
 
-theorem not_dvd_pow (odd : p % 2 = 1) (p1 : 1 < p) (i : Nat) : ¬ (p:Int) ∣ 2^i := by
-  intro h
-  have h : p ∣ 2^i := by rw [← Int.natCast_dvd_natCast, Int.natCast_pow]; exact h
-  have : Nat.Coprime p (2^i) := Nat.Coprime.pow_right i (by rw [Nat.coprime_comm, Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl)
-  have := Nat.Coprime.eq_one_of_dvd this h
-  omega
+/-! ### All levels from the power of two in the period on -/
 
-theorem pow_dvd {i : Nat} (h : a ≤ i) : ((2^a : Nat):Int) ∣ 2^i := by
-  refine ⟨((2^(i-a) : Nat):Int), ?_⟩
-  rw [← Int.natCast_mul, ← Nat.pow_add, show a + (i-a) = i by omega, Int.natCast_pow]; rfl
+/-- xor of `f (t - 2^(k+i))` for `i < l` -/
+def Tail (f : Int → Bool) (k : Nat) : Nat → Int → Bool
+  | 0, _ => false
+  | l+1, t => xor (Tail f k l t) (f (t - 2^(k+l)))
+
+theorem S_add (f : Int → Bool) (k l : Nat) (t : Int) : S f (k+l) t = xor (S f k t) (Tail f k l t) := by
+  induction l with
+  | zero => simp [Tail]
+  | succ l ih => rw [show k + (l+1) = (k+l)+1 by omega, S, ih, Tail, Bool.xor_assoc]
+
+/-- a doubling that returns: `2^(i+d)` and `2^i` agree modulo `2^v o` from `i = v` on -/
+theorem back (v : Nat) {o : Nat} (odd : o % 2 = 1) : ∃ d, 0 < d ∧ ∀ i, v ≤ i → ∃ q : Int, (2:Int)^(i+d) = 2^i + ((2^v*o : Nat):Int) * q := by
+  obtain ⟨d, d0, q, hq⟩ := pow_one odd 1
+  refine ⟨d, d0, fun n hn => ⟨((2^(n-v)*q : Nat):Int), ?_⟩⟩
+  have : 2^(n+d) = 2^n + 2^v*o*(2^(n-v)*q) := by
+    have p : 2^n = 2^v*2^(n-v) := by rw [← Nat.pow_add]; congr 1; omega
+    rw [Nat.pow_add, hq, Nat.mul_add, Nat.mul_one]; congr 1
+    rw [p]; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+  exact_mod_cast this
+
+theorem level (P : Nat) {c : Int → Bool} (per : ∀ a, c (a+P) = c a) {v o : Nat} (hP : P = 2^v*o) (odd : o % 2 = 1) :
+    ∃ d, 0 < d ∧ ∀ k, v ≤ k → ∀ m t, S (two c) (k + m*(d+d)) t = S (two c) k t := by
+  obtain ⟨d, d0, h⟩ := back v odd
+  have one : ∀ i, v ≤ i → ∀ t, two c (t - 2^(i+d)) = two c (t - 2^i) := fun i hi t => by
+    obtain ⟨q, e⟩ := h i hi
+    rw [e, show t - (2^i + ((2^v*o : Nat):Int)*q) = t - 2^i + (P:Int)*(-q) by rw [hP, Int.mul_neg]; omega, two_per per]
+  have tail : ∀ k, v ≤ k → ∀ l t, Tail (two c) (k+d) l t = Tail (two c) k l t := fun k hk l t => by
+    induction l with
+    | zero => rfl
+    | succ l ih => rw [Tail, Tail, ih, show k+d+l = k+l+d by omega, one _ (by omega)]
+  refine ⟨d, d0, fun k hk m t => ?_⟩
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [show k + (m+1)*(d+d) = (k + m*(d+d)) + d + d by rw [Nat.add_mul]; omega, S_add, S_add, tail _ (by omega), ih]
+    cases S (two c) k t <;> cases Tail (two c) (k + m*(d+d)) d t <;> rfl
+
+/-- **The rules of a repeating center hold from level `v` on**, where `2^v` is the largest power of two in the period. -/
+theorem settle {P : Nat} {c : Int → Bool} {k1 v o : Nat} (w : Word P c k1) (hP : P = 2^v*o) (odd : o % 2 = 1) : Word P c v := by
+  obtain ⟨d, d0, h⟩ := level P w.per hP odd
+  have big : ∀ k, k1 ≤ k + k1*(d+d) := fun k => by
+    have := Nat.le_mul_of_pos_right k1 (show 0 < d+d by omega); omega
+  refine ⟨w.pos, w.per, fun k a hk b => ?_, fun k a hk b b' r => ?_⟩
+  · rw [← h k hk k1]; exact w.black _ a (big k) b
+  · rw [← h k hk k1] at r ⊢; exact w.mono _ a (big k) b b' r
+
+/-! ### A quiet row, and the count of the copies -/
 
 /-- the `2a+1` cells near the end `e` of a run of pairs at which a supporting pair can stand, up to the shift of the row -/
 def loc (a : Nat) (e : Int) (i : Nat) : Int := if i < a then e + 1 - 2^i else if i < 2*a then e + 2 - 2^(i-a) else e + 2
 
-/-- each of the `p` rows has a supporting pair at one of these cells -/
-theorem row (odd : p % 2 = 1) (p1 : 1 < p) (g : Generated p) (ha : a ≤ k1) (d : Word (2^a*p) c k1) {e : Int} (h : two c e = true)
-    (h' : two c (e+1) = false) (n : Nat) (hn : n < p) : ∃ i, i < 2*a+1 ∧ two c (loc a e i + n * ((2^a : Nat):Int)) = true := by
-  have b1 := two_next h
-  by_cases n0 : n = 0
-  · subst n0
-    have w : c (e+1+1) = false := by unfold two at h'; rw [b1] at h'; exact h'
-    have s := d.black k1 _ (Nat.le_refl _) b1
-    rw [w] at s
-    obtain ⟨i, _, hi⟩ := S_true s
-    by_cases l : i < a
-    · refine ⟨i, by omega, ?_⟩
-      unfold loc; rw [ite_eq_left l, ← hi]; congr 1; omega
-    · exact (not_dvd_pow odd p1 i (by
-        have := exclude odd g ha d b1 hi (by rw [show e + 1 - (e + 1 - 2^i) = 2^i by omega]; exact pow_dvd (by omega))
-        rwa [show e + 1 - (e + 1 - 2^i) = 2^i by omega] at this)).elim
-  · have nd : ¬ (p:Int) ∣ n * ((2^a : Nat):Int) := by
-      intro c
-      rw [← Int.natCast_mul, Int.natCast_dvd_natCast] at c
-      have cop : Nat.Coprime p (2^a) := Nat.Coprime.pow_right a (by rw [Nat.coprime_comm, Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl)
-      have := Nat.le_of_dvd (by omega) (cop.dvd_of_dvd_mul_right c); omega
-    obtain ⟨j, hj, q, eq⟩ := delay odd g ha (Int.dvd_mul_left _ _) nd
-    rw [eq]
-    have mv : ∀ y : Int, two c (y + (2^j + ((2^a*p : Nat):Int)*q)) = two c (y + 2^j) := fun y => by
-      rw [← Int.add_assoc, two_per d.per]
-    rcases support d hj h h' with s | ⟨b, s⟩ | s
-    · obtain ⟨i, _, hi⟩ := S_true s
-      by_cases l : i < a
-      · refine ⟨i, by omega, ?_⟩
-        unfold loc; rw [ite_eq_left l, mv, ← hi]; congr 1; omega
-      · exfalso
-        have dv : ((2^a : Nat):Int) ∣ e + 1 - (e + 1 + 2^j - 2^i) := by
-          rw [show e + 1 - (e + 1 + 2^j - 2^i) = 2^i - 2^j by omega]; exact Int.dvd_sub (pow_dvd (by omega)) (pow_dvd (by omega))
-        obtain ⟨r, hr⟩ := dvd_mul_of_odd odd dv (exclude odd g ha d b1 hi dv)
-        rw [← two_per d.per _ r, ← hr, show e + 1 + 2^j - 2^i + (e + 1 - (e + 1 + 2^j - 2^i)) = e + 1 by omega, h'] at hi; cases hi
-    · obtain ⟨i, _, hi⟩ := S_true s
-      by_cases l : i < a
-      · refine ⟨a+i, by omega, ?_⟩
-        unfold loc; rw [ite_eq_right (by omega), ite_eq_left (by omega), mv, ← hi]; congr 1
-        rw [show a + i - a = i by omega]; omega
-      · exact (not_dvd_pow odd p1 i (by
-          have := exclude odd g ha d b hi (by rw [show e + 2 + 2^j - (e + 2 + 2^j - 2^i) = 2^i by omega]; exact pow_dvd (by omega))
-          rwa [show e + 2 + 2^j - (e + 2 + 2^j - 2^i) = 2^i by omega] at this)).elim
-    · refine ⟨2*a, by omega, ?_⟩
-      unfold loc; rw [ite_eq_right (by omega), ite_eq_right (by omega), mv]; exact s
+/-- two pairs at places that differ by a multiple of `2^a` stand in the same row modulo `p` -/
+theorem pair_row (g : SignedOff p N) (d : Word (2^a*N) c a) {x y : Int}
+    (hx : two c x = true) (hy : two c y = true) {w : Int} (h : x - y = ((2^a : Nat):Int)*w) : (p:Int) ∣ w := by
+  refine Classical.byContradiction fun n => ?_
+  have pw : ∀ j, (2:Int)^(a+j) = ((2^a : Nat):Int)*2^j := fun j => by rw [Int.pow_add, Int.natCast_pow]; rfl
+  obtain ⟨j, ⟨q, hq⟩ | ⟨q, hq⟩⟩ := g w n
+  · have := avoid d (k := a+j) (by omega) (two_black hx)
+    rw [pw, show x - ((2^a : Nat):Int)*2^j = y + ((2^a*N : Nat):Int)*q by
+      rw [Int.natCast_mul, Int.mul_assoc, ← hq, Int.mul_sub]; omega, two_per d.per, hy] at this
+    cases this
+  · have := avoid d (k := a+j) (by omega) (two_black hy)
+    rw [pw, show y - ((2^a : Nat):Int)*2^j = x + ((2^a*N : Nat):Int)*(-q) by
+      rw [Int.mul_neg, Int.natCast_mul, Int.mul_assoc, ← hq, Int.mul_add]; omega, two_per d.per, hx] at this
+    cases this
 
-/-- **Too many copies.** A repeating center with a black cell and period `2^a p` has `p ≤ 2a + 1`. -/
-theorem few_copies (odd : p % 2 = 1) (g : Generated p) (ha : a ≤ k1) (d : Word (2^a*p) c k1) {t : Int} (b : c t = true) : p ≤ 2*a+1 := by
-  rcases Nat.lt_or_ge 1 p with p1 | p1
-  · obtain ⟨e, h, h'⟩ := last_pair d b
-    have pick : ∀ n : Nat, ∃ i, n < p → i < 2*a+1 ∧ two c (loc a e i + n * ((2^a : Nat):Int)) = true := fun n => by
-      by_cases hn : n < p
-      · obtain ⟨i, hi⟩ := row odd p1 g ha d h h' n hn; exact ⟨i, fun _ => hi⟩
-      · exact ⟨0, fun c => (hn c).elim⟩
-    obtain ⟨f, hf⟩ := Classical.axiomOfChoice pick
-    have inj : ∀ n, n ∈ List.range p → ∀ m, m ∈ List.range p → f n = f m → n = m := by
-      intro n hn m hm eq
-      have hn := List.mem_range.1 hn; have hm := List.mem_range.1 hm
-      have a1 := (hf n hn).2; have a2 := (hf m hm).2
-      rw [eq] at a1
-      have e1 : loc a e (f m) + n * ((2^a : Nat):Int) - (loc a e (f m) + m * ((2^a : Nat):Int)) = ((n:Int) - m) * ((2^a : Nat):Int) := by
-        rw [Int.sub_mul]; omega
-      have dv := exclude odd g ha d (two_black a1) a2 (by rw [e1]; exact Int.dvd_mul_left _ _)
-      rw [e1] at dv
-      have cop : Nat.Coprime p (2^a) := Nat.Coprime.pow_right a (by rw [Nat.coprime_comm, Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl)
-      have dv := Int.ofNat_dvd_left.1 dv
-      rw [Int.natAbs_mul, Int.natAbs_natCast] at dv
-      have dv := cop.dvd_of_dvd_mul_right dv
-      rcases Nat.eq_zero_or_pos ((n:Int) - m).natAbs with z | z
-      · omega
-      · have := Nat.le_of_dvd z dv; omega
-    have nd := nodup_map_of_inj f List.nodup_range inj
-    have := nd.length_le_of_subset (l₂ := List.range (2*a+1)) fun y hy => by
-      obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hy
-      exact List.mem_range.2 (hf n (List.mem_range.1 hn)).1
-    simpa using this
-  · omega
+theorem S_split (f : Int → Bool) (x : Int) (a m : Nat) :
+    S f (a+m) x = xor (S f a x) (decide (sum (fun i => if f (x - 2^(a+i)) = true then 1 else 0) m % 2 = 1)) := by
+  induction m with
+  | zero => simp [sum]
+  | succ m ih =>
+    rw [← Nat.add_assoc, S, ih, sum]
+    generalize sum _ m = s
+    cases f (x - 2^(a+m)) with
+    | false => simp
+    | true =>
+      rcases Nat.mod_two_eq_zero_or_one s with h | h
+      · have h2 : (s+1) % 2 = 1 := by omega
+        simp [h, h2]
+      · have h2 : (s+1) % 2 = 0 := by omega
+        simp [h, h2]
+
+section
+variable {q E : Nat}
+
+/-- **A quiet level.** In every class of rows some row hears nothing from far: at the place `t + 2^k` the sum over all delays below `2^k` is the sum over the near ones. -/
+theorem quiet (b : Base p q E) (odd : p % 2 = 1) (p1 : 1 < p) (g : Signed p) (d : Word (2^a*p^(E+1)) c a) (t : Int) {J : Nat} (hJ : a ≤ J) :
+    ∃ k, a ≤ k ∧ k % q = J % q ∧ S (two c) k (t + 2^k) = S (two c) a (t + 2^k) := by
+  refine Classical.byContradiction fun no => ?_
+  have on : p^(E+1) % 2 = 1 := by rw [Nat.pow_mod, odd]; simp
+  have on' : p^E % 2 = 1 := by rw [Nat.pow_mod, odd]; simp
+  have n0 : 0 < p^E := Nat.pow_pos (by omega)
+  have gN := signed_lift b odd p1 g E (Nat.le_refl E)
+  have q0 := b.pos
+  let j := (J - a) % q
+  have jq : j < q := Nat.mod_lt _ q0
+  have cls : ∀ s, (a + j + q*s) % q = J % q := fun s => by
+    have e1 := Nat.div_add_mod (J-a) q
+    rw [Nat.add_mul_mod_self_left, ← Nat.add_mul_mod_self_left (a+j) q ((J-a)/q)]; congr 1
+    show a + (J-a) % q + _ = J; omega
+  -- `h s i = 1`: the row at level `a + j + q s` hears a pair at the delay `2^(a+i)`
+  let h : Nat → Nat → Nat := fun s i => if two c (t + 2^(a+j+q*s) - 2^(a+i)) = true then 1 else 0
+  have far : ∀ s, sum (h s) (j + q*s) % 2 = 1 := fun s => by
+    refine Classical.byContradiction fun c' => no ⟨a+j+q*s, by omega, cls s, ?_⟩
+    have := S_split (two c) (t + 2^(a+j+q*s)) a (j+q*s)
+    rw [← Nat.add_assoc] at this
+    rw [this]
+    show xor _ (decide (sum (h s) (j+q*s) % 2 = 1)) = _
+    simp [c']
+  obtain ⟨i0, i0j, h0⟩ : ∃ i0, i0 < j ∧ h 0 i0 ≠ 0 := by
+    refine Classical.byContradiction fun c' => ?_
+    have := far 0
+    rw [Nat.mul_zero, Nat.add_zero, sum_ext (g := fun _ => 0 * 0) (fun i hi => Classical.byContradiction fun ne => c' ⟨i, hi, ne⟩), sum_mul] at this
+    simp at this
+  have true_of : ∀ s i, h s i ≠ 0 → two c (t + 2^(a+j+q*s) - 2^(a+i)) = true := fun s i ne => by
+    cases v : two c (t + 2^(a+j+q*s) - 2^(a+i)) with
+    | true => rfl
+    | false => exact (ne (by show (if _ then 1 else 0) = 0; rw [v]; rfl)).elim
+  have pw : ∀ i, (2:Int)^(a+i) = ((2^a : Nat):Int)*2^i := fun i => by rw [Int.pow_add, Int.natCast_pow]; rfl
+  -- all far pairs that are heard stand in one class
+  have one : ∀ s i, h s i ≠ 0 → i % q = i0 % q := fun s i ne => by
+    have dv := pair_row gN d (true_of 0 i0 h0) (true_of s i ne) (w := 2^j - 2^i0 - (2^(j+q*s) - 2^i)) (by
+      rw [Nat.mul_zero, Nat.add_zero, Nat.add_assoc a j, pw, pw, pw, pw, Int.mul_sub, Int.mul_sub, Int.mul_sub]; omega)
+    have := Int.dvd_add dv (b.shift j s)
+    rw [show (2:Int)^j - 2^i0 - (2^(j+q*s) - 2^i) + (2^(j+q*s) - 2^j) = 2^i - 2^i0 by omega] at this
+    exact b.same odd p1 this
+  let U : Nat → Nat → Nat := fun s r => h s (i0 + q*r)
+  let v : Int → Nat := fun y => if two c (t + ((2^a : Nat):Int)*y) = true then 1 else 0
+  have vper : ∀ y w : Int, v (y + ((p*p^E : Nat):Int)*w) = v y := fun y w => by
+    show (if _ then 1 else 0) = _
+    rw [show t + ((2^a : Nat):Int)*(y + ((p*p^E : Nat):Int)*w) = t + ((2^a : Nat):Int)*y + ((2^a*p^(E+1) : Nat):Int)*w by
+      rw [Int.mul_add, ← Int.mul_assoc, ← Int.natCast_mul, Nat.pow_succ p E, Nat.mul_comm p]; omega, two_per d.per]
+  have Uv : ∀ s r, U s r = v (2^(j+q*s) - 2^(i0+q*r)) := fun s r => by
+    show (if _ then 1 else 0) = (if _ then 1 else 0)
+    rw [Nat.add_assoc a j, pw, pw, Int.mul_sub, ← Int.add_sub_assoc]
+  have eN : p*p^E = p^(E+1) := by rw [Nat.pow_succ, Nat.mul_comm]
+  let T := sum (fun m => v (2^j - 2^i0 + p*(m:Int))) (p^E)
+  -- `2^(i + q p^E)` is `2^i` modulo `p^(E+1)`
+  have round : ∀ i, ∃ w : Int, (2:Int)^(i+q*p^E) = 2^i + ((p*p^E : Nat):Int)*w := fun i => by
+    obtain ⟨u, hu, _⟩ := b.exact odd E
+    refine ⟨((2^i*u : Nat):Int), ?_⟩
+    have := congrArg (Nat.cast (R := Int)) (show 2^(i+q*p^E) = 2^i + p*p^E*(2^i*u) by rw [Nat.pow_add, hu, Nat.mul_add, Nat.mul_one, Nat.mul_left_comm, eN])
+    rw [Int.natCast_add, Int.natCast_mul (p*p^E), Int.natCast_pow, Int.natCast_pow] at this; exact this
+  have per : ∀ s r, U s (r+p^E) = U s r := fun s r => by
+    obtain ⟨w, hw⟩ := round (i0+q*r)
+    rw [Uv, Uv, Nat.mul_add, ← Nat.add_assoc, hw, ← vper (2^(j+q*s) - (2^(i0+q*r) + ((p*p^E : Nat):Int)*w)) w]
+    congr 1; omega
+  have cl2 : ∀ s r, ∃ m : Int, (2:Int)^(j+q*s) - 2^(i0+q*r) = 2^j - 2^i0 + p*m := fun s r => by
+    obtain ⟨m, hm⟩ := b.shift j s; obtain ⟨m', hm'⟩ := b.shift i0 r
+    exact ⟨m - m', by rw [Int.mul_sub]; omega⟩
+  have row : ∀ s, sum (U s) (p^E) = T := fun s => by
+    rw [sum_congr (Uv s)]
+    refine class_sum n0 vper (cl2 s) fun r hr r' hr' dv => (b.inj odd p1 g i0 hr' hr ?_).symm
+    rw [eN] at dv
+    rwa [show (2:Int)^(j+q*s) - 2^(i0+q*r) - (2^(j+q*s) - 2^(i0+q*r')) = 2^(i0+q*r') - 2^(i0+q*r) by omega] at dv
+  have column : ∀ r, sum (fun s => U s r) (p^E) = T := fun r => by
+    rw [sum_congr (fun s => Uv s r)]
+    refine class_sum n0 vper (fun s => cl2 s r) fun s hs s' hs' dv => b.inj odd p1 g j hs hs' ?_
+    rw [eN] at dv
+    rwa [show (2:Int)^(j+q*s) - 2^(i0+q*r) - (2^(j+q*s') - 2^(i0+q*r)) = 2^(j+q*s) - 2^(j+q*s') by omega] at dv
+  have diag : ∀ l, sum (fun s => U s (s+l)) (p^E) = T := fun l => by
+    rw [sum_congr (fun s => Uv s (s+l))]
+    refine class_sum n0 vper (fun s => cl2 s (s+l)) fun s hs s' hs' dv => b.inj odd p1 g 0 hs hs' ?_
+    rw [eN] at dv
+    -- the common factor `2^j - 2^(i0 + q l)` is plus or minus a power of two
+    have nd : ¬ (p:Int) ∣ 2^j - 2^(i0+q*l) := fun c' => by
+      have := b.same odd p1 c'
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt jq, Nat.mod_eq_of_lt (by omega)] at this; omega
+    have fac : ∀ s, (2:Int)^(j+q*s) - 2^(i0+q*(s+l)) = 2^(0+q*s) * (2^j - 2^(i0+q*l)) := fun s => by
+      rw [Int.mul_sub, ← Int.pow_add, ← Int.pow_add, show 0+q*s+j = j+q*s by omega, show 0+q*s+(i0+q*l) = i0+q*(s+l) by rw [Nat.mul_add]; omega]
+    rw [fac, fac, ← Int.sub_mul] at dv
+    have fin : ∀ m, ((p^(E+1) : Nat):Int) ∣ ((2:Int)^(0+q*s) - 2^(0+q*s')) * 2^m → ((p^(E+1) : Nat):Int) ∣ (2:Int)^(0+q*s) - 2^(0+q*s') := fun m h => by
+      have h := Int.ofNat_dvd_left.1 h
+      rw [Int.natAbs_mul, show ((2:Int)^m).natAbs = 2^m by rw [Int.natAbs_pow]; rfl] at h
+      exact Int.ofNat_dvd_left.2 ((Nat.Coprime.pow_left _ (coprime_two_pow odd m)).dvd_of_dvd_mul_right h)
+    obtain ⟨m, hm | hm⟩ := gN _ nd
+    · apply fin m
+      have := Int.dvd_sub dv (Int.dvd_trans hm (Int.dvd_mul_left ((2:Int)^(0+q*s) - 2^(0+q*s')) _))
+      rwa [← Int.mul_sub, show (2:Int)^j - 2^(i0+q*l) - (2^j - 2^(i0+q*l) - 2^m) = 2^m by omega] at this
+    · apply fin m
+      have := Int.dvd_sub (Int.dvd_trans hm (Int.dvd_mul_left ((2:Int)^(0+q*s) - 2^(0+q*s')) _)) dv
+      rwa [← Int.mul_sub, show (2:Int)^j - 2^(i0+q*l) + 2^m - (2^j - 2^(i0+q*l)) = 2^m by omega] at this
+  have F : ∀ s, sum (h s) (j + q*s) = sum (U s) (s+1) := fun s => sum_blocks i0j (by omega) (one s) s
+  -- one round later the whole class is heard once more, so the class is even
+  have even : T % 2 = 0 := by
+    have f1 := far (p^E)
+    have u0 : ∀ r, U (p^E) r = U 0 r := fun r => by
+      obtain ⟨w, hw⟩ := round j
+      rw [Uv, Uv, hw, Nat.mul_zero, Nat.add_zero, ← vper (2^j - 2^(i0+q*r)) w]; congr 1; omega
+    rw [F, sum, row, u0, ← Nat.zero_add (p^E), per] at f1
+    have : U 0 0 = 1 := by
+      show (if _ then 1 else 0) = 1
+      rw [ite_eq_left (by simpa using true_of 0 i0 h0)]
+    omega
+  have low := triangle on' even per row column diag
+  have := sum_odd (f := fun s => sum (U s) (s+1)) (n := p^E) fun s _ => by rw [← F]; exact far s
+  omega
+
+/-- in every class of rows some row has a supporting pair at one of the cells `loc a e i` -/
+theorem row_near (b : Base p q E) (odd : p % 2 = 1) (p1 : 1 < p) (g : Signed p) (d : Word (2^a*p^(E+1)) c a) {e : Int} (h : two c e = true)
+    (h' : two c (e+1) = false) {J : Nat} (hJ : a ≤ J) : ∃ k, a ≤ k ∧ k % q = J % q ∧ ∃ i, i < 2*a+1 ∧ two c (loc a e i + 2^k) = true := by
+  obtain ⟨k, hk, ck, qu⟩ := quiet b odd p1 g d (e+1) hJ
+  refine ⟨k, hk, ck, ?_⟩
+  rcases support d hk h h' with s | ⟨bl, s⟩ | s
+  · rw [qu] at s
+    obtain ⟨i, l, hi⟩ := S_true s
+    exact ⟨i, by omega, by unfold loc; rw [ite_eq_left l, ← hi]; congr 1; omega⟩
+  · rw [d.black k _ hk bl, ← d.black a _ (Nat.le_refl a) bl] at s
+    obtain ⟨i, l, hi⟩ := S_true s
+    exact ⟨a+i, by omega, by unfold loc; rw [ite_eq_right (by omega), ite_eq_left (by omega), ← hi, show a + i - a = i by omega]; congr 1; omega⟩
+  · exact ⟨2*a, by omega, by unfold loc; rw [ite_eq_right (by omega), ite_eq_right (by omega)]; exact s⟩
+
+/-- **Too many rows.** The rows `0` and `2^0, …, 2^(q-1)` have different supporting places among the `2a + 1` cells `loc a e i`. -/
+theorem few_classes (b : Base p q E) (odd : p % 2 = 1) (p1 : 1 < p) (g : Signed p) (d : Word (2^a*p^(E+1)) c a) {t : Int} (bt : c t = true) : q ≤ 2*a := by
+  have gN := signed_lift b odd p1 g E (Nat.le_refl E)
+  obtain ⟨e, h, h'⟩ := last_pair d bt
+  have nd : ∀ n : Nat, ¬ (p:Int) ∣ 2^n := not_dvd_pow odd p1
+  have pick : ∀ m : Nat, ∃ i, ∃ s : Int, m < q+1 → i < 2*a+1 ∧ (m = q ∧ s = 0 ∨ ∃ n : Nat, s = 2^n ∧ n % q = m) ∧
+      two c (loc a e i + ((2^a : Nat):Int)*s) = true := fun m => by
+    by_cases hm : m < q
+    · obtain ⟨k, hk, ck, i, i1, i2⟩ := row_near b odd p1 g d h h' (J := a+m) (by omega)
+      have pw : (2:Int)^k = ((2^a : Nat):Int)*2^(k-a) := by
+        rw [Int.natCast_pow]; show _ = (2:Int)^a * _; rw [← Int.pow_add]; congr 1; omega
+      refine ⟨i, 2^(k-a), fun _ => ⟨i1, Or.inr ⟨k-a, rfl, ?_⟩, by rw [← pw]; exact i2⟩⟩
+      -- `k = a + m` modulo `q`, so `k - a = m` modulo `q`
+      have dv : (p:Int) ∣ (2:Int)^k - 2^(a+m) := by
+        have s1 := b.shift (k%q) (k/q); have s2 := b.shift ((a+m)%q) ((a+m)/q)
+        rw [Nat.mod_add_div] at s1 s2; rw [← ck] at s2
+        have := Int.dvd_sub s1 s2
+        rwa [show (2:Int)^k - 2^(k%q) - (2^(a+m) - 2^(k%q)) = 2^k - 2^(a+m) by omega] at this
+      rw [pw, show (2:Int)^(a+m) = ((2^a : Nat):Int)*2^m by rw [Int.pow_add, Int.natCast_pow]; rfl, ← Int.mul_sub] at dv
+      rw [b.same odd p1 (dvd_row odd dv), Nat.mod_eq_of_lt hm]
+    · by_cases mq : m = q
+      · have b1 := two_next h
+        have w : c (e+1+1) = false := by unfold two at h'; rw [b1] at h'; exact h'
+        have s := d.black a _ (Nat.le_refl _) b1
+        rw [w] at s
+        obtain ⟨i, l, hi⟩ := S_true s
+        exact ⟨i, 0, fun _ => ⟨by omega, Or.inl ⟨mq, rfl⟩, by unfold loc; rw [ite_eq_left l, Int.mul_zero, Int.add_zero]; exact hi⟩⟩
+      · exact ⟨0, 0, fun c' => by omega⟩
+  obtain ⟨f, hf⟩ := Classical.axiomOfChoice pick
+  have inj : ∀ m, m ∈ List.range (q+1) → ∀ l, l ∈ List.range (q+1) → f m = f l → m = l := by
+    intro m hm l hl eq
+    obtain ⟨s, hs⟩ := hf m; obtain ⟨r, hr⟩ := hf l
+    obtain ⟨_, s1, s2⟩ := hs (List.mem_range.1 hm); obtain ⟨_, r1, r2⟩ := hr (List.mem_range.1 hl)
+    rw [eq] at s2
+    have dv := pair_row gN d s2 r2 (w := s - r) (by rw [Int.mul_sub]; omega)
+    rcases s1 with ⟨rfl, rfl⟩ | ⟨n, rfl, hn⟩ <;> rcases r1 with ⟨rfl, rfl⟩ | ⟨n', rfl, hn'⟩
+    · rfl
+    · exact (nd n' (by have := Int.dvd_neg.2 dv; simpa using this)).elim
+    · exact (nd n (by simpa using dv)).elim
+    · rw [← hn, ← hn']; exact b.same odd p1 dv
+  have nodup := nodup_map_of_inj f List.nodup_range inj
+  have := nodup.length_le_of_subset (l₂ := List.range (2*a+1)) fun y hy => by
+    obtain ⟨m, hm, rfl⟩ := List.mem_map.1 hy
+    obtain ⟨s, hs⟩ := hf m
+    exact List.mem_range.2 (hs (List.mem_range.1 hm)).1
+  simp only [List.length_map, List.length_range] at this
+  omega
+end
 
 /-! ### The word of a repeating center of the machine -/
 
@@ -532,45 +654,7 @@ theorem not_dying (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) (z : �
   have b := zero' m (t := T + 2^(k+1)) (by omega)
   rw [a, z _ (by omega), z _ (by omega), e] at b; cases b
 
-/-- **Many copies are impossible at every length.** Rule 90 left of `-1`, Rule 30 at `-1`, `0`, `1`, anything from cell `2` on, white left half. Let `p`
-be odd, let every nonzero residue modulo `p` be a power of two, and let `p > 2a + 1`. If the center has period `2^a p` from some tick on, it is white. -/
-theorem no_period (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {p a : Nat} (odd : p % 2 = 1) (g : Generated p) (many : 2*a+1 < p)
-    (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*p) 0 = x t 0) (t : Nat) : x t 0 = false := by
-  obtain ⟨T, hc⟩ := hc
-  have hP : 0 < 2^a*p := Nat.mul_pos (Nat.pow_pos (by decide)) (by omega)
-  obtain ⟨c, per, h⟩ := word_exists hP hc
-  have d := word m white hP per h
-  have la : a < 2^a := Nat.lt_two_pow_self
-  have lb : 2^a ≤ 2^a*p := Nat.le_mul_of_pos_right _ (by omega)
-  refine not_dying m white (T := T) (fun s hs => ?_) t
-  rw [h s hs]
-  cases b : c s with
-  | false => rfl
-  | true => have := few_copies odd g (by omega) d b; omega
-
 /-! ### Odd periods and powers of two -/
-
-/-- For odd `N` some power of two with a large exponent is `1` modulo `N`. -/
-theorem pow_one {N : Nat} (odd : N % 2 = 1) (n : Nat) : ∃ j, n ≤ j ∧ ∃ q : Nat, 2^j = 1 + N*q := by
-  obtain ⟨p, q, lt, _, e⟩ := Rule30ZeroBoundaryBarriers.pigeonhole_gen (List.range N) (fun m => 2^m % N)
-    fun m => List.mem_range.2 (Nat.mod_lt _ (by omega))
-  obtain ⟨d, rfl⟩ : ∃ d, q = p + (d+1) := ⟨q-p-1, by omega⟩
-  have cop : Nat.Coprime N (2^p) := by
-    refine (Nat.Coprime.pow_left p ?_).symm
-    rw [Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec, odd]; rfl
-  have dv : N ∣ 2^(d+1) - 1 := by
-    refine cop.dvd_of_dvd_mul_left ?_
-    rw [Nat.mul_sub, Nat.mul_one, ← Nat.pow_add]
-    exact Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq e.symm)
-  have one : ∀ m, ∃ q, 2^((d+1)*m) = 1 + N*q := by
-    intro m; induction m with
-    | zero => exact ⟨0, rfl⟩
-    | succ m ih =>
-      obtain ⟨r, hr⟩ := ih; obtain ⟨s, hs⟩ := dv
-      have pos : 0 < 2^(d+1) := Nat.pow_pos (by decide)
-      refine ⟨s + r * 2^(d+1), ?_⟩
-      rw [Nat.mul_succ, Nat.pow_add, hr, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_assoc]; omega
-  exact ⟨(d+1)*n, Nat.le_mul_of_pos_left _ (by omega), one n⟩
 
 /-- **A pair excludes black `2^a` steps later.** Here the period is `2^a N` with `N` odd. -/
 theorem pair_then_white {N a : Nat} (odd : N % 2 = 1) (d : Word (2^a*N) c k1) {t : Int} (h : two c t = true) : c (t + 2^a) = false := by
@@ -595,6 +679,22 @@ theorem white_of_words (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {P
   obtain ⟨c, per, h⟩ := word_exists hP hc
   have d := word m white hP per h
   exact not_dying m white (T := T) (fun s hs => by rw [h s hs]; exact no c _ d s) t
+
+/-- **Many copies are impossible at every length.** Rule 90 left of `-1`, Rule 30 at `-1`, `0`, `1`, anything from cell `2` on, white left half.
+Let `p > 1` be odd, let every number that `p` does not divide be a power of two or minus a power of two modulo `p`, and let none of `2^1, …, 2^(2a)` be `1`
+modulo `p`. Then the center has no period `2^a p` from some step on, unless it is white at every step. The same holds for every period `2^a p^(e+1)`, if some
+power of two is `1` modulo `p` but not modulo `p^2`. -/
+theorem no_period_pow (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {p a e : Nat} (odd : p % 2 = 1) (p1 : 1 < p) (g : Signed p)
+    (many : ∀ i, 0 < i → i ≤ 2*a → 2^i % p ≠ 1) (w : e = 0 ∨ ∃ i, 2^i % p = 1 ∧ 2^i % p^2 ≠ 1)
+    (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*p^(e+1)) 0 = x t 0) : ∀ t, x t 0 = false :=
+  white_of_words m white (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by omega))) (fun c k d s => by
+    cases bs : c s with
+    | false => rfl
+    | true =>
+      obtain ⟨q, b⟩ := base odd p1 w
+      have le := few_classes b odd p1 g (settle d rfl (by rw [Nat.pow_mod, odd]; simp)) bs
+      obtain ⟨u, hu, _⟩ := b.one
+      exact (many q b.pos le (by rw [hu, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt p1])).elim) hc
 
 /-- **No odd period.** Rule 90 left of `-1`, rule 30 at `-1`, `0`, `1`, anything from cell `2` on, white left half. If the center has
 an odd period from some step on, it is white at every step. -/
@@ -967,28 +1067,21 @@ theorem white_start {x : Nat → Int → Bool} (m : Full x) (white : ∀ p, p < 
 
 /-- **A repeating center has few blocks and spread pairs.** Rule 90 left of `-1`, Rule 30 at every cell from `-1` on, a first row that is white left of
 `0` and not white everywhere. Suppose the center has period `2^a * N` from tick `T` on. Then
-1. for `N` odd with every nonzero residue modulo `N` a power of two, `N ≤ 2 * a + 1`;
+1. for `N = p^(e+1)` with `p` and `e` as in `no_period_pow`, one of `2^1, …, 2^(2a)` is `1` modulo `p`;
 2. for every `N`, every way `g` to cut time into blocks of length `2^a`, and every `w` with `80 * w + 83 ≤ a`, some black pair after `T` stands beyond the first
 `w + 1` places of its block. -/
 theorem repeating_center {x : Nat → Int → Bool} (m : Full x) (white : ∀ p, p < 0 → x 0 p = false) {q : Int} (start : x 0 q = true) {T N a : Nat} (hN : 0 < N)
     (hc : ∀ t, T ≤ t → x (t + 2^a*N) 0 = x t 0) :
-    (N % 2 = 1 → Generated N → N ≤ 2*a+1) ∧
+    (∀ p e, N = p^(e+1) → p % 2 = 1 → 1 < p → Signed p → (e = 0 ∨ ∃ i, 2^i % p = 1 ∧ 2^i % p^2 ≠ 1) → ∃ i, 0 < i ∧ i ≤ 2*a ∧ 2^i % p = 1) ∧
     ∀ g w, 80*w + 83 ≤ a → ∃ t, T ≤ t ∧ x t 0 = true ∧ x (t+1) 0 = true ∧ w < (t+g) % 2^a := by
   have no : ¬ ∀ t, x t 0 = false := fun z => by rw [white_start m white z q] at start; cases start
-  refine ⟨fun odd gen => ?_, fun g w big => ?_⟩
-  · refine Classical.byContradiction fun c => no (no_period m.three white odd gen (by omega) ⟨T, hc⟩)
+  refine ⟨fun p e eN odd p1 g w => ?_, fun g w big => ?_⟩
+  · subst eN
+    exact Classical.byContradiction fun c => no (no_period_pow m.three white odd p1 g (fun i i0 hi h => c ⟨i, i0, hi, h⟩) w ⟨T, hc⟩)
   · refine Classical.byContradiction fun c => no (no_nested_explicit (g := g) m white hN big hc fun t h1 h2 h3 => ?_)
     exact Nat.le_of_not_lt fun h => c ⟨t, h1, h2, h3, h⟩
 
 /-! ### Concrete machines and examples -/
-
-theorem generated_of_check {p : Nat} (pp : 0 < p) (h : ∀ y, y < p → y ≠ 0 → ∃ j, j < p ∧ 2^j % p = y) : Generated p := by
-  intro y hy
-  obtain ⟨j, _, e⟩ := h (y%p) (Nat.mod_lt _ pp) hy
-  exact ⟨j, e⟩
-
-theorem gen19 : Generated 19 := generated_of_check (by decide) (by decide +kernel)
-theorem gen101 : Generated 101 := generated_of_check (by decide) (by decide +kernel)
 
 /-- Rule 90 left of `-1`, Rule 30 at `-1`, `0`, `1`, any rule `g t p` from cell `2` on, any first row `s`. -/
 def run (g : Nat → Int → Bool → Bool → Bool → Bool) (s : Int → Bool) : Nat → Int → Bool
@@ -1009,10 +1102,11 @@ theorem run_full (s) : Full (run (fun _ _ a b c => rule a b c) s) where
     have c : ¬ p < -1 := by omega
     simp only [run, c, ite_false, rule, ite_self]
 
-example {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 8)
-    (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*19) 0 = x t 0) (t : Nat) : x t 0 = false := no_period m white (by decide) gen19 (by omega) hc t
-example {x : Nat → Int → Bool} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {a : Nat} (ha : a ≤ 49)
-    (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*101) 0 = x t 0) (t : Nat) : x t 0 = false := no_period m white (by decide) gen101 (by omega) hc t
+example {x : Nat → Int → Bool} {a e : Nat} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) (ha : a ≤ 8) (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*19^(e+1)) 0 = x t 0) : ∀ t, x t 0 = false :=
+  no_period_pow m white rfl (by decide) (signed_of_check (by decide) (by decide +kernel)) (small_powers ha (by decide +kernel)) (Or.inr ⟨18, by decide, by decide +kernel⟩) hc
+
+example {x : Nat → Int → Bool} {a e : Nat} (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) (ha : a ≤ 25) (hc : ∃ T, ∀ t, T ≤ t → x (t + 2^a*103^(e+1)) 0 = x t 0) : ∀ t, x t 0 = false :=
+  no_period_pow m white rfl (by decide) (signed_of_check (by decide) (by decide +kernel)) (small_powers ha (by decide +kernel)) (Or.inr ⟨51, by decide +kernel, by decide +kernel⟩) hc
 
 example : (List.range 14).map (fun t => run (fun _ _ a b c => xor a (b || c)) (fun p => p == 0) t 0) = [true, true, false, true, true, true, true, true, false, true, false, false, false, false] := by decide +kernel
 

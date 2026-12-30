@@ -9,12 +9,11 @@ public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 The machine is `Three` of `Rule30PairEcho`: Rule 90 left of `-1`, Rule 30 at `-1`, `0`, `1`, nothing assumed from cell `2` on, white left half.
 This is not Rule 30, and nothing here decides Problem 1.
 
-* `settle`: let `P = 2^v o` with `o` odd. The two rules of `Word` hold from level `v` on, not only from some late level on.
 * `no_word`: only the white word obeys the rules of `Word` from level `4` on.
 * `no_period_32`: if the center has a period that `32` does not divide, from some tick on, it is white at every tick. The odd part of the period is arbitrary.
 
 **Method.** From level `v` on, the delays `2^i` modulo `P` repeat with some length `d`, so after `2 d` more levels every new echo is there twice and cancels
-(`level`). That gives four sets of rules, the levels `4`, `5`, `6`, `7`, for every period that `32` does not divide. A small machine (`go`) reads the
+(`Rule30PairEcho.settle`). That gives four sets of rules, the levels `4`, `5`, `6`, `7`, for every period that `32` does not divide. A small machine (`go`) reads the
 center forwards from a black pair and keeps the echoes that are still to come in one number. Every way to go on breaks a rule within 90 ticks. The kernel runs
 the machine, there is no certificate.
 
@@ -28,54 +27,6 @@ the periods 48, 112 and 240. The general case of periods divisible by 32 remains
 namespace Ruliology.CellularAutomata.Rule30PairWindow
 
 open Rule30PairEcho
-
-/-! ### All levels from the power of two in the period on -/
-
-/-- xor of `f (t - 2^(k+i))` for `i < l` -/
-def Tail (f : Int → Bool) (k : Nat) : Nat → Int → Bool
-  | 0, _ => false
-  | l+1, t => xor (Tail f k l t) (f (t - 2^(k+l)))
-
-theorem S_add (f : Int → Bool) (k l : Nat) (t : Int) : S f (k+l) t = xor (S f k t) (Tail f k l t) := by
-  induction l with
-  | zero => simp [Tail]
-  | succ l ih => rw [show k + (l+1) = (k+l)+1 by omega, S, ih, Tail, Bool.xor_assoc]
-
-/-- a doubling that returns: `2^(i+d)` and `2^i` agree modulo `2^v o` from `i = v` on -/
-theorem back (v : Nat) {o : Nat} (odd : o % 2 = 1) : ∃ d, 0 < d ∧ ∀ i, v ≤ i → ∃ q : Int, (2:Int)^(i+d) = 2^i + ((2^v*o : Nat):Int) * q := by
-  obtain ⟨d, d0, q, hq⟩ := pow_one odd 1
-  refine ⟨d, d0, fun n hn => ⟨((2^(n-v)*q : Nat):Int), ?_⟩⟩
-  have : 2^(n+d) = 2^n + 2^v*o*(2^(n-v)*q) := by
-    have p : 2^n = 2^v*2^(n-v) := by rw [← Nat.pow_add]; congr 1; omega
-    rw [Nat.pow_add, hq, Nat.mul_add, Nat.mul_one]; congr 1
-    rw [p]; simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-  exact_mod_cast this
-
-theorem level (P : Nat) {c : Int → Bool} (per : ∀ a, c (a+P) = c a) {v o : Nat} (hP : P = 2^v*o) (odd : o % 2 = 1) :
-    ∃ d, 0 < d ∧ ∀ k, v ≤ k → ∀ m t, S (two c) (k + m*(d+d)) t = S (two c) k t := by
-  obtain ⟨d, d0, h⟩ := back v odd
-  have one : ∀ i, v ≤ i → ∀ t, two c (t - 2^(i+d)) = two c (t - 2^i) := fun i hi t => by
-    obtain ⟨q, e⟩ := h i hi
-    rw [e, show t - (2^i + ((2^v*o : Nat):Int)*q) = t - 2^i + (P:Int)*(-q) by rw [hP, Int.mul_neg]; omega, two_per per]
-  have tail : ∀ k, v ≤ k → ∀ l t, Tail (two c) (k+d) l t = Tail (two c) k l t := fun k hk l t => by
-    induction l with
-    | zero => rfl
-    | succ l ih => rw [Tail, Tail, ih, show k+d+l = k+l+d by omega, one _ (by omega)]
-  refine ⟨d, d0, fun k hk m t => ?_⟩
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show k + (m+1)*(d+d) = (k + m*(d+d)) + d + d by rw [Nat.add_mul]; omega, S_add, S_add, tail _ (by omega), ih]
-    cases S (two c) k t <;> cases Tail (two c) (k + m*(d+d)) d t <;> rfl
-
-/-- **The rules of a repeating center hold from level `v` on**, where `2^v` is the largest power of two in the period. -/
-theorem settle {P : Nat} {c : Int → Bool} {k1 v o : Nat} (w : Word P c k1) (hP : P = 2^v*o) (odd : o % 2 = 1) : Word P c v := by
-  obtain ⟨d, d0, h⟩ := level P w.per hP odd
-  have big : ∀ k, k1 ≤ k + k1*(d+d) := fun k => by
-    have := Nat.le_mul_of_pos_right k1 (show 0 < d+d by omega); omega
-  refine ⟨w.pos, w.per, fun k a hk b => ?_, fun k a hk b b' r => ?_⟩
-  · rw [← h k hk k1]; exact w.black _ a (big k) b
-  · rw [← h k hk k1] at r ⊢; exact w.mono _ a (big k) b b' r
 
 /-! ### The machine that reads the center forwards -/
 
