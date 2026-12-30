@@ -869,6 +869,7 @@ public import Ruliology.CellularAutomata.Rule30SidewaysLeftFrontDuality
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111WhiteWall
 public import Ruliology.CellularAutomata.Rule30LeftBand
 public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
+public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
 
 /-!
 # Rule 30 Prize: Lean snapshot
