@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30ZeroBoundary
 public import Ruliology.CellularAutomata.Rule30DrivenLeftWeightEscape
 public import Ruliology.CellularAutomata.Rule30PeriodTwoQuintupleExclusions
+import Ruliology.CellularAutomata.Rule30LeftUnbounded
 
 /-!
 # Rule 30: sideways pair-automaton ceilings for periodic gate clocks
@@ -237,33 +238,6 @@ theorem iterPairStep_snd_testBit_eq_seedOfSeq
 
 /-! ### Section 2: Spatial preperiodicity -/
 
-private theorem nat_pigeonhole :
-    ∀ (N : Nat) (f : Nat → Nat), (∀ i, i ≤ N → f i < N) →
-      ∃ i j, i < j ∧ j ≤ N ∧ f i = f j
-  | 0, f, hf => absurd (hf 0 (Nat.le_refl 0)) (Nat.not_lt_zero _)
-  | N + 1, f, hf => by
-    by_cases hex : ∃ i, i ≤ N ∧ f i = f (N + 1)
-    · obtain ⟨i, hi, heq⟩ := hex
-      exact ⟨i, N + 1, by omega, Nat.le_refl _, heq⟩
-    · have hne : ∀ i, i ≤ N → f i ≠ f (N + 1) := by
-        intro i hi heq
-        exact hex ⟨i, hi, heq⟩
-      let g : Nat → Nat := fun i => if f i < f (N + 1) then f i else f i - 1
-      have hg : ∀ i, i ≤ N → g i < N := by
-        intro i hi
-        have hfi := hf i (by omega)
-        have hfn := hf (N + 1) (Nat.le_refl _)
-        have hneq := hne i hi
-        dsimp only [g]
-        split <;> omega
-      obtain ⟨i, j, hij, hj, hgeq⟩ := nat_pigeonhole N g hg
-      have hni := hne i (by omega)
-      have hnj := hne j hj
-      dsimp only [g] at hgeq
-      refine ⟨i, j, hij, by omega, ?_⟩
-      by_cases h1 : f i < f (N + 1) <;> by_cases h2 : f j < f (N + 1) <;>
-        simp [h1, h2] at hgeq <;> omega
-
 private theorem pair_encode_inj {B a₁ b₁ a₂ b₂ : Nat} (hb₁ : b₁ < B) (hb₂ : b₂ < B)
     (heq : a₁ * B + b₁ = a₂ * B + b₂) : a₁ = a₂ ∧ b₁ = b₂ := by
   have hB : 0 < B := by omega
@@ -296,7 +270,19 @@ private theorem iterPairStep_eventuallyPeriodic
       rw [← Nat.succ_mul]
       exact Nat.mul_le_mul_right B h1'
     omega
-  obtain ⟨pre, j, hlt_ij, hj_le, heq⟩ := nat_pigeonhole (4 ^ q) code hcode_lt
+  have hcollision : ∃ i j, i < j ∧ j ≤ 4 ^ q ∧ code i = code j := by
+    apply Classical.byContradiction
+    intro hno
+    have hinj : ∀ i j, i < 4 ^ q + 1 → j < 4 ^ q + 1 → code i = code j → i = j := by
+      intro i j hi hj heq
+      rcases Nat.lt_trichotomy i j with hlt | rfl | hgt
+      · exact False.elim (hno ⟨i, j, hlt, by omega, heq⟩)
+      · rfl
+      · exact False.elim (hno ⟨j, i, hgt, by omega, heq.symm⟩)
+    have hle := Rule30LeftUnbounded.pigeonhole (4 ^ q) (4 ^ q + 1) code
+      (fun i hi => hcode_lt i (by omega)) hinj
+    omega
+  obtain ⟨pre, j, hlt_ij, hj_le, heq⟩ := hcollision
   have hlt_pre := iterPairStep_lt hq pre (st := st₀) h1 h2
   have hlt_j := iterPairStep_lt hq j (st := st₀) h1 h2
   obtain ⟨ha, hb⟩ := pair_encode_inj hlt_pre.2 hlt_j.2 heq
@@ -808,7 +794,7 @@ private theorem orb_false_eq_iter_F (t X : Nat) :
     rw [orb_succ, ih]
     exact L_false_eq_F _
 
-private theorem zrow_rowOfNat_eq_tr (X t : Nat) :
+theorem zrow_rowOfNat_eq_tr (X t : Nat) :
     Rule30ZeroBoundary.zrow (IntegerForm.rowOfNat X) t 1 = tr (fun _ => false) X t := by
   rw [IntegerForm.zrow_rowOfNat_col1, tr, orb_false_eq_iter_F]
 
@@ -973,11 +959,11 @@ def target011OfGate (gate : List Bool) (t : Nat) : Bool :=
   | 1 => false
   | _ => true
 
-private theorem drv011_periodic (m : Nat) (t : Nat) : drv011 (t + 3 * m) = drv011 t := by
+theorem drv011_periodic (m : Nat) (t : Nat) : drv011 (t + 3 * m) = drv011 t := by
   unfold drv011
   rw [show (t + 3 * m) % 3 = t % 3 by omega]
 
-private theorem target011OfGate_periodic (gate : List Bool) (t : Nat) :
+theorem target011OfGate_periodic (gate : List Bool) (t : Nat) :
     target011OfGate gate (t + 3 * gate.length) = target011OfGate gate t := by
   unfold target011OfGate
   have hmod : (t + 3 * gate.length) % 3 = t % 3 := by omega
