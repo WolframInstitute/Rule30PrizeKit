@@ -178,10 +178,38 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30Certificates/Readiness` | 9 s | 4.5 GB |
 | `Rule30Certificates/StripReader` | 8 s | 1.6 GB |
 | `Rule30SidewaysPairCeilings` | 8 s | 1.4 GB |
+| `Rule30LeftRichness` | 50 s | 4.8 GB |
+| `Rule30JointCapacity` | 17 s | 3.5 GB |
+| `Rule30Certificates/HorizontalDiversity` | 10 s | 2.9 GB |
+| `Rule30DrivenLeftDepthTwo` | 8 s | 0.9 GB |
+| `Rule30Certificates/PaddedTrees1101001` | 55 s | 2.2 GB |
+| `Rule30Certificates/PaddedTrees101101` | 47 s | 2.1 GB |
+| `Rule30Certificates/PaddedTreesShort` | 43 s | 2.1 GB |
+| `Rule30Certificates/PaddedTrees111011` | 25 s | 1.9 GB |
+| `Rule30Certificates/PaddedStratifiedShort` | 19 s | 1.6 GB |
+| `Rule30PaddedWords` | 14 s | 1.4 GB |
+| `Rule30Certificates/MarkerReturnBlackCheck` | 11 s | 1.0 GB |
+| `Rule30Certificates/MarkerReturnWhiteCheck` | 11 s | 1.0 GB |
+| `Rule30LeftAntiPeriod` | 689 s | 3.4 GB |
+| `Rule30GateTrap` | 52 s | 3.4 GB |
+| `Rule30GateTrapWords` | 51 s | 1.1 GB |
+| `Rule30Certificates/PaddedLayered110001` | 41 s | 2.8 GB |
+| `Rule30Certificates/PaddedLayeredA` | 35 s | 3.9 GB |
+| `Rule30PeriodTwoExclusions` | 27 s | 4.2 GB |
+| `Rule30Certificates/PaddedStratifiedSix` | 25 s | 1.9 GB |
+| `Rule30Certificates/PaddedLayeredB` | 24 s | 2.5 GB |
+| `Rule30TraceEdge` | 24 s | 1.4 GB |
+| `Rule30GrammarRuns` | 24 s | 0.6 GB |
+| `Rule30PeriodTwoQuintupleExclusions` | 20 s | 1.3 GB |
+| `Rule30White17Runs` | 17 s | 0.5 GB |
+| `Rule30NoIsolatedBlackFive` | 16 s | 2.2 GB |
+| `Rule30SidewaysLocks` | 13 s | 1.2 GB |
+| `Rule30FourFronts` | 11 s | 2.5 GB |
+| `Rule30DoublingLanes` | 7 s | 1.4 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, and the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, and the rows from BulkDensityPrices to SidewaysPairCeilings on 2026-12-29, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to DoublingLanes on 2026-12-30, each with built imports.
 
 ### Contributed stripe-front modules
 
