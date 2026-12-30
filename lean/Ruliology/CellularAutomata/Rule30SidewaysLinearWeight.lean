@@ -26,9 +26,9 @@ This module builds on `Rule30SidewaysLinearPeriodBounds` (`linearPeriodBound`,
      `H ≤ pre + per`) to `w * H ≤ per * popcount (seedOfSeq c_φ H τ_φ) + S` for every `H : Nat`.
    * `pairOrbit_weightFloor_of_cycleWeight` derives the same bound with intercept `S = w * (pre + per)`
      from orbit closure and cycle weight alone, requiring no prefix check.
-   * `no_popcount_le_match_of_weightFloor`, `no_hasAtMostBlack_match_of_weightFloor`,
-     `no_zrow_hasAtMostBlackRow_match_of_weightFloor`, and their all-phase wrappers yield
-     arbitrary-span breakdown before tick `(per * B + S) / w + 1`.
+   * `no_popcount_le_match_of_weightFloor`, `no_hasAtMostBlack_match_of_weightFloor` and
+     `no_zrow_hasAtMostBlackRow_match_of_weightFloor` yield arbitrary-span breakdown before tick
+     `(per * B + S) / w + 1`.
 
 3. Coupled two-sided Rule 30 right-trap entry bridges and the `targetP2Gap4` worked example:
    * `evol_left_eq_L_effective` generalizes `Rule30DrivenLeft.cell_eq_L_effective` from `cell` to
@@ -504,34 +504,6 @@ theorem no_zrow_hasAtMostBlackRow_match_of_weightFloor
   rw [hcongr] at hne
   exact hne
 
-/-- All-phase unbounded-budget breakdown in `Rule30DrivenLeft.L` from a uniform linear popcount
-floor across every phase `φ < q`. -/
-theorem no_hasAtMostBlack_match_of_allPhases_weightFloor
-    (q : Nat) (c τ : Nat → Bool) (per minPerWt maxSlack : Nat)
-    (hminPos : 0 < minPerWt)
-    (hfloor : ∀ φ, φ < q → ∀ H : Nat,
-      minPerWt * H ≤
-        per * popcount (seedOfSeq (fun t => c (t + φ)) H (fun t => τ (t + φ))) + maxSlack)
-    (φ : Nat) (hφ : φ < q) (B : Nat) (s : Int → Bool) (hs : HasAtMostBlack B s) :
-    ∃ t, t < (per * B + maxSlack) / minPerWt + 1 ∧
-      Rule30DrivenLeft.L (fun t => c (t + φ)) s t (-1) ≠ τ (t + φ) :=
-  no_hasAtMostBlack_match_of_weightFloor (fun t => c (t + φ)) (fun t => τ (t + φ))
-    per minPerWt maxSlack hminPos (hfloor φ hφ) B s hs
-
-/-- All-phase unbounded-budget zero-boundary breakdown in `Rule30ZeroBoundary.zrow` from a uniform
-linear popcount floor across every phase `φ < q`. -/
-theorem no_zrow_hasAtMostBlackRow_match_of_allPhases_weightFloor
-    (q : Nat) (τ : Nat → Bool) (per minPerWt maxSlack : Nat)
-    (hminPos : 0 < minPerWt)
-    (hfloor : ∀ φ, φ < q → ∀ H : Nat,
-      minPerWt * H ≤
-        per * popcount (seedOfSeq (fun _ => false) H (fun t => τ (t + φ))) + maxSlack)
-    (φ : Nat) (hφ : φ < q) (B : Nat) (L : Nat → Bool) (hL : HasAtMostBlackRow B L) :
-    ∃ t, t < (per * B + maxSlack) / minPerWt + 1 ∧
-      Rule30ZeroBoundary.zrow L t 1 ≠ τ (t + φ) :=
-  no_zrow_hasAtMostBlackRow_match_of_weightFloor (fun t => τ (t + φ))
-    per minPerWt maxSlack hminPos (hfloor φ hφ) B L hL
-
 /-! ### Section 3: Coupled two-sided Rule 30 evolutions (`Rule30Realization.evol x`) and right-trap bridges -/
 
 /-- Effective boundary step for any two-sided Rule 30 evolution `Rule30Realization.evol x`:
@@ -968,16 +940,16 @@ theorem p2_gap4_weight_floor (φ : Nat) (hφ : φ < 8) (H : Nat) :
 theorem p2_gap4_no_hasAtMostBlackRow_match (φ : Nat) (hφ : φ < 8)
     (B : Nat) (L : Nat → Bool) (hL : HasAtMostBlackRow B L) :
     ∃ t, t < 7 * B + 2 ∧ Rule30ZeroBoundary.zrow L t 1 ≠ targetP2Gap4 (t + φ) := by
-  have h := no_zrow_hasAtMostBlackRow_match_of_allPhases_weightFloor 8 targetP2Gap4
-    7 1 1 (by decide) (fun φ' hφ' H => by simpa using p2_gap4_weight_floor φ' hφ' H) φ hφ B L hL
+  have h := no_zrow_hasAtMostBlackRow_match_of_weightFloor (fun t => targetP2Gap4 (t + φ))
+    7 1 1 (by decide) (fun H => by simpa using p2_gap4_weight_floor φ hφ H) B L hL
   simpa [show (7 * B + 1) / 1 + 1 = 7 * B + 2 by omega] using h
 
 /-- All-phase driven-left breakdown for `targetP2Gap4` before tick `7 * B + 2`. -/
 theorem p2_gap4_no_hasAtMostBlack_match (φ : Nat) (hφ : φ < 8)
     (B : Nat) (s : Int → Bool) (hs : HasAtMostBlack B s) :
     ∃ t, t < 7 * B + 2 ∧ Rule30DrivenLeft.L (fun _ => false) s t (-1) ≠ targetP2Gap4 (t + φ) := by
-  have h := no_hasAtMostBlack_match_of_allPhases_weightFloor 8 (fun _ => false) targetP2Gap4
-    7 1 1 (by decide) (fun φ' hφ' H => by simpa using p2_gap4_weight_floor φ' hφ' H) φ hφ B s hs
+  have h := no_hasAtMostBlack_match_of_weightFloor (fun _ => false) (fun t => targetP2Gap4 (t + φ))
+    7 1 1 (by decide) (fun H => by simpa using p2_gap4_weight_floor φ hφ H) B s hs
   simpa [show (7 * B + 1) / 1 + 1 = 7 * B + 2 by omega] using h
 
 /-- High-density phase `φ = 2` of `targetP2Gap4` (`perWt = 6`, `per = 7`, `maxSlack = 18`). -/

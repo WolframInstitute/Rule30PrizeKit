@@ -14,7 +14,7 @@ eastern rows `x : Nat → Bool` tiled on positive sites by the two seven-cell
 * `prepend`, `mixed_many`, `mixed`: prepending an extra leading copy of a
   repeated block shifts wall entry one rung deeper while column `1` stays white
   at positive multiples of `4` before entry; any switch between the two blocks
-  followed by eight block/zero positions (`seven` when at least two equal blocks
+  followed by eight block/zero positions (seven when at least two equal blocks
   lead) enters `AtWall` at a positive tick `≤ 96` (`sharp_mixed` attains first
   entry at tick `96` on `rowOfNat 825609`, `1001000` followed by two copies of
   `0100110` and zeros).
