@@ -266,7 +266,18 @@ private theorem drv_finite (R : Nat → Bool) (w : Nat) (hw : ∀ k > w, R k = f
     rw [ih q (by omega), ih (q+1) (by omega), ih (q+2) (by omega)]
     rfl
 
-private theorem constant_tail_fails (R : Nat → Bool) (hR : FinSupp R) (J : Nat) (b : Bool)
+theorem restart_phase_two (R : Nat → Bool) :
+    (∀ s, zrow (zrow (Psi R) 2) (2*s) 1 = true) ∧
+    ∀ s, zrow (zrow (Psi R) 2) (2*s+1) 1 = !drv altCol (R2 R) (2*s+1) 1 := by
+  constructor
+  · intro s
+    rw [← zrow_shift, show 2+2*s = 2*(s+1) by omega]
+    exact Psi_inX R (s+1)
+  · intro s
+    rw [← zrow_shift, show 2+(2*s+1) = 2*(s+1)+1 by omega, Psi_free]
+    exact congrArg (!·) (u_R2 R s).symm
+
+theorem constant_tail_fails (R : Nat → Bool) (hR : FinSupp R) (J : Nat) (b : Bool)
     (h : ∀ j > J, Psi R j = b) : ¬ CQ01 := by
   intro cq
   obtain ⟨w, hw⟩ := hR
@@ -277,16 +288,10 @@ private theorem constant_tail_fails (R : Nat → Bool) (hR : FinSupp R) (J : Nat
       zrow_zero_of_pos _ (by omega), h (q+2) (by omega), h (q+1) (by omega), h q (by omega)]
     cases b <;> rfl
   apply cq
-  refine ⟨zrow (Psi R) 2, R2 R, ⟨J+2, ?_⟩, ⟨w+2, drv_finite R w hw 2⟩, ?_, ?_⟩
+  refine ⟨zrow (Psi R) 2, R2 R, ⟨J+2, ?_⟩, ⟨w+2, drv_finite R w hw 2⟩, restart_phase_two R⟩
   · intro k hk
     rw [zrow_shift (Psi R) 1 1]
     exact zrow_fin dead 1 k (by omega)
-  · intro s
-    rw [← zrow_shift, show 2+2*s = 2*(s+1) by omega]
-    exact Psi_inX R (s+1)
-  · intro s
-    rw [← zrow_shift, show 2+(2*s+1) = 2*(s+1)+1 by omega, Psi_free]
-    exact congrArg (!·) (u_R2 R s).symm
 
 theorem cq01_iff_unbounded_changes :
     CQ01 ↔ ∀ R : Nat → Bool, FinSupp R → ∀ J : Nat, ∃ j > J, Psi R j ≠ Psi R (j+1) := by
