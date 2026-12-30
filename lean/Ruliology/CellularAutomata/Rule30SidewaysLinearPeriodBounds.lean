@@ -789,21 +789,6 @@ theorem periodic_target_nat_seed_disagreement_of_popcount_le_linear
   rw [hseed] at hge
   omega
 
-private theorem nodup_map_sub_one :
-    ∀ (l : List Nat), l.Nodup → (∀ x ∈ l, 1 ≤ x) → (l.map (· - 1)).Nodup
-  | [], _, _ => List.nodup_nil
-  | a :: as, hnd, hge => by
-    obtain ⟨hna, hnd'⟩ := List.nodup_cons.mp hnd
-    rw [List.map_cons, List.nodup_cons]
-    refine ⟨?_, nodup_map_sub_one as hnd' (fun x hx => hge x (List.mem_cons_of_mem a hx))⟩
-    intro hmem
-    obtain ⟨b, hb, heq⟩ := List.mem_map.mp hmem
-    have ha1 := hge a List.mem_cons_self
-    have hb1 := hge b (List.mem_cons_of_mem a hb)
-    have hab : b = a := by omega
-    subst hab
-    exact hna hb
-
 /-- Zero-boundary corollary: every row `L₀ : Nat → Bool` with at most `B` black cells on positive
 columns `i ≥ 1` (of arbitrary support width) disagrees with `τ (t + φ)` at column `1` before tick
 `linearPeriodBound q * (B + 1)`. -/
@@ -811,18 +796,14 @@ theorem periodic_target_zrow_disagreement_of_row_weight_le_linear
     (q : Nat) (hq : 0 < q) (τ : Nat → Bool)
     (hτ : ∀ t, τ (t + q) = τ t) (hne : ∃ t, τ t = true)
     (φ B : Nat) (L₀ : Nat → Bool)
-    (hL₀ : ∃ pts : List Nat, pts.Nodup ∧ pts.length ≤ B ∧
+    (hL₀ : ∃ pts : List Nat, pts.length ≤ B ∧
       ∀ i, 1 ≤ i → L₀ i = true → i ∈ pts) :
     ∃ t, t < linearPeriodBound q * (B + 1) ∧ Rule30ZeroBoundary.zrow L₀ t 1 ≠ τ (t + φ) := by
-  obtain ⟨pts, hnd, hlen, hpts⟩ := hL₀
+  obtain ⟨pts, hlen, hpts⟩ := hL₀
   let s : Int → Bool := fun p => if p < 0 then L₀ (-p).toNat else false
   let posPts := pts.filter (fun i => decide (1 ≤ i))
-  have hpos_nd : posPts.Nodup := hnd.filter _
-  have hpos_ge : ∀ x ∈ posPts, 1 ≤ x := by
-    intro x hx
-    exact of_decide_eq_true (List.mem_filter.mp hx).2
   have hs : HasAtMostBlack B s := by
-    refine ⟨posPts.map (· - 1), nodup_map_sub_one posPts hpos_nd hpos_ge, ?_, ?_⟩
+    refine ⟨posPts.map (· - 1), ?_, ?_⟩
     · rw [List.length_map]
       exact Nat.le_trans (List.length_filter_le _ _) hlen
     · intro k hk
@@ -1058,26 +1039,8 @@ private theorem exists_all_B_weight_tight_of_cycle
       exact h.symm
     conv => lhs; rw [hdm]
     rw [iterPairStep_add, iterPairStep_mul_cycle hcyc]
-  have hpts_nd : ((List.range B).map (fun m => m * L + (L - 1))).Nodup := by
-    have hinj : ∀ m₁ m₂ : Nat, m₁ * L + (L - 1) = m₂ * L + (L - 1) → m₁ = m₂ := by
-      intro m₁ m₂ heq
-      have hmul : m₁ * L = m₂ * L := by omega
-      exact Nat.eq_of_mul_eq_mul_right hL hmul
-    have hmap : ∀ (l : List Nat), l.Nodup → (l.map (fun m => m * L + (L - 1))).Nodup := by
-      intro l
-      induction l with
-      | nil => intro _; exact List.nodup_nil
-      | cons x xs ih =>
-        intro hnd
-        obtain ⟨hx, hxs⟩ := List.nodup_cons.mp hnd
-        rw [List.map_cons, List.nodup_cons]
-        refine ⟨?_, ih hxs⟩
-        intro hmem
-        obtain ⟨y, hy, hyx⟩ := List.mem_map.mp hmem
-        exact hx (hinj y x hyx ▸ hy)
-    exact hmap _ List.nodup_range
   have hs_wt : HasAtMostBlack B s := by
-    refine ⟨(List.range B).map (fun m => m * L + (L - 1)), hpts_nd, by simp, ?_⟩
+    refine ⟨(List.range B).map (fun m => m * L + (L - 1)), by simp, ?_⟩
     intro k hk
     dsimp only [s, startOf] at hk
     rw [ite_eq_left (by omega : (-1 - (k : Int)) < 0),

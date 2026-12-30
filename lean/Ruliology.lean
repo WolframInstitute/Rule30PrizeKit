@@ -863,6 +863,7 @@ public import Ruliology.CellularAutomata.Rule30SidewaysOpenChainPlateaus
 public import Ruliology.CellularAutomata.Rule30CornerScreening
 public import Ruliology.CellularAutomata.Rule30EastLucasAnf
 public import Ruliology.CellularAutomata.Rule30DiagonalWaits
+public import Ruliology.CellularAutomata.Rule30TwoSidedSidewaysLocks
 
 /-!
 # Rule 30 Prize: Lean snapshot

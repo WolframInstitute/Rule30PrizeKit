@@ -44,12 +44,15 @@ This module builds on `Rule30SidewaysLinearPeriodBounds` (`linearPeriodBound`,
    * Worked example (plain `decide`): `targetP2Gap4` (`q = 8`, `pre = 9`, `per = 7`, cycle weights
      `3, 3, 6, 1, 3, 3, 6, 1`), sharpening the universal `t < linearPeriodBound 8 * (B + 1)`
      (`15 * (B + 1)`) bound to `t < 7 * B + 2` across all `8` phases
-     (`p2_gap4_no_hasAtMostBlack_match`, `bounded_left_weight_no_period2_gap4_gate`), with phase `2`
-     slope `6/7` (`p2_gap4_phase2_no_hasAtMostBlackRow_match`) contrasted against the infinite
-     phase-`3` sharpness family `p2_gap4_phase3_low_weight_witness`
-     (`popcount (seedOfSeq (fun _ => false) (9 + 7 * m) (fun t => targetP2Gap4 (t + 3))) = m + 4`).
+     (`p2_gap4_no_hasAtMostBlack_match`), with phase `2` slope `6/7`
+     (`p2_gap4_phase2_no_hasAtMostBlackRow_match`) contrasted against the infinite phase-`3`
+     sharpness family `p2_gap4_phase3_low_weight_witness`
+     (`popcount (seedOfSeq (fun _ => false) (9 + 7 * m) (fun t => targetP2Gap4 (t + 3))) = m + 4`),
+     and aligned even-phase coupling (`evenPhaseWeightFloor_no_twoSided_oddGate`,
+     `p2_gap4_evenPhase_weight_floor`, `bounded_left_weight_no_period2_gap4_gate`) sharpening the
+     even-phase gap-4 right gate to `(7 * B + 1) / 3 + 1` ticks.
 
-Core Lean (`0` `decide +kernel`). Plain `decide` is used for the five `targetP2Gap4` orbit, cycle,
+Core Lean (`0` `decide +kernel`). Plain `decide` is used for the six `targetP2Gap4` orbit, cycle,
 and prefix facts, the bit-`0` checks of the three ether codes `9278`, `12831`, and `142378952`
 (`ether_001_col1_values`, `ether_011_col1_white`), and small finite arithmetic/boolean side
 conditions. Unconditional entry into `Rule30GateTrap.trap` for arbitrary period-2 right halves
@@ -890,6 +893,32 @@ theorem twoSided_altCol_no_oddGate_of_left_break (x : Int → Bool)
     have hodd_sum : (k + φ) % 2 = 1 := by omega
     simp [hodd_sum]
 
+/-- Any uniform aligned even-phase linear weight floor on `targetP2OfOddBits oddBits` yields an
+all-`B` two-sided odd-gate breakdown before `(per * B + evenSlack) / minEvenWt + 1` ticks at every
+shift `k < p`. -/
+theorem evenPhaseWeightFloor_no_twoSided_oddGate
+    (x : Int → Bool)
+    {p per minEvenWt evenSlack : Nat} {oddBits : List Bool}
+    (hlen : oddBits.length = p)
+    (hminPos : 0 < minEvenWt)
+    (hfloor : ∀ k, k < p → ∀ H : Nat,
+      minEvenWt * H ≤
+        per * popcount (seedOfSeq (fun _ => false) H
+          (fun t => targetP2OfOddBits oddBits (t + 2 * k))) + evenSlack)
+    (B t₀ k : Nat) (hk : k < p)
+    (halt : ∀ j, j ≤ (per * B + evenSlack) / minEvenWt + 1 → evol x (t₀ + j) 0 = altCol j)
+    (hleft : HasAtMostBlack B (fun q => evol x t₀ q)) :
+    ∃ s, 2 * s + 1 < (per * B + evenSlack) / minEvenWt + 1 ∧
+      evol x (t₀ + (2 * s + 1)) 1 ≠ !(oddBits.getD ((k + s) % p) false) := by
+  have hbrk := no_hasAtMostBlack_match_of_weightFloor (fun _ => false)
+    (fun t => targetP2OfOddBits oddBits (t + 2 * k)) per minEvenWt evenSlack hminPos
+    (hfloor k hk) B (fun q => evol x t₀ q) hleft
+  obtain ⟨s, hs, hne⟩ := twoSided_altCol_no_oddGate_of_left_break x oddBits (2 * k) (by omega)
+    halt hbrk
+  refine ⟨s, hs, ?_⟩
+  rw [hlen, show (2 * s + 1 + 2 * k) / 2 = k + s by omega] at hne
+  exact hne
+
 /-! #### 3.3 Worked example (`decide`): `targetP2Gap4` (`q = 8, pre = 9, per = 7`) and 6:1 phase split -/
 
 /-- Period-2 column-`-1` target with odd-tick bits `[false, true, true, true]` (`q = 8`). -/
@@ -1000,17 +1029,42 @@ theorem p2_gap4_phase3_low_weight_witness (m : Nat) :
     rw [zrow_rowOfNat_eq_tr]
     exact tr_seedOfSeq (fun _ => false) (9 + 7 * m) (fun t => targetP2Gap4 (t + 3)) t ht
 
-/-- All-`B` two-sided exclusion of the pure gap-4 period-2 right gate (`7 * B + 2` ticks, no
-support assumption on the right half and every aligned phase `φ ∈ {0, 2, 4, 6}`). -/
+private theorem p2_gap4_evenPhase_init :
+    ∀ k : Fin 4, ∀ H : Fin 17,
+      3 * H.val ≤ 7 * orbitBitSum 8 (2 * k.val)
+        (enc (fun _ => false) 8, enc targetP2Gap4 8) H.val + 1 := by
+  decide
+
+/-- Aligned even-phase linear weight floor for `targetP2Gap4` (`3 * H ≤ 7 * pop + 1`). -/
+theorem p2_gap4_evenPhase_weight_floor (k : Nat) (hk : k < 4) (H : Nat) :
+    3 * H ≤
+      7 * popcount (seedOfSeq (fun _ => false) H (fun t => targetP2Gap4 (t + 2 * k))) + 1 := by
+  have hcyc : 3 ≤ orbitBitSum 8 (2 * k)
+      (iterPairStep 8 9 (enc (fun _ => false) 8, enc targetP2Gap4 8)) 7 := by
+    rw [p2_gap4_cycle_weights (2 * k) (by omega)]
+    have hcases : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases hcases with rfl | rfl | rfl | rfl <;> decide
+  exact pairOrbit_weightFloor_of_cycle 8 (2 * k) 9 7 3 1 (fun _ => false) targetP2Gap4
+    (by decide) (by omega) (by decide) (fun _ => rfl)
+    (targetP2OfOddBits_periodic [false, true, true, true])
+    p2_gap4_orbit_close hcyc
+    (fun H' hH' => p2_gap4_evenPhase_init ⟨k, hk⟩ ⟨H', by omega⟩) H
+
+/-- All-`B` two-sided exclusion of the pure gap-4 period-2 right gate (`(7 * B + 1) / 3 + 1` ticks,
+no support assumption on the right half and every aligned phase `φ ∈ {0, 2, 4, 6}`). -/
 theorem bounded_left_weight_no_period2_gap4_gate (x : Int → Bool)
     (B t₀ φ : Nat) (hφ : φ < 8) (heven : φ % 2 = 0)
-    (halt : ∀ j, j ≤ 7 * B + 2 → evol x (t₀ + j) 0 = altCol j)
+    (halt : ∀ j, j ≤ (7 * B + 1) / 3 + 1 → evol x (t₀ + j) 0 = altCol j)
     (hleft : HasAtMostBlack B (fun p => evol x t₀ p)) :
-    ∃ s, 2 * s + 1 < 7 * B + 2 ∧
+    ∃ s, 2 * s + 1 < (7 * B + 1) / 3 + 1 ∧
       evol x (t₀ + (2 * s + 1)) 1 ≠
-        !(([false, true, true, true] : List Bool).getD (((2 * s + 1 + φ) / 2) % 4) false) :=
-  twoSided_altCol_no_oddGate_of_left_break x [false, true, true, true] φ heven halt
-    (p2_gap4_no_hasAtMostBlack_match φ hφ B (fun p => evol x t₀ p) hleft)
+        !(([false, true, true, true] : List Bool).getD (((2 * s + 1 + φ) / 2) % 4) false) := by
+  obtain ⟨s, hs, hne⟩ := evenPhaseWeightFloor_no_twoSided_oddGate x (p := 4)
+    (oddBits := [false, true, true, true]) (by decide) (by decide)
+    p2_gap4_evenPhase_weight_floor B t₀ (φ / 2) (by omega) halt hleft
+  refine ⟨s, hs, ?_⟩
+  rw [show (2 * s + 1 + φ) / 2 = φ / 2 + s by omega]
+  exact hne
 
 end Rule30SidewaysLinearWeight
 end Ruliology.CellularAutomata
