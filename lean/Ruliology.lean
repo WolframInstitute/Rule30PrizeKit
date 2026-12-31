@@ -597,6 +597,7 @@ public import Ruliology.CellularAutomata.Rule30KernelLineTransfer
 public import Ruliology.CellularAutomata.Rule30LeftKernelTransfer
 public import Ruliology.CellularAutomata.Rule30BackwardKernelTransfer
 public import Ruliology.CellularAutomata.Rule30WhiteDiagonalGaps
+public import Ruliology.CellularAutomata.Rule30DiagramLineKernel
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30LiftedShortSeeds
 public import Ruliology.CellularAutomata.Rule30LiftedArity
