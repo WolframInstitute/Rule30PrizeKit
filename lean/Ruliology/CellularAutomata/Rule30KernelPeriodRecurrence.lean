@@ -11,9 +11,10 @@ under a finite `2^v`-kernel: the backward rows `back r` with the eventual period
 (`Rule30BackwardKernelTransfer`) and the left diagonals `D u` with the eventual period `2^n`
 (`Rule30LeftKernelTransfer`). This module shows that a finite `2^v`-kernel makes each of the two
 counts satisfy an exact linear recurrence, by one statement about every two-dimensional sequence
-with a finite kernel. For the right diagonals `R j` with the period `2^n`, whose number is the
-doubling depth `d n` of `Rule30ConeCube`, that recurrence is
-`Rule30KernelDepthCeiling.doubling_recurrence_of_finiteKernel`.
+with a finite kernel. The recurrence for the doubling depths `d n` of `Rule30ConeCube`
+(`Rule30KernelDepthCeiling.doubling_recurrence_of_finiteKernel`) is an instance of the same
+statement, `recurrence_of_finiteKernel`: `d n` is the number of right diagonals `R 0, R 1, …` up to
+the first one without the eventual period `2^n`.
 
 * `count_recurrence_of_kernel`: **let the list `L` contain the `b`-kernel of a sequence
   `a : ℕ → ℕ → Bool`, `b ≥ 1`, and for each `n` let `c n` be the number of rows `a 0, a 1, …` up
@@ -21,12 +22,15 @@ doubling depth `d n` of `Rule30ConeCube`, that recurrence is
   `c (n + 2 P) + b^P c n = (b^P + 1) c (n + P)` for every `n ≥ N`.** So for `b ≥ 2`, on each
   residue class modulo `P` the count has the closed form `c (n0 + j P) = α b^(j P) + β` with
   rational `α` and `β`, for all large `j`.
+* `leading_digits_of_kernel`: with the same `L` and `c` there are `e` and `d ≥ 1` such that
+  `c (e + k + d) / b^(e + d) = c (e + k) / b^e` for every `k` (division of natural numbers).
 * `finiteKernel_of_pow`: a finite `b^v`-kernel, `v ≥ 1`, is a finite `b`-kernel.
 * `recurrence_of_finiteKernel`: if `a` has a finite `2^v`-kernel, `v ≥ 1`, and row `i` of `a` has
   the eventual period `q 2^i`, then the counts `c n` for the periods `q 2^n` satisfy the recurrence
   for `b = 2`, and `c n < c (n + P)`, so that `α > 0`.
-* `finiteKernel_back`, `finiteKernel_left`: a finite `b`-kernel of the diagram is a finite
-  `b`-kernel of the backward rows `(r, j) ↦ back r j` and of the left diagonals `(u, t) ↦ D u t`.
+* `finiteKernel_back`, `finiteKernel_left`, `finiteKernel_right`: a finite `b`-kernel of the diagram
+  is a finite `b`-kernel of the backward rows `(r, j) ↦ back r j`, of the left diagonals
+  `(u, t) ↦ D u t` and of the right diagonals `(j, t) ↦ R j t`.
 * `backward_recurrence_of_finiteKernel`: **let `J m` be the number of backward rows
   `back 0, back 1, …` up to the first one without the eventual period `3 * 2^m`
   (`exists_backward_count`). A finite `2^v`-kernel of the diagram, `v ≥ 1`, gives `P ≥ 1` and `N`
@@ -46,42 +50,31 @@ doubling depth `d n` of `Rule30ConeCube`, that recurrence is
   eventual periods of the first `l` rows that are `o(l)` along a subsequence break all the
   recurrences.
 
-**Proof.** Call two pairs `(m, Q)` and `(m', Q')` alike if every kernel element `g` in `L` has the
-eventual period `Q` in its row `m` exactly when it has the eventual period `Q'` in its row `m'`
-(`SameRows`). The columns of row `b^e m + r` of `a` in one residue class modulo `b^e` are the row
-`m` of a kernel element of the scale `b^e` with the first residue `r`, so row `b^e m + r` has the
-eventual period `b^e Q` exactly when these kernel elements have the eventual period `Q` in their
-row `m` (`row_evPer_iff`). The kernel elements of a
-kernel element of `a` are kernel elements of `a` (`scale_trans`, `kernel_of_scale`), so alike pairs
-stay alike after the same refinement `(b^d m + t, b^d Q)` (`sameRows_step`), and they give the same
-answer in `a` for every `e` and `r` (`sameRows_rows`). Two scales `e1 < e2 = e1 + d` have the same
-kernel elements in `L` (`same_props`), so all rows before `b^e1 m` have the eventual period
-`b^e1 Q` exactly when all rows before `b^e2 m` have the eventual period `b^e2 Q` (`below_iff`,
-`scale_rows`). Let `D k = c (e1 + k)` and `M k = D k / b^e1`. Then `D (k + d) / b^e2 = M k`, and
-if `(M k, q b^k)` and `(M k', q b^k')` are alike, then `D k` and `D k'` have the same remainder
-modulo `b^e1`, `D (k + d)` and `D (k' + d)` have the same remainder modulo `b^e2`, and the next
-pairs are alike. Among the tuples of `d` consecutive pairs two are alike (`rows_pigeon`), so from
-some `k` on the pairs repeat with a period `w d` (`periodic_of_step`), the error
-`D (k + d) - b^d D k` has that period, and the error over `w` steps is constant
-(`recurrence_of_same_error`; for the base `2` this step is `sameErr_steps` and
-`recurrence_of_sameErr` of `Rule30KernelDepthCeiling`). If row `i` has the eventual period `q 2^i`,
-then `c n ≥ n + 1`, and with the recurrence this gives `c n < c (n + P)` (`strict_of_recurrence`).
+**Proof.** Row `b^e m + r` of `a` has the eventual period `b^e Q` exactly when the kernel elements
+of the scale `b^e` with the first residue `r` have the eventual period `Q` in their row `m`
+(`row_evPer_iff`). Some two scales `e` and `e + d` have the same kernel elements in `L`
+(`same_props`), so all rows before `b^e m` have the eventual period `q b^(e + k)` exactly when all
+rows before `b^(e + d) m` have the eventual period `q b^(e + k + d)` (`scale_rows`), which gives
+`leading_digits_of_kernel`. The remaining digits of `c (e + k)` and `c (e + k + d)`, and the next
+block, depend only on which kernel elements in `L` have the eventual period `q b^k` in their row
+`c (e + k) / b^e` (`SameRows`, `sameRows_step`, `sameRows_rows`). There are finitely many such
+states, so they repeat (`rows_pigeon`, `periodic_of_step`), and with them the error
+`c (n + d) - b^d c n`. An error that is eventually periodic in `n` gives the recurrence
+(`recurrence_of_same_error`). If row `i` has the eventual period `q 2^i`, then `c n ≥ n + 1`, and
+the recurrence gives `c n < c (n + P)` (`strict_of_recurrence`).
 
-For rule 30, `back (b^e m + r) (b^e n + s)` is the diagram at
-`(b^e (2^N - (m + δ)) + r', b^e n + s)` for every large `N`, where `b^e δ = r' + r` and `r' < b^e`
-(`Rule30BackwardKernelTransfer.back_eq`), so the kernel elements of the backward rows are limits
-of kernel elements of the diagram along the times `2^N - (m + δ)`. The left diagonal is
-`D u t = diagram t (2 t - u)` inside the light cone (`Rule30KernelLineTransfer.D_eq_diagram`) and
-white outside, so its kernel elements are kernel elements of the diagram read along the lines
-`(t, 2 t + c - (u + 1))`, `c ≤ 2`. The recurrence bounds the count by a multiple of `2^e`
-(`linear_of_recurrence`), which gives `recurrence_hyp_of_periods_hyp` with
-`Rule30KernelLineTransfer.linear_of_pow`.
+For rule 30, a kernel element of the backward rows is a limit of kernel elements of the diagram
+(`Rule30BackwardKernelTransfer.back_eq`), a kernel element of the left diagonals is one of the
+diagram read along lines of slope `2` (`Rule30KernelLineTransfer.D_eq_diagram`), and the right
+diagonals are the transpose of the diagram. The recurrence bounds the count by a multiple of `2^e`
+(`linear_of_recurrence`), which gives `recurrence_hyp_of_periods_hyp`.
 
 **Computed values.** `J 0, …, J 5` are `4, 10, 18, 66, 5501, 1711283`. They break the recurrence
 for `P = 1` at `m = 0, 1, 2, 3` and for `P = 2` at `m = 0, 1`, which is every case that six values
 decide. `A 0, …, A 4` are `3, 8, 29, 400, 87867`. They break the recurrence for `P = 1` at
-`n = 0, 1, 2` and for `P = 2` at `n = 0`, which is every case that five values decide. These values
-are computed and not proved here, and a few values are no evidence about large scales.
+`n = 0, 1, 2` and for `P = 2` at `n = 0`, which is every case that five values decide. The values
+`J 0, …, J 3` and `A 0, …, A 3` are exact, the larger ones are computed on finite windows. None of
+them is proved here, and a few values are no evidence about large scales.
 
 **Scope.** This does not prove that the diagram is not `2^v`-automatic, and it does not prove any
 of the recurrences without the finite kernel. The hypotheses of the two criteria, that `J` or `A`
@@ -98,7 +91,7 @@ namespace Rule30KernelPeriodRecurrence
 set_option autoImplicit false
 
 open Rule30Diagonals Rule30LeftReset Rule30LeftUnbounded Rule30DiagramAutomaticity
-open Rule30KernelLineTransfer (eventually_all_lt linear_of_pow D_eq_diagram)
+open Rule30KernelLineTransfer (evPer_of_residues linear_of_pow D_eq_diagram)
 open Rule30BackwardKernelTransfer
 
 /-! ### Kernels in the base `b` and in the base `b^v` -/
@@ -199,15 +192,10 @@ theorem row_evPer_iff {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
     rw [← hg, ← hg, Nat.mul_add, Nat.add_right_comm]
     exact h1
   · intro h
-    obtain ⟨T, hT⟩ := eventually_all_lt (l := b ^ e) (P := fun s n =>
-        a (b ^ e * m + r) (b ^ e * (n + Q) + s) = a (b ^ e * m + r) (b ^ e * n + s)) fun s hs => by
-      obtain ⟨g, hgL, hg⟩ := hL e r s hr hs
-      obtain ⟨T, hT⟩ := h g hgL s hs hg
-      exact ⟨T, fun n hn => by rw [hg, hg]; exact hT n hn⟩
-    refine ⟨b ^ e * T, fun t ht => ?_⟩
-    have h1 := hT (t % b ^ e) (Nat.mod_lt t hX) (t / b ^ e)
-      ((Nat.le_div_iff_mul_le hX).2 (by rwa [Nat.mul_comm]))
-    rwa [Nat.mul_add, Nat.add_right_comm, Nat.div_add_mod] at h1
+    refine evPer_of_residues hX fun s hs => ?_
+    obtain ⟨g, hgL, hg⟩ := hL e r s hr hs
+    obtain ⟨T, hT⟩ := h g hgL s hs hg
+    exact ⟨T, fun n hn => (hg _ _).trans ((hT n hn).trans (hg _ _).symm)⟩
 
 /-- Rows that look the same in the kernel still do after the same refinement. -/
 theorem sameRows_step {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
@@ -386,6 +374,37 @@ theorem block_le_iff {a : Nat → Nat → Bool} {p c : Nat}
     have := (hc c).2 fun i' hi' => h i' (by omega)
     omega
 
+/-- **The leading digits of the number of first rows with a given period.** Let the list `L` contain
+the `b`-kernel of `a`, `b ≥ 1`, and for each `n` let `c n` be the number of rows `a 0, a 1, …` up to
+the first one without the eventual period `q b^n`. Then there are `e` and `d ≥ 1` such that, for
+every `k`, `c (e + k + d) / b^(e + d) = c (e + k) / b^e` (division of natural numbers): for
+`b ≥ 2` the digits of `c (e + k + d)` in the base `b` above the last `e + d` are the digits of
+`c (e + k)` above the last `e`. -/
+theorem leading_digits_of_kernel {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
+    {L : List (Nat → Nat → Bool)}
+    (hL : ∀ e r s, r < b ^ e → s < b ^ e →
+      ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n) {q : Nat} {c : Nat → Nat}
+    (hc : ∀ n i, i < c n ↔ ∀ i', i' ≤ i → EvPer (a i') (q * b ^ n)) :
+    ∃ e d, 1 ≤ d ∧ ∀ k, c (e + k + d) / b ^ (e + d) = c (e + k) / b ^ e := by
+  -- two scales have the same kernel elements
+  obtain ⟨e1, e2, h12, hsc⟩ := same_props L (fun e g => Scale b a e g)
+  obtain ⟨d, hd, rfl⟩ : ∃ d, 0 < d ∧ e2 = e1 + d := ⟨e2 - e1, by omega, by omega⟩
+  refine ⟨e1, d, hd, fun k => ?_⟩
+  -- so the same blocks start within the two counts
+  have key : ∀ m, b ^ e1 * m ≤ c (e1 + k) ↔ b ^ (e1 + d) * m ≤ c (e1 + k + d) := fun m => by
+    rw [block_le_iff (hc _), block_le_iff (hc _),
+      show q * b ^ (e1 + k) = b ^ e1 * (q * b ^ k) by rw [Nat.pow_add]; ac_rfl,
+      show q * b ^ (e1 + k + d) = b ^ (e1 + d) * (q * b ^ k) by
+        rw [Nat.pow_add, Nat.pow_add, Nat.pow_add]; ac_rfl]
+    exact scale_rows hb hL hsc m (q * b ^ k)
+  have hX1 : 0 < b ^ e1 := Nat.pow_pos hb
+  have hX2 : 0 < b ^ (e1 + d) := Nat.pow_pos hb
+  apply Nat.le_antisymm
+  · exact (Nat.le_div_iff_mul_le hX1).2 (by
+      rw [Nat.mul_comm]; exact (key _).2 (Nat.mul_div_le _ _))
+  · exact (Nat.le_div_iff_mul_le hX2).2 (by
+      rw [Nat.mul_comm]; exact (key _).1 (Nat.mul_div_le _ _))
+
 /-- **The number of first rows with a given period satisfies a linear recurrence in the scale.**
 Let the list `L` contain the `b`-kernel of `a`, `b ≥ 1`, and for each `n` let `c n` be the number
 of rows `a 0, a 1, …` up to the first one without the eventual period `q b^n`. Then there are
@@ -396,9 +415,7 @@ theorem count_recurrence_of_kernel {b : Nat} (hb : 0 < b) {a : Nat → Nat → B
       ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n) {q : Nat} {c : Nat → Nat}
     (hc : ∀ n i, i < c n ↔ ∀ i', i' ≤ i → EvPer (a i') (q * b ^ n)) :
     ∃ P N, 1 ≤ P ∧ ∀ n, N ≤ n → c (n + 2 * P) + b ^ P * c n = (b ^ P + 1) * c (n + P) := by
-  -- two scales have the same kernel elements
-  obtain ⟨e1, e2, h12, hsc⟩ := same_props L (fun e g => Scale b a e g)
-  obtain ⟨d, hd, rfl⟩ : ∃ d, 0 < d ∧ e2 = e1 + d := ⟨e2 - e1, by omega, by omega⟩
+  obtain ⟨e1, d, hd, hlead⟩ := leading_digits_of_kernel hb hL hc
   have hX1 : 0 < b ^ e1 := Nat.pow_pos hb
   have hX2 : b ^ (e1 + d) = b ^ e1 * b ^ d := Nat.pow_add b e1 d
   -- the counts from the scale `e1` on, and their blocks of the length `b^e1`
@@ -415,11 +432,8 @@ theorem count_recurrence_of_kernel {b : Nat} (hb : 0 < b) {a : Nat → Nat → B
     exact ⟨Nat.mul_div_le _ _, Nat.lt_mul_div_succ _ hX1⟩
   have hB2 : ∀ k, b ^ (e1 + d) * M k ≤ D (k + d) ∧ D (k + d) < b ^ (e1 + d) * (M k + 1) := by
     intro k
-    have l1 := scale_rows hb hL hsc (M k) (q * b ^ k)
-    have l2 := scale_rows hb hL hsc (M k + 1) (q * b ^ k)
-    rw [← block_le_iff (hD1 k), ← block_le_iff (hD2 k)] at l1 l2
-    have := hB1 k
-    exact ⟨l1.1 this.1, Nat.lt_of_not_le fun hle => absurd (l2.2 hle) (Nat.not_le.2 this.2)⟩
+    rw [hMdef, hDdef, hDdef, ← Nat.add_assoc, ← hlead]
+    exact ⟨Nat.mul_div_le _ _, Nat.lt_mul_div_succ _ (Nat.pow_pos hb)⟩
   -- the step: rows that look the same give the same offsets and the same next rows
   have det : ∀ k k', SameRows b a L (M k) (q * b ^ k) (M k') (q * b ^ k') →
       SameRows b a L (M (k + d)) (q * b ^ (k + d)) (M (k' + d)) (q * b ^ (k' + d)) ∧
@@ -684,6 +698,14 @@ theorem finiteKernel_left {b : Nat} (hb : 0 < b) (h : FiniteKernel b diagram) :
       rw [← Nat.mul_add]; exact Nat.mul_le_mul_left _ (by omega)
     have hlt : 2 * (b ^ e * n + s) < b ^ e * m + r := by omega
     exact cell_eq_false_of_gt _ _ (by omega)
+
+/-- **A finite kernel of the diagram is a finite kernel of the right diagonals** `(j, t) ↦ R j t`,
+its transpose. -/
+theorem finiteKernel_right {b : Nat} (h : FiniteKernel b diagram) : FiniteKernel b R := by
+  obtain ⟨L, hL⟩ := h
+  refine ⟨L.map fun g m n => g n m, fun e r s hr hs => ?_⟩
+  obtain ⟨g, hg, hga⟩ := hL e s r hs hr
+  exact ⟨_, List.mem_map_of_mem hg, fun m n => hga n m⟩
 
 /-- For each `Q ≥ 1` there is a number `c` of backward rows `back 0, back 1, …` up to the first one
 without the eventual period `Q`. -/

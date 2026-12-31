@@ -25,26 +25,16 @@ width `l`, uniformly in `J`, for every `a` with a finite `b`-kernel
   `2^(r + 1)` distinct words.
 * `strip_bound_window_d`: so a finite `2^v`-kernel of the diagram, `v ≥ 1`, gives one `C` with
   `2^(r + 1) ≤ C (d (k + r) - d k + 1)` for all `k` and `r`.
-* `not_finiteKernel_two_pow_of_window_d`: so the diagram has no finite kernel in any base `2^v`,
-  `v ≥ 1`, if for every `C` some `k` and `r` have `C (d (k + r) - d k + 1) < 2^(r + 1)`.
-* `window_d_hyp_of_d_hyp`: this criterion contains
-  `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d`, whose hypothesis is that for every `E`
-  some `d (k + E)` is less than `2^k`.
 
-**Proof.** A strip of the width `l ≤ M = b^e` meets at most two blocks `[M n, M (n + 1))`, those of
-`n = J / M` and `n + 1`. At the time `t = M m + r` its cells are values `g m n` and `g m (n + 1)` of
-kernel elements `g` that depend on `r` and on the cell but not on `m`. So the `2 |L|` bits `g m n`,
-`g m (n + 1)`, `g` in `L`, determine the word, and `Rule30Jen.pigeonhole` counts. For all times
-together, the rows of `a` are lines of slope `0` in the transpose of `a`, told apart by a window of
-`2 M` steps, so `Rule30KernelLineTransfer.line_count` gives at most `4^|L| M` of them; `M` is chosen
-with `l ≤ M ≤ b l` (`exists_pow_between`).
-
-For the diagram take the times `2^k i`, `i < 2^(r + 1)`. Two of them differ by an odd multiple of
-`2^(k + n)` for some `n ≤ r` (`Rule30ConeCube.two_adic`). The right diagonal `d (k + n)` has the
-period `2^(k + n + 1)` and is complemented by a shift by `2^(k + n)`
-(`Rule30ConeCube.period_d`, `Rule30ConeCube.fresh_digit`), so the two rows differ at the depth
-`d (k + n)`, which lies in the strip because `d` does not decrease (`d_mono`). For
-`window_d_hyp_of_d_hyp` take the strip from `d 0` to `d (k + C)`.
+**Proof.** A strip of the width `l ≤ b^e` meets at most two blocks of the length `b^e`, so its word
+at a time `t ≡ r (mod b^e)` is determined by the values of the kernel elements in `L` at two
+points, and the pigeonhole principle counts them (`residue_class_bound`). For all times together
+the rows of `a` are lines of slope `0` in the transpose of `a`, and
+`Rule30KernelLineTransfer.line_count` counts them, at a scale `b^e` between `l` and `b l`
+(`exists_pow_between`). For the diagram take the times `2^k i`, `i < 2^(r + 1)`. Two of them differ
+by an odd multiple of `2^(k + n)` for some `n ≤ r` (`Rule30ConeCube.two_adic`), so the two rows
+differ at the depth `d (k + n)` (`Rule30ConeCube.period_d`, `Rule30ConeCube.fresh_digit`), which
+lies in the strip because `d` does not decrease (`d_mono`).
 
 `Rule30HorizontalVocabulary` bounds from below, without a hypothesis, the number of words that the
 single seed shows on the sites `-w, …, 0`; the strips here have a fixed depth from the moving right
@@ -53,16 +43,15 @@ edge.
 `strip_bound_window_d` also follows from
 `Rule30KernelDepthCeiling.doubling_recurrence_of_finiteKernel` with
 `Rule30KernelDepthCeiling.growth_of_recurrence`, with a constant that depends on the `P` and `N` of
-the recurrence; so the criterion by the windows is contained in
-`Rule30KernelDepthCeiling.not_finiteKernel_two_pow_of_recurrence`. The proof here does not use the
-recurrence, and its constant is `2^v 4^|L|`.
+the recurrence. So a criterion by the windows of `d` would be contained in
+`Rule30KernelDepthCeiling.not_finiteKernel_two_pow_of_recurrence`, and none is stated here. The
+proof here does not use the recurrence, and its constant is `2^v 4^|L|`.
 
-**Scope.** This does not prove that the diagram is not `2^v`-automatic. The hypotheses of the
-criteria for the diagram are open, and nothing here proves them: it is not proved that the strips of
-the diagram have a superlinear vocabulary, nor that the windows of `d` grow slowly. Known values of
-`d n` for small `n` are no evidence about large scales. The converse is not claimed: a linear
-vocabulary of all strips is not shown to give a finite kernel. Nothing is claimed about the center
-column.
+**Scope.** This does not prove that the diagram is not `2^v`-automatic. The hypothesis of
+`not_finiteKernel_of_strip` is open for the diagram, and nothing here proves it: it is not proved
+that the strips of the diagram have a superlinear vocabulary. Known values of `d n` for small `n`
+are no evidence about large scales. The converse is not claimed: a linear vocabulary of all strips
+is not shown to give a finite kernel. Nothing is claimed about the center column.
 -/
 
 @[expose] public section
@@ -227,32 +216,6 @@ theorem strip_bound_window_d {v : Nat} (hv : 1 ≤ v) (h : FiniteKernel (2 ^ v) 
   obtain ⟨K, _, hlin⟩ := strip_bound_of_finiteKernel h
   exact ⟨2 ^ v * K, fun k r =>
     hlin (two_le_two_pow hv) _ _ _ (Nat.succ_pos _) (hasDistinct_window_d k r)⟩
-
-/-- **Slow growth of the doubling depths on some windows excludes a finite kernel in every base
-`2^v`.** The hypothesis `h` is open. -/
-theorem not_finiteKernel_two_pow_of_window_d
-    (h : ∀ C, ∃ k r, C * (Rule30ConeCube.d (k + r) - Rule30ConeCube.d k + 1) < 2 ^ (r + 1))
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨C, hC⟩ := strip_bound_window_d hv hK
-  obtain ⟨k, r, hkr⟩ := h C
-  exact absurd (hC k r) (Nat.not_le.2 hkr)
-
-/-- **The criterion by the windows contains the criterion by the lower bound**: the hypothesis of
-`Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d` implies the hypothesis of
-`not_finiteKernel_two_pow_of_window_d`, with the windows from `d 0` on. -/
-theorem window_d_hyp_of_d_hyp (h : ∀ E, ∃ k, Rule30ConeCube.d (k + E) < 2 ^ k) :
-    ∀ C, ∃ k r, C * (Rule30ConeCube.d (k + r) - Rule30ConeCube.d k + 1) < 2 ^ (r + 1) := by
-  intro C
-  obtain ⟨k, hk⟩ := h C
-  refine ⟨0, k + C, ?_⟩
-  have h0 := (Rule30ConeCube.d_bounds 0).1
-  have h1 := (Rule30ConeCube.d_bounds (k + C)).1
-  rw [Nat.zero_add]
-  calc C * (Rule30ConeCube.d (k + C) - Rule30ConeCube.d 0 + 1)
-      ≤ 2 ^ C * 2 ^ k := Nat.mul_le_mul (Nat.le_of_lt Nat.lt_two_pow_self) (by omega)
-    _ = 2 ^ (k + C) := by rw [← Nat.pow_add, Nat.add_comm]
-    _ < 2 ^ (k + C + 1) := Nat.pow_lt_pow_right (by decide) (by omega)
 
 end Rule30StripVocabulary
 end Ruliology.CellularAutomata
