@@ -63,8 +63,8 @@ and the sequence has an eventual period that divides a power of `b`.
 `m ↦ a t (2 t - u)`, `t = b^e m + (r mod b^e)`, `m ≥ 1`, is a kernel element at the scale `b^e`
 read on one of the lines `(m, 2 m - 1 + c)`, `c ≤ 2` (`line_eq_kernel`, `kernel_on_line`). Among
 the scales `n, …, n + 3 |L|` two, `i < j`, give the same element and the same `c`
-(`Rule30NoGroupCover.pigeon_le`, `scales_repeat`). The function at the scale `j` is the function at the scale `i` read at
-`b^(j-i) m + q`, so `g m = f (b^i m + (r mod b^i))` satisfies `g m = g (b^p m + q)` with
+(`Rule30NoGroupCover.pigeon_le`, `scales_repeat`). The function at the scale `j` is the function at
+the scale `i` read at `b^(j-i) m + q`, so `g m = f (b^i m + (r mod b^i))` satisfies `g m = g (b^p m + q)` with
 `p = j - i ≥ 1`. Iterating, `g m = g (b^(p s) m + Q_s)` with `Q_s` independent of `m`; the
 arguments for two values of `m` differ by a multiple of `b^(p s)`, so for large `s` an eventual
 period of `f` gives `g m = g m'` (`const_of_self_similar`). Hence `f` is constant on each residue
@@ -106,8 +106,7 @@ the same period (`sameErr_steps`). For `k` a multiple of `J` and `P = k p` this 
 `d (n + 2 P) - 2^P d (n + P) = d (n + P) - 2^P d n` (`recurrence_of_sameErr`). With `P ≥ E + 2`,
 the bounds `2^(n + P - E) ≤ d (n + P)` and `d n ≤ 2^(n+1)` give `d n < d (n + P)`
 (`d_lt_of_lower`). With both, `d` grows by at least `2^(j P)` from `n + j P` to `n + (j + 1) P`
-(`growth_of_recurrence`), which gives `recurrence_hyp_of_d_hyp`. The step from the periodic error
-to the recurrence was pointed out in the review of this module.
+(`growth_of_recurrence`), which gives `recurrence_hyp_of_d_hyp`.
 
 **Scope.** This does not prove that the diagram is not `2^v`-automatic, and it proves neither the
 recurrence, the linear time nor `d n + 2^(n-K) < 2^(n+1)` without the finite kernel. The
