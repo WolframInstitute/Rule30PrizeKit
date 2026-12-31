@@ -173,6 +173,8 @@ public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
+public import Ruliology.CellularAutomata.Rule30EdgeFold
+public import Ruliology.CellularAutomata.Rule30BlackPairs
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
 public import Ruliology.CellularAutomata.Rule30MirrorRecovery
 public import Ruliology.CellularAutomata.Rule30NortheastDoubleWhite
