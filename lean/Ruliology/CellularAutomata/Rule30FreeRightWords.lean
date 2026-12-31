@@ -23,6 +23,8 @@ of occurring words is then at most `N` long (`List.Nodup.length_le_of_subset`).
   bit-sliced.
 * `prefix_bound_eight`, `nodup_prefix_le`: at most `14 ^ ⌈T / 8⌉` centre words of length `T`
   beside every left half, for every `T`.
+* `edge_class_of_left`: a bound `U` beside every left half gives `2 ^ m * U` for the rows whose
+  leftmost black cell is at `-m`, with the centre at time `0` in the word.
 * `edge_class_bound`, `nodup_edge_class_le`: over all configurations whose leftmost black cell
   is at `-m`, at most `2 ^ m * 14 ^ ⌈T / 8⌉` words `c(0), …, c(T)`. The hypothesis is
   `Rule30TraceEdge.HasLeftEdge x (-m)` written out, so that this module does not import it.
@@ -413,15 +415,17 @@ theorem nodup_prefix_le (y : Int → Bool) (T : Nat) (l : List (List Bool)) (hl 
 def edgeLeft (m n : Nat) (p : Int) : Bool :=
   if p < -(m : Int) then false else if p = -(m : Int) then true else n.testBit (p + m - 1).toNat
 
-/-- **The edge-class bound.** Over all configurations whose leftmost black cell is at `-m`, one
-list of at most `2 ^ m * 14 ^ ⌈T / 8⌉` words contains every centre column `c(0), …, c(T)`. -/
-theorem edge_class_bound (m T : Nat) :
-    ∃ W : List (List Bool), W.length ≤ 2 ^ m * 14 ^ ((T + 7) / 8) ∧
+/-- **From one left half to an edge class.** If beside every left half one list of at most `U`
+words contains every centre word of length `T`, then one list of at most `2 ^ m * U` words contains
+every centre column `c(0), …, c(T)` of the configurations whose leftmost black cell is at `-m`. -/
+theorem edge_class_of_left {T U : Nat} (hU : ∀ y : Int → Bool, ∃ W : List (List Bool), W.length ≤ U ∧
+      ∀ x : Int → Bool, (∀ p : Int, p ≤ 0 → x p = y p) → centreWord x T ∈ W) (m : Nat) :
+    ∃ W : List (List Bool), W.length ≤ 2 ^ m * U ∧
       ∀ x : Int → Bool, (x (-(m : Int)) = true ∧ ∀ p : Int, p < -(m : Int) → x p = false) → columnWord x T ∈ W := by
-  obtain ⟨F, hF⟩ := Classical.axiomOfChoice fun y => prefix_bound_eight y T
+  obtain ⟨F, hF⟩ := Classical.axiomOfChoice hU
   refine ⟨(List.range (2 ^ m)).flatMap fun n => (F (edgeLeft m n)).map (edgeLeft m n 0 :: ·),
     ?_, ?_⟩
-  · have h := length_flatMap_le (U := 14 ^ ((T + 7) / 8))
+  · have h := length_flatMap_le (U := U)
       (fun n => (F (edgeLeft m n)).map (edgeLeft m n 0 :: ·)) (List.range (2 ^ m))
       fun n _ => by rw [List.length_map]; exact (hF _).1
     rwa [List.length_range] at h
@@ -442,6 +446,13 @@ theorem edge_class_bound (m T : Nat) :
     rw [columnWord_eq, hagree 0 (Int.le_refl 0)]
     exact List.mem_flatMap.2 ⟨n, List.mem_range.2 hn,
       List.mem_map_of_mem ((hF _).2 x hagree)⟩
+
+/-- **The edge-class bound.** Over all configurations whose leftmost black cell is at `-m`, one
+list of at most `2 ^ m * 14 ^ ⌈T / 8⌉` words contains every centre column `c(0), …, c(T)`. -/
+theorem edge_class_bound (m T : Nat) :
+    ∃ W : List (List Bool), W.length ≤ 2 ^ m * 14 ^ ((T + 7) / 8) ∧
+      ∀ x : Int → Bool, (x (-(m : Int)) = true ∧ ∀ p : Int, p < -(m : Int) → x p = false) → columnWord x T ∈ W :=
+  edge_class_of_left (fun y => prefix_bound_eight y T) m
 
 /-- The same as a count: every duplicate-free list of centre columns `c(0), …, c(T)` of
 configurations whose leftmost black cell is at `-m` has at most `2 ^ m * 14 ^ ⌈T / 8⌉`
