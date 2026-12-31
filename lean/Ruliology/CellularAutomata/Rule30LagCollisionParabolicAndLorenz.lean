@@ -2,7 +2,8 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Diagonals
-public import Ruliology.CellularAutomata.Rule30MaskedJen
+public import Ruliology.CellularAutomata.Rule30CenterRuns
+public import Ruliology.CellularAutomata.Rule30Certificates.TemporalPairsWhiteRuns
 public import Ruliology.CellularAutomata.Rule30BlackRuns
 public import Ruliology.CellularAutomata.Rule30Realization
 public import Ruliology.CellularAutomata.Rule30LightCone
@@ -24,11 +25,12 @@ identifies bounded `A` with the existence of a column eventually repeating at th
 case by crossing at every launch. A positive lag is a period witness and need not be least.
 
 For the single black seed at lag one, `p1_squareBudget_explicit_rate` gives a quadratic
-inequality at scheduled horizons and arbitrarily late exceedances of every threshold
-by `S` at every launch. At launch zero, `p1_minJump_log7_rate` gives at least `r`
-jumps from time `7^(k - r) - 1` and every `x` with `-7^(k - r) ≤ x ≤ 7^(k - r)` whenever
-`7^k ≤ N + 1` and `r ≤ k` (in particular, taking `r = k` gives at least `k` jumps from
-time `0` and starting positions `-1`, `0`, and `1`).
+inequality at base-2 scheduled horizons (`s_U + h + U + 4 = (2 * h + 6) * 2 ^ U`) and
+arbitrarily late exceedances of every threshold by `S` at every launch. At launch zero,
+`p1_minJump_log3_rate` gives at least `r` jumps from time `3^(k - r) - 1` and every `x`
+with `-3^(k - r) ≤ x ≤ 3^(k - r)` whenever `3^k ≤ N + 1` and `r ≤ k` (in particular,
+taking `r = k` gives at least `k` jumps from time `0` and starting positions `-1`, `0`,
+and `1`).
 
 `control_DK_wedge_barrier_master` concerns a modified history. Only the update at
 column `-K` may change, starting at time `2K + 2`. A periodic target yields a center
@@ -43,7 +45,8 @@ namespace Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 
 open Ruliology.CellularAutomata.Rule30Jen (rule cell cell_eq_false_of_lt cell_left_edge)
 open Ruliology.CellularAutomata.Rule30Diagonals (cell_eq_false_of_gt)
-open Ruliology.CellularAutomata.Rule30MaskedJen (orCol window_jen_col)
+open Ruliology.CellularAutomata.Rule30CenterRuns (black_run_le_evol)
+open Ruliology.CellularAutomata.Rule30TemporalPairs.RunStarts (white_run_le_evol)
 open Ruliology.CellularAutomata.Rule30BlackRuns (cell_right_edge)
 open Ruliology.CellularAutomata.Rule30Realization (evol seed evol_seed)
 open Ruliology.CellularAutomata.Rule30LightCone (evol_window evol_flip_leftmost)
@@ -111,10 +114,10 @@ def lagFrontierR (marked : Nat → Int → Bool) (d : Nat) : Nat → Int
   | 0 => (d : Int)
   | n + 1 => lagFrontierR marked d n - if marked n (lagFrontierR marked d n) then 1 else 0
 
-/-- Adaptive base-4 slab schedule obeying `3 * s_j + 3 * h + 3 * j + 8 = (12 * h + 20) * 4^j`. -/
+/-- Adaptive base-2 slab schedule obeying `s_j + h + j + 4 = (2 * h + 6) * 2^j`. -/
 def lagAdaptiveSlab (h : Nat) : Nat → Nat
-  | 0 => 3 * h + 4
-  | j + 1 => 4 * lagAdaptiveSlab h j + 3 * h + 3 * j + 7
+  | 0 => h + 2
+  | j + 1 => 2 * lagAdaptiveSlab h j + h + j + 3
 
 /-- Backward min-jump dynamic program counting guaranteed active steps over `rem` remaining ticks. -/
 def lagMinJump (marked : Nat → Int → Bool) : Nat → Nat → Int → Nat
@@ -1818,64 +1821,29 @@ private theorem squareBudget_parabolic_slab_lower (marked : Nat → Int → Bool
   exact Int.le_trans hsc (by rw [hM]; exact Int.mul_le_mul_of_nonneg_left hmul (by decide))
 
 private theorem no_long_constant_run (t : Nat) (z : Int) (b : Bool) (hge : -(t : Int) ≤ z)
-    (hconst : ∀ r ≤ 3 * (z + (t : Int)).toNat + 4, cell (t + r) z = b) : False := by
-  let W : Nat := (z + (t : Int)).toNat
-  have hW : (W : Int) = z + (t : Int) := by dsimp [W]; omega
+    (hconst : ∀ r ≤ (z + (t : Int)).toNat + 2, cell (t + r) z = b) : False := by
+  have white : ∀ j : Int, j < 0 → seed j = false := fun j hj => decide_eq_false (by omega)
   cases b
-  · by_cases hhit : ∃ L ≤ W + 1, cell (t + L) (z + 1) = true
-    · obtain ⟨L, hLW, hLtrue⟩ := hhit
-      have hlatch : ∀ k, L + k ≤ 3 * W + 4 → cell (t + (L + k)) (z + 1) = true := by
-        intro k
-        induction k with
-        | zero => intro _; simpa using hLtrue
-        | succ k ih =>
-          intro hk
-          rw [show t + (L + (k + 1)) = (t + (L + k)) + 1 by omega]
-          show rule (cell (t + (L + k)) (z + 1 - 1)) (cell (t + (L + k)) (z + 1))
-            (cell (t + (L + k)) (z + 1 + 1)) = true
-          rw [show z + 1 - 1 = z by omega, hconst (L + k) (by omega), ih (by omega)]
-          rfl
-      refine window_jen_col (t₁ := t + L) (t₂ := t + L + 1) (i := z) (W + L + 1) (by omega)
-        (by omega) (fun s hs => ?_) (fun s hs => ?_)
-      · rw [show t + L + s = t + (L + s) by omega,
-          show t + L + 1 + s = t + (L + s + 1) by omega,
-          hconst (L + s) (by omega), hconst (L + s + 1) (by omega)]
-      · unfold orCol
-        rw [show t + L + s = t + (L + s) by omega,
-          show t + L + 1 + s = t + (L + (s + 1)) by omega,
-          hlatch s (by omega), hlatch (s + 1) (by omega), Bool.or_true, Bool.or_true]
-    · have hwhite1 : ∀ r ≤ W + 1, cell (t + r) (z + 1) = false := by
-        intro r hr
-        cases hv : cell (t + r) (z + 1)
-        · rfl
-        · exfalso; exact hhit ⟨r, hr, hv⟩
-      refine window_jen_col (t₁ := t) (t₂ := t + 1) (i := z) (W + 1) (by omega)
-        (by omega) (fun s hs => ?_) (fun s hs => ?_)
-      · rw [show t + 1 + s = t + (s + 1) by omega,
-          hconst s (by omega), hconst (s + 1) (by omega)]
-      · unfold orCol
-        rw [show t + 1 + s = t + (s + 1) by omega,
-          hconst s (by omega), hconst (s + 1) (by omega),
-          hwhite1 s (by omega), hwhite1 (s + 1) (by omega)]
-  · refine window_jen_col (t₁ := t) (t₂ := t + 1) (i := z) (W + 1) (by omega)
-      (by omega) (fun s hs => ?_) (fun s hs => ?_)
-    · rw [show t + 1 + s = t + (s + 1) by omega,
-        hconst s (by omega), hconst (s + 1) (by omega)]
-    · unfold orCol
-      rw [show t + 1 + s = t + (s + 1) by omega,
-        hconst s (by omega), hconst (s + 1) (by omega), Bool.true_or, Bool.true_or]
+  · have := white_run_le_evol (x := seed) (lo := 0) rfl white z t ((z + (t : Int)).toNat + 3)
+      (by omega) (fun s h1 h2 => by
+        rw [evol_seed, show s = t + (s - t) by omega]; exact hconst (s - t) (by omega))
+    omega
+  · have := black_run_le_evol (x := seed) (lo := 0) rfl white z (t + 1) ((z + (t : Int)).toNat + 2)
+      (by omega) (by omega) (fun j hj => by
+        rw [evol_seed, show t + 1 + j = t + (j + 1) by omega]; exact hconst (j + 1) (by omega))
+    omega
 
 private theorem p1_active_in_window (t : Nat) (z : Int) (hge : -(t : Int) ≤ z) :
-    ∃ r < 3 * (z + (t : Int)).toNat + 4, lagMask seed 1 0 (t + r) z = true := by
+    ∃ r < (z + (t : Int)).toNat + 2, lagMask seed 1 0 (t + r) z = true := by
   apply Classical.byContradiction
   intro hnone
-  have hstay : ∀ r < 3 * (z + (t : Int)).toNat + 4, cell (t + r + 1) z = cell (t + r) z := by
+  have hstay : ∀ r < (z + (t : Int)).toNat + 2, cell (t + r + 1) z = cell (t + r) z := by
     intro r hr
     have hnot : lagMask seed 1 0 (t + r) z ≠ true := fun h => hnone ⟨r, hr, h⟩
     unfold lagMask at hnot
     simp only [Nat.zero_add, evol_seed] at hnot
     cases hc1 : cell (t + r) z <;> cases hc2 : cell (t + r + 1) z <;> simp [hc1, hc2] at hnot ⊢
-  have hconst : ∀ r ≤ 3 * (z + (t : Int)).toNat + 4, cell (t + r) z = cell t z := by
+  have hconst : ∀ r ≤ (z + (t : Int)).toNat + 2, cell (t + r) z = cell t z := by
     intro r
     induction r with
     | zero => intro _; rfl
@@ -1886,13 +1854,13 @@ private theorem p1_active_in_window (t : Nat) (z : Int) (hge : -(t : Int) ≤ z)
   exact no_long_constant_run t z (cell t z) hge hconst
 
 private theorem adaptiveSlab_closed_form (h j : Nat) :
-    3 * lagAdaptiveSlab h j + 3 * h + 3 * j + 8 = (12 * h + 20) * 4 ^ j := by
+    lagAdaptiveSlab h j + h + j + 4 = (2 * h + 6) * 2 ^ j := by
   induction j with
   | zero => simp [lagAdaptiveSlab]; omega
   | succ j ih =>
     rw [lagAdaptiveSlab, Nat.pow_succ]
-    have hmul : (12 * h + 20) * (4 ^ j * 4) = 4 * ((12 * h + 20) * 4 ^ j) := by
-      rw [Nat.mul_comm (4 ^ j) 4, ← Nat.mul_assoc, Nat.mul_comm (12 * h + 20) 4, Nat.mul_assoc]
+    have hmul : (2 * h + 6) * (2 ^ j * 2) = 2 * ((2 * h + 6) * 2 ^ j) := by
+      rw [Nat.mul_comm (2 ^ j) 2, ← Nat.mul_assoc, Nat.mul_comm (2 * h + 6) 2, Nat.mul_assoc]
     omega
 
 private theorem adaptiveSlab_mono (h j : Nat) :
@@ -1944,13 +1912,13 @@ private theorem p1_adaptive_slab_active (h j : Nat) (x : Int)
 
 /-- Unconditional all-launch `p = 1` parabolic divergence rate on the single-black-cell Rule 30
 evolution `evol seed`: for every launch height `h`, the slab schedule `lagAdaptiveSlab h` obeys the
-closed form `3 * lagAdaptiveSlab h U + 3 * h + 3 * U + 8 = (12 * h + 20) * 4 ^ U`, every enclosing
+closed form `lagAdaptiveSlab h U + h + U + 4 = (2 * h + 6) * 2 ^ U`, every enclosing
 radius `R ≥ h + 1 + lagAdaptiveSlab h U` satisfies
 `(2 * U + 1) * (lagWeight (lagAdaptiveSlab h U))^2 ≤ 4 * (2 * lagSquareBudget (lagMask seed 1 h) (h + 1) R (lagAdaptiveSlab h U) + (h + 1) * lagWeight (lagAdaptiveSlab h U))^2`,
 and `lagSquareBudget (lagMask seed 1 h) (h + 1) (h + 1 + N) N` exceeds `K * lagWeight N` for
 arbitrarily large `N`. -/
 theorem p1_squareBudget_explicit_rate (h : Nat) :
-    (∀ U : Nat, 3 * lagAdaptiveSlab h U + 3 * h + 3 * U + 8 = (12 * h + 20) * 4 ^ U) ∧
+    (∀ U : Nat, lagAdaptiveSlab h U + h + U + 4 = (2 * h + 6) * 2 ^ U) ∧
     (∀ U R : Nat, h + 1 + lagAdaptiveSlab h U ≤ R →
       ((2 * U + 1 : Nat) : Int) *
           (lagWeight (lagAdaptiveSlab h U) * lagWeight (lagAdaptiveSlab h U)) ≤
@@ -2047,7 +2015,7 @@ private theorem minJump_ge_future (marked : Nat → Int → Bool) (t1 t2 N : Nat
 
 private theorem p1_cone_slab_active (t : Nat) (z : Int)
     (hlo : -((t + 1 : Nat) : Int) ≤ z) (hhi : z ≤ ((t + 1 : Nat) : Int)) :
-    ∃ s, t ≤ s ∧ s < 7 * t + 6 ∧ lagMask seed 1 0 s z = true := by
+    ∃ s, t ≤ s ∧ s < 3 * t + 2 ∧ lagMask seed 1 0 s z = true := by
   by_cases hL : z = -((t + 1 : Nat) : Int)
   · refine ⟨t, Nat.le_refl t, by omega, ?_⟩
     unfold lagMask
@@ -2065,14 +2033,14 @@ private theorem p1_cone_slab_active (t : Nat) (z : Int)
       have hW : (z + (t : Int)).toNat ≤ 2 * t := by omega
       omega
 
-/-- Unconditional base-7 logarithmic cone lower bound for the 1-Lipschitz min-jump dynamic
-program at `p = 1` on `evol seed`: whenever `7 ^ k ≤ N + 1`, for every `r ≤ k` and every
-starting site `x` with `-7 ^ (k - r) ≤ x ≤ 7 ^ (k - r)`,
-`r ≤ lagMinJump (lagMask seed 1 0) (7 ^ (k - r) - 1) (N - (7 ^ (k - r) - 1)) x`.
+/-- Unconditional base-3 logarithmic cone lower bound for the 1-Lipschitz min-jump dynamic
+program at `p = 1` on `evol seed`: whenever `3 ^ k ≤ N + 1`, for every `r ≤ k` and every
+starting site `x` with `-3 ^ (k - r) ≤ x ≤ 3 ^ (k - r)`,
+`r ≤ lagMinJump (lagMask seed 1 0) (3 ^ (k - r) - 1) (N - (3 ^ (k - r) - 1)) x`.
 Taking `r = k` yields `k ≤ lagMinJump (lagMask seed 1 0) 0 N x` for `-1 ≤ x ≤ 1`. -/
-theorem p1_minJump_log7_rate (N k : Nat) (hN : 7 ^ k ≤ N + 1) :
-    ∀ r ≤ k, ∀ x : Int, -((7 ^ (k - r) : Nat) : Int) ≤ x → x ≤ ((7 ^ (k - r) : Nat) : Int) →
-      r ≤ lagMinJump (lagMask seed 1 0) (7 ^ (k - r) - 1) (N - (7 ^ (k - r) - 1)) x := by
+theorem p1_minJump_log3_rate (N k : Nat) (hN : 3 ^ k ≤ N + 1) :
+    ∀ r ≤ k, ∀ x : Int, -((3 ^ (k - r) : Nat) : Int) ≤ x → x ≤ ((3 ^ (k - r) : Nat) : Int) →
+      r ≤ lagMinJump (lagMask seed 1 0) (3 ^ (k - r) - 1) (N - (3 ^ (k - r) - 1)) x := by
   intro r
   induction r with
   | zero =>
@@ -2082,13 +2050,13 @@ theorem p1_minJump_log7_rate (N k : Nat) (hN : 7 ^ k ≤ N + 1) :
     intro hrk x hlo hhi
     let j := k - (r + 1)
     have hj_succ : j + 1 = k - r := by dsimp [j]; omega
-    have hpow_pos : 1 ≤ 7 ^ j := Nat.one_le_pow j 7 (by decide)
-    have hpow_succ : 7 ^ (j + 1) = 7 * 7 ^ j := by rw [Nat.pow_succ]; omega
-    have hpow_le : 7 ^ (j + 1) ≤ 7 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
-    let t1 := 7 ^ j - 1
-    let t2 := 7 ^ (j + 1) - 1
-    have ht1_eq : t1 + 1 = 7 ^ j := by dsimp [t1]; omega
-    have ht2_eq : t2 = 7 * t1 + 6 := by dsimp [t1, t2]; omega
+    have hpow_pos : 1 ≤ 3 ^ j := Nat.one_le_pow j 3 (by decide)
+    have hpow_succ : 3 ^ (j + 1) = 3 * 3 ^ j := by rw [Nat.pow_succ]; omega
+    have hpow_le : 3 ^ (j + 1) ≤ 3 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+    let t1 := 3 ^ j - 1
+    let t2 := 3 ^ (j + 1) - 1
+    have ht1_eq : t1 + 1 = 3 ^ j := by dsimp [t1]; omega
+    have ht2_eq : t2 = 3 * t1 + 2 := by dsimp [t1, t2]; omega
     obtain ⟨s, hs1, hs2, hms⟩ := p1_cone_slab_active t1 x
       (by dsimp [j] at ht1_eq; omega) (by dsimp [j] at ht1_eq; omega)
     have hs_lt_t2 : s < t2 := by omega
@@ -2104,11 +2072,11 @@ theorem p1_minJump_log7_rate (N k : Nat) (hN : 7 ^ k ≤ N + 1) :
     have hDownR := minJump_ge_future (lagMask seed 1 0) (s + 1) t2 N (by omega)
       (by dsimp [t2]; omega) (x + 1)
     have hIHL := ih (by omega) (x - 1)
-      (by rw [← hj_succ, hpow_succ]; have : -((7 ^ j : Nat) : Int) ≤ x := hlo; omega)
-      (by rw [← hj_succ, hpow_succ]; have : x ≤ ((7 ^ j : Nat) : Int) := hhi; omega)
+      (by rw [← hj_succ, hpow_succ]; have : -((3 ^ j : Nat) : Int) ≤ x := hlo; omega)
+      (by rw [← hj_succ, hpow_succ]; have : x ≤ ((3 ^ j : Nat) : Int) := hhi; omega)
     have hIHR := ih (by omega) (x + 1)
-      (by rw [← hj_succ, hpow_succ]; have : -((7 ^ j : Nat) : Int) ≤ x := hlo; omega)
-      (by rw [← hj_succ, hpow_succ]; have : x ≤ ((7 ^ j : Nat) : Int) := hhi; omega)
+      (by rw [← hj_succ, hpow_succ]; have : -((3 ^ j : Nat) : Int) ≤ x := hlo; omega)
+      (by rw [← hj_succ, hpow_succ]; have : x ≤ ((3 ^ j : Nat) : Int) := hhi; omega)
     rw [← hj_succ] at hIHL hIHR
     change r + 1 ≤ lagMinJump (lagMask seed 1 0) t1 (N - t1) x
     change r ≤ lagMinJump (lagMask seed 1 0) t2 (N - t2) (x - 1) at hIHL
