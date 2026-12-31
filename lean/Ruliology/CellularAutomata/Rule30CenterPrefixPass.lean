@@ -3,6 +3,7 @@ module
 public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
+public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 
 /-!
 # Rule 30: one left-to-right pass over the initial row emits the center prefix
@@ -405,249 +406,82 @@ theorem no_prefix_reader (T t : Nat) (ht : t ≤ T) (F : List Bool → Bool) :
   have h1 := hF x hx
   rw [hsame, hF x' hx'] at h1
   exact hdiff h1.symm
+/-- The row with the cells `l 0, l 1, …` at the positions `-1, -2, …` and `r 0, r 1, …` at
+`0, 1, …`. -/
+def join (l r : Nat → Bool) (p : Int) : Bool := if p < 0 then l (-p - 1).toNat else r p.toNat
 
-/-- Left-permutivity of `evol`: if `x` and `x'` agree on `[-m + 1, ∞)` and differ at `-m` (`m ≥ 1`),
-then `evol x m 0 ≠ evol x' m 0`. -/
-private theorem evol_ne_of_right_agree {x x' : Int → Bool} :
-    ∀ (m : Nat) (p : Int), (∀ q : Int, p < q → x q = x' q) → x p ≠ x' p →
-      evol x m (p + (m : Int)) ≠ evol x' m (p + (m : Int))
-  | 0, p, _, hne => by simpa [evol] using hne
-  | m + 1, p, hright, hne => by
-    have ih := evol_ne_of_right_agree m p hright hne
-    have h1 : evol x m (p + (m : Int) + 1) = evol x' m (p + (m : Int) + 1) := by
-      apply Rule30LightCone.evol_window
-      intro q hq _
-      exact hright q (by omega)
-    have h2 : evol x m (p + (m : Int) + 2) = evol x' m (p + (m : Int) + 2) := by
-      apply Rule30LightCone.evol_window
-      intro q hq _
-      exact hright q (by omega)
-    rw [show p + ((m + 1 : Nat) : Int) = p + (m : Int) + 1 by omega]
-    dsimp only [evol]
-    rw [show p + (m : Int) + 1 - 1 = p + (m : Int) by omega,
-        show p + (m : Int) + 1 + 1 = p + (m : Int) + 2 by omega, h1, h2]
-    intro heq
-    apply ih
-    revert heq
-    cases evol x m (p + (m : Int)) <;> cases evol x' m (p + (m : Int)) <;>
-      cases evol x' m (p + (m : Int) + 1) <;> cases evol x' m (p + (m : Int) + 2) <;>
-      simp [rule]
+/-- **The left half must be remembered.** Let `st` map the left halves of the rows to `S` states, and
+let the state and the right half determine the center at the times `1, …, T`. Then `2 ^ T ≤ S`. -/
+theorem left_half_states_ge {T S : Nat} (st : (Nat → Bool) → Fin S)
+    (out : Fin S → (Nat → Bool) → Nat → Bool)
+    (h : ∀ l r, (∀ i, T ≤ i → l i = false) → ∀ t, t < T →
+      out (st l) r t = evol (join l r) (t + 1) 0) : 2 ^ T ≤ S := by
+  refine Rule30LeftUnbounded.pigeonhole S (2 ^ T) (fun n => (st n.testBit).val)
+    (fun n _ => (st _).isLt) fun n m hn hm hnm => Nat.eq_of_testBit_eq fun i => ?_
+  have hs : st n.testBit = st m.testBit := Fin.ext hnm
+  have white : ∀ n, n < 2 ^ T → ∀ i, T ≤ i → n.testBit i = false := fun n hn i hi =>
+    Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hn (Nat.pow_le_pow_right (by decide) hi))
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    by_cases hi : i < T
+    · refine Classical.byContradiction fun hne => ?_
+      have key := Rule30LightCone.evol_flip_leftmost (x := join n.testBit fun _ => false)
+        (x' := join m.testBit fun _ => false) (i + 1) 0
+        (fun q hq _ => by
+          unfold join
+          split
+          · exact (ih _ (by omega)).symm
+          · rfl)
+        (by
+          unfold join
+          rw [ite_eq_left (by omega), ite_eq_left (by omega),
+            show (-(0 - ((i + 1 : Nat) : Int)) - 1).toNat = i by omega]
+          revert hne
+          cases n.testBit i <;> cases m.testBit i <;> simp)
+      rw [← h _ _ (white n hn) i hi, ← h _ _ (white m hm) i hi, hs] at key
+      revert key
+      cases out (st m.testBit) (fun _ => false) i <;> simp
+    · rw [white n hn i (by omega), white m hm i (by omega)]
 
-private def allFuns : (n : Nat) → List (Fin n → Bool)
-  | 0 => [fun i => Fin.elim0 i]
-  | n + 1 =>
-    (allFuns n).map (fun f i => if h : i.val < n then f ⟨i.val, h⟩ else false) ++
-    (allFuns n).map (fun f i => if h : i.val < n then f ⟨i.val, h⟩ else true)
-
-/-- **Lower bound on arbitrary streaming position-dependent one-way passes:**
-any streaming pass with state space `Fin S`, position-dependent transition
-`step : Nat → Fin S → Bool → Fin S`, and on-the-fly output `emit : Nat → Fin S → Bool`
-that emits `evol x t 0` at step `T + t` (after reading `x(-T..t)`, without storing the
-output) must have `2 ^ T ≤ S` (`T` bits of memory). By left-permutivity, fixing the right
-half `[0, T]` makes `c(1..T)` injective on the `2^T` left halves `[-T, -1]`, so the
-state reached after reading `[-T, -1]` must distinguish all `2^T` left halves. -/
-theorem one_way_pass_states_ge {T S : Nat}
-    (step : Nat → Fin S → Bool → Fin S) (start : Fin S)
+/-- **A one-way pass needs `T` bits.** A machine with `S` states reads the cells at `-T, …, T` from
+left to right, and its state after the position `t` gives the center at time `t`. Its steps may
+depend on the position. Then `2 ^ T ≤ S`. -/
+theorem one_way_pass_states_ge {T S : Nat} (step : Nat → Fin S → Bool → Fin S) (start : Fin S)
     (emit : Nat → Fin S → Bool)
-    (hcorr : ∀ x : Int → Bool, (∀ p : Int, p < -(T : Int) → x p = false) →
-      ∀ t : Fin (T + 1),
-        emit (T + t.1)
-          (List.foldl (fun s i => step i s (x (Int.ofNat i - (T : Int))))
-            start (List.range (T + t.1 + 1))) = evol x t.1 0) :
-    2 ^ T ≤ S := by
-  let enc (f : Fin T → Bool) : Int → Bool := fun p =>
-    if h : 0 ≤ -(p + 1) ∧ (-(p + 1)).toNat < T then f ⟨(-(p + 1)).toNat, h.2⟩ else false
-  let run (f : Fin T → Bool) (k : Nat) : Fin S :=
-    List.foldl (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) start (List.range k)
-  let stateAfterLeft (f : Fin T → Bool) : Fin S := run f T
-  have hex_least : ∀ (n : Nat) (f g : Fin n → Bool), f ≠ g →
-      ∃ m : Nat, ∃ hm : m < n, f ⟨m, hm⟩ ≠ g ⟨m, hm⟩ ∧
-        ∀ k < m, ∀ hk : k < n, f ⟨k, hk⟩ = g ⟨k, hk⟩ := by
-    intro n
-    induction n with
-    | zero =>
-      intro f g hne
-      exfalso; apply hne; funext i; exact Fin.elim0 i
-    | succ n ih =>
-      intro f g hne
-      let f' : Fin n → Bool := fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
-      let g' : Fin n → Bool := fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
-      by_cases h' : f' = g'
-      · refine ⟨n, Nat.lt_succ_self n, ?_, fun k hk _ => ?_⟩
-        · intro heq
-          apply hne; funext i
-          by_cases hi : i.val < n
-          · exact congrFun h' ⟨i.val, hi⟩
-          · have hi2 := i.isLt
-            have : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp; omega)
-            rw [this, heq]
-        · exact congrFun h' ⟨k, hk⟩
-      · obtain ⟨m, hm, hm_ne, hm_min⟩ := ih f' g' h'
-        exact ⟨m, Nat.lt_succ_of_lt hm, hm_ne, fun k hk _ => hm_min k hk (by omega)⟩
-  have hinj : Function.Injective stateAfterLeft := by
-    intro f g hfg
-    apply Classical.byContradiction
-    intro hne
-    obtain ⟨m, hm_lt, hm_ne, hm_min⟩ := hex_least T f g hne
-    have hagree : ∀ q : Int, -((m + 1 : Nat) : Int) < q → enc f q = enc g q := by
-      intro q hq
-      dsimp only [enc]
-      by_cases hq' : 0 ≤ -(q + 1) ∧ (-(q + 1)).toNat < T
-      · rw [dif_pos hq', dif_pos hq']
-        have hq0 : 0 ≤ -(q + 1) := hq'.1
-        have hq1 : (-(q + 1)).toNat < m := (Int.toNat_lt hq0).mpr (by
-          rw [Int.natCast_succ] at hq; omega)
-        exact hm_min (-(q + 1)).toNat hq1 hq'.2
-      · rw [dif_neg hq', dif_neg hq']
-    have hdiff_pt : enc f (-((m + 1 : Nat) : Int)) ≠ enc g (-((m + 1 : Nat) : Int)) := by
-      dsimp only [enc]
-      have hcond : 0 ≤ -(-((m + 1 : Nat) : Int) + 1) ∧
-          (-(-((m + 1 : Nat) : Int) + 1)).toNat < T := by omega
-      rw [dif_pos hcond, dif_pos hcond]
-      have hid : (⟨(-(-((m + 1 : Nat) : Int) + 1)).toNat, hcond.2⟩ : Fin T) = ⟨m, hm_lt⟩ := by
-        apply Fin.ext
-        dsimp
-        have h1 : -(-((m + 1 : Nat) : Int) + 1) = (m : Int) := by
-          rw [Int.natCast_succ]; omega
-        simp only [Int.natCast_succ] at h1 ⊢
-        rw [h1]; rfl
-      rw [hid]
-      exact hm_ne
-    have hevol_ne := evol_ne_of_right_agree (m + 1) (-((m + 1 : Nat) : Int)) hagree hdiff_pt
-    rw [show -((m + 1 : Nat) : Int) + ((m + 1 : Nat) : Int) = 0 by omega] at hevol_ne
-    have hsame_step : run f (T + (m + 1) + 1) = run g (T + (m + 1) + 1) := by
-      dsimp only [run]
-      rw [show T + (m + 1) + 1 = T + (m + 2) by omega, List.range_add,
-        List.foldl_append, List.foldl_append]
-      change (List.map (fun x => T + x) (List.range (m + 2))).foldl
-          (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) (stateAfterLeft f) =
-        (List.map (fun x => T + x) (List.range (m + 2))).foldl
-          (fun s i => step i s (enc g (Int.ofNat i - (T : Int)))) (stateAfterLeft g)
-      rw [hfg]
-      have hfold_eq : ∀ (l : List Nat) (s0 : Fin S),
-          (∀ i ∈ l, T ≤ i) →
-          l.foldl (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) s0 =
-          l.foldl (fun s i => step i s (enc g (Int.ofNat i - (T : Int)))) s0 := by
-        intro l
-        induction l with
-        | nil => intro _ _; rfl
-        | cons a as ihas =>
-          intro s0 ha
-          have haT : T ≤ a := ha a (by simp)
-          have hfa : enc f (Int.ofNat a - (T : Int)) = enc g (Int.ofNat a - (T : Int)) := by
-            have hneg : ¬ (0 ≤ -(Int.ofNat a - (T : Int) + 1) ∧
-                (-(Int.ofNat a - (T : Int) + 1)).toNat < T) := by
-              intro h; rw [Int.ofNat_eq_coe] at h; omega
-            dsimp only [enc]
-            rw [dif_neg hneg, dif_neg hneg]
-          simp only [List.foldl_cons, hfa]
-          exact ihas _ (fun i hi => ha i (by simp [hi]))
-      exact hfold_eq _ _ (fun i hi => by
-        rw [List.mem_map] at hi; obtain ⟨k, _, rfl⟩ := hi; omega)
-    have hf_corr := hcorr (enc f) (fun p hp => by
-      have hneg : ¬ (0 ≤ -(p + 1) ∧ (-(p + 1)).toNat < T) := by omega
-      dsimp only [enc]; rw [dif_neg hneg]) ⟨m + 1, by omega⟩
-    have hg_corr := hcorr (enc g) (fun p hp => by
-      have hneg : ¬ (0 ≤ -(p + 1) ∧ (-(p + 1)).toNat < T) := by omega
-      dsimp only [enc]; rw [dif_neg hneg]) ⟨m + 1, by omega⟩
-    change emit (T + (m + 1)) (run f (T + (m + 1) + 1)) = evol (enc f) (m + 1) 0 at hf_corr
-    change emit (T + (m + 1)) (run g (T + (m + 1) + 1)) = evol (enc g) (m + 1) 0 at hg_corr
-    rw [hsame_step] at hf_corr
-    exact hevol_ne (hf_corr.symm.trans hg_corr)
-  have hnodup_fin : ∀ (S : Nat) (l : List (Fin S)), l.Nodup → l.length ≤ S := by
-    intro S
-    induction S with
-    | zero =>
-      intro l _
-      cases l with
-      | nil => simp
-      | cons x _ => exact Fin.elim0 x
-    | succ S ih =>
-      intro l hl
-      let l' : List (Fin S) := l.filterMap fun x =>
-        if h : x.val < S then some ⟨x.val, h⟩ else none
-      have hl' : l'.Nodup := by
-        -- filterMap of an injective partial map preserves Nodup
-        induction l with
-        | nil => simp [l']
-        | cons a as ihas =>
-          simp only [List.nodup_cons] at hl
-          have ihas' := ihas hl.2
-          dsimp only [l'] at ihas' ⊢
-          rw [List.filterMap_cons]
-          by_cases ha : a.val < S
-          · rw [dif_pos ha]
-            rw [List.nodup_cons]
-            refine ⟨fun hmem => ?_, ihas'⟩
-            rw [List.mem_filterMap] at hmem
-            obtain ⟨b, hb, hbeq⟩ := hmem
-            by_cases hb' : b.val < S
-            · rw [dif_pos hb'] at hbeq
-              simp only [Option.some.injEq, Fin.ext_iff] at hbeq
-              exact hl.1 (Fin.ext hbeq.symm ▸ hb)
-            · rw [dif_neg hb'] at hbeq
-              cases hbeq
-          · rw [dif_neg ha]
-            exact ihas'
-      have hsub := ih l' hl'
-      -- l.length ≤ l'.length + 1 since at most one element of l has val = S
-      have hlen : l.length ≤ l'.length + 1 := by
-        clear ih hl' hsub
-        induction l with
-        | nil => simp [l']
-        | cons a as ihas =>
-          simp only [List.nodup_cons] at hl
-          have ihas' := ihas hl.2
-          dsimp only [l'] at ihas' ⊢
-          rw [List.filterMap_cons]
-          by_cases ha : a.val < S
-          · rw [dif_pos ha]; simp; omega
-          · rw [dif_neg ha]
-            have ha_eq : a.val = S := by omega
-            -- no element of as can have val = S, so filterMap on as has length as.length
-            have hnone : ∀ b ∈ as, b.val < S := by
-              intro b hb
-              have hne : b ≠ a := fun h => hl.1 (h ▸ hb)
-              have : b.val ≠ a.val := fun h => hne (Fin.ext h)
-              omega
-            have hlen_as : (as.filterMap fun x =>
-                if h : x.val < S then some (⟨x.val, h⟩ : Fin S) else none).length = as.length := by
-              clear ihas ihas' hl
-              induction as with
-              | nil => simp
-              | cons c cs ihcs =>
-                have hc : c.val < S := hnone c (by simp)
-                rw [List.filterMap_cons, dif_pos hc]
-                simp [ihcs (fun b hb => hnone b (by simp [hb]))]
-            rw [hlen_as]
-            simp
-      omega
-  -- Build a Nodup list of length 2^T in Fin S
-  have hall_len : ∀ n, (allFuns n).length = 2 ^ n := by
-    intro n; induction n with
-    | zero => simp [allFuns]
-    | succ n ih =>
-      simp [allFuns, ih, Nat.pow_succ]; omega
-  have hall_nodup : ∀ n, (allFuns n).Nodup := by
-    intro n; induction n with
-    | zero => simp [allFuns]
-    | succ n ih =>
-      rw [allFuns, List.nodup_append]
-      refine ⟨?_, ?_, ?_⟩
-      · exact List.pairwise_map.mpr (ih.imp fun {a b} h heq => by
-          apply h; funext (i : Fin n); have := congrFun heq ⟨i.val, by omega⟩; simpa [i.isLt] using this)
-      · exact List.pairwise_map.mpr (ih.imp fun {a b} h heq => by
-          apply h; funext (i : Fin n); have := congrFun heq ⟨i.val, by omega⟩; simpa [i.isLt] using this)
-      · intro x hx0 y hy1 heq
-        rw [List.mem_map] at hx0 hy1
-        obtain ⟨f, _, rfl⟩ := hx0
-        obtain ⟨g, _, rfl⟩ := hy1
-        have := congrFun heq (⟨n, by omega⟩ : Fin (n + 1))
-        simp at this
-  have hmap_nodup : ((allFuns T).map stateAfterLeft).Nodup :=
-    List.pairwise_map.mpr ((hall_nodup T).imp fun {a b} h heq => h (hinj heq))
-  have hle := hnodup_fin S ((allFuns T).map stateAfterLeft) hmap_nodup
-  simpa [hall_len T] using hle
+    (hcorr : ∀ x : Int → Bool, (∀ p : Int, p < -(T : Int) → x p = false) → ∀ t : Fin (T + 1),
+      emit (T + t.1) (List.foldl (fun s i => step i s (x (Int.ofNat i - (T : Int)))) start
+        (List.range (T + t.1 + 1))) = evol x t.1 0) : 2 ^ T ≤ S := by
+  refine left_half_states_ge
+    (fun l => (List.range T).foldl (fun s i => step i s (l (T - 1 - i))) start)
+    (fun s r t => emit (T + (t + 1))
+      ((List.range (t + 2)).foldl (fun s i => step (T + i) s (r i)) s))
+    fun l r hl t ht => ?_
+  rw [← hcorr (join l r) (fun p hp => by
+    unfold join; rw [ite_eq_left (by omega)]; exact hl _ (by omega)) ⟨t + 1, by omega⟩]
+  have fold : ∀ (L : List Nat) (f g : Nat → Fin S → Fin S) (s : Fin S), (∀ i ∈ L, f i = g i) →
+      L.foldl (fun s i => f i s) s = L.foldl (fun s i => g i s) s := by
+    intro L f g
+    induction L with
+    | nil => intro _ _; rfl
+    | cons a L ih =>
+      intro s h
+      rw [List.foldl_cons, List.foldl_cons, h a List.mem_cons_self]
+      exact ih _ fun i hi => h i (List.mem_cons_of_mem a hi)
+  show _ = emit _ ((List.range (T + (t + 2))).foldl _ start)
+  rw [show List.range (T + (t + 2)) = List.range T ++ (List.range (t + 2)).map (T + ·) from
+    List.range_add, List.foldl_append, List.foldl_map]
+  congr 1
+  rw [fold (List.range T) (fun i s => step i s (join l r (Int.ofNat i - T)))
+    (fun i s => step i s (l (T - 1 - i))) start fun i hi => by
+      have := List.mem_range.1 hi
+      unfold join
+      rw [Int.ofNat_eq_natCast, ite_eq_left (by omega),
+        show (-((i : Int) - T) - 1).toNat = T - 1 - i by omega]]
+  exact (fold _ (fun i s => step (T + i) s (join l r (Int.ofNat (T + i) - T)))
+    (fun i s => step (T + i) s (r i)) _ fun i _ => by
+      unfold join
+      rw [Int.ofNat_eq_natCast, ite_eq_right (by omega),
+        show (((T + i : Nat) : Int) - T).toNat = i by omega]).symm
 
 end Rule30CenterPrefixPass
 end Ruliology.CellularAutomata
