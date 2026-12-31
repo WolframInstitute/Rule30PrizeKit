@@ -12,9 +12,9 @@ be the periodic row that `X j` agrees with far out and `b j ≥ 1` the first dep
 modulo `3`: behind it the earlier row is forced (`Rule30PreimagePeriodLift.reset_block`). For every
 number of steps `k`:
 
-* `free_total`: the steps over rows without a synchronizing run together move `b` out by at most `8 k`.
+* `free_total`: the steps over rows without a synchronizing run together move `b` out by at most `6 k`.
 * `gain_total`: the steps at which the spatial period grows together move `b` out by at most `4 k`.
-* `onset`: so `b k ≤ b 0 + 8 k` plus the distances from `b j` behind a synchronizing run of `Y j`,
+* `onset`: so `b k ≤ b 0 + 6 k` plus the distances from `b j` behind a synchronizing run of `Y j`,
   added over the rows that have one.
 
 The last sum is not bounded here, and nothing is said about the center column. The rows at depth `0` are
@@ -24,11 +24,14 @@ ether `0110010`, the west beside `0111` with white readings.
 **Proof.** Two rows with the same image that differ behind a white cell differ behind every later white
 cell, if no synchronizing run comes between (`agree_without_reset`). So over a row without such a run `b`
 moves out by at most a black run and one. One tick later that black run is a white gap, which closes by
-one cell at each end per tick. The cells at its right edge follow a rule of their own (`edge`) and show a
-synchronizing run at every tick from the eighth on (`Gap.late`). At its left edge there is one at every
-second tick. Together at most three rows without such a run can follow while the gap is open
-(`Gap.three`). So the cost at `j` is at most `2 (j - i)` if `i` is the fourth such row before `j`.
-Sorting these rows into four classes gives `8 k` (`charge`). For the period, a synchronizing run keeps it
+one cell at each end per tick. The cells at its right edge follow a rule of their own
+(`Rule30VacuumGapPeriodLocks.Q`) and show a synchronizing run at every tick from the eighth on
+(`Gap.late`). At its left edge there is one at every second tick. So three rows without such a run that
+follow while the gap is open lie at ticks of one parity below `8`. Read the whole periodic row from the gap
+to its next copy, each tick one cell behind the tick before it (`feed`). A finite list of states shows that
+the reading never gets back to white (`marks_closed`), so at most two rows without such a run can follow
+(`Gap.two`). The cost at `j` is then at most `2 (j - i)` if `i` is the third such row before `j`, and
+sorting these rows into three classes gives `6 k` (`charge`). For the period, a synchronizing run keeps it
 (`period_of_reset`) and there are at most two doublings in nine steps
 (`Rule30NineStepQuadruple.period_nine_step`), so two classes suffice.
 -/
@@ -498,15 +501,7 @@ theorem Gap.next {y : Row} {b : Int} {w : Nat} (h : Gap y b (w + 2)) :
       show b - ((j + 1 : Nat) : Int) + 1 = b - j by omega, d]
     rfl
 
-/-- The eight cells from the right edge of a gap on, one tick later (bit `k` is `k` cells to the right
-of the edge). -/
-def edge (n : Nat) : Nat := ((n <<< 2) ^^^ ((n <<< 1) ||| n)) % 256
-
-def edges : Nat → Nat → Nat
-  | 0, n => n
-  | t + 1, n => edge (edges t n)
-
-/-- The eight cells show a black run of length `1` modulo `3` between two white cells. -/
+/-- The first eight bits show a black run of length `1` modulo `3` between two white cells. -/
 def Sync (n : Nat) : Prop :=
   ∃ u, u < 8 ∧ ∃ r, r < 8 ∧ u + r < 8 ∧ r % 3 = 1 ∧ (u = 0 ∨ n.testBit (u - 1) = false) ∧
     (∀ s, s < r → n.testBit (u + s) = true) ∧ n.testBit (u + r) = false
@@ -515,73 +510,48 @@ instance (n : Nat) : Decidable (Sync n) := by unfold Sync; infer_instance
 
 /-- From tick `8` on the eight cells alternate between two states that show such a run. -/
 theorem edge_late : ∀ n, n < 256 → n % 2 = 1 →
-    Sync (edges 8 n) ∧ Sync (edges 9 n) ∧ edges 10 n = edges 8 n := by decide +kernel
-
-/-- Among the ticks `0, 2, 4, 6`, and among the ticks `1, 3, 5, 7`, one shows such a run. -/
-theorem edge_early : ∀ n, n < 256 → n % 2 = 1 →
-    (∃ a, a < 4 ∧ Sync (edges (2 * a) n)) ∧ ∃ a, a < 4 ∧ Sync (edges (2 * a + 1) n) := by
-  decide +kernel
-
-theorem edges_period {n : Nat} (hn : n < 256) (odd : n % 2 = 1) :
-    ∀ t, edges (8 + t + 2) n = edges (8 + t) n
-  | 0 => (edge_late n hn odd).2.2
-  | t + 1 => congrArg edge (edges_period hn odd t)
+    Sync (iterQ 8 8 n) ∧ Sync (iterQ 8 9 n) ∧ iterQ 8 10 n = iterQ 8 8 n := by decide +kernel
 
 theorem sync_late {n : Nat} (hn : n < 256) (odd : n % 2 = 1) :
-    ∀ t, Sync (edges (8 + t) n) ∧ Sync (edges (8 + t + 1) n)
-  | 0 => ⟨(edge_late n hn odd).1, (edge_late n hn odd).2.1⟩
-  | t + 1 => ⟨(sync_late hn odd t).2, by
-      rw [show 8 + (t + 1) + 1 = 8 + t + 2 by omega, edges_period hn odd]
-      exact (sync_late hn odd t).1⟩
+    ∀ t, Sync (iterQ 8 (8 + t) n) ∧ Sync (iterQ 8 (8 + t + 1) n) ∧ iterQ 8 (8 + t + 2) n = iterQ 8 (8 + t) n
+  | 0 => edge_late n hn odd
+  | t + 1 => by
+    obtain ⟨a, c, e⟩ := sync_late hn odd t
+    refine ⟨c, ?_, congrArg (Q 8) e⟩
+    rw [show 8 + (t + 1) + 1 = 8 + t + 2 by omega, e]; exact a
 
-/-- The number `n` lists the eight cells from position `b` on. -/
-def Lists (y : Row) (b : Int) (n : Nat) : Prop := ∀ k : Nat, k < 8 → n.testBit k = y (b + k)
+/-- The eight cells from the right edge of a gap on, one tick later. -/
+theorem Gap.collar {y : Row} {b : Int} {w : Nat} (g : Gap y b (w + 2)) :
+    packCollar (evol y 1) (b - 1) 8 = Q 8 (packCollar y b 8) := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  by_cases hk : k < 8
+  · have a := g.2.2 1 (by omega) (by omega)
+    have c := g.2.2 2 (by omega) (by omega)
+    rw [testBit_packCollar _ _ 8 k hk, testBit_Q 8 _ k hk, testBit_packCollar _ _ 8 k hk]
+    change rule (y (b - 1 + k - 1)) (y (b - 1 + k)) (y (b - 1 + k + 1)) = _
+    have l1 : (if 1 ≤ k then (packCollar y b 8).testBit (k - 1) else false) = y (b - 1 + k) := by
+      by_cases e : 1 ≤ k
+      · rw [ite_eq_left e, testBit_packCollar _ _ 8 _ (by omega)]
+        exact congrArg y (by omega)
+      · rw [ite_eq_right e, ← a]
+        exact congrArg y (by omega)
+    have l2 : (if 2 ≤ k then (packCollar y b 8).testBit (k - 2) else false) = y (b - 1 + k - 1) := by
+      by_cases e : 2 ≤ k
+      · rw [ite_eq_left e, testBit_packCollar _ _ 8 _ (by omega)]
+        exact congrArg y (by omega)
+      · rw [ite_eq_right e]
+        rcases (show k = 0 ∨ k = 1 by omega) with e | e <;> subst e
+        · rw [← c]; exact congrArg y (by omega)
+        · rw [← a]; exact congrArg y (by omega)
+    rw [l1, l2, show b - 1 + (k : Int) + 1 = b + k by omega]
+  · have small : ∀ n, n < 2 ^ 8 → n.testBit k = false := fun n hn =>
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hn (Nat.pow_le_pow_right (by omega) (by omega)))
+    rw [small _ (packCollar_lt _ _ 8), small (Q 8 _) (Nat.mod_lt _ (by decide))]
 
-theorem lists_exists (y : Row) (b : Int) (h : y b = true) : ∃ n, n < 256 ∧ n % 2 = 1 ∧ Lists y b n := by
-  let num (c0 c1 c2 c3 c4 c5 c6 c7 : Bool) : Nat := c0.toNat + 2 * c1.toNat + 4 * c2.toNat +
-    8 * c3.toNat + 16 * c4.toNat + 32 * c5.toNat + 64 * c6.toNat + 128 * c7.toNat
-  have all : ∀ c0 c1 c2 c3 c4 c5 c6 c7 : Bool, num c0 c1 c2 c3 c4 c5 c6 c7 < 256 ∧
-      (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 0 = c0 ∧ (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 1 = c1 ∧
-      (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 2 = c2 ∧ (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 3 = c3 ∧
-      (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 4 = c4 ∧ (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 5 = c5 ∧
-      (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 6 = c6 ∧ (num c0 c1 c2 c3 c4 c5 c6 c7).testBit 7 = c7 := by
-    decide +kernel
-  obtain ⟨hn, h0, h1, h2, h3, h4, h5, h6, h7⟩ := all (y (b + (0 : Nat))) (y (b + (1 : Nat)))
-    (y (b + (2 : Nat))) (y (b + (3 : Nat))) (y (b + (4 : Nat))) (y (b + (5 : Nat)))
-    (y (b + (6 : Nat))) (y (b + (7 : Nat)))
-  refine ⟨_, hn, ?_, fun k hk => ?_⟩
-  · have e : y (b + ((0 : Nat) : Int)) = true := by rwa [show b + ((0 : Nat) : Int) = b by omega]
-    exact of_decide_eq_true ((Nat.testBit_zero _).symm.trans (h0.trans e))
-  · rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 by omega) with
-      e | e | e | e | e | e | e | e <;> subst e <;> assumption
-
-theorem Lists.next {y : Row} {b : Int} {w n : Nat} (g : Gap y b (w + 2)) (h : Lists y b n) :
-    Lists (evol y 1) (b - 1) (edge n) := by
-  intro k hk
-  have a := g.2.2 1 (by omega) (by omega)
-  have c := g.2.2 2 (by omega) (by omega)
-  rw [step_row, edge, show (256 : Nat) = 2 ^ 8 by rfl, Nat.testBit_mod_two_pow, decide_eq_true hk,
-    Bool.true_and, Nat.testBit_xor, Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_shiftLeft,
-    h k hk, show b - 1 + (k : Int) + 1 = b + k by omega]
-  have l1 : (decide (k ≥ 1) && n.testBit (k - 1)) = y (b - 1 + k) := by
-    by_cases e : 1 ≤ k
-    · rw [decide_eq_true e, Bool.true_and, h _ (by omega)]
-      exact congrArg y (by omega)
-    · rw [decide_eq_false e, Bool.false_and, ← a]
-      exact congrArg y (by omega)
-  have l2 : (decide (k ≥ 2) && n.testBit (k - 2)) = y (b - 1 + k - 1) := by
-    by_cases e : 2 ≤ k
-    · rw [decide_eq_true e, Bool.true_and, h _ (by omega)]
-      exact congrArg y (by omega)
-    · rw [decide_eq_false e, Bool.false_and]
-      rcases (show k = 0 ∨ k = 1 by omega) with e | e <;> subst e
-      · rw [← c]; exact congrArg y (by omega)
-      · rw [← a]; exact congrArg y (by omega)
-  rw [l1, l2]
-
-theorem Lists.reset {y : Row} {b : Int} {w n : Nat} (g : Gap y b (w + 1)) (h : Lists y b n)
-    (s : Sync n) : Reset y := by
+theorem Gap.sync {y : Row} {b : Int} {w : Nat} (g : Gap y b (w + 1)) (s : Sync (packCollar y b 8)) : Reset y := by
   obtain ⟨u, _, r, _, hur, hr, left, black, right⟩ := s
+  have h : ∀ k, k < 8 → (packCollar y b 8).testBit k = y (b + k) := testBit_packCollar y b 8
   refine ⟨b + ((u + r : Nat) : Int), r, hr, by rw [← h _ hur]; exact right, fun s hs => ?_, ?_⟩
   · rw [show b + ((u + r : Nat) : Int) - 1 - s = b + ((u + (r - 1 - s) : Nat) : Int) by omega,
       ← h _ (by omega)]
@@ -605,25 +575,24 @@ theorem Gap.left_black {y : Row} {b : Int} {w : Nat} (g : Gap y b (w + 1)) (free
   · rfl
 
 /-- A gap of more than `2 t` cells, `t` ticks later: the edges have moved `t` cells inward, the cells at
-the right edge follow `edges`, and the cell behind the left edge has changed at every tick. -/
-theorem Gap.after (y : Row) (b : Int) (n : Nat) (hn : Lists y b n) : ∀ t w, Gap y b (w + 2 * t) →
-    Gap (evol y t) (b - t) w ∧ Lists (evol y t) (b - t) (edges t n) ∧
+the right edge follow `iterQ 8`, and the cell behind the left edge has changed at every tick. -/
+theorem Gap.after (y : Row) (b : Int) : ∀ t w, Gap y b (w + 2 * t) →
+    Gap (evol y t) (b - t) w ∧ packCollar (evol y t) (b - t) 8 = iterQ 8 t (packCollar y b 8) ∧
       evol y t (b - t - 1 - w - 1) = xor (decide (t % 2 = 1)) (y (b - 1 - ((w + 2 * t : Nat) : Int) - 1)) := by
   intro t
   induction t with
   | zero =>
     intro w g
-    refine ⟨?_, ?_, ?_⟩
-    · rw [show b - ((0 : Nat) : Int) = b by omega]; exact g
-    · rw [show b - ((0 : Nat) : Int) = b by omega]; exact hn
-    · show y _ = xor false (y _)
-      rw [Bool.false_xor]; exact congrArg y (by omega)
+    rw [show b - ((0 : Nat) : Int) = b by omega]
+    refine ⟨g, (Nat.mod_eq_of_lt (packCollar_lt y b 8)).symm, ?_⟩
+    show y _ = xor false (y _)
+    rw [Bool.false_xor]; exact congrArg y (by omega)
   | succ t ih =>
     intro w g
     obtain ⟨g', l', d⟩ := ih (w + 2) (by rwa [show w + 2 + 2 * t = w + 2 * (t + 1) by omega])
     have e : evol y (t + 1) = evol (evol y t) 1 := rfl
     rw [e, show b - ((t + 1 : Nat) : Int) = b - t - 1 by omega]
-    refine ⟨g'.next, l'.next g', ?_⟩
+    refine ⟨g'.next, by rw [g'.collar, l']; rfl, ?_⟩
     have a := g'.2.1
     rw [step_row, show b - (t : Int) - 1 - 1 - w - 1 = b - t - 1 - ((w + 2 : Nat) : Int) by omega, a,
       Bool.true_or, d, show w + 2 + 2 * t = w + 2 * (t + 1) by omega]
@@ -633,54 +602,249 @@ theorem Gap.after (y : Row) (b : Int) (n : Nat) (hn : Lists y b n) : ∀ t w, Ga
 /-- **A gap of more than `2 t` cells gives a synchronizing run `t` ticks later, if `t ≥ 8`.** -/
 theorem Gap.late {y : Row} {b : Int} {t w : Nat} (g : Gap y b w) (ht : 8 ≤ t) (hw : 2 * t < w) :
     Reset (evol y t) := by
-  obtain ⟨n, hn, odd, l⟩ := lists_exists y b g.1
-  obtain ⟨g', l', _⟩ := Gap.after y b n l t (w - 2 * t - 1 + 1)
+  obtain ⟨g', l', _⟩ := Gap.after y b t (w - 2 * t - 1 + 1)
     (by rwa [show w - 2 * t - 1 + 1 + 2 * t = w by omega])
-  refine l'.reset g' ?_
-  have := (sync_late hn odd (t - 8)).1
-  rwa [show 8 + (t - 8) = t by omega] at this
+  refine g'.sync ?_
+  have odd : packCollar y b 8 % 2 = 1 := by
+    have e := testBit_packCollar y b 8 0 (by omega)
+    rw [show b + ((0 : Nat) : Int) = b by omega, g.1, Nat.testBit_zero] at e
+    exact of_decide_eq_true e
+  have := (sync_late (packCollar_lt y b 8) odd (t - 8)).1
+  rwa [show 8 + (t - 8) = t by omega, ← l'] at this
 
-/-- **At most three rows without a synchronizing run** can follow a gap while it is open. -/
-theorem Gap.three {y : Row} {b : Int} {w t₁ t₂ t₃ t₄ : Nat} (g : Gap y b w) (h₁ : t₁ < t₂)
-    (h₂ : t₂ < t₃) (h₃ : t₃ < t₄) (hw : 2 * t₄ < w) (f₁ : ¬ Reset (evol y t₁))
-    (f₂ : ¬ Reset (evol y t₂)) (f₃ : ¬ Reset (evol y t₃)) (f₄ : ¬ Reset (evol y t₄)) : False := by
-  obtain ⟨n, hn, odd, l⟩ := lists_exists y b g.1
-  have small : t₄ < 8 := by
+/-! ### Reading a row from one gap to the next -/
+
+/-- The black run that ends at `p` has length `k` modulo `3` (`k = 0` at a white cell). -/
+def RunAt (y : Row) (p : Int) (k : Nat) : Prop :=
+  ∃ r : Nat, r % 3 = k ∧ y (p - r) = false ∧ ∀ s : Nat, s < r → y (p - s) = true
+
+/-- The next length modulo `3`, at a cell of color `c`. -/
+def count3 (c : Bool) (k : Nat) : Nat := if c then (k + 1) % 3 else 0
+
+theorem RunAt.white {y : Row} {p : Int} (h : y p = false) : RunAt y p 0 :=
+  ⟨0, rfl, by simpa using h, fun s hs => by omega⟩
+
+theorem RunAt.zero {y : Row} {p : Int} {k : Nat} (r : RunAt y p k) (h : y p = false) : k = 0 := by
+  obtain ⟨r, e, _, bl⟩ := r
+  cases r with
+  | zero => exact e.symm
+  | succ r => have := bl 0 (by omega); simp [h] at this
+
+theorem RunAt.next {y : Row} {p : Int} {k : Nat} (free : ¬ Reset y) (h : RunAt y p k) :
+    (y (p + 1) = false → k ≠ 1) ∧ RunAt y (p + 1) (count3 (y (p + 1)) k) := by
+  obtain ⟨r, e, w, bl⟩ := h
+  refine ⟨fun c hk => free ⟨p + 1, r, by omega, c, fun s hs => ?_, ?_⟩, ?_⟩
+  · rw [show p + 1 - 1 - (s : Int) = p - s by omega]; exact bl s hs
+  · rw [show p + 1 - 1 - (r : Int) = p - r by omega]; exact w
+  · cases c : y (p + 1)
+    · exact RunAt.white c
+    · refine ⟨r + 1, by simp [count3]; omega, ?_, fun s hs => ?_⟩
+      · rw [show p + 1 - ((r + 1 : Nat) : Int) = p - r by omega]; exact w
+      · cases s with
+        | zero => simpa using c
+        | succ s =>
+          rw [show p + 1 - ((s + 1 : Nat) : Int) = p - s by omega]; exact bl s (by omega)
+
+/-- What is kept of the ticks after the first, each read one cell behind the tick before it. An entry holds
+the last two cells of the tick before, and the length modulo `3` of the present black run. -/
+abbrev Memory := List (Bool × Bool × Nat)
+
+/-- Read one more cell `c`. The marked ticks may not finish a run of length `1` modulo `3`. -/
+def feed : List Bool → Bool → Memory → Option Memory
+  | m :: ms, c, (l, s, k) :: r =>
+    if m && !(xor s (l || c)) && k == 1 then none
+    else (feed ms (xor s (l || c)) r).map ((c, l, if m then count3 (xor s (l || c)) k else 0) :: ·)
+  | _, _, _ => some []
+
+def Fits : Row → Int → List Bool → Memory → Prop
+  | y, p, m :: ms, (l, s, k) :: r => l = y p ∧ s = y (p - 1) ∧
+      (if m then RunAt (evol y 1) (p - 1) k else k = 0) ∧ Fits (evol y 1) (p - 1) ms r
+  | _, _, [], [] => True
+  | _, _, _, _ => False
+
+/-- The marked ticks have no synchronizing run. -/
+def Marked : Row → List Bool → Prop
+  | y, m :: ms => (m = true → ¬ Reset (evol y 1)) ∧ Marked (evol y 1) ms
+  | _, [] => True
+
+theorem Fits.next : ∀ {ms : List Bool} {y : Row} {p : Int} {r : Memory}, Marked y ms → Fits y p ms r →
+    ∃ r', feed ms (y (p + 1)) r = some r' ∧ Fits y (p + 1) ms r'
+  | [], _, _, [], _, _ => ⟨[], rfl, trivial⟩
+  | [], _, _, _ :: _, _, h => h.elim
+  | _ :: _, _, _, [], _, h => h.elim
+  | m :: ms, y, p, (l, s, k) :: r, mk, h => by
+    obtain ⟨hl, hs, hk, hr⟩ := h
+    have d : xor s (l || y (p + 1)) = evol y 1 (p - 1 + 1) := by
+      rw [hl, hs, step_row, show p - 1 + 1 = p by omega]
+    obtain ⟨r', e, f⟩ := Fits.next mk.2 hr
+    simp only [feed, d, e]
+    have back : p + 1 - 1 = p - 1 + 1 := by omega
+    cases m with
+    | false => exact ⟨_, rfl, rfl, by rw [hl]; exact congrArg y (by omega), rfl, by rw [back]; exact f⟩
+    | true =>
+      have n := RunAt.next (mk.1 rfl) hk
+      have no : (true && !(evol y 1 (p - 1 + 1)) && k == 1) = false := by
+        cases c : evol y 1 (p - 1 + 1)
+        · simpa using n.1 c
+        · rfl
+      rw [no]
+      exact ⟨_, rfl, rfl, by rw [hl]; exact congrArg y (by omega), by rw [back]; exact n.2, by rw [back]; exact f⟩
+
+/-- Inside a gap all memory is white. -/
+def blank (ms : List Bool) : Memory := ms.map fun _ => (false, false, 0)
+
+theorem Gap.fits : ∀ {ms : List Bool} {y : Row} {b : Int} {w : Nat}, Gap y b w → 2 * ms.length < w →
+    ∀ r, Fits y (b - 1) ms r ↔ r = blank ms
+  | [], _, _, _, _, _, [] => ⟨fun _ => rfl, fun _ => trivial⟩
+  | [], _, _, _, _, _, _ :: _ => ⟨fun h => h.elim, fun h => by cases h⟩
+  | _ :: _, _, _, _, _, _, [] => ⟨fun h => h.elim, fun h => by cases h⟩
+  | m :: ms, y, b, w, g, hw, (l, s, k) :: r => by
+    rw [List.length_cons] at hw
+    obtain ⟨w, rfl⟩ : ∃ v, w = v + 2 := ⟨w - 2, by omega⟩
+    have ih := Gap.fits (ms := ms) g.next (by omega) r
+    have a : y (b - 1) = false := g.2.2 1 (by omega) (by omega)
+    have c : y (b - 1 - 1) = false := by
+      have := g.2.2 2 (by omega) (by omega)
+      rwa [show b - ((2 : Nat) : Int) = b - 1 - 1 by omega] at this
+    have d : evol y 1 (b - 1 - 1) = false := g.next.2.2 1 (by omega) (by omega)
+    simp only [Fits, a, c, ih, blank, List.map_cons, List.cons.injEq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨h1, h2, h3, h4⟩
+      refine ⟨⟨h1, h2, ?_⟩, h4⟩
+      cases m with
+      | false => exact h3
+      | true => exact RunAt.zero h3 d
+    · rintro ⟨⟨h1, h2, h3⟩, h4⟩
+      refine ⟨h1, h2, ?_, h4⟩
+      cases m with
+      | false => exact h3
+      | true => rw [h3]; exact RunAt.white d
+
+/-- The memory of all ticks: the run at the first tick, which is always marked, and the later ticks. -/
+def feedAll (ms : List Bool) (c : Bool) (st : Nat × Memory) : Option (Nat × Memory) :=
+  if !c && st.1 == 1 then none else (feed ms c st.2).map (count3 c st.1, ·)
+
+/-- All states that can be reached in `n` rounds. -/
+def reach (ms : List Bool) : Nat → List (Nat × Memory) → List (Nat × Memory)
+  | 0, S => S
+  | n + 1, S => reach ms n ((S.flatMap fun st => (feedAll ms false st).toList ++ (feedAll ms true st).toList).foldl
+      (fun S st => if S.contains st then S else S ++ [st]) S)
+
+/-- The states hold the first one, are closed under reading, and none of them is blank. -/
+def Closed (ms : List Bool) (S : List (Nat × Memory)) : Prop :=
+  (∀ st, feedAll ms true (0, blank ms) = some st → st ∈ S) ∧
+  (∀ st, st ∈ S → ∀ c st', feedAll ms c st = some st' → st' ∈ S) ∧ (0, blank ms) ∉ S
+
+def closed (ms : List Bool) (S : List (Nat × Memory)) : Bool :=
+  (feedAll ms true (0, blank ms)).all S.contains &&
+    S.all (fun st => (feedAll ms false st).all S.contains && (feedAll ms true st).all S.contains) &&
+    !S.contains (0, blank ms)
+
+theorem closed_of {ms : List Bool} {S : List (Nat × Memory)} (h : closed ms S = true) : Closed ms S := by
+  simp only [closed, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+    decide_eq_false_iff_not] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨fun st e => ?_, fun st hs c st' e => ?_, h3⟩
+  · rw [e] at h1; simpa using h1
+  · have := h2 st hs
+    cases c
+    · have := this.1; rw [e] at this; simpa using this
+    · have := this.2; rw [e] at this; simpa using this
+
+/-- **No row runs from one gap to the next** if the first tick and the marked ticks have no synchronizing run. -/
+theorem Gap.read {y : Row} {p : Nat} (hp : 0 < p) (per : Period y p) {b : Int} {w : Nat} (g : Gap y b w)
+    {ms : List Bool} (hw : 2 * ms.length < w) (free : ¬ Reset y) (mk : Marked y ms) {S : List (Nat × Memory)}
+    (cl : Closed ms S) : False := by
+  have one : ∀ {q : Int} {k : Nat} {r : Memory}, RunAt y q k → Fits y q ms r →
+      ∃ st, feedAll ms (y (q + 1)) (k, r) = some st ∧ RunAt y (q + 1) st.1 ∧ Fits y (q + 1) ms st.2 := by
+    intro q k r h1 h2
+    obtain ⟨r', e, f⟩ := h2.next mk
+    have n := h1.next free
+    refine ⟨(count3 (y (q + 1)) k, r'), ?_, n.2, f⟩
+    have no : (!(y (q + 1)) && k == 1) = false := by
+      cases c : y (q + 1)
+      · simpa using n.1 c
+      · rfl
+    simp [feedAll, no, e]
+  have wh : y (b - 1) = false := g.2.2 1 (by omega) (by omega)
+  have all : ∀ n : Nat, ∃ st, st ∈ S ∧ RunAt y (b + n) st.1 ∧ Fits y (b + n) ms st.2 := by
+    intro n
+    induction n with
+    | zero =>
+      obtain ⟨st, e, a, c⟩ := one (RunAt.white wh) ((g.fits hw _).2 rfl)
+      rw [show b - 1 + 1 = b by omega] at e a c
+      rw [g.1] at e
+      rw [show b + ((0 : Nat) : Int) = b by omega]
+      exact ⟨st, cl.1 st e, a, c⟩
+    | succ n ih =>
+      obtain ⟨st, hs, a, c⟩ := ih
+      obtain ⟨st', e, a', c'⟩ := one a c
+      rw [show b + ((n + 1 : Nat) : Int) = b + n + 1 by omega]
+      exact ⟨st', cl.2.1 st hs _ st' e, a', c'⟩
+  have per' : ∀ q, y (q + p) = y q := per
+  have g' : Gap y (b + p) w := by
+    refine ⟨by rw [per', g.1], ?_, fun j h1 h2 => ?_⟩
+    · rw [show b + (p : Int) - 1 - w = b - 1 - w + p by omega, per', g.2.1]
+    · rw [show b + (p : Int) - j = b - j + p by omega, per', g.2.2 j h1 h2]
+  obtain ⟨⟨k, r⟩, hs, a, c⟩ := all (p - 1)
+  rw [show b + ((p - 1 : Nat) : Int) = b + p - 1 by omega] at a c
+  have e1 := a.zero (g'.2.2 1 (by omega) (by omega))
+  have e2 := (g'.fits hw _).1 c
+  dsimp at e1 e2
+  subst e1 e2
+  exact cl.2.2 hs
+
+/-- The first state and the marks for the ticks `0, 2, 4`, for `0, 2, 6` and for `0, 4, 6`. -/
+def marks : List (List Bool) :=
+  [[false, true, false, true], [false, true, false, false, false, true], [false, false, false, true, false, true]]
+
+theorem marks_closed : ∀ ms, ms ∈ marks →
+    closed ms (reach ms 12 (feedAll ms true (0, blank ms)).toList) = true := by decide +kernel
+
+theorem evol_more (y : Row) (s : Nat) : ∀ t, evol (evol y s) t = evol y (s + t)
+  | 0 => rfl
+  | t + 1 => congrArg (evol · 1) (evol_more y s t)
+
+theorem period_evol {y : Row} {p : Nat} (h : Period y p) : ∀ t, Period (evol y t) p
+  | 0 => h
+  | t + 1 => period_image (period_evol h t)
+
+/-- **At most two rows without a synchronizing run** can follow a gap while it is open. -/
+theorem Gap.two {y : Row} {p : Nat} (hp : 0 < p) (per : Period y p) {b : Int} {w t₁ t₂ t₃ : Nat} (g : Gap y b w)
+    (h₁ : t₁ < t₂) (h₂ : t₂ < t₃) (hw : 2 * t₃ < w) (f₁ : ¬ Reset (evol y t₁)) (f₂ : ¬ Reset (evol y t₂))
+    (f₃ : ¬ Reset (evol y t₃)) : False := by
+  have small : t₃ < 8 := by
     apply Classical.byContradiction
-    intro c; exact f₄ (g.late (by omega) hw)
+    intro c; exact f₃ (g.late (by omega) hw)
   have at_tick : ∀ t, 2 * t < w → ¬ Reset (evol y t) →
-      ¬ Sync (edges t n) ∧ xor (decide (t % 2 = 1)) (y (b - 1 - w - 1)) = true := by
+      xor (decide (t % 2 = 1)) (y (b - 1 - w - 1)) = true := by
     intro t ht f
-    obtain ⟨g', l', d⟩ := Gap.after y b n l t (w - 2 * t - 1 + 1)
+    obtain ⟨g', _, d⟩ := Gap.after y b t (w - 2 * t - 1 + 1)
       (by rwa [show w - 2 * t - 1 + 1 + 2 * t = w by omega])
-    refine ⟨fun s => f (l'.reset g' s), ?_⟩
     rw [show w - 2 * t - 1 + 1 + 2 * t = w by omega] at d
     rw [← d]; exact g'.left_black f
-  obtain ⟨s₁, p₁⟩ := at_tick t₁ (by omega) f₁
-  obtain ⟨s₂, p₂⟩ := at_tick t₂ (by omega) f₂
-  obtain ⟨s₃, p₃⟩ := at_tick t₃ (by omega) f₃
-  obtain ⟨s₄, p₄⟩ := at_tick t₄ hw f₄
   have par : ∀ {s t : Nat}, xor (decide (s % 2 = 1)) (y (b - 1 - w - 1)) = true →
       xor (decide (t % 2 = 1)) (y (b - 1 - w - 1)) = true → s % 2 = t % 2 := by
     intro s t p q
     rcases (show s % 2 = 0 ∨ s % 2 = 1 by omega) with a | a <;>
       rcases (show t % 2 = 0 ∨ t % 2 = 1 by omega) with c | c <;>
       cases e : y (b - 1 - w - 1) <;> simp [a, c, e] at p q ⊢
-  have q₁ := par p₁ p₂
-  have q₂ := par p₂ p₃
-  have q₃ := par p₃ p₄
-  have pick : ∀ a, a < 4 → ∀ c, c < 2 → t₁ % 2 = c → Sync (edges (2 * a + c) n) → False := by
-    intro a ha c hc e s
-    rcases (show 2 * a + c = t₁ ∨ 2 * a + c = t₂ ∨ 2 * a + c = t₃ ∨ 2 * a + c = t₄ by omega) with
-      e | e | e | e <;> rw [e] at s
-    · exact s₁ s
-    · exact s₂ s
-    · exact s₃ s
-    · exact s₄ s
-  obtain ⟨⟨a, ha, sa⟩, c, hc, sc⟩ := edge_early n hn odd
-  rcases (show t₁ % 2 = 0 ∨ t₁ % 2 = 1 by omega) with e | e
-  · exact pick a ha 0 (by omega) e sa
-  · exact pick c hc 1 (by omega) e sc
+  have q₁ := par (at_tick t₁ (by omega) f₁) (at_tick t₂ (by omega) f₂)
+  have q₂ := par (at_tick t₂ (by omega) f₂) (at_tick t₃ hw f₃)
+  -- read from the first of the three ticks on
+  obtain ⟨g', _, _⟩ := Gap.after y b t₁ (w - 2 * t₁) (by rwa [show w - 2 * t₁ + 2 * t₁ = w by omega])
+  have m₂ : ¬ Reset (evol (evol y t₁) (t₂ - t₁)) := by rwa [evol_more, show t₁ + (t₂ - t₁) = t₂ by omega]
+  have m₃ : ¬ Reset (evol (evol y t₁) (t₃ - t₁)) := by rwa [evol_more, show t₁ + (t₃ - t₁) = t₃ by omega]
+  have go : ∀ ms, ms ∈ marks → 2 * ms.length < w - 2 * t₁ → Marked (evol y t₁) ms → False :=
+    fun ms h1 h2 h3 => g'.read hp (period_evol per t₁) h2 f₁ h3 (closed_of (marks_closed ms h1))
+  rcases (show t₂ - t₁ = 2 ∧ t₃ - t₁ = 4 ∨ t₂ - t₁ = 2 ∧ t₃ - t₁ = 6 ∨ t₂ - t₁ = 4 ∧ t₃ - t₁ = 6 by omega) with
+    ⟨e, e'⟩ | ⟨e, e'⟩ | ⟨e, e'⟩ <;> rw [e] at m₂ <;> rw [e'] at m₃
+  · exact go [false, true, false, true] (by simp [marks]) (by simp; omega)
+      ⟨by simp, fun _ => m₂, by simp, fun _ => m₃, trivial⟩
+  · exact go [false, true, false, false, false, true] (by simp [marks]) (by simp; omega)
+      ⟨by simp, fun _ => m₂, by simp, by simp, by simp, fun _ => m₃, trivial⟩
+  · exact go [false, false, false, true, false, true] (by simp [marks]) (by simp; omega)
+      ⟨by simp, by simp, by simp, fun _ => m₂, by simp, fun _ => m₃, trivial⟩
 
 /-! ### The setting -/
 
@@ -854,34 +1018,33 @@ theorem next_cost (h : Ancestry Y X b) {i j : Nat} (far : i + 9 ≤ j) (fi : ¬ 
   exact fi this
 
 open Classical in
-/-- **All steps over rows without a synchronizing run** together move the onset out by at most `8 k`. -/
+/-- **All steps over rows without a synchronizing run** together move the onset out by at most `6 k`. -/
 theorem free_total (h : Ancestry Y X b) (k : Nat) :
-    total (fun j => if Reset (Y j) then 0 else b (j + 1) - b j) k ≤ 8 * k := by
+    total (fun j => if Reset (Y j) then 0 else b (j + 1) - b j) k ≤ 6 * k := by
   have := charge (c := fun j => if Reset (Y j) then 0 else b (j + 1) - b j)
-    (key := fun j => count (fun i => ¬ Reset (Y i)) j % 4)
-    (fun j => by split; omega; next f => exact h.first_cost j f) 4
+    (key := fun j => count (fun i => ¬ Reset (Y i)) j % 3)
+    (fun j => by split; omega; next f => exact h.first_cost j f) 3
     (fun i j hij ci cj e _ => by
       have fi : ¬ Reset (Y i) := fun r => ci (ite_eq_left r)
       have fj : ¬ Reset (Y j) := fun r => cj (ite_eq_left r)
       rw [ite_eq_right fj]
       apply Classical.byContradiction
       intro big
-      -- three more rows without a synchronizing run lie between `i` and `j`
+      -- two more rows without a synchronizing run lie between `i` and `j`
       have a := count_succ (P := fun i => ¬ Reset (Y i)) fi
       have a' := count_mono (fun i => ¬ Reset (Y i)) (show i + 1 ≤ j by omega)
       obtain ⟨i₁, l₁, g₁, c₁⟩ := count_last _ j (by omega : 0 < count (fun i => ¬ Reset (Y i)) j)
       obtain ⟨i₂, l₂, g₂, c₂⟩ := count_last _ i₁ (by omega : 0 < count (fun i => ¬ Reset (Y i)) i₁)
-      obtain ⟨i₃, l₃, g₃, c₃⟩ := count_last _ i₂ (by omega : 0 < count (fun i => ¬ Reset (Y i)) i₂)
-      have l₄ : i < i₃ := by
+      have l₃ : i < i₂ := by
         apply Classical.byContradiction
         intro c
-        have := count_mono (fun i => ¬ Reset (Y i)) (show i₃ ≤ i by omega)
+        have := count_mono (fun i => ¬ Reset (Y i)) (show i₂ ≤ i by omega)
         omega
       obtain ⟨m, rfl⟩ : ∃ m, j = m + 1 := ⟨j - 1, by omega⟩
       obtain ⟨e, w, g, hw⟩ := h.open_gap (by omega) fj big
-      exact g.three (t₁ := m - i₁) (t₂ := m - i₂) (t₃ := m - i₃) (t₄ := m - i) (by omega) (by omega)
-        (by omega) hw (by rwa [h.later (by omega)]) (by rwa [h.later (by omega)])
-        (by rwa [h.later (by omega)]) (by rwa [h.later (by omega)])) k
+      obtain ⟨p, hp, per⟩ := h.period m
+      exact g.two hp per (t₁ := m - i₁) (t₂ := m - i₂) (t₃ := m - i) (by omega) (by omega) hw
+        (by rwa [h.later (by omega)]) (by rwa [h.later (by omega)]) (by rwa [h.later (by omega)])) k
   refine Nat.le_trans (total_le k fun j _ => ?_) this
   rw [ite_eq_left (Nat.mod_lt _ (by decide))]
   exact Nat.le_refl _
@@ -1006,10 +1169,10 @@ theorem gain_total (h : Ancestry Y X b) (k : Nat) :
 
 open Classical in
 /-- **The onset.** If `w j` reaches from the onset `b j` behind some synchronizing run of `Y j` whenever
-there is one, the onset after `k` steps is at most `b 0 + 8 k` plus the sum of the `w j`. -/
+there is one, the onset after `k` steps is at most `b 0 + 6 k` plus the sum of the `w j`. -/
 theorem onset (h : Ancestry Y X b) {w : Nat → Nat}
     (reach : ∀ j, Reset (Y j) → ∃ d r, b j ≤ d ∧ r % 3 = 1 ∧ Run (west (Y j) (-1)) d r ∧
-      d + r + 2 ≤ b j + w j) (k : Nat) : b k ≤ b 0 + 8 * k + total w k := by
+      d + r + 2 ≤ b j + w j) (k : Nat) : b k ≤ b 0 + 6 * k + total w k := by
   have one : ∀ k, b k ≤ b 0 + total (fun j => if Reset (Y j) then 0 else b (j + 1) - b j) k + total w k := by
     intro k
     induction k with
