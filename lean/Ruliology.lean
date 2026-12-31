@@ -881,6 +881,7 @@ public import Ruliology.CellularAutomata.Rule30WidthFiveFactors
 public import Ruliology.CellularAutomata.Rule30AsymmetricReversibleFactors
 public import Ruliology.CellularAutomata.Rule30AnyOffsetWalsh
 public import Ruliology.CellularAutomata.Rule30WestControl
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111WallFreeBlanks
 
 /-!
 # Rule 30 Prize: Lean snapshot
