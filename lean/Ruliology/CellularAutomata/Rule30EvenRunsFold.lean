@@ -9,8 +9,8 @@ public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
 Take a first row with a leftmost black cell, and let column `i` be eventually periodic. Suppose that
 from some tick on every black run of the column has even length. Runs of different lengths may be
 mixed, and the white runs are arbitrary. Then the fold of cells `i - 2` and `i + 2` is not eventually
-periodic, neither as an XOR (`xor_two`) nor as a sum (`sum_two`). The `center_` versions are for the
-center column of the single black cell.
+periodic as an XOR (`xor_two`), hence not as a sum either: `Rule30FoldTwo.sum_two` has the sum for every
+column without `1010`. `center_xor_two` is for the center column of the single black cell.
 
 **Proof.** Compare the rows at ticks `t` and `t + d`, for a common period `d` of the column and the
 fold. By `Rule30RunBit`, once one of the cells `i + 1`, `i + 2` is black at a white tick, this holds at
@@ -311,20 +311,6 @@ theorem xor_two (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (T : Nat
   obtain ⟨S, d, hd, c, f⟩ := Rule30Jen.common_period hc hf
   exact no_period hlo hzero (T := max S T) hd (fun s L hs => he s L (by omega))
     (fun t ht => c t (by omega)) fun t ht => f t (by omega)
-
-/-- **The sum fold at distance two.** -/
-theorem sum_two (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (T : Nat)
-    (he : EvenRuns (fun t => evol x t i) T) :
-    ¬ ∃ S d : Nat, 0 < d ∧ ∀ t, S ≤ t →
-      (evol x (t + d) (i - 2)).toNat + (evol x (t + d) (i + 2)).toNat =
-        (evol x t (i - 2)).toNat + (evol x t (i + 2)).toNat := by
-  rintro ⟨S, d, hd, f⟩
-  refine xor_two hlo hzero i hc T he ⟨S, d, hd, fun t ht => ?_⟩
-  have := f t ht
-  revert this
-  change _ → xor _ _ = xor _ _
-  cases evol x (t + d) (i - 2) <;> cases evol x (t + d) (i + 2) <;> cases evol x t (i - 2) <;>
-    cases evol x t (i + 2) <;> decide
 
 end
 
