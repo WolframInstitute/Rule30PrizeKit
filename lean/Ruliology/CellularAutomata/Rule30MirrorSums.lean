@@ -33,7 +33,7 @@ namespace Rule30MirrorSums
 open Rule30Jen Rule30Realization Rule30FiniteConfigs
 open Rule30MirrorPairs (Row pack tick allN allN_get encoding)
 open Rule30StripCertificates (antitone_eventually_const)
-open Rule30MaskedAnchors (EventuallyPeriodicOutput)
+open Rule30MaskedAnchors (EventuallyPeriodicOutput common_output_period)
 
 /-- The sums at distances 1 and 3 agree. -/
 def same (x y : Row) : Bool :=
@@ -194,14 +194,6 @@ theorem evolve (x : Int → Bool) (i : Int) (t : Nat) :
 def fold (x : Int → Bool) (i : Int) (d : Nat) (t : Nat) : Nat :=
   (evol x t (i - d)).toNat + (evol x t (i + d)).toNat
 
-theorem repeats_mul {f : Nat → Nat} {T P : Nat} (h : ∀ t, T ≤ t → f (t + P) = f t) (n : Nat) :
-    ∀ t, T ≤ t → f (t + n * P) = f t := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    intro t ht
-    rw [Nat.succ_mul, ← Nat.add_assoc, h _ (by omega), ih t ht]
-
 def iter (r n : Nat) : Nat → Nat
   | 0 => n
   | k + 1 => follow r (iter r n k)
@@ -238,15 +230,12 @@ include hlo hzero
 `i`, the sums at distances 1 and 3 are not both eventually periodic. -/
 theorem folded (i : Int) :
     ¬ (EventuallyPeriodicOutput (fold x i 1) ∧ EventuallyPeriodicOutput (fold x i 3)) := by
-  rintro ⟨⟨T₁, P₁, h₁, p₁⟩, ⟨T₂, P₂, h₂, p₂⟩⟩
-  let T := max T₁ T₂
-  let P := P₂ * P₁
-  have hP : 0 < P := Nat.mul_pos h₂ h₁
+  rintro ⟨h₁, h₃⟩
+  obtain ⟨T, P, hP, p₁, p₃⟩ := common_output_period h₁ h₃
   have agree : ∀ t, T ≤ t → same (row x i t) (row x i (t + P)) = true := by
     intro t ht
-    have a := repeats_mul p₁ P₂ t (by omega)
-    have b := repeats_mul p₂ P₁ t (by omega)
-    rw [Nat.mul_comm P₁ P₂] at b
+    have a := p₁ t ht
+    have b := p₃ t ht
     simp only [fold, Int.cast_ofNat_Int] at a b
     simp only [same, row, Bool.and_eq_true, beq_iff_eq]
     exact ⟨a.symm, b.symm⟩

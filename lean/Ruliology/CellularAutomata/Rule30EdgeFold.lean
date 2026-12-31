@@ -33,7 +33,7 @@ namespace Rule30EdgeFold
 
 open Rule30Jen Rule30Realization Rule30FiniteConfigs
 open Rule30StripCertificates (antitone_eventually_const)
-open Rule30MaskedAnchors (EventuallyPeriodicOutput)
+open Rule30MaskedAnchors (EventuallyPeriodicOutput common_output_period)
 
 /-- The cells `i - 1, i, i + 1, i + 2`. -/
 abbrev Four := Bool × Bool × Bool × Bool
@@ -92,14 +92,6 @@ theorem cells_succ (x : Int → Bool) (i : Int) (t : Nat) :
     show i + 1 - 1 = i by omega, show i + 1 + 1 = i + 2 by omega,
     show i + 2 - 1 = i + 1 by omega, show i + 2 + 1 = i + 3 by omega]
 
-theorem period_mul {f : Nat → Nat} {T P : Nat} (h : ∀ t, T ≤ t → f (t + P) = f t) (n : Nat) :
-    ∀ t, T ≤ t → f (t + n * P) = f t := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    intro t ht
-    rw [Nat.succ_mul, ← Nat.add_assoc, h _ (by omega), ih t ht]
-
 section
 variable {x : Int → Bool} {lo : Int} (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false)
 include hlo hzero
@@ -107,17 +99,12 @@ include hlo hzero
 theorem not_both {near far : Bool → Bool → Nat} (ok : Step near far) (i : Int) :
     ¬ (EventuallyPeriodicOutput (fun t => near (evol x t i) (evol x t (i + 1))) ∧
       EventuallyPeriodicOutput fun t => far (evol x t (i - 1)) (evol x t (i + 2))) := by
-  rintro ⟨⟨T₁, P₁, h₁, p₁⟩, ⟨T₂, P₂, h₂, p₂⟩⟩
-  let T := max T₁ T₂
-  let P := P₂ * P₁
-  have hP : 0 < P := Nat.mul_pos h₂ h₁
+  rintro ⟨h₁, h₂⟩
+  obtain ⟨T, P, hP, p₁, p₂⟩ := common_output_period h₁ h₂
   have n : ∀ t, T ≤ t → near (cells x i (t + P)).2.1 (cells x i (t + P)).2.2.1 =
-      near (cells x i t).2.1 (cells x i t).2.2.1 := fun t ht =>
-    period_mul (f := fun t => near (evol x t i) (evol x t (i + 1))) p₁ P₂ t (by omega)
+      near (cells x i t).2.1 (cells x i t).2.2.1 := p₁
   have f : ∀ t, T ≤ t → far (cells x i (t + P)).1 (cells x i (t + P)).2.2.2 =
-      far (cells x i t).1 (cells x i t).2.2.2 := fun t ht => by
-    have := period_mul (f := fun t => far (evol x t (i - 1)) (evol x t (i + 2))) p₂ P₁ t (by omega)
-    rwa [Nat.mul_comm P₁ P₂] at this
+      far (cells x i t).1 (cells x i t).2.2.2 := p₂
   have good : ∀ t, T ≤ t → good near far (cells x i t) (cells x i (t + P)) = true := by
     intro t ht
     have m := n (t + 1) (by omega)

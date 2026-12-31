@@ -105,6 +105,26 @@ private theorem repeat_step {edge : α → α → Prop} {v : α} {d : Nat} {path
 def EventuallyPeriodicOutput (output : Nat → β) : Prop :=
   ∃ T p : Nat, 0 < p ∧ ∀ t, T ≤ t → output (t + p) = output t
 
+/-- A multiple of a period from `T` on is a period from `T` on. -/
+theorem output_period_mul {f : Nat → β} {T P : Nat} (h : ∀ t, T ≤ t → f (t + P) = f t) (n : Nat) :
+    ∀ t, T ≤ t → f (t + n * P) = f t := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    intro t ht
+    rw [Nat.succ_mul, ← Nat.add_assoc, h _ (by omega), ih t ht]
+
+/-- Two eventually periodic outputs share a start and a period. -/
+theorem common_output_period {γ : Type} {f : Nat → β} {g : Nat → γ}
+    (hf : EventuallyPeriodicOutput f) (hg : EventuallyPeriodicOutput g) :
+    ∃ T P : Nat, 0 < P ∧ (∀ t, T ≤ t → f (t + P) = f t) ∧ ∀ t, T ≤ t → g (t + P) = g t := by
+  obtain ⟨T₁, P₁, h₁, p₁⟩ := hf
+  obtain ⟨T₂, P₂, h₂, p₂⟩ := hg
+  refine ⟨max T₁ T₂, P₂ * P₁, Nat.mul_pos h₂ h₁,
+    fun t ht => output_period_mul p₁ P₂ t (by omega), fun t ht => ?_⟩
+  rw [Nat.mul_comm]
+  exact output_period_mul p₂ P₁ t (by omega)
+
 def Recurrent (reference : Nat → α) (v : α) : Prop :=
   ∀ T, ∃ t ≥ T, reference t = v
 
