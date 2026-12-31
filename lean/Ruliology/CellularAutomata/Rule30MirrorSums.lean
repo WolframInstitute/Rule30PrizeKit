@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
+public import Ruliology.CellularAutomata.Rule30MaskedAnchors
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
 public import Ruliology.CellularAutomata.Rule30Certificates.MirrorSums
 
@@ -19,11 +20,9 @@ two white cells from two black cells. The periodicity of column `i` itself stays
 the pairs of nine-cell words with equal sums never increases. Once it is constant, either the cells
 `i` and `i + 1` agree at the two ticks, or the seven inner cells follow a map `f` with
 `f^9 = f`. Both make two neighboring columns eventually periodic, against Jen's theorem.
-The frame is that of `Rule30MirrorPairs` (Dusty Galindo with OpenAI Codex).
+The frame is that of `Rule30MirrorPairs`.
 
 For columns at unequal distances beside a repeating column see `Rule30UnbalancedMirror`.
-
-The folding by sums was proposed by @ParkerGrootenhuis; the proof was written with Claude.
 -/
 
 @[expose] public section
@@ -33,6 +32,8 @@ namespace Rule30MirrorSums
 
 open Rule30Jen Rule30Realization Rule30FiniteConfigs
 open Rule30MirrorPairs (Row pack tick allN allN_get encoding)
+open Rule30StripCertificates (antitone_eventually_const)
+open Rule30MaskedAnchors (EventuallyPeriodicOutput)
 
 /-- The sums at distances 1 and 3 agree. -/
 def same (x y : Row) : Bool :=
@@ -173,36 +174,6 @@ theorem step (x y : Row) (a b c d : Bool) (h : same x y = true)
   have := bits_get (bits_get (bits_get (bits_get g a) b) c) d
   simpa only [pack_tick] using this
 
-/-- A nonincreasing sequence of numbers becomes constant. -/
-theorem settles (s : Nat → Nat) (T : Nat) (dec : ∀ t, T ≤ t → s (t + 1) ≤ s t) :
-    ∃ U, T ≤ U ∧ ∀ t, U ≤ t → s t = s U := by
-  suffices h : ∀ k j, T ≤ j → s j ≤ k → ∃ U, T ≤ U ∧ ∀ t, U ≤ t → s t = s U from
-    h (s T) T (Nat.le_refl _) (Nat.le_refl _)
-  intro k
-  induction k with
-  | zero =>
-    intro j hj h0
-    refine ⟨j, hj, fun t ht => ?_⟩
-    have : s t ≤ s j := by
-      induction ht with
-      | refl => exact Nat.le_refl _
-      | step e ih => exact Nat.le_trans (dec _ (Nat.le_trans hj e)) ih
-    omega
-  | succ k ih =>
-    intro j hj hk
-    by_cases h : ∃ u, j ≤ u ∧ s u ≤ k
-    · obtain ⟨u, hu, hs⟩ := h
-      exact ih u (by omega) hs
-    refine ⟨j, hj, fun t ht => ?_⟩
-    have h1 : ¬ s t ≤ k := fun e => h ⟨t, ht, e⟩
-    have h2 : ¬ s j ≤ k := fun e => h ⟨j, Nat.le_refl _, e⟩
-    have : s t ≤ s j := by
-      clear h1
-      induction ht with
-      | refl => exact Nat.le_refl _
-      | step e ih' => exact Nat.le_trans (dec _ (Nat.le_trans hj e)) ih'
-    omega
-
 /-- The nine cells around `i`. -/
 def row (x : Int → Bool) (i : Int) (t : Nat) : Row :=
   ⟨evol x t (i - 4), evol x t (i - 3), evol x t (i - 2), evol x t (i - 1), evol x t i,
@@ -222,9 +193,6 @@ theorem evolve (x : Int → Bool) (i : Int) (t : Nat) :
 /-- The number of black cells among the two at distance `d` from column `i`. -/
 def fold (x : Int → Bool) (i : Int) (d : Nat) (t : Nat) : Nat :=
   (evol x t (i - d)).toNat + (evol x t (i + d)).toNat
-
-/-- Eventual periodicity of a sequence of numbers. -/
-def Repeats (f : Nat → Nat) : Prop := ∃ T P : Nat, 0 < P ∧ ∀ t, T ≤ t → f (t + P) = f t
 
 theorem repeats_mul {f : Nat → Nat} {T P : Nat} (h : ∀ t, T ≤ t → f (t + P) = f t) (n : Nat) :
     ∀ t, T ≤ t → f (t + n * P) = f t := by
@@ -268,7 +236,8 @@ include hlo hzero
 
 /-- **Two folded columns.** In a configuration with a leftmost black cell, folded along any column
 `i`, the sums at distances 1 and 3 are not both eventually periodic. -/
-theorem folded (i : Int) : ¬ (Repeats (fold x i 1) ∧ Repeats (fold x i 3)) := by
+theorem folded (i : Int) :
+    ¬ (EventuallyPeriodicOutput (fold x i 1) ∧ EventuallyPeriodicOutput (fold x i 3)) := by
   rintro ⟨⟨T₁, P₁, h₁, p₁⟩, ⟨T₂, P₂, h₂, p₂⟩⟩
   let T := max T₁ T₂
   let P := P₂ * P₁
@@ -290,7 +259,7 @@ theorem folded (i : Int) : ¬ (Repeats (fold x i 1) ∧ Repeats (fold x i 3)) :=
     simp only [w]
     rw [show t + 1 + P = t + P + 1 by omega, evolve x i t, evolve x i (t + P)] at next ⊢
     exact step _ _ _ _ _ _ cur next
-  obtain ⟨U, hU, stable⟩ := settles (fun t => rank (w t) (w (t + P))) T (by
+  obtain ⟨U, hU, stable⟩ := antitone_eventually_const (fun t => rank (w t) (w (t + P))) T (by
     intro t ht
     have h := ok t ht
     simp only [legal, Bool.or_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
@@ -350,8 +319,8 @@ end
 /-- The single black cell, folded along its center column: the numbers of black cells among the two
 at distance 1 and among the two at distance 3 are not both eventually periodic. -/
 theorem folded_center :
-    ¬ (Repeats (fun t => (cell t (-1)).toNat + (cell t 1).toNat) ∧
-      Repeats (fun t => (cell t (-3)).toNat + (cell t 3).toNat)) := by
+    ¬ (EventuallyPeriodicOutput (fun t => (cell t (-1)).toNat + (cell t 1).toNat) ∧
+      EventuallyPeriodicOutput (fun t => (cell t (-3)).toNat + (cell t 3).toNat)) := by
   have h := folded (x := seed) (lo := 0) (by decide) (fun p hp => by simp [seed]; omega) 0
   have e : ∀ d : Nat, fold seed 0 d = fun t => (cell t (-(d : Int))).toNat + (cell t d).toNat := by
     intro d
