@@ -164,4 +164,50 @@ theorem problem1_of_not_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b)
     (h : ¬ HasFiniteRadixKernel b hb center) : Problem1 :=
   not_eventuallyPeriodic_of_not_hasFiniteRadixKernel hb h
 
+/-! ### The antecedent of `center_scan`, localised -/
+
+/-- `Auto i` is the hypothesis `center_scan` puts on a column: a finite base-`2` kernel, i.e. the
+column is `2`-automatic. -/
+def Auto (i : Int) : Prop := HasFiniteRadixKernel 2 (by decide) (fun t => cell t i)
+
+/-- The antecedent of `center_scan`: two separated `2`-automatic columns, the eastern one at or
+east of the seed. -/
+def TwoAutomaticColumns : Prop := ∃ i j : Int, i < j ∧ 0 ≤ j ∧ Auto i ∧ Auto j
+
+/-- The strip lemma in this vocabulary: one automatic pair forces every site at or west of the
+eastern end to be automatic. -/
+theorem auto_of_le {i j : Int} (ij : i < j) (hi : Auto i) (hj : Auto j)
+    {x : Int} (hx : x ≤ j) : Auto x :=
+  singleton_columns (by decide) ij hx hi hj
+
+/-- **The antecedent is local.** One automatic pair makes every site up to its eastern end
+automatic, so the antecedent is equivalent to one of the two adjacent pairs at the seed: `(-1, 0)`
+or `(0, 1)`. The size of the gap, and the freedom to put both sites far east, buy nothing. -/
+theorem twoAutomaticColumns_iff :
+    TwoAutomaticColumns ↔ (Auto (-1) ∧ Auto 0) ∨ (Auto 0 ∧ Auto 1) := by
+  constructor
+  · rintro ⟨i, j, ij, reach, hi, hj⟩
+    by_cases h1 : 1 ≤ j
+    · exact Or.inr ⟨auto_of_le ij hi hj (by omega), auto_of_le ij hi hj h1⟩
+    · have hj0 : j = 0 := by omega
+      subst hj0
+      exact Or.inl ⟨auto_of_le ij hi hj (by omega), auto_of_le ij hi hj (by omega)⟩
+  · rintro (⟨h1, h0⟩ | ⟨h0, h1⟩)
+    · exact ⟨-1, 0, by omega, by omega, h1, h0⟩
+    · exact ⟨0, 1, by omega, by omega, h0, h1⟩
+
+/-- The antecedent forces the centre column to be automatic. -/
+theorem auto_center_of_twoAutomaticColumns (h : TwoAutomaticColumns) : Auto 0 := by
+  rcases twoAutomaticColumns_iff.mp h with ⟨_, h0⟩ | ⟨h0, _⟩
+  · exact h0
+  · exact h0
+
+/-- So the antecedent cannot hold once the centre column has no finite binary kernel. -/
+theorem not_twoAutomaticColumns_of_not_auto_center (h : ¬ Auto 0) : ¬ TwoAutomaticColumns :=
+  fun hA => h (auto_center_of_twoAutomaticColumns hA)
+
+/-- A failed finite binary kernel at the centre refutes the antecedent and settles Problem 1. -/
+theorem problem1_of_not_auto_center (h : ¬ Auto 0) : Problem1 :=
+  problem1_of_not_hasFiniteRadixKernel (by decide) h
+
 end Ruliology.CellularAutomata.Rule30AutomaticBridge
