@@ -1,5 +1,6 @@
 module
 public import Ruliology.CellularAutomata.Rule30Emulation
+public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30Window
 
 /-!
@@ -33,6 +34,7 @@ set_option autoImplicit false
 
 open Rule30Jen (rule)
 open Rule30Realization (evol conf realize)
+open Rule30LightCone (evol_window)
 
 /-- `E` reads only the cells from `-r` to `r`. -/
 def ReadsWithin {Y : Type} (r : Nat) (E : (Int → Bool) → Y) : Prop :=
@@ -47,16 +49,6 @@ theorem centerWord_eq {n : Nat} {x y : Int → Bool} (h : ∀ t, t < n → evol 
 
 theorem evol_after (x : Int → Bool) (t : Nat) (p : Int) : evol (evol x 1) t p = evol x (t + 1) p := by
   rw [Nat.add_comm, Rule30Emulation.evol_add]
-
-theorem evol_near : ∀ (t : Nat) (x y : Int → Bool) (p : Int),
-    (∀ i, p - t ≤ i → i ≤ p + t → x i = y i) → evol x t p = evol y t p
-  | 0, _, _, p, h => h p (by omega) (by omega)
-  | t + 1, x, y, p, h => by
-    show rule (evol x t (p - 1)) (evol x t p) (evol x t (p + 1)) =
-      rule (evol y t (p - 1)) (evol y t p) (evol y t (p + 1))
-    rw [evol_near t x y (p - 1) fun i h1 h2 => h i (by omega) (by omega),
-      evol_near t x y p fun i h1 h2 => h i (by omega) (by omega),
-      evol_near t x y (p + 1) fun i h1 h2 => h i (by omega) (by omega)]
 
 /-! ## A predecessor whose cell `j + 1` is white -/
 
@@ -228,10 +220,10 @@ theorem layer_of_dense (reads : ReadsWithin r E) (S : (Int → Bool) → Prop) {
     ∀ u v : Int → Bool, (∀ t, t < k → evol u t 0 = evol v t 0) → E u = E v := by
   refine layer_all (G := G) reads fun x => ?_
   obtain ⟨s, hs, near⟩ := dense x
-  rw [← reads (evol s 1) (evol x 1) fun i h1 h2 => evol_near 1 s x i fun q q1 q2 =>
+  rw [← reads (evol s 1) (evol x 1) fun i h1 h2 => evol_window (x := x) (x' := s) (t := 1) (p := i) fun q q1 q2 =>
       near q (by omega) (by omega),
     ← reads s x fun i h1 h2 => near i (by omega) (by omega),
-    ← centerWord_eq (x := s) (y := x) fun t ht => evol_near t s x 0 fun q q1 q2 =>
+    ← centerWord_eq (x := s) (y := x) fun t ht => evol_window (x := x) (x' := s) (t := t) (p := 0) fun q q1 q2 =>
       near q (by omega) (by omega)]
   exact law s hs
 
@@ -252,7 +244,7 @@ theorem center_is_layer (r k : Nat) (h : k ≤ r + 1) :
     ReadsWithin r (centerWord k) ∧
       ∀ x, centerWord k (evol x 1) = (fun (_ : List Bool) l => l.tail) (centerWord k x)
         (centerWord (k + 1) x) := by
-  refine ⟨fun x y near => centerWord_eq fun t ht => evol_near t x y 0 fun i h1 h2 =>
+  refine ⟨fun x y near => centerWord_eq fun t ht => evol_window (x := y) (x' := x) (t := t) (p := 0) fun i h1 h2 =>
     near i (by omega) (by omega), fun x => ?_⟩
   show (List.range k).map _ = ((List.range (k + 1)).map _).tail
   rw [List.range_succ_eq_map, List.map_cons, List.tail_cons, List.map_map]
