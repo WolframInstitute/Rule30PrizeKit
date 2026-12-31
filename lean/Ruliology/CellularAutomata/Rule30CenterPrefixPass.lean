@@ -439,20 +439,27 @@ private def allFuns : (n : Nat) → List (Fin n → Bool)
     (allFuns n).map (fun f i => if h : i.val < n then f ⟨i.val, h⟩ else false) ++
     (allFuns n).map (fun f i => if h : i.val < n then f ⟨i.val, h⟩ else true)
 
-/-- **Lower bound on arbitrary one-way passes:** any one-way pass with `S` states that reads
-`[-T, T]` and emits `[evol x 0 0, ..., evol x T 0]` must have `2 ^ T ≤ S`. -/
+/-- **Lower bound on arbitrary streaming position-dependent one-way passes:**
+any streaming pass with state space `Fin S`, position-dependent transition
+`step : Nat → Fin S → Bool → Fin S`, and on-the-fly output `emit : Nat → Fin S → Bool`
+that emits `evol x t 0` at step `T + t` (after reading `x(-T..t)`, without storing the
+output) must have `2 ^ T ≤ S` (`T` bits of memory). By left-permutivity, fixing the right
+half `[0, T]` makes `c(1..T)` injective on the `2^T` left halves `[-T, -1]`, so the
+state reached after reading `[-T, -1]` must distinguish all `2^T` left halves. -/
 theorem one_way_pass_states_ge {T S : Nat}
-    (step : Fin S → Bool → Fin S) (start : Fin S)
-    (out : Fin S → (Fin (T + 1) → Bool))
+    (step : Nat → Fin S → Bool → Fin S) (start : Fin S)
+    (emit : Nat → Fin S → Bool)
     (hcorr : ∀ x : Int → Bool, (∀ p : Int, p < -(T : Int) → x p = false) →
       ∀ t : Fin (T + 1),
-        out (List.foldl (fun s i => step s (x (Int.ofNat i - (T : Int))))
-          start (List.range (2 * T + 1))) t = evol x t.1 0) :
+        emit (T + t.1)
+          (List.foldl (fun s i => step i s (x (Int.ofNat i - (T : Int))))
+            start (List.range (T + t.1 + 1))) = evol x t.1 0) :
     2 ^ T ≤ S := by
   let enc (f : Fin T → Bool) : Int → Bool := fun p =>
     if h : 0 ≤ -(p + 1) ∧ (-(p + 1)).toNat < T then f ⟨(-(p + 1)).toNat, h.2⟩ else false
-  let stateAfterLeft (f : Fin T → Bool) : Fin S :=
-    List.foldl (fun s i => step s (enc f (Int.ofNat i - (T : Int)))) start (List.range T)
+  let run (f : Fin T → Bool) (k : Nat) : Fin S :=
+    List.foldl (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) start (List.range k)
+  let stateAfterLeft (f : Fin T → Bool) : Fin S := run f T
   have hex_least : ∀ (n : Nat) (f g : Fin n → Bool), f ≠ g →
       ∃ m : Nat, ∃ hm : m < n, f ⟨m, hm⟩ ≠ g ⟨m, hm⟩ ∧
         ∀ k < m, ∀ hk : k < n, f ⟨k, hk⟩ = g ⟨k, hk⟩ := by
@@ -508,19 +515,19 @@ theorem one_way_pass_states_ge {T S : Nat}
       exact hm_ne
     have hevol_ne := evol_ne_of_right_agree (m + 1) (-((m + 1 : Nat) : Int)) hagree hdiff_pt
     rw [show -((m + 1 : Nat) : Int) + ((m + 1 : Nat) : Int) = 0 by omega] at hevol_ne
-    have hsame_full :
-        List.foldl (fun s i => step s (enc f (Int.ofNat i - (T : Int)))) start (List.range (2 * T + 1)) =
-        List.foldl (fun s i => step s (enc g (Int.ofNat i - (T : Int)))) start (List.range (2 * T + 1)) := by
-      rw [show 2 * T + 1 = T + (T + 1) by omega, List.range_add, List.foldl_append, List.foldl_append]
-      change (List.map (fun x => T + x) (List.range (T + 1))).foldl
-          (fun s i => step s (enc f (Int.ofNat i - (T : Int)))) (stateAfterLeft f) =
-        (List.map (fun x => T + x) (List.range (T + 1))).foldl
-          (fun s i => step s (enc g (Int.ofNat i - (T : Int)))) (stateAfterLeft g)
+    have hsame_step : run f (T + (m + 1) + 1) = run g (T + (m + 1) + 1) := by
+      dsimp only [run]
+      rw [show T + (m + 1) + 1 = T + (m + 2) by omega, List.range_add,
+        List.foldl_append, List.foldl_append]
+      change (List.map (fun x => T + x) (List.range (m + 2))).foldl
+          (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) (stateAfterLeft f) =
+        (List.map (fun x => T + x) (List.range (m + 2))).foldl
+          (fun s i => step i s (enc g (Int.ofNat i - (T : Int)))) (stateAfterLeft g)
       rw [hfg]
       have hfold_eq : ∀ (l : List Nat) (s0 : Fin S),
           (∀ i ∈ l, T ≤ i) →
-          l.foldl (fun s i => step s (enc f (Int.ofNat i - (T : Int)))) s0 =
-          l.foldl (fun s i => step s (enc g (Int.ofNat i - (T : Int)))) s0 := by
+          l.foldl (fun s i => step i s (enc f (Int.ofNat i - (T : Int)))) s0 =
+          l.foldl (fun s i => step i s (enc g (Int.ofNat i - (T : Int)))) s0 := by
         intro l
         induction l with
         | nil => intro _ _; rfl
@@ -543,7 +550,9 @@ theorem one_way_pass_states_ge {T S : Nat}
     have hg_corr := hcorr (enc g) (fun p hp => by
       have hneg : ¬ (0 ≤ -(p + 1) ∧ (-(p + 1)).toNat < T) := by omega
       dsimp only [enc]; rw [dif_neg hneg]) ⟨m + 1, by omega⟩
-    rw [hsame_full] at hf_corr
+    change emit (T + (m + 1)) (run f (T + (m + 1) + 1)) = evol (enc f) (m + 1) 0 at hf_corr
+    change emit (T + (m + 1)) (run g (T + (m + 1) + 1)) = evol (enc g) (m + 1) 0 at hg_corr
+    rw [hsame_step] at hf_corr
     exact hevol_ne (hf_corr.symm.trans hg_corr)
   have hnodup_fin : ∀ (S : Nat) (l : List (Fin S)), l.Nodup → l.length ≤ S := by
     intro S
