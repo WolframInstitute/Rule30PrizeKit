@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30UnbalancedMirror
 public import Ruliology.CellularAutomata.Rule30CoincidentForks
+public import Ruliology.CellularAutomata.Rule30AutomaticBridge
 public import Ruliology.CellularAutomata.Rule30Certificates.WhiteInflowEleven
 public import Ruliology.CellularAutomata.Rule30Certificates.WhiteInflowTwelve
 public import Ruliology.CellularAutomata.Rule30Certificates.WhiteInflowThirteen
@@ -14,15 +15,19 @@ cell `i + b` with any function of the cells `i - b - 1, …, i + b - 1` is not e
 `x (i - b) ⊕ x (i + b)` repeats, and no XOR of a set of cells that reaches `b` places to the right and at most `b + 1` to the left.
 `Rule30UnbalancedMirror.xor_not_periodic` is the case without the cells `i - b - 1` and `i - b`, for every `P` and `b`.
 
+`not_periodic_of_dark` is the statement for every period and every `b ≥ 1`, if from some tick on no white diagonal of length `b - 1` or
+`b` ends at a white cell of column `i`.
+
 **Proof.** Compare two late ticks at the same place of the periods of the column and the XOR, whose rows agree nearer to `i` than `b`
 places. Column `i` has the same future. If the cells `i - b` differ, then by `Rule30CoincidentForks` the cells `i + b` differ and the
 cells from `i + b - 1` inward are white, one per tick, down to a white cell of column `i` after `b - 1` ticks. If they agree and the
 cells `i - b - 1` differ, one of the two rows has such a diagonal from `i + b` on, of length `b` (`west_agree_next`): going back from
 its end, the ORs of two neighboring cells differ at every tick, and the two cells before them are equal (`or_back`).
 
-Beside a column of period at most 13 with a black cell in it no white diagonal of length 59 ends at a white cell (`dark`): the search
-of `Rule30WhiteInflow` goes back from its end and finds no history. So both cells on the left agree, a repeating XOR gives the cell
-`i + b`, and `Rule30UnbalancedMirror.no_unbalanced` excludes this.
+Beside a column of period at most 13 with a black cell in it no white diagonal of length 59 ends at a white cell (`dark`): the
+search of `Rule30WhiteInflow` goes back from its end and finds no history. By computation 59 is the least such length: at period 13
+there are such diagonals of length 58, from right sides that need not come from a row with a leftmost black cell. So both cells on
+the left agree, a repeating XOR gives the cell `i + b`, and `Rule30UnbalancedMirror.no_unbalanced` excludes this.
 
 The proof does not extend to all periods: beside columns of period 36 there are white diagonals of every length
 (`Rule30WhiteDiagonalSearch.period_36`). No repeating column is excluded.
@@ -33,6 +38,7 @@ The proof does not extend to all periods: beside columns of period 36 there are 
 namespace Ruliology.CellularAutomata.Rule30FarFolds
 open Rule30Jen Rule30Realization Rule30FiniteConfigs Rule30CoincidentForks
 open Rule30WhiteInflow (Hist)
+open Rule30AutomaticBridge (eq_of_mod_eq)
 
 /-- The history of the row `x` from tick `t` on, with column `i` at `0`. -/
 def hist (x : Int → Bool) (i : Int) (t : Nat) : Nat → Int → Bool := fun k p => evol x (t + k) (i + p)
@@ -209,41 +215,28 @@ theorem dark {i : Int} {T P : Nat} (hP : 0 < P) (h13 : P ≤ 13) (hc : ∀ t, T 
         rw [show t - P + P = t by omega] at this
         rw [this]; exact ih (t - P) (by omega) (by omega)
 
-/-- **No relation with reach 60 or more.** If column `i` has a period `P ≤ 13` from some tick on and `b ≥ 60`, no function `g` of
-the cells `i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
-theorem far_not_periodic (i : Int) {P : Nat} (hP : 0 < P) (h13 : P ≤ 13) (hc : ∃ T, ∀ t, T ≤ t → evol x (t + P) i = evol x t i)
-    (b : Nat) (hb : 60 ≤ b) (g : (Int → Bool) → Bool)
-    (hg : ∀ u v : Int → Bool, (∀ p, i - b - 1 ≤ p → p < i + b → u p = v p) → g u = g v) :
+/-- **No relation without long white diagonals.** Let column `i` be eventually periodic, with any period, and `b ≥ 1`. If from some
+tick on no white diagonal of length `b - 1` or `b` ends at a white cell of the column, no function `g` of the cells
+`i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
+theorem not_periodic_of_dark (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (b : Nat) (hb : 1 ≤ b)
+    (hd : ∃ S, ∀ u, S ≤ u → ∀ n, n = b - 1 ∨ n = b → ¬ (hist x i u n 0 = false ∧ liveDiag (hist x i u) n))
+    (g : (Int → Bool) → Bool) (hg : ∀ u v : Int → Bool, (∀ p, i - b - 1 ≤ p → p < i + b → u p = v p) → g u = g v) :
     ¬ EventuallyPeriodic fun t => xor (g (evol x t)) (evol x t (i + b)) := by
-  obtain ⟨T, hc⟩ := hc
-  rintro ⟨S, q, hq, h⟩
+  intro h
+  obtain ⟨S, hd⟩ := hd
+  obtain ⟨T, q, hq, col, out⟩ := common_period hc h
   obtain ⟨n, rfl⟩ : ∃ n, b = n + 1 := ⟨b - 1, by omega⟩
-  refine Rule30UnbalancedMirror.no_unbalanced hlo hzero i ⟨T, P, hP, hc⟩ n
-    ⟨max S T, P * q, Nat.mul_pos hP hq, fun u v hu hv hm hw => ?_⟩
-  have repeats {f : Nat → Bool} {N Q : Nat} (hf : ∀ t, N ≤ t → f (t + Q) = f t) (d : Q ∣ P * q) :
-      ∀ u v, N ≤ u → N ≤ v → u % (P * q) = v % (P * q) → f u = f v := by
-    have up : ∀ m t, N ≤ t → f (t + Q * m) = f t := by
-      intro m
-      induction m with
-      | zero => intro t _; rfl
-      | succ m ih => intro t ht; rw [Nat.mul_succ, ← Nat.add_assoc, hf _ (by omega), ih t ht]
-    have go : ∀ u v, u ≤ v → N ≤ u → u % (P * q) = v % (P * q) → f u = f v := fun u v le hu e => by
-      obtain ⟨m, hm⟩ : Q ∣ v - u := Nat.dvd_trans d (Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq e.symm))
-      rw [← up m u hu, ← hm, Nat.add_sub_cancel' le]
-    intro u v hu hv e
-    rcases Nat.le_total u v with le | le
-    · exact go u v le hu e
-    · exact (go v u le hv e.symm).symm
+  refine Rule30UnbalancedMirror.no_unbalanced hlo hzero i hc n ⟨max S T, q, hq, fun u v hu hv hm hw => ?_⟩
   have center : ∀ r, evol x (u + r) i = evol x (v + r) i := fun r =>
-    repeats (f := fun t => evol x t i) hc (Nat.dvd_mul_right P q) (u + r) (v + r) (by omega) (by omega) (by rw [Nat.add_mod, hm, ← Nat.add_mod])
-  have west := west_agree center (fun p h1 h2 => hw p h1 h2) (dark hlo hzero hP h13 hc (by omega) (by omega))
+    eq_of_mod_eq (f := fun t => evol x t i) col (by omega) (by omega) (by rw [Nat.add_mod, hm, ← Nat.add_mod])
+  have west := west_agree center hw (hd u (by omega) n (by omega))
   have wide : ∀ p, i - (n + 1 : Nat) ≤ p → p < i + (n + 1 : Nat) → evol x u p = evol x v p := fun p h1 h2 => by
     by_cases e : p = i - (n + 1 : Nat)
     · rw [e]; exact west
     · exact hw p (by omega) (by omega)
-  have next := west_agree_next (by omega) center wide (dark hlo hzero hP h13 hc (by omega) (by omega))
-    (dark hlo hzero hP h13 hc (by omega) (by omega))
-  have key := repeats (f := fun t => xor (g (evol x t)) (evol x t (i + (n + 1 : Nat)))) (N := S) h (Nat.dvd_mul_left q P) u v (by omega) (by omega) hm
+  have next := west_agree_next hb center wide (hd u (by omega) _ (.inr rfl)) (hd v (by omega) _ (.inr rfl))
+  have key := eq_of_mod_eq (f := fun t => xor (g (evol x t)) (evol x t (i + (n + 1 : Nat)))) (T := T) out (m := u) (m' := v)
+    (by omega) (by omega) hm
   have inner : g (evol x u) = g (evol x v) := hg _ _ fun p h1 h2 => by
     by_cases e : p = i - (n + 1 + 1 : Nat)
     · rw [e]; exact next
@@ -251,6 +244,16 @@ theorem far_not_periodic (i : Int) {P : Nat} (hP : 0 < P) (h13 : P ≤ 13) (hc :
   simp only [inner] at key
   have east := Bool.xor_right_inj.1 key
   rwa [show i + ((n + 1 : Nat) : Int) = i + n + 1 by omega] at east
+
+/-- **No relation with reach 60 or more.** If column `i` has a period `P ≤ 13` from some tick on and `b ≥ 60`, no function `g` of
+the cells `i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
+theorem far_not_periodic (i : Int) {P : Nat} (hP : 0 < P) (h13 : P ≤ 13) (hc : ∃ T, ∀ t, T ≤ t → evol x (t + P) i = evol x t i)
+    (b : Nat) (hb : 60 ≤ b) (g : (Int → Bool) → Bool)
+    (hg : ∀ u v : Int → Bool, (∀ p, i - b - 1 ≤ p → p < i + b → u p = v p) → g u = g v) :
+    ¬ EventuallyPeriodic fun t => xor (g (evol x t)) (evol x t (i + b)) := by
+  obtain ⟨T, hc⟩ := hc
+  exact not_periodic_of_dark hlo hzero i ⟨T, P, hP, hc⟩ b (by omega)
+    ⟨T, fun u hu n hn => dark hlo hzero hP h13 hc hu (by omega)⟩ g hg
 end
 
 end Ruliology.CellularAutomata.Rule30FarFolds
