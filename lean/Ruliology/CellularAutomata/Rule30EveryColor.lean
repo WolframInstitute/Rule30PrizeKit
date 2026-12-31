@@ -15,9 +15,9 @@ Start from any row with a leftmost nonzero cell; nothing is assumed about its ri
   time, from `2 (q - k) - 1` consecutive ticks. `staircase` gives these pauses at one common place.
 * `period_ge`: every eventual period of a column is at least `2 q - 2`.
 
-So, for every `q ≥ 4`, no column has an eventual period `4` or `5`. For `q = 3` the bound is the known
-`Rule30ManyColors.period_ge_four`. For `q = 2` the first theorem only says that no column is eventually
-constant, which is `Rule30FiniteConfigs.no_column_eventually_constant`.
+So no column has an eventual period `2` or `3` for any `q ≥ 3`, nor `4` or `5` for any `q ≥ 4`. For
+`q = 2` the first theorem only says that no column is eventually constant, which is
+`Rule30FiniteConfigs.no_column_eventually_constant`.
 
 **Method.** Number the cells to the right of the column `0, 1, 2, ...`, the column being cell `0`.
 Along a diagonal to the right the color grows by one per step, except where the next two cells are

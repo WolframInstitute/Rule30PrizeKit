@@ -15,11 +15,13 @@ Consider the words `q - 2, q - 1, w, 0`, where `w` is nonempty with letters `0` 
 * `avoiding_not_periodic`: for every `q ≥ 2`, a column that shows no such word from some time on is
   not eventually periodic, with any period.
 * `periodic_shows_all`: equivalently, an eventually periodic column shows such words for ever.
-* `period_ge_four`: for every `q ≥ 3`, no column has eventual period 1, 2 or 3.
+
+`Rule30EveryColor` bounds the periods: every eventual period is at least `2 q - 2` (`period_ge`).
 
 For `q = 2` the condition only says that the column is not eventually constant, which is known
 (`Rule30FiniteConfigs.no_column_eventually_constant`), and `shows_two` derives it from there. For
-`q ≥ 3` it also excludes the periods 2 and 3, which are open for the center column of Rule 30.
+`q ≥ 3` it also excludes the periods 2 and 3, because the letters two and three places
+after `q - 2` are `0` or `q - 1`; for the center column of Rule 30 these periods are open.
 
 **Method for `q ≥ 3`** (`periodic_shows`). Beside a nonzero cell the right neighbor has no
 influence. So if a column repeats, and the zeros of the next column repeat at the times when the
@@ -359,26 +361,6 @@ theorem periodic_shows {q : Nat} (hq : 3 ≤ q) {x : Int → Nat} (h : LeftStart
       constructor
       · intro _; exact zero t (by omega) h0
       · intro _; exact zero (t + p) (by omega) (by rw [e1]; exact h0)
-
-/-- For every number `q ≥ 3` of colors, no column is eventually periodic with a period `p ≤ 3`. -/
-theorem period_ge_four {q : Nat} (hq : 3 ≤ q) {x : Int → Nat} (h : LeftStart q x) (i : Int) (p : Nat) (hp : 0 < p)
-    (h3 : p ≤ 3) (T : Nat) : ¬ ∀ t, T ≤ t → run q x (t + p) i = run q x t i := by
-  intro hc
-  obtain ⟨t, n, ht, hn, c1, c2, c3, c4⟩ := periodic_shows hq h i ⟨T, p, hp, hc⟩ T
-  simp only at c1 c2 c3 c4
-  have e := hc t ht
-  have c5 := c3 0 hn
-  rw [Nat.add_zero] at c5
-  match p, hp, h3 with
-  | 1, _, _ => omega
-  | 2, _, _ => omega
-  | 3, _, _ =>
-    rcases Nat.lt_or_ge 1 n with g | g
-    · have := c3 1 g
-      rw [show t + 2 + 1 = t + 3 by omega] at this
-      omega
-    · rw [show t + 2 + n = t + 3 by omega] at c4
-      omega
 
 /-! ### Two colors, and all numbers of colors together -/
 

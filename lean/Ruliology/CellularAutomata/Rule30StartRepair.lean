@@ -14,6 +14,8 @@ depend on the length `m`, nor on `c`.
   `k ≤ n` cells at the right end, or the next `k ≤ n` cells at the left end, are written. A list of
   different stuck rows on `m` cells has at most `2 ^ m / (n + 1)` members.
 * `repair`: a row that is not stuck has such a repair.
+* `not_stuck_of_le`: no row on `m ≥ 1` cells is stuck if `n ≥ m`, so every row on `m` cells is repaired by
+  at most `m` cells.
 
 **Method.** At most one column of a nonzero finite row is eventually periodic (Jen's theorem,
 `Rule30FiniteConfigs.periodic_column_unique`). A row on `m + n` cells contains `n + 1` windows of `m`
@@ -25,8 +27,8 @@ places in `2 ^ n` rows.
 
 **What this does not show.** It gives no single row with a center that never repeats, and nothing about
 the single black cell. It uses only that at most one column repeats, so the same proof works for
-Rules 90 and 150, where the center of the single cell does repeat. Whether one `n` repairs every row is
-not decided here.
+Rules 90 and 150, where the center of the single cell does repeat. Whether one `n` repairs every row, for
+all `m` at once, is not decided here.
 
 **Related work.** That at most one column of a finite row is eventually periodic is due to E. Jen, for
 Rules 30, 86, 90, 150, 154 and 210: *Aperiodicity in one-dimensional cellular automata*, Los Alamos
@@ -114,6 +116,18 @@ theorem no_overlap {n m d u : Nat} {c : Int} (hd : 0 < d) (hdn : d ≤ n) (hu : 
     exact not_stuck_zero (by omega) c h0
   · have := one_column (by omega) a b
     omega
+
+/-- **As many cells as the row has repair every row.** Two copies of a nonzero row side by side
+have two centers, `m` cells apart, and at most one of the two columns repeats. -/
+theorem not_stuck_of_le {n m w : Nat} (hm : 0 < m) (h : m ≤ n) (hw : w < 2 ^ m) (c : Int) :
+    ¬ Stuck n m c w := by
+  intro s
+  refine no_overlap (n := n) (m := m) (d := m) (u := w + 2 ^ m * w) (c := c) hm h ?_ ?_ ?_
+  · have := Nat.mul_le_mul_left (2 ^ m) (Nat.succ_le_of_lt hw)
+    rw [Nat.mul_succ, ← Nat.pow_add] at this
+    omega
+  · rwa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hw]
+  · rwa [Nat.add_mul_div_left _ _ (Nat.two_pow_pos m), Nat.div_eq_of_lt hw, Nat.zero_add]
 
 /-- The row on `m + n` cells with `w` in the window at place `k` and the digits of `j` around it. -/
 def place (m k j w : Nat) : Nat := j % 2 ^ k + 2 ^ k * (w + 2 ^ m * (j / 2 ^ k))
