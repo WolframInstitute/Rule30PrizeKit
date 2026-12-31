@@ -792,6 +792,7 @@ public import Ruliology.CellularAutomata.Rule30UndisturbedWords
 public import Ruliology.CellularAutomata.Rule30WhiteDiagonalSearch
 public import Ruliology.CellularAutomata.Rule30UndisturbedLists
 public import Ruliology.CellularAutomata.Rule30UndisturbedLevels
+public import Ruliology.CellularAutomata.Rule30ColumnPairs
 public import Ruliology.CellularAutomata.Rule30ColumnPeriods
 public import Ruliology.CellularAutomata.Rule30BlackRunLimit
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
