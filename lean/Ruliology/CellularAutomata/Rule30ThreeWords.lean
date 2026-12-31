@@ -1,6 +1,7 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30FastImage
+public import Ruliology.CellularAutomata.Rule30Certificates.ThreeWords000
+public import Ruliology.CellularAutomata.Rule30Certificates.ThreeWords111
 public import Ruliology.CellularAutomata.Rule30CenterLayer
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 
@@ -26,7 +27,8 @@ Method: the tree of all center columns that have not yet read the word. The left
 exactly (a natural), since it starts white and is driven by the column. The first `K` cells right
 of the column are a set of strips (a bit mask); the cell right of the strip is free at every tick, so
 every right half is covered. `limage` is a light bit-parallel image of a strip set, next to
-`Rule30FastImage.fimage`. The kernel checks the trees (`decide +kernel`).
+`Rule30FastImage.fimage`. The checker and the trees are in `Rule30Certificates.ThreeWords`, the two large
+trees in `ThreeWords111` and `ThreeWords000`.
 
 Limits. Each word is read at least once, not again and again. With other left halves the
 statement fails: beside a periodic left half some right halves make the center alternate
@@ -53,9 +55,6 @@ open Rule30FastImage (testBit_fullSet bm testBit_bm off leftOn testBit_off testB
 
 /-- Bit `i` of `L` is the cell `-(i + 1)`. -/
 def LEnc (y : Int → Bool) (L : Nat) : Prop := ∀ i : Nat, L.testBit i = y (-(i : Int) - 1)
-
-/-- One tick of the left half beside a column whose cell is `c`. -/
-def leftStep (c : Bool) (L : Nat) : Nat := (L >>> 1) ^^^ (L ||| ((L <<< 1) ||| c.toNat))
 
 /-- One tick of rule 30. -/
 def tick (y : Int → Bool) (p : Int) : Bool := rule (y (p - 1)) (y p) (y (p + 1))
@@ -98,24 +97,7 @@ theorem stripStep_enc {K : Nat} {y : Int → Bool} {r : Nat} (h : REnc K y r) :
 theorem exists_strip (y : Int → Bool) (K : Nat) : ∃ r, REnc K y r :=
   Rule30CenterLayer.exists_bits (fun k => y ((k : Int) + 1)) K
 
-/-! ## A light strip image
-
-The kit's `fimage` is sound but keeps too many large intermediate numbers for the many images needed
-here. The same sweep on two tables of `2 ^ K` bits: `Lo` and `Hi` are the strips whose old cell
-`k + 1` is white or black. -/
-
-def lsweep (K : Nat) (a : Bool) : Nat → Nat → Nat → Nat
-  | 0, Lo, Hi => Lo ||| Hi
-  | k + 1, Lo, Hi =>
-    let A := Lo &&& off K k
-    let B := Hi &&& off K k
-    let C := ((Lo ||| Hi) >>> 2 ^ k) &&& off K k
-    let X := (A ^^^ B) &&& leftOn K a k
-    let Y := C &&& leftOn K a k
-    lsweep K a k ((A ^^^ X) ||| ((B ^^^ X) <<< 2 ^ k)) (Y ||| ((C ^^^ Y) <<< 2 ^ k))
-
-/-- All successors of the strips in `S`, for both values of the cell right of the strip. -/
-def limage (K : Nat) (a : Bool) (S : Nat) : Nat := lsweep K a K S S
+/-! ## The light strip image is sound -/
 
 /-- Bits of an index once the cells `k, …, K - 1` hold the new strip. -/
 def LSpec (K k r s x : Nat) : Prop :=
@@ -287,9 +269,6 @@ theorem testBit_hist (c : Nat → Bool) : ∀ t i, i ≤ t → (hist c t).testBi
     · rw [ite_eq_right h0, testBit_hist c t (i - 1) (by omega)]
       congr 1; omega
 
-/-- Stop when the last `k` letters are the binary digits of `v`. -/
-def stop (k v h : Nat) : Bool := h % 2 ^ k == v && Nat.ble (2 ^ k) h
-
 theorem stop_spec {c : Nat → Bool} {k v t : Nat} (h : stop k v (hist c t) = true) :
     k ≤ t + 1 ∧ ∀ i, i < k → c (t - i) = v.testBit i := by
   unfold stop at h
@@ -304,21 +283,7 @@ theorem stop_spec {c : Nat → Bool} {k v t : Nat} (h : stop k v (hist c t) = tr
   rw [← h1', Nat.testBit_mod_two_pow, testBit_hist c t i (by omega)]
   simp [hi]
 
-/-! ## The checker -/
-
-/-- The tree of columns that have not yet read the word `(k, v)`. `n` is the number of ticks left. -/
-def closes (K k v : Nat) : Nat → Nat → Bool → Nat → Nat → Bool
-  | 0, _, _, S, h => stop k v h || S == 0
-  | n + 1, L, c, S, h =>
-    stop k v h || S == 0 ||
-      match c with
-      | true => closes K k v n (leftStep true L) (!L.testBit 0) (limage K true S)
-          (2 * h + (!L.testBit 0).toNat)
-      | false =>
-        closes K k v n (leftStep false L) (L.testBit 0) (limage K false (S &&& off K 0))
-          (2 * h + (L.testBit 0).toNat) &&
-        closes K k v n (leftStep false L) (!L.testBit 0) (limage K false (S &&& bm 0 K))
-          (2 * h + (!L.testBit 0).toNat)
+/-! ## The checker is sound -/
 
 theorem tick_zero (y : Int → Bool) {L r K : Nat} (hK : 0 < K) (hL : LEnc y L) (hr : REnc K y r) :
     tick y 0 = xor (L.testBit 0) (y 0 || r.testBit 0) := by
@@ -411,20 +376,6 @@ theorem reads {K k v n : Nat} (hK : 0 < K)
   rw [← this]
   show evol x _ 0 = evol x _ 0
   congr 1; omega
-
-/-! ## The eight trees -/
-
-theorem c110 : closes 5 3 6 2 0 true (fullSet 5) 3 = true := by decide +kernel
-theorem c101 : closes 5 3 5 6 0 true (fullSet 5) 3 = true := by decide +kernel
-theorem c100 : closes 6 3 4 9 0 true (fullSet 6) 3 = true := by decide +kernel
-theorem c001 : closes 6 3 1 12 0 true (fullSet 6) 3 = true := by decide +kernel
-theorem c010 : closes 6 3 2 14 0 true (fullSet 6) 3 = true := by decide +kernel
-theorem c011 : closes 7 3 3 28 0 true (fullSet 7) 3 = true := by decide +kernel
-
-set_option Elab.async false
-
-theorem c111 : closes 17 3 7 212 0 true (fullSet 17) 3 = true := by decide +kernel
-theorem c000 : closes 16 3 0 281 0 true (fullSet 16) 3 = true := by decide +kernel
 
 /-! ## The theorems -/
 
