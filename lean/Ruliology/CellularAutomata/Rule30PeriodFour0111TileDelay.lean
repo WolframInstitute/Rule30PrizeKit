@@ -213,7 +213,7 @@ theorem block_sound {x : Nat → Bool} {n p : Nat} (h : Window x (4 * n) p) :
   rw [show wordAt w0111 (4 * n + 1 + 1 + 1) = true from w 3] at h4
   exact ⟨_, _, _, _, h4⟩
 
-private theorem mem_bools (a : Bool) : a ∈ bools := by cases a <;> decide
+theorem mem_bools (a : Bool) : a ∈ bools := by cases a <;> decide
 
 private theorem window_read {x : Nat → Bool} {n p : Nat} (h : Window x (4 * n) p) :
     read x n = decide (p % 2 = 1) := by
@@ -259,7 +259,8 @@ theorem wait {x : Nat → Bool} (m : Nat) : ∀ {n p : Nat}, Window x (4 * n) p 
 def LateAt (x : Nat → Bool) (m : Nat) : Prop :=
   ∃ q, Late q = true ∧ q < 64 ∧ ∀ i, i < 6 → q.testBit i = drv (wordAt w0111) x (4 * m) (i + 1)
 
-private theorem exists_bits (f : Nat → Bool) (n : Nat) :
+/-- A number below `2 ^ n` with prescribed bits. -/
+theorem exists_bits (f : Nat → Bool) (n : Nat) :
     ∃ q, q < 2 ^ n ∧ ∀ i, i < n → q.testBit i = f i := by
   induction n with
   | zero => exact ⟨0, by decide, fun i hi => absurd hi (Nat.not_lt_zero i)⟩

@@ -46,7 +46,7 @@ open.
 namespace Ruliology.CellularAutomata.Rule30PeriodFour0111TileStacks
 
 open Rule30Jen (rule cell)
-open Rule30Ether (wordAt w0111 drv drv_init drv_col0)
+open Rule30Ether (wordAt w0111 wordAt_period drv drv_init drv_col0)
 open Rule30StripTrees (next force force_eq)
 open Rule30FallingTrees Rule30Certificates
 open Rule30Certificates.TileStacks (form tree)
@@ -295,9 +295,6 @@ theorem all_white : Passes form 157 tree [false] :=
 /-- The row at block `n`, with the center at site `0`. -/
 def row (x : Nat → Bool) (n : Nat) : Nat → Bool := drv (wordAt w0111) x (4 * n)
 
-private theorem word_add (n t : Nat) : wordAt w0111 (4 * n + t) = wordAt w0111 t := by
-  unfold wordAt; rw [show (4 * n + t) % 4 = t % 4 by omega]
-
 theorem drv_row (x : Nat → Bool) (n : Nat) : ∀ t p,
     drv (wordAt w0111) (row x n) t p = drv (wordAt w0111) x (4 * n + t) p := by
   intro t
@@ -305,12 +302,12 @@ theorem drv_row (x : Nat → Bool) (n : Nat) : ∀ t p,
   | zero =>
     intro p
     cases p with
-    | zero => rw [drv_col0, drv_col0, word_add]
+    | zero => rw [drv_col0, drv_col0, Nat.add_comm (4 * n), wordAt_period]
     | succ p => exact drv_init _ _ _ (by omega)
   | succ t ih =>
     intro p
     cases p with
-    | zero => rw [drv_col0, drv_col0, word_add]
+    | zero => rw [drv_col0, drv_col0, Nat.add_comm (4 * n), wordAt_period]
     | succ p =>
       change rule (drv _ _ t p) (drv _ _ t (p + 1)) (drv _ _ t (p + 2)) =
         rule (drv _ _ (4 * n + t) p) (drv _ _ (4 * n + t) (p + 1)) (drv _ _ (4 * n + t) (p + 2))
@@ -339,7 +336,8 @@ private theorem next_strip (x : Nat → Bool) (t : Nat) :
   | succ p => rfl
 
 theorem strip_succ (x : Nat → Bool) (n : Nat) : strip x (n + 1) = fourth (strip x n) := by
-  have w (i : Nat) := word_add n i
+  have w (i : Nat) : wordAt w0111 (4 * n + i) = wordAt w0111 i := by
+    rw [Nat.add_comm (4 * n), wordAt_period]
   change (fun p => drv (wordAt w0111) x (4 * n + 1 + 1 + 1 + 1) (p + 1)) = _
   rw [next_strip, next_strip, next_strip, next_strip, show wordAt w0111 (4 * n) = false from w 0,
     show wordAt w0111 (4 * n + 1) = true from w 1, show wordAt w0111 (4 * n + 1 + 1) = true from w 2,
@@ -476,9 +474,6 @@ private theorem breaks_check : ((List.range 32).all fun j => bools.all fun a => 
       !Nat.beq (Rule30PeriodFour0111TileDelay.block a b c d (50 + 128 * (2 * j + 1)) % 128) 50) = true := by
   decide +kernel
 
-private theorem mem_bools (a : Bool) : a ∈ Rule30PeriodFour0111TileDelay.bools := by
-  cases a <;> decide
-
 private theorem bits_eq {p : Nat} {y : Nat → Bool} (h : Block y 0 false)
     (w : ∀ i, i < 7 → p.testBit i = y (i + 1)) : p % 128 = 50 := by
   apply Nat.eq_of_testBit_eq
@@ -493,23 +488,11 @@ private theorem bits_eq {p : Nat} {y : Nat → Bool} (h : Block y 0 false)
     simp only [g, decide_false, Bool.false_and]
     exact (Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (by decide) le)).symm
 
-private theorem exists_window (x : Nat → Bool) (t : Nat) : ∀ n, ∃ q, q < 2 ^ n ∧
-    ∀ i, i < n → q.testBit i = drv (wordAt w0111) x t (i + 1)
-  | 0 => ⟨0, by decide, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-  | n + 1 => by
-    obtain ⟨q, hq, h⟩ := exists_window x t n
-    refine ⟨2 ^ n * (drv (wordAt w0111) x t (n + 1)).toNat + q, ?_, fun i hi => ?_⟩
-    · rw [Nat.pow_succ]; cases drv (wordAt w0111) x t (n + 1) <;> simp <;> omega
-    · rw [Nat.testBit_two_pow_mul_add _ hq]
-      split
-      · next g => exact h i g
-      · rw [show i = n by omega, Nat.sub_self]; cases drv (wordAt w0111) x t (n + 1) <;> rfl
-
 /-- If the cell behind the block is black, the block is gone one block later. -/
 theorem breaks {x : Nat → Bool} {n : Nat} (h : Block (row x n) 0 false) (black : row x n 8 = true) :
     ¬ Block (row x (n + 1)) 0 false := by
   intro g
-  obtain ⟨p, hp, w⟩ := exists_window x (4 * n) 13
+  obtain ⟨p, hp, w⟩ := exists_bits (fun i => drv (wordAt w0111) x (4 * n) (i + 1)) 13
   have low := bits_eq h fun i hi => w i (by omega)
   have odd : p.testBit 7 = true := by rw [w 7 (by decide)]; exact black
   rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq] at odd
