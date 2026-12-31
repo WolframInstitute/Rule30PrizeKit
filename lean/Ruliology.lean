@@ -581,6 +581,7 @@ public import Ruliology.CellularAutomata.Rule30OpenEastCapture
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
+public import Ruliology.CellularAutomata.Rule30KernelLineTransfer
 public import Ruliology.CellularAutomata.Rule30LeftKernelTransfer
 public import Ruliology.CellularAutomata.Rule30BackwardKernelTransfer
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
