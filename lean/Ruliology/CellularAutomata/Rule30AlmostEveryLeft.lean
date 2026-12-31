@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30MaskedForkRate
 public import Ruliology.CellularAutomata.Rule30JointCapacity
+public import Ruliology.CellularAutomata.Rule30Rule210Clock
 
 /-!
 # Almost every left half of Rule 30 excludes a periodic center column
@@ -703,22 +704,18 @@ theorem all_rows_not_null : ¬ Null fun _ => True := by
 
 /-! ## Contrast: rule 90 -/
 
-/-- Rule 90: the new cell is the exclusive or of the two neighbors. -/
-def evol90 (x : Int → Bool) : Nat → Int → Bool
-  | 0, p => x p
-  | t + 1, p => xor (evol90 x t (p - 1)) (evol90 x t (p + 1))
-
+open Rule30Rule210Clock (run90) in
 /-- For rule 90 EVERY left half has a right half (its mirror image) that keeps the center white for ever. -/
 theorem rule90_mirror (l : Nat → Bool) :
-    ∃ x : Int → Bool, (∀ n : Nat, x (-(n + 1)) = l n) ∧ ∀ t, evol90 x t 0 = false := by
+    ∃ x : Int → Bool, (∀ n : Nat, x (-(n + 1)) = l n) ∧ ∀ t, run90 x t 0 = false := by
   let x : Int → Bool := fun p => if p = 0 then false else l (p.natAbs - 1)
-  have sym : ∀ t p, evol90 x t (-p) = evol90 x t p := by
+  have sym : ∀ t p, run90 x t (-p) = run90 x t p := by
     intro t
     induction t with
-    | zero => intro p; simp only [evol90, x, Int.natAbs_neg, Int.neg_eq_zero]
+    | zero => intro p; simp only [run90, x, Int.natAbs_neg, Int.neg_eq_zero]
     | succ t ih =>
       intro p
-      simp only [evol90]
+      simp only [run90]
       rw [show -p - 1 = -(p + 1) by omega, show -p + 1 = -(p - 1) by omega, ih, ih, Bool.xor_comm]
   refine ⟨x, fun n => ?_, fun t => ?_⟩
   · have a : -((n : Int) + 1) ≠ 0 := by omega
@@ -728,7 +725,7 @@ theorem rule90_mirror (l : Nat → Bool) :
     | zero => rfl
     | succ t =>
       have := sym t 1
-      simp only [evol90]
+      simp only [run90]
       rw [show (0 : Int) - 1 = -1 by omega, show (0 : Int) + 1 = 1 by omega, this, Bool.xor_self]
 
 end Ruliology.CellularAutomata.Rule30AlmostEveryLeft
