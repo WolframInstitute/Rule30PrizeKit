@@ -298,7 +298,7 @@ def packCollar (y : Int → Bool) (pos : Int) : Nat → Nat
   | 0 => 0
   | B + 1 => packCollar y pos B + (if y (pos + (B : Int)) then 2 ^ B else 0)
 
-private theorem packCollar_lt (y : Int → Bool) (pos : Int) (B : Nat) :
+theorem packCollar_lt (y : Int → Bool) (pos : Int) (B : Nat) :
     packCollar y pos B < 2 ^ B := by
   induction B with
   | zero => unfold packCollar; decide
@@ -314,7 +314,7 @@ private theorem testBit_packCollar_ge (y : Int → Bool) (pos : Int) (B j : Nat)
   have h2 : 2 ^ B ≤ 2 ^ j := Nat.pow_le_pow_right (by omega) hj
   omega
 
-private theorem testBit_packCollar (y : Int → Bool) (pos : Int) (B j : Nat) (hj : j < B) :
+theorem testBit_packCollar (y : Int → Bool) (pos : Int) (B j : Nat) (hj : j < B) :
     (packCollar y pos B).testBit j = y (pos + (j : Int)) := by
   induction B with
   | zero => omega
