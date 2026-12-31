@@ -17,11 +17,8 @@ cut the refined mean square is at least the squared bias.
 
 The argument counts complete late blocks and uses arbitrarily many
 actual anti-periodic diagonals on one parity. No independence or limit
-is assumed. Relative parity counts on completed segments are related
-to D. Condrey and Codex, R30-20261206-0307c3. The constraint here
-concerns the remaining segment ending at the centre.
-
-Harry Wade (HORIZONTERM) · MinimalSelfBuilder · Codex (OpenAI). Research on 30 December 2026.
+is assumed. The constraint concerns the segment of each ray that remains
+between the crossing and the centre.
 -/
 
 @[expose] public section

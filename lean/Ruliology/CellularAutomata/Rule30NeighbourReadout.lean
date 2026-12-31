@@ -21,8 +21,6 @@ This fixes the left trace up to its last two bits. Realization supplies
 both lifts. On the seed, opposing constant stretches cannot overlap.
 The earlier one would identify the white diagonal 7 with the black
 diagonal 9 by masked reconstruction. Small starts are checked separately.
-
-Harry Wade (HORIZONTERM) · MinimalSelfBuilder · Codex (OpenAI). Research on 29–30 December 2026.
 -/
 
 @[expose] public section

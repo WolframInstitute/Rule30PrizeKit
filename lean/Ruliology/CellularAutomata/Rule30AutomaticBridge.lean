@@ -13,21 +13,12 @@ for every `b ≥ 2`.
 
 * `eventuallyPeriodic_hasFiniteRadixKernel`: `EventuallyPeriodic f → HasFiniteRadixKernel b hb f`.
 * `not_eventuallyPeriodic_of_not_hasFiniteRadixKernel`: the contrapositive.
-* `problem1_of_not_hasFiniteRadixKernel`: for `center`, no finite binary kernel gives `Problem1`.
+* `problem1_of_not_hasFiniteRadixKernel`: for `center`, no finite base-`b` kernel for some
+  `b ≥ 2` gives `Problem1`.
 
 It does not settle Problem 1, and the converse fails: `IsAutomatic` does not imply
 `EventuallyPeriodic` (Thue-Morse, `Rule30TwoKernelCartier`). A finite binary kernel for `center`
 would be compatible with Problem 1; only the failure of one is decisive.
-
-The second half turns a finite binary kernel into a machine, and gives the hierarchy consequence in
-the literal form of Problem 3. The hierarchy itself is already in the kit, in the stronger
-`n^o(1)` form: `Rule30Problem3Bounds.problem1_of_problem3Robust` proves `Problem3Robust → Problem1`,
-whose classical contrapositive is "an eventually periodic centre refutes `Problem3Robust`", and it
-proves it directly from the periodicity through `lsbPeriodicMachine`. The route here reaches the
-same machine through the automaticity bridge; it stops at the literal `Problem3` because the
-`n^o(1)` form needs `Rule30Problem3Bounds.exists_bitLen_succ_pow_le`, and that module does not
-build in a 2 GB sandbox (`Rule30BlackRuns` is killed with exit 137). None of this is progress on
-Problem 1 or Problem 3.
 
 Construction: below `T` the state is the time itself, and from `T` on it is the phase
 `T + n % P`. The digit map `n ↦ n * b + d` then acts on the finite set `Fin (T + P)`, and the
@@ -163,7 +154,7 @@ theorem eventuallyPeriodic_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b) {f : Na
     (h : EventuallyPeriodic f) : HasFiniteRadixKernel b hb f :=
   (kernel_iff hb).mpr (eventuallyPeriodic_automatic hb h)
 
-/-- **Contrapositive.** A sequence with no finite binary kernel is not eventually periodic. -/
+/-- **Contrapositive.** A sequence with no finite base-`b` kernel is not eventually periodic. -/
 theorem not_eventuallyPeriodic_of_not_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b)
     {f : Nat → Bool} (h : ¬ HasFiniteRadixKernel b hb f) : ¬ EventuallyPeriodic f :=
   fun hep => h (eventuallyPeriodic_hasFiniteRadixKernel hb hep)

@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30LightCone
 public import Ruliology.CellularAutomata.Rule30Prize
 public import Ruliology.CellularAutomata.Rule30Realization
@@ -27,8 +28,12 @@ by the same `T`: the pass does not widen its input as it goes, and it does not m
   output depends only on its first `j` inputs therefore cannot emit the value at time `t` before it
   has read position `t`; it needs `t + T + 1` cells in hand for `evol x t 0`, and all `2 T + 1` for
   the last output.
-* `pass_beats_per_cell`: the one-pass route costs `2 T + 1` reads for the whole prefix, against
-  `(T + 1) ^ 2` for reading one cell at a time from the widening windows `[-t, t]`.
+* `one_way_pass_states_ge`: **every one-way pass needs `T` bits.** A machine that reads the same
+  window once from left to right, with steps that may depend on the position, and whose state after
+  the position `t` gives the value at time `t`, has at least `2 ^ T` states. So the memory of the
+  best pass is between `T` and `2 (T + 1)` bits. The step behind it is `left_half_states_ge`: the
+  values at the times `1, …, T` determine the cells at `-1, …, -T` one after the other, so the state
+  after the left half differs for each of the `2 ^ T` left halves.
 
 **Method.** `evol x t p` depends only on the initial cells `[p - t, p + t]`
 (`Rule30LightCone.evol_window`). The pass keeps the two most recent *diagonals* of the light cone:
@@ -44,9 +49,9 @@ in one pass. `Rule30Diagonals` reads the pattern along the two edges of the cone
 pass carries diagonals *across* the cone, indexed by time.
 
 **What is not claimed.** Nothing here bears on Problems 1, 2 or 3: the pass computes the column, it
-does not bound its period, its density or the effort of computing one of its cells. No lower bound
-on the state of an arbitrary pass is proved; `no_prefix_reader` bounds the *input* a pass must have
-read, not its memory.
+does not bound its period, its density or the effort of computing one of its cells.
+`no_prefix_reader` bounds the input that a pass must have read, and `one_way_pass_states_ge` bounds
+its memory.
 -/
 
 @[expose] public section
@@ -143,21 +148,6 @@ def sweep (T : Nat) (x : Int → Bool) : List Bool :=
 def emitted (T : Nat) (x : Int → Bool) (k : Nat) : List Bool :=
   if T ≤ k then ((List.range (k - T)).map (fun t => evol x t 0)).reverse else []
 
-/-- A row with no black cell left of `-T` is white on every cell whose light cone lies there. -/
-theorem evol_eq_false_of_left_white {x : Int → Bool} {T : Nat}
-    (hx : ∀ p : Int, p < -(T : Int) → x p = false) :
-    ∀ (t : Nat) (p : Int), p + (t : Int) < -(T : Int) → evol x t p = false := by
-  intro t
-  induction t with
-  | zero =>
-    intro p hp
-    exact hx p (by simpa using hp)
-  | succ t ih =>
-    intro p hp
-    show rule (evol x t (p - 1)) (evol x t p) (evol x t (p + 1)) = false
-    rw [ih (p - 1) (by omega), ih p (by omega), ih (p + 1) (by omega)]
-    rfl
-
 /-- **The state invariant.** After `k` steps the pass holds the two most recent diagonals of the
 light cone — entry `t` is `evol x t (q - 1 - t)` and `evol x t (q - 2 - t)` for `q = k - T`, the
 position it reads next — and it has emitted the prefix of length `k - T`. -/
@@ -173,14 +163,14 @@ theorem init_inv (T : Nat) (x : Int → Bool) (hx : ∀ p : Int, p < -(T : Int) 
     Inv T x 0 (init T) := by
   refine ⟨by simp [init], by simp [init], ?_, ?_, by simp [init, emitted]⟩
   · intro t ht
-    have hp : ((0 : Int) - (T : Int) - 1 - (t : Int)) + (t : Int) < -(T : Int) := by omega
-    have h := evol_eq_false_of_left_white hx t ((0 : Int) - (T : Int) - 1 - (t : Int)) hp
+    have h := Rule30FiniteConfigs.evol_eq_false_of_lt hx t ((0 : Int) - (T : Int) - 1 - (t : Int))
+      (by omega)
     rw [show (init T).prev1 = List.replicate (T + 1) false from rfl, List.getElem?_replicate,
       ite_eq_left (show t < T + 1 by omega), Option.some.injEq]
     exact h.symm
   · intro t ht
-    have hp : ((0 : Int) - (T : Int) - 2 - (t : Int)) + (t : Int) < -(T : Int) := by omega
-    have h := evol_eq_false_of_left_white hx t ((0 : Int) - (T : Int) - 2 - (t : Int)) hp
+    have h := Rule30FiniteConfigs.evol_eq_false_of_lt hx t ((0 : Int) - (T : Int) - 2 - (t : Int))
+      (by omega)
     rw [show (init T).prev2 = List.replicate (T + 1) false from rfl, List.getElem?_replicate,
       ite_eq_left (show t < T + 1 by omega), Option.some.injEq]
     exact h.symm
@@ -406,6 +396,7 @@ theorem no_prefix_reader (T t : Nat) (ht : t ≤ T) (F : List Bool → Bool) :
   have h1 := hF x hx
   rw [hsame, hF x' hx'] at h1
   exact hdiff h1.symm
+
 /-- The row with the cells `l 0, l 1, …` at the positions `-1, -2, …` and `r 0, r 1, …` at
 `0, 1, …`. -/
 def join (l r : Nat → Bool) (p : Int) : Bool := if p < 0 then l (-p - 1).toNat else r p.toNat

@@ -19,8 +19,6 @@ A seven-cell truth table proves the invariant. Cancelling the centre's
 contribution to the six changes gives a reduced record. Only the zero
 reduced record can hide the current marker. Consecutive reduced zeros force the marker
 to persist, giving an exact signed sum even on a clipped interval.
-
-Harry Wade (HORIZONTERM) · MinimalSelfBuilder · Codex (OpenAI). Research on 30 December 2026.
 -/
 
 @[expose] public section

@@ -104,10 +104,6 @@ theorem linear_depth_of_finiteKernel {b : Nat} (hb : 0 < b) (h : FiniteKernel b 
 
 /-! ### Bases that are powers of two -/
 
-/-- `Rule30RightPeriods.PerF.gcd` for eventual periods: `Rule30KernelLineTransfer.evPer_gcd`. -/
-theorem evPer_gcd {f : Nat → Bool} {p q : Nat} (hp : EvPer f p) (hq : EvPer f q) :
-    EvPer f (Nat.gcd p q) := Rule30KernelLineTransfer.evPer_gcd hp hq
-
 /-- **Sublinear left periods exclude a finite kernel in every base `2^v`.** The hypothesis `h`,
 common eventual periods of `D 0, …, D l` that are `o(l)` along a subsequence, is open. -/
 theorem not_finiteKernel_two_pow_of_left_periods
