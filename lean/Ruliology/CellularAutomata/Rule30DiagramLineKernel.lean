@@ -41,7 +41,7 @@ divide: `x + p r = b^k m' + r'` and `y + q r = b^k n' + s'` with `r', s' < b^k`.
 
 for the member `g` of `L` that is the kernel element `(k, r', s')`. So every slice is one of the
 functions `n ↦ g (p n + m') (q n + n')` with `g` in `L`, `m' ≤ x + p` and `n' ≤ y + q`. The centre
-column is the line `x = y = 0`, `p = q = 1`. The step from Problem 3 is
+column is the western column `c = 0`, the line `x = y = 0`, `p = q = 1`. The step from Problem 3 is
 `Rule30UniversalRadixAutomaticity.problem3_hierarchy_excludes_all_radix_automatic_and_kernels`.
 For `dilation`, each kernel element `(e, 0, 0)` is a member of the finite list `L`, so two
 exponents share a member (`Rule30NoGroupCover.pigeon_le`).
@@ -129,20 +129,6 @@ theorem isRadixAutomatic_line {b : Nat} (hb : 2 ≤ b) {a : Nat → Nat → Bool
   (finite_radix_kernel_characterization_for_all_bases b hb _).1.2
     (finiteRadixKernel_line hb h x y p q)
 
-/-- The centre column is the main diagonal of the diagram. -/
-theorem center_line : (fun t => diagram (0 + 1 * t) (0 + 1 * t)) = center := by
-  funext t
-  show diagram (0 + 1 * t) (0 + 1 * t) = cell t 0
-  rw [Nat.zero_add, Nat.one_mul]
-  exact diagram_center t
-
-/-- **A finite kernel of the diagram gives a finite kernel of the centre column.** -/
-theorem finiteRadixKernel_center {b : Nat} (hb : 2 ≤ b) (h : FiniteKernel b diagram) :
-    HasFiniteRadixKernel b hb center := by
-  have h1 := finiteRadixKernel_line hb h 0 0 1 1
-  rw [center_line] at h1
-  exact h1
-
 /-- A column west of the centre is a line of the diagram. -/
 theorem west_line (c : Nat) :
     (fun t => diagram (0 + 1 * t) (c + 1 * t)) = fun t => cell t (-(c : Int)) := by
@@ -168,6 +154,12 @@ theorem finiteRadixKernel_west_column {b : Nat} (hb : 2 ≤ b) (h : FiniteKernel
   have h1 := finiteRadixKernel_line hb h 0 c 1 1
   rw [west_line c] at h1
   exact h1
+
+/-- **A finite kernel of the diagram gives a finite kernel of the centre column**: the western
+column `c = 0`. -/
+theorem finiteRadixKernel_center {b : Nat} (hb : 2 ≤ b) (h : FiniteKernel b diagram) :
+    HasFiniteRadixKernel b hb center :=
+  finiteRadixKernel_west_column hb h 0
 
 /-- **A finite kernel of the diagram gives a finite kernel of every eastern column**, read from
 the time `c`. -/

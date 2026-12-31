@@ -1,21 +1,32 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30NoGroupCover
 public import Ruliology.CellularAutomata.Rule30WhiteDiagonalGaps
 
 /-!
-# Rule 30: a finite kernel bounds the doubling depths and fixes their leading digits
+# Rule 30: a finite kernel gives the doubling depths one linear recurrence, and a ceiling
 
 `Rule30DiagramAutomaticity` leaves open whether the space-time diagram of the single black cell,
 `diagram t j = cell t (t - j)`, is automatic in a base `2^v`. It shows that a finite `2^v`-kernel
 bounds the doubling depths `d n` (`Rule30ConeCube.d`, the depth of the first black cell left of the
 right edge of row `2^n`) from below, `2^k ≤ d (k + E)`, and the kit bounds them from above by the
-light cone, `d n ≤ 2^(n+1)` (`Rule30ConeCube.d_bounds`). For the left diagonals
-`D u t = cell t (u - t)` (`Rule30Diagonals.D`),
-`Rule30KernelLineTransfer.left_evPer_of_finiteKernel` shows that a finite kernel gives `D u` an
-eventual period that is linear in `u`. This module adds the time from which that period holds, and
-with it a bound on `d n` from above. Write `B = 2^v`, `v ≥ 1`, and let the list `L` contain the
-`B`-kernel of the diagram.
+light cone, `d n ≤ 2^(n+1)` (`Rule30ConeCube.d_bounds`). This module shows what else a finite
+`2^v`-kernel, `v ≥ 1`, needs of `d` and of the left diagonals `D u t = cell t (u - t)`
+(`Rule30Diagonals.D`). Write `B = 2^v`, and let the list `L` contain the `B`-kernel of the diagram.
 
+* `doubling_recurrence_of_finiteKernel`, `doubling_recurrence_of_isAutomatic2D`: **a finite
+  `2^v`-kernel of the diagram gives `P ≥ 1` and `N` such that, for every `n ≥ N`,
+  `d (n + 2 P) + 2^P d n = (2^P + 1) d (n + P)` and `d n < d (n + P)`.** So on each residue class
+  modulo `P` the depths have the closed form `d (n0 + j P) = α 2^(j P) + β` with rational `α > 0`
+  and `β`, for all large `j`.
+* `not_finiteKernel_two_pow_of_recurrence`, `not_isAutomatic2D_two_pow_of_recurrence`: so the
+  diagram has no finite kernel in any base `2^v`, `v ≥ 1`, and is not `2^v`-automatic, if for all
+  `P ≥ 1` and `N` some `n ≥ N` has `d (n + 2 P) + 2^P d n ≠ (2^P + 1) d (n + P)` or
+  `d (n + P) ≤ d n`.
+* `recurrence_hyp_of_d_hyp`: the hypothesis of
+  `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d` (for every `E` some `d (k + E)` is less
+  than `2^k`) implies the hypothesis of `not_finiteKernel_two_pow_of_recurrence`, so this criterion
+  contains that one.
 * `left_period_of_kernel`, `left_period_of_finiteKernel`: **if `u ≤ B^n`, then
   `D u (t + B^(n + 3 |L|)) = D u t` for every `t ≥ B^(n + 3 |L|)`.** The left diagonal `D u` has
   the period `P = B^(n + 3 |L|)` from the time `P` on, and both are linear in `u`.
@@ -26,43 +37,22 @@ with it a bound on `d n` from above. Write `B = 2^v`, `v ≥ 1`, and let the lis
   gives one `K` such that `d n + 2^(n-K) < 2^(n+1)` for every `n ≥ K`.**
 * `not_per_below_cone_of_finiteKernel`: the same for the periods: for every `n ≥ K` there is a
   depth `j` with `j + 2^(n-K) < 2^(n+1)` whose right diagonal `R j` does not have the period `2^n`.
-* `not_finiteKernel_two_pow_of_cone_liminf`, `not_isAutomatic2D_two_pow_of_cone_liminf`: if for
-  every `K` some `n ≥ K` has `2^(n+1) ≤ d n + 2^(n-K)`, that is, if `(2^(n+1) - d n) / 2^n` has the
-  lower limit `0`, then the diagram has no finite kernel in any base `2^v`, `v ≥ 1`, and is not
-  `2^v`-automatic.
 
-* `leading_digits_of_finiteKernel`, `leading_digits_of_isAutomatic2D`: **a finite `2^v`-kernel of
-  the diagram gives `p ≥ 1`, `K` and `N` such that, for every `n ≥ N`, `2^K ≤ d n` and
-  `d (n + p) / 2^(K + p) = d n / 2^K`** (division of natural numbers): from row `2^n` to row
-  `2^(n + p)` the depth `d` keeps all its binary digits above the last `K` and gets `p` more.
-* `bounded_shift_of_finiteKernel`: hence `d (n + p)` and `2^p d n` differ by less than
-  `2^(K + p)` for every `n ≥ N`.
-* `not_finiteKernel_two_pow_of_leading_digits`, `not_isAutomatic2D_two_pow_of_leading_digits`,
-  `not_finiteKernel_two_pow_of_unbounded_shift`: so the diagram has no finite kernel in any base
-  `2^v`, `v ≥ 1`, if for all `p ≥ 1`, `K`, `N` some `n ≥ N` has `d n < 2^K` or
-  `d (n + p) / 2^(K + p) ≠ d n / 2^K`; in particular if for all `p ≥ 1`, `C`, `N` some `n ≥ N` has
-  `|d (n + p) - 2^p d n| ≥ C`.
-* `doubling_error_periodic_of_finiteKernel`, `doubling_error_periodic_of_isAutomatic2D`: **the
-  error `d (n + p) - 2^p d n` is eventually periodic along every progression `n0 + j p`**,
-  `n0 ≥ N`: there are `j1 < j2` such that it takes the same value at `n0 + (j1 + i) p` and at
-  `n0 + (j2 + i) p` for every `i` (stated without subtraction). With it,
-  `not_finiteKernel_two_pow_of_aperiodic_error` and
-  `not_isAutomatic2D_two_pow_of_aperiodic_error`: if for all `p ≥ 1`, `N` some `n0 ≥ N` has no such
-  `j1 < j2`, the diagram has no finite kernel in any base `2^v` and is not `2^v`-automatic.
-* `parity_periodic_of_finiteKernel`, `not_finiteKernel_two_pow_of_aperiodic_parity`,
-  `not_isAutomatic2D_two_pow_of_aperiodic_parity`: in particular the parity of `d` is eventually
-  periodic along these progressions, so the diagram has no finite kernel in any base `2^v` if for
-  all `p ≥ 1`, `N` some `n0 ≥ N` makes the parity of `d (n0 + j p + p)` not eventually periodic
-  in `j`.
-* `leading_digits_hyp_of_d_hyp`: the hypothesis of
-  `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d` (for every `E` some `d (k + E)` is less
-  than `2^k`) implies the hypothesis of `not_finiteKernel_two_pow_of_leading_digits`, so the
-  criterion by the leading digits contains that criterion.
+Two steps of the proof of the recurrence are stated on their own.
+`leading_digits_of_finiteKernel`: there are `p ≥ 1`, `K` and `N` such that, for every `n ≥ N`,
+`2^K ≤ d n` and `d (n + p) / 2^(K + p) = d n / 2^K` (division of natural numbers), so from row
+`2^n` to row `2^(n + p)` the depth keeps all its binary digits above the last `K` and gets `p`
+more. `doubling_error_periodic_of_finiteKernel`: the error `d (n + p) - 2^p d n` is eventually
+periodic along every progression `n0 + j p`, `n0 ≥ N`, with a period that may depend on `n0`. The
+recurrence holds for a multiple `P` of this `p`, with one period for all `n`.
 
 So a finite `2^v`-kernel needs `2^(n-E) ≤ d n ≤ 2^(n+1) - 2^(n-K)` for all large `n`; the lower
 bound is `Rule30DiagramAutomaticity.two_pow_le_d_of_finiteKernel_two_pow`. It also needs
-`d (n + p) = 2^p d n + c n` for one `p ≥ 1`, with `c` bounded and eventually periodic along the
-progressions of difference `p`.
+`d (n0 + j P) = α 2^(j P) + β` on each residue class modulo `P`. The computed values
+`d 0, …, d 19` are `1, 3, 4, 6, 7, 9, 15, 16, 24, 25, 27, 29, 34, 36, 37, 39, 41, 43, 48, 49`.
+They grow by less than `3` per step on average, far below any `2^(n - E)` with a small `E`. So the
+hypothesis of `not_finiteKernel_two_pow_of_d`, and with it the hypothesis of the criterion here,
+looks true. No proof of it is known.
 
 `scales_repeat` and `periodic_of_scales` are the two steps for any two-dimensional sequence `a`
 and any base `b ≥ 2`: with the `b`-kernel of `a` in `L`, the sequence `t ↦ a t (2 t - u)` is
@@ -72,8 +62,8 @@ and the sequence has an eventual period that divides a power of `b`.
 **Proof.** As `D u t = diagram t (2 t - u)`, for `u ≤ b^e` and any `r` the function
 `m ↦ a t (2 t - u)`, `t = b^e m + (r mod b^e)`, `m ≥ 1`, is a kernel element at the scale `b^e`
 read on one of the lines `(m, 2 m - 1 + c)`, `c ≤ 2` (`line_eq_kernel`, `kernel_on_line`). Among
-the scales `n, …, n + 3 |L|` two, `i < j`, give the same element and the same `c` (`pigeon`,
-`scales_repeat`). The function at the scale `j` is the function at the scale `i` read at
+the scales `n, …, n + 3 |L|` two, `i < j`, give the same element and the same `c`
+(`Rule30NoGroupCover.pigeon_le`, `scales_repeat`). The function at the scale `j` is the function at the scale `i` read at
 `b^(j-i) m + q`, so `g m = f (b^i m + (r mod b^i))` satisfies `g m = g (b^p m + q)` with
 `p = j - i ≥ 1`. Iterating, `g m = g (b^(p s) m + Q_s)` with `Q_s` independent of `m`; the
 arguments for two values of `m` differ by a multiple of `b^(p s)`, so for large `s` an eventual
@@ -108,17 +98,27 @@ two levels are equal. So `V n` gives the cells of row `2^n` in the block `d n / 
 `agree_step`). Along `n0 + j p` the values `V` are subsets of `L`, so two of them are equal, and
 then all later ones repeat (`doubling_error_periodic_of_levels`).
 
+For the recurrence, the error over one step `p` has an eventual period on each of the `p` residue
+classes modulo `p`, and a common multiple `J` of these periods is a period for every large `n`
+(`sameErr_common`, `sameErr_eventually`). The error over `k` steps, `d (n + k p) - 2^(k p) d n`,
+is the sum of `2^(p (k - 1 - i))` times the error over one step at `n + i p`, `i < k`, so it has
+the same period (`sameErr_steps`). For `k` a multiple of `J` and `P = k p` this is
+`d (n + 2 P) - 2^P d (n + P) = d (n + P) - 2^P d n` (`recurrence_of_sameErr`). With `P ≥ E + 2`,
+the bounds `2^(n + P - E) ≤ d (n + P)` and `d n ≤ 2^(n+1)` give `d n < d (n + P)`
+(`d_lt_of_lower`). With both, `d` grows by at least `2^(j P)` from `n + j P` to `n + (j + 1) P`
+(`growth_of_recurrence`), which gives `recurrence_hyp_of_d_hyp`. The step from the periodic error
+to the recurrence was pointed out in the review of this module.
+
 **Scope.** This does not prove that the diagram is not `2^v`-automatic, and it proves neither the
-linear time nor `d n + 2^(n-K) < 2^(n+1)` without the finite kernel. The hypothesis of
-`not_finiteKernel_two_pow_of_cone_liminf` is open and is not expected to hold (the computed values
-of `d n` are far below `2^(n+1)`), so this criterion is not expected to apply; it bounds the open
-base-two case from the side opposite to `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d`.
-That a finite kernel makes the eventual periods of the left diagonals linear is
+recurrence, the linear time nor `d n + 2^(n-K) < 2^(n+1)` without the finite kernel. The
+hypothesis of `not_finiteKernel_two_pow_of_recurrence` is open, and nothing here proves it. The
+closed form is stated only as the recurrence, and `α`, `β` are not computed. That a finite kernel
+makes the eventual periods of the left diagonals linear is
 `Rule30KernelLineTransfer.left_evPer_of_finiteKernel`; what is added here is the time from which
-the period holds. The hypotheses of the criteria by the leading digits, by the doubling error and
-by the parity are open as well; nothing here proves them. The closed form of `d n` on residue
-classes of `n` that follows from the periodic error is not derived, and the period `j2 - j1` may
-depend on `n0`. Nothing is claimed about the center column.
+the period holds. The ceiling bounds `d` from the side opposite to
+`Rule30DiagramAutomaticity.two_pow_le_d_of_finiteKernel_two_pow`. No criterion is stated from it,
+because its hypothesis is not expected to hold: the computed values of `d n` are far below
+`2^(n+1)`. Nothing is claimed about the center column.
 -/
 
 @[expose] public section
@@ -132,20 +132,6 @@ open Rule30Diagonals Rule30RightPeriods Rule30LeftUnbounded Rule30DiagramAutomat
 open Rule30KernelLineTransfer (D_eq_diagram)
 
 /-! ### A kernel on the lines `j = 2 t - u` -/
-
-/-- The pigeonhole principle: `k + 1` values below `k` are not all different
-(`Rule30LeftUnbounded.pigeonhole`). -/
-theorem pigeon (k : Nat) (f : Nat → Nat) (h : ∀ i, i ≤ k → f i < k) :
-    ∃ i j, i < j ∧ j ≤ k ∧ f i = f j :=
-  Classical.byContradiction fun hno => by
-    have hinj : ∀ i j, i < k + 1 → j < k + 1 → f i = f j → i = j := by
-      intro i j hi hj he
-      rcases Nat.lt_trichotomy i j with hlt | heq | hgt
-      · exact absurd ⟨i, j, hlt, Nat.le_of_lt_succ hj, he⟩ hno
-      · exact heq
-      · exact absurd ⟨j, i, hgt, Nat.le_of_lt_succ hi, he.symm⟩ hno
-    exact absurd (Rule30LeftUnbounded.pigeonhole k (k + 1) f
-      (fun i hi => h i (Nat.le_of_lt_succ hi)) hinj) (Nat.not_succ_le_self k)
 
 /-- For `u ≤ b^e` and `m ≥ 1` the value of `a` at `(t, 2 t - u)`, `t = b^e m + r`, is the value at
 `(m, 2 m - 1 + c)` of the kernel element with the residues `(r, s)` at the scale `b^e`, where
@@ -210,14 +196,15 @@ theorem scales_repeat {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
   have hue' : ∀ i, u ≤ b ^ (n + i) := fun i =>
     Nat.le_trans hue (Nat.pow_le_pow_right hb (Nat.le_add_right _ i))
   have H := fun i => kernel_on_line hb hL (hue' i) r
-  obtain ⟨i, j, hij, hjk, he⟩ := pigeon (3 * L.length)
+  obtain ⟨i, j, hij, hjk, he⟩ := Rule30NoGroupCover.pigeon_le (List.range (3 * L.length))
     (fun i => 3 * (Classical.choose (H i)).1.val + (Classical.choose (H i)).2)
-    (fun i _ => by
+    (fun i => by
       have h1 := (Classical.choose (H i)).1.isLt
       have h2 := (Classical.choose_spec (H i)).1
       have h3 : 3 * (Classical.choose (H i)).1.val + (Classical.choose (H i)).2 <
           3 * L.length := by omega
-      exact h3)
+      exact List.mem_range.2 h3)
+  rw [List.length_range] at hjk
   have h2i := (Classical.choose_spec (H i)).1
   have h2j := (Classical.choose_spec (H j)).1
   have he' : 3 * (Classical.choose (H i)).1.val + (Classical.choose (H i)).2 =
@@ -525,25 +512,6 @@ theorem not_per_below_cone_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
   obtain ⟨K, hc⟩ := ceiling_of_finiteKernel hv h
   exact ⟨K, fun n hn => ⟨Rule30ConeCube.d n, hc n hn, Rule30ConeCube.not_per_d n⟩⟩
 
-/-- **A criterion in base `2^v`.** If for every `K` some `n ≥ K` has
-`2^(n+1) ≤ d n + 2^(n-K)`, so that `(2^(n+1) - d n) / 2^n` has the lower limit `0`, then the
-diagram has no finite kernel in any base `2^v`, `v ≥ 1`. The hypothesis is open. -/
-theorem not_finiteKernel_two_pow_of_cone_liminf
-    (h : ∀ K, ∃ n, K ≤ n ∧ 2 ^ (n + 1) ≤ Rule30ConeCube.d n + 2 ^ (n - K))
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨K, hc⟩ := ceiling_of_finiteKernel hv hK
-  obtain ⟨n, hn, hge⟩ := h K
-  have := hc n hn
-  omega
-
-/-- Under the same open hypothesis the diagram is not `2^v`-automatic. -/
-theorem not_isAutomatic2D_two_pow_of_cone_liminf
-    (h : ∀ K, ∃ n, K ≤ n ∧ 2 ^ (n + 1) ≤ Rule30ConeCube.d n + 2 ^ (n - K))
-    {v : Nat} (hv : 1 ≤ v) : ¬ IsAutomatic2D (2 ^ v) diagram := fun hA =>
-  not_finiteKernel_two_pow_of_cone_liminf h hv
-    (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) hA)
-
 /-! ### The leading binary digits of the doubling depths -/
 
 /-- The pigeonhole principle for subsets of `{0, …, k - 1}`: among `2^k + 1` of them two are
@@ -717,128 +685,6 @@ theorem leading_digits_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
   refine ⟨v * (e2 - e1), v * e1, v * e1 + E, Nat.mul_pos (by omega) (by omega), fun n hn => ?_⟩
   obtain ⟨a, _, c⟩ := leading_digits_of_blocks hE h12 hrep hn
   exact ⟨a, c⟩
-
-/-- The same for an automaton in a base `2^v`. -/
-theorem leading_digits_of_isAutomatic2D {v : Nat} (hv : 1 ≤ v)
-    (h : IsAutomatic2D (2 ^ v) diagram) :
-    ∃ p K N, 1 ≤ p ∧ ∀ n, N ≤ n → 2 ^ K ≤ Rule30ConeCube.d n ∧
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) = Rule30ConeCube.d n / 2 ^ K :=
-  leading_digits_of_finiteKernel hv (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) h)
-
-/-- If `b / (X Y) = a / X` (division of natural numbers), then `b` and `Y a` differ by less than
-`X Y`. -/
-theorem shift_bound {a b X Y : Nat} (hX : 0 < X) (hY : 0 < Y) (h : b / (X * Y) = a / X) :
-    b < Y * a + X * Y ∧ Y * a < b + X * Y := by
-  obtain ⟨r2, hb, hb'⟩ : ∃ r2, X * Y * (a / X) + r2 = b ∧ r2 < X * Y :=
-    ⟨b % (X * Y), by rw [← h]; exact Nat.div_add_mod b (X * Y),
-      Nat.mod_lt _ (Nat.mul_pos hX hY)⟩
-  obtain ⟨r1, ha, ha'⟩ : ∃ r1, X * (a / X) + r1 = a ∧ r1 < X :=
-    ⟨a % X, Nat.div_add_mod a X, Nat.mod_lt a hX⟩
-  generalize a / X = Q at ha hb
-  subst ha
-  subst hb
-  have e : Y * (X * Q + r1) = X * Y * Q + Y * r1 := by
-    rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm Y X]
-  have hl : Y * r1 + Y ≤ X * Y := by
-    have h3 : Y * (r1 + 1) ≤ Y * X := Nat.mul_le_mul_left Y ha'
-    rwa [Nat.mul_add, Nat.mul_one, Nat.mul_comm Y X] at h3
-  rw [e]
-  constructor <;> omega
-
-/-- **A finite kernel makes the doubling depths double up to a bounded error.** If the diagram has
-a finite `2^v`-kernel, `v ≥ 1`, there are `p ≥ 1`, `C` and `N` such that
-`|d (n + p) - 2^p d n| < C` for every `n ≥ N`. -/
-theorem bounded_shift_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
-    (h : FiniteKernel (2 ^ v) diagram) :
-    ∃ p C N, 1 ≤ p ∧ ∀ n, N ≤ n →
-      Rule30ConeCube.d (n + p) < 2 ^ p * Rule30ConeCube.d n + C ∧
-        2 ^ p * Rule30ConeCube.d n < Rule30ConeCube.d (n + p) + C := by
-  obtain ⟨p, K, N, hp, hall⟩ := leading_digits_of_finiteKernel hv h
-  refine ⟨p, 2 ^ K * 2 ^ p, N, hp, fun n hn => ?_⟩
-  have hq := (hall n hn).2
-  rw [Nat.pow_add] at hq
-  exact shift_bound (Nat.two_pow_pos K) (Nat.two_pow_pos p) hq
-
-/-- **A criterion by the leading digits.** If for all `p ≥ 1`, `K` and `N` some `n ≥ N` has
-`d n < 2^K` or `⌊d (n + p) / 2^(K + p)⌋ ≠ ⌊d n / 2^K⌋`, then the diagram has no finite kernel in
-any base `2^v`, `v ≥ 1`. -/
-theorem not_finiteKernel_two_pow_of_leading_digits
-    (h : ∀ p K N, 1 ≤ p → ∃ n, N ≤ n ∧ (Rule30ConeCube.d n < 2 ^ K ∨
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) ≠ Rule30ConeCube.d n / 2 ^ K))
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨p, K, N, hp, hall⟩ := leading_digits_of_finiteKernel hv hK
-  obtain ⟨n, hn, hor⟩ := h p K N hp
-  obtain ⟨h1, h2⟩ := hall n hn
-  rcases hor with h3 | h3
-  · exact absurd h1 (Nat.not_le.2 h3)
-  · exact h3 h2
-
-/-- The same for an automaton in a base `2^v`. -/
-theorem not_isAutomatic2D_two_pow_of_leading_digits
-    (h : ∀ p K N, 1 ≤ p → ∃ n, N ≤ n ∧ (Rule30ConeCube.d n < 2 ^ K ∨
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) ≠ Rule30ConeCube.d n / 2 ^ K))
-    {v : Nat} (hv : 1 ≤ v) : ¬ IsAutomatic2D (2 ^ v) diagram := fun hA =>
-  not_finiteKernel_two_pow_of_leading_digits h hv
-    (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) hA)
-
-/-- **A criterion by the doubling error.** If for all `p ≥ 1`, `C` and `N` some `n ≥ N` has
-`|d (n + p) - 2^p d n| ≥ C`, then the diagram has no finite kernel in any base `2^v`, `v ≥ 1`. -/
-theorem not_finiteKernel_two_pow_of_unbounded_shift
-    (h : ∀ p C N, 1 ≤ p → ∃ n, N ≤ n ∧
-      (2 ^ p * Rule30ConeCube.d n + C ≤ Rule30ConeCube.d (n + p) ∨
-        Rule30ConeCube.d (n + p) + C ≤ 2 ^ p * Rule30ConeCube.d n))
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨p, C, N, hp, hall⟩ := bounded_shift_of_finiteKernel hv hK
-  obtain ⟨n, hn, hor⟩ := h p C N hp
-  obtain ⟨h1, h2⟩ := hall n hn
-  rcases hor with h3 | h3
-  · exact absurd h1 (Nat.not_lt.2 h3)
-  · exact absurd h2 (Nat.not_lt.2 h3)
-
-/-- **The criterion by the leading digits contains the criterion of
-`Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d`**: if for every `E` some `d (k + E)` is
-less than `2^k`, then the hypothesis of `not_finiteKernel_two_pow_of_leading_digits` holds. -/
-theorem leading_digits_hyp_of_d_hyp (h : ∀ E, ∃ k, Rule30ConeCube.d (k + E) < 2 ^ k) :
-    ∀ p K N, 1 ≤ p → ∃ n, N ≤ n ∧ (Rule30ConeCube.d n < 2 ^ K ∨
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) ≠ Rule30ConeCube.d n / 2 ^ K) := by
-  intro p K N hp
-  refine Classical.byContradiction fun hcon => ?_
-  have hall : ∀ n, N ≤ n → 2 ^ K ≤ Rule30ConeCube.d n ∧
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) = Rule30ConeCube.d n / 2 ^ K := fun n hn =>
-    ⟨Nat.not_lt.1 fun hlt => hcon ⟨n, hn, Or.inl hlt⟩,
-      Classical.byContradiction fun hne => hcon ⟨n, hn, Or.inr hne⟩⟩
-  have grow : ∀ n0, N ≤ n0 → ∀ j, 2 ^ (K + j * p) ≤ Rule30ConeCube.d (n0 + j * p) := by
-    intro n0 hn0 j
-    induction j with
-    | zero =>
-      rw [Nat.zero_mul]
-      exact (hall n0 hn0).1
-    | succ j ih =>
-      have hq := (hall (n0 + j * p) (by omega)).2
-      have h1 : 2 ^ (j * p) ≤ Rule30ConeCube.d (n0 + j * p) / 2 ^ K := by
-        rw [Nat.le_div_iff_mul_le (Nat.two_pow_pos K), ← Nat.pow_add, Nat.add_comm (j * p) K]
-        exact ih
-      rw [← hq] at h1
-      have h2 := (Nat.le_div_iff_mul_le (Nat.two_pow_pos (K + p))).1 h1
-      rw [← Nat.pow_add] at h2
-      have e1 : j * p + (K + p) = K + (j + 1) * p := by
-        rw [Nat.add_mul, Nat.one_mul]; omega
-      have e2 : n0 + j * p + p = n0 + (j + 1) * p := by
-        rw [Nat.add_mul, Nat.one_mul]; omega
-      rw [e1, e2] at h2
-      exact h2
-  obtain ⟨k, hk⟩ := h (N + p)
-  obtain ⟨Qd, r, hdm, hr⟩ : ∃ Qd r, p * Qd + r = k + p ∧ r < p :=
-    ⟨(k + p) / p, (k + p) % p, Nat.div_add_mod _ _, Nat.mod_lt _ hp⟩
-  have hg := grow (N + r) (Nat.le_add_right N r) Qd
-  have e3 : N + r + Qd * p = k + (N + p) := by
-    rw [Nat.mul_comm Qd p]; omega
-  rw [e3] at hg
-  have hle : 2 ^ k ≤ 2 ^ (K + Qd * p) :=
-    Nat.pow_le_pow_right (by decide) (by rw [Nat.mul_comm Qd p]; omega)
-  exact absurd (Nat.lt_of_lt_of_le hk (Nat.le_trans hle hg)) (Nat.lt_irrefl _)
 
 /-! ### The doubling error is eventually periodic -/
 
@@ -1094,83 +940,230 @@ theorem doubling_error_periodic_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
     doubling_error_periodic_of_levels hL hK hKp (fun g hg hl => (hlev g hg).2 hl)
       (Nat.le_add_right _ _) core hn0⟩
 
-/-- The same for an automaton in a base `2^v`. -/
-theorem doubling_error_periodic_of_isAutomatic2D {v : Nat} (hv : 1 ≤ v)
-    (h : IsAutomatic2D (2 ^ v) diagram) :
-    ∃ p N, 1 ≤ p ∧ ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j2 * p + i * p) =
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) +
-          2 ^ p * Rule30ConeCube.d (n0 + j1 * p + i * p) :=
-  doubling_error_periodic_of_finiteKernel hv
-    (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) h)
+/-! ### One recurrence for the doubling depths -/
 
-/-- **A criterion by the doubling error.** If for all `p ≥ 1` and `N` some `n0 ≥ N` is such that
-the error `d (n + p) - 2^p d n` along `n = n0 + j p` is not periodic in `j` from any `j1` on with
-any period `j2 - j1`, then the diagram has no finite kernel in any base `2^v`, `v ≥ 1`. -/
-theorem not_finiteKernel_two_pow_of_aperiodic_error
-    (h : ∀ p N, 1 ≤ p → ∃ n0, N ≤ n0 ∧ ∀ j1 j2, j1 < j2 → ∃ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j2 * p + i * p) ≠
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j1 * p + i * p))
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨p, N, hp, hall⟩ := doubling_error_periodic_of_finiteKernel hv hK
-  obtain ⟨n0, hn0, hne⟩ := h p N hp
-  obtain ⟨j1, j2, hj, heq⟩ := hall n0 hn0
-  obtain ⟨i, hi⟩ := hne j1 j2 hj
-  exact hi (heq i)
+/-- The error `D (n + q) - 2^q D n` takes the same value at `n = a` and at `n = b`, stated without
+subtraction. -/
+def SameErr (D : Nat → Nat) (q a b : Nat) : Prop :=
+  D (a + q) + 2 ^ q * D b = D (b + q) + 2 ^ q * D a
 
-/-- The same for an automaton in a base `2^v`. -/
-theorem not_isAutomatic2D_two_pow_of_aperiodic_error
-    (h : ∀ p N, 1 ≤ p → ∃ n0, N ≤ n0 ∧ ∀ j1 j2, j1 < j2 → ∃ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j2 * p + i * p) ≠
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j1 * p + i * p))
-    {v : Nat} (hv : 1 ≤ v) : ¬ IsAutomatic2D (2 ^ v) diagram := fun hA =>
-  not_finiteKernel_two_pow_of_aperiodic_error h hv
-    (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) hA)
-
-/-- **A finite kernel makes the parity of the doubling depths eventually periodic.** If the
-diagram has a finite `2^v`-kernel, `v ≥ 1`, there are `p ≥ 1` and `N` such that for every `n0 ≥ N`
-there are `j1 < j2` with `d (n0 + (j1 + i) p + p)` and `d (n0 + (j2 + i) p + p)` of the same
-parity for every `i`. -/
-theorem parity_periodic_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
-    (h : FiniteKernel (2 ^ v) diagram) :
-    ∃ p N, 1 ≤ p ∧ ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) % 2 =
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) % 2 := by
-  obtain ⟨p, N, hp, hall⟩ := doubling_error_periodic_of_finiteKernel hv h
-  refine ⟨p, N, hp, fun n0 hn0 => ?_⟩
-  obtain ⟨j1, j2, hj, heq⟩ := hall n0 hn0
-  refine ⟨j1, j2, hj, fun i => ?_⟩
-  have h1 := heq i
-  obtain ⟨k, rfl⟩ : ∃ k, p = k + 1 := ⟨p - 1, by omega⟩
-  have e : ∀ z, 2 ^ (k + 1) * z = 2 * (2 ^ k * z) := fun z => by
-    rw [Nat.pow_succ, Nat.mul_assoc, Nat.mul_left_comm]
-  rw [e, e] at h1
+theorem sameErr_trans {D : Nat → Nat} {q a b c : Nat} (h1 : SameErr D q a b)
+    (h2 : SameErr D q b c) : SameErr D q a c := by
+  unfold SameErr at *
   omega
 
-/-- **A criterion by the parity of the doubling depths.** If for all `p ≥ 1` and `N` some
-`n0 ≥ N` is such that the parity of `d (n0 + j p + p)` is not periodic in `j` from any `j1` on
-with any period `j2 - j1`, then the diagram has no finite kernel in any base `2^v`, `v ≥ 1`. -/
-theorem not_finiteKernel_two_pow_of_aperiodic_parity
-    (h : ∀ p N, 1 ≤ p → ∃ n0, N ≤ n0 ∧ ∀ j1 j2, j1 < j2 → ∃ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) % 2 ≠
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) % 2)
-    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
-  intro hK
-  obtain ⟨p, N, hp, hall⟩ := parity_periodic_of_finiteKernel hv hK
-  obtain ⟨n0, hn0, hne⟩ := h p N hp
-  obtain ⟨j1, j2, hj, heq⟩ := hall n0 hn0
-  obtain ⟨i, hi⟩ := hne j1 j2 hj
-  exact hi (heq i)
+/-- A period `q` of the error along `x + i p`, `i ≥ T`, is repeated. -/
+theorem sameErr_mul {D : Nat → Nat} {p x q T : Nat}
+    (h : ∀ i, T ≤ i → SameErr D p (x + i * p) (x + (i + q) * p)) :
+    ∀ m i, T ≤ i → SameErr D p (x + i * p) (x + (i + m * q) * p)
+  | 0, i, _ => by
+    rw [Nat.zero_mul, Nat.add_zero]
+    unfold SameErr
+    rfl
+  | m + 1, i, hi => by
+    have h1 := sameErr_mul h m i hi
+    have h2 := h (i + m * q) (Nat.le_trans hi (Nat.le_add_right _ _))
+    rw [Nat.succ_mul, ← Nat.add_assoc]
+    exact sameErr_trans h1 h2
+
+/-- The periods of the error on the first `k` residue classes modulo `p` have a common
+multiple. -/
+theorem sameErr_common {D : Nat → Nat} {p N : Nat}
+    (h : ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
+      SameErr D p (n0 + j1 * p + i * p) (n0 + j2 * p + i * p)) :
+    ∀ k, ∃ J T, 1 ≤ J ∧ ∀ r, r < k → ∀ i, T ≤ i →
+      SameErr D p (N + r + i * p) (N + r + (i + J) * p)
+  | 0 => ⟨1, 0, Nat.le_refl 1, fun r hr => absurd hr (Nat.not_lt_zero r)⟩
+  | k + 1 => by
+    obtain ⟨J, T, hJ, hk⟩ := sameErr_common h k
+    obtain ⟨j1, j2, hj, hi⟩ := h (N + k) (Nat.le_add_right N k)
+    have hq : ∀ i, j1 ≤ i → SameErr D p (N + k + i * p) (N + k + (i + (j2 - j1)) * p) := by
+      intro i hi1
+      have e := hi (i - j1)
+      have a1 : j1 + (i - j1) = i := by omega
+      have a2 : j2 + (i - j1) = i + (j2 - j1) := by omega
+      have e1 : N + k + j1 * p + (i - j1) * p = N + k + i * p := by
+        rw [Nat.add_assoc, ← Nat.add_mul, a1]
+      have e2 : N + k + j2 * p + (i - j1) * p = N + k + (i + (j2 - j1)) * p := by
+        rw [Nat.add_assoc, ← Nat.add_mul, a2]
+      rwa [e1, e2] at e
+    refine ⟨J * (j2 - j1), max T j1, Nat.mul_pos hJ (by omega), fun r hr i hi2 => ?_⟩
+    have hT : T ≤ i := Nat.le_trans (Nat.le_max_left T j1) hi2
+    have hj1 : j1 ≤ i := Nat.le_trans (Nat.le_max_right T j1) hi2
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hr with hlt | heq
+    · have h1 := sameErr_mul (hk r hlt) (j2 - j1) i hT
+      rwa [Nat.mul_comm (j2 - j1) J] at h1
+    · rw [heq]
+      exact sameErr_mul hq J i hj1
+
+/-- From some `M` on, the error over one step `p` has the period `c J p` for every `c`. -/
+theorem sameErr_eventually {D : Nat → Nat} {p N : Nat} (hp : 1 ≤ p)
+    (h : ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
+      SameErr D p (n0 + j1 * p + i * p) (n0 + j2 * p + i * p)) :
+    ∃ J M, 1 ≤ J ∧ ∀ c n, M ≤ n → SameErr D p n (n + c * J * p) := by
+  obtain ⟨J, T, hJ, hk⟩ := sameErr_common h p
+  refine ⟨J, N + T * p, hJ, fun c n hn => ?_⟩
+  have hr : (n - N) % p < p := Nat.mod_lt _ hp
+  have hi : T ≤ (n - N) / p := (Nat.le_div_iff_mul_le hp).2 (by omega)
+  have hdm := Nat.div_add_mod (n - N) p
+  have e1 : N + (n - N) % p + (n - N) / p * p = n := by
+    rw [Nat.mul_comm ((n - N) / p) p]
+    omega
+  have key := sameErr_mul (hk _ hr) c _ hi
+  rw [Nat.add_mul, ← Nat.add_assoc, e1] at key
+  exact key
+
+/-- One step of the induction over the number of steps. -/
+theorem sameErr_step {A B x1 x2 y1 y2 da db : Nat} (h1 : y1 + A * x2 = y2 + A * x1)
+    (h2 : x1 + B * db = x2 + B * da) : y1 + B * A * db = y2 + B * A * da := by
+  have h3 : A * x1 + A * (B * db) = A * x2 + A * (B * da) := by
+    rw [← Nat.mul_add, ← Nat.mul_add, h2]
+  have e1 : B * A * db = A * (B * db) := by rw [Nat.mul_comm B A, Nat.mul_assoc]
+  have e2 : B * A * da = A * (B * da) := by rw [Nat.mul_comm B A, Nat.mul_assoc]
+  omega
+
+/-- A period `Q` of the error over one step `p` is a period of the error over `k` steps: the
+error `D (n + k p) - 2^(k p) D n` is the sum of `2^(p (k - 1 - i))` times the error over one step
+at `n + i p`, `i < k`. -/
+theorem sameErr_steps {D : Nat → Nat} {p Q M : Nat}
+    (h : ∀ n, M ≤ n → SameErr D p n (n + Q)) :
+    ∀ k n, M ≤ n → SameErr D (k * p) n (n + Q)
+  | 0, n, _ => by
+    unfold SameErr
+    rw [Nat.zero_mul, Nat.pow_zero, Nat.one_mul, Nat.one_mul]
+    exact Nat.add_comm _ _
+  | k + 1, n, hn => by
+    have h1 := h (n + k * p) (Nat.le_trans hn (Nat.le_add_right _ _))
+    have h2 := sameErr_steps h k n hn
+    unfold SameErr at h1 h2 ⊢
+    have e1 : n + k * p + Q = n + Q + k * p := by omega
+    rw [e1] at h1
+    rw [Nat.succ_mul k p, Nat.pow_add, ← Nat.add_assoc, ← Nat.add_assoc]
+    exact sameErr_step h1 h2
+
+/-- The recurrence is the period `P` of the error over `P` steps. -/
+theorem recurrence_of_sameErr {D : Nat → Nat} {P n : Nat} (h : SameErr D P n (n + P)) :
+    D (n + 2 * P) + 2 ^ P * D n = (2 ^ P + 1) * D (n + P) := by
+  unfold SameErr at h
+  rw [Nat.two_mul, ← Nat.add_assoc, Nat.add_mul, Nat.one_mul]
+  omega
+
+/-- The lower bound `2^k ≤ d (k + E)` and the light cone give `d n < d (n + P)` for
+`P ≥ E + 2`. -/
+theorem d_lt_of_lower {E P : Nat} (hE : ∀ k, 2 ^ k ≤ Rule30ConeCube.d (k + E))
+    (hP : E + 2 ≤ P) (n : Nat) : Rule30ConeCube.d n < Rule30ConeCube.d (n + P) := by
+  have h1 := (Rule30ConeCube.d_bounds n).2
+  have h2 := hE (n + P - E)
+  have e : n + P - E + E = n + P := by omega
+  rw [e] at h2
+  have h3 : 2 ^ (n + 1) < 2 ^ (n + P - E) := Nat.pow_lt_pow_right (by decide) (by omega)
+  exact Nat.lt_of_le_of_lt h1 (Nat.lt_of_lt_of_le h3 h2)
+
+/-- **A finite kernel gives the doubling depths one linear recurrence.** If the diagram has a
+finite `2^v`-kernel, `v ≥ 1`, there are `P ≥ 1` and `N` such that for every `n ≥ N`:
+`d (n + 2 P) + 2^P d n = (2^P + 1) d (n + P)` and `d n < d (n + P)`. So on each residue class
+modulo `P`, `d (n0 + j P) = α 2^(j P) + β` with rational `α > 0` and `β`, for all large `j`. -/
+theorem doubling_recurrence_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
+    (h : FiniteKernel (2 ^ v) diagram) :
+    ∃ P N, 1 ≤ P ∧ ∀ n, N ≤ n →
+      Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n =
+        (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∧
+      Rule30ConeCube.d n < Rule30ConeCube.d (n + P) := by
+  obtain ⟨E, hE⟩ := two_pow_le_d_of_finiteKernel_two_pow hv h
+  obtain ⟨p, N, hp, hper⟩ := doubling_error_periodic_of_finiteKernel hv h
+  obtain ⟨J, M, hJ, hM⟩ := sameErr_eventually (D := Rule30ConeCube.d) hp hper
+  have hP := sameErr_steps (hM (E + 2)) ((E + 2) * J)
+  have hge : E + 2 ≤ (E + 2) * J * p :=
+    Nat.le_trans (Nat.le_mul_of_pos_right (E + 2) hJ) (Nat.le_mul_of_pos_right _ hp)
+  exact ⟨(E + 2) * J * p, M, by omega, fun n hn =>
+    ⟨recurrence_of_sameErr (hP n hn), d_lt_of_lower hE hge n⟩⟩
 
 /-- The same for an automaton in a base `2^v`. -/
-theorem not_isAutomatic2D_two_pow_of_aperiodic_parity
-    (h : ∀ p N, 1 ≤ p → ∃ n0, N ≤ n0 ∧ ∀ j1 j2, j1 < j2 → ∃ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) % 2 ≠
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) % 2)
+theorem doubling_recurrence_of_isAutomatic2D {v : Nat} (hv : 1 ≤ v)
+    (h : IsAutomatic2D (2 ^ v) diagram) :
+    ∃ P N, 1 ≤ P ∧ ∀ n, N ≤ n →
+      Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n =
+        (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∧
+      Rule30ConeCube.d n < Rule30ConeCube.d (n + P) :=
+  doubling_recurrence_of_finiteKernel hv (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) h)
+
+/-- **The criterion by the recurrence.** If for all `P ≥ 1` and `N` some `n ≥ N` has
+`d (n + 2 P) + 2^P d n ≠ (2^P + 1) d (n + P)` or `d (n + P) ≤ d n`, then the diagram has no finite
+kernel in any base `2^v`, `v ≥ 1`. The hypothesis is open. -/
+theorem not_finiteKernel_two_pow_of_recurrence
+    (h : ∀ P N, 1 ≤ P → ∃ n, N ≤ n ∧
+      (Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n ≠
+          (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∨
+        Rule30ConeCube.d (n + P) ≤ Rule30ConeCube.d n))
+    {v : Nat} (hv : 1 ≤ v) : ¬ FiniteKernel (2 ^ v) diagram := by
+  intro hK
+  obtain ⟨P, N, hP, hall⟩ := doubling_recurrence_of_finiteKernel hv hK
+  obtain ⟨n, hn, hor⟩ := h P N hP
+  obtain ⟨h1, h2⟩ := hall n hn
+  rcases hor with h3 | h3
+  · exact h3 h1
+  · exact absurd h2 (Nat.not_lt.2 h3)
+
+/-- Under the same open hypothesis the diagram is not `2^v`-automatic. -/
+theorem not_isAutomatic2D_two_pow_of_recurrence
+    (h : ∀ P N, 1 ≤ P → ∃ n, N ≤ n ∧
+      (Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n ≠
+          (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∨
+        Rule30ConeCube.d (n + P) ≤ Rule30ConeCube.d n))
     {v : Nat} (hv : 1 ≤ v) : ¬ IsAutomatic2D (2 ^ v) diagram := fun hA =>
-  not_finiteKernel_two_pow_of_aperiodic_parity h hv
+  not_finiteKernel_two_pow_of_recurrence h hv
     (finiteKernel_of_isAutomatic2D (two_le_two_pow hv) hA)
+
+/-- With the recurrence and `D n < D (n + P)` from `N` on, `D` grows by at least `2^(j P)` from
+`n + j P` to `n + j P + P`. -/
+theorem growth_of_recurrence {D : Nat → Nat} {P N : Nat}
+    (h : ∀ n, N ≤ n → D (n + 2 * P) + 2 ^ P * D n = (2 ^ P + 1) * D (n + P) ∧ D n < D (n + P)) :
+    ∀ j n, N ≤ n → D (n + j * P) + 2 ^ (j * P) ≤ D (n + j * P + P)
+  | 0, n, hn => by
+    rw [Nat.zero_mul, Nat.pow_zero, Nat.add_zero]
+    exact (h n hn).2
+  | j + 1, n, hn => by
+    have ih := growth_of_recurrence h j n hn
+    have hr := (h (n + j * P) (Nat.le_trans hn (Nat.le_add_right _ _))).1
+    have e1 : n + (j + 1) * P = n + j * P + P := by rw [Nat.succ_mul, Nat.add_assoc]
+    have e2 : n + j * P + 2 * P = n + j * P + P + P := by omega
+    have h4 : 2 ^ P * (D (n + j * P) + 2 ^ (j * P)) ≤ 2 ^ P * D (n + j * P + P) :=
+      Nat.mul_le_mul_left _ ih
+    rw [Nat.mul_add] at h4
+    rw [e2, Nat.add_mul, Nat.one_mul] at hr
+    rw [e1, Nat.succ_mul j P, Nat.pow_add, Nat.mul_comm (2 ^ (j * P)) (2 ^ P)]
+    omega
+
+/-- **The criterion by the recurrence contains the criterion by the lower bound.** The hypothesis
+of `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d`, that for every `E` some `d (k + E)`
+is less than `2^k`, implies the hypothesis of `not_finiteKernel_two_pow_of_recurrence`. -/
+theorem recurrence_hyp_of_d_hyp (h : ∀ E, ∃ k, Rule30ConeCube.d (k + E) < 2 ^ k) :
+    ∀ P N, 1 ≤ P → ∃ n, N ≤ n ∧
+      (Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n ≠
+          (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∨
+        Rule30ConeCube.d (n + P) ≤ Rule30ConeCube.d n) := by
+  intro P N hP
+  apply Classical.byContradiction
+  intro hno
+  have hall : ∀ n, N ≤ n →
+      Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n =
+        (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∧
+      Rule30ConeCube.d n < Rule30ConeCube.d (n + P) := fun n hn =>
+    ⟨Classical.byContradiction fun h1 => hno ⟨n, hn, Or.inl h1⟩,
+      Nat.lt_of_not_le fun h2 => hno ⟨n, hn, Or.inr h2⟩⟩
+  obtain ⟨k, hk⟩ := h (N + 2 * P)
+  have g := growth_of_recurrence hall (k / P + 1) (N + k % P) (Nat.le_add_right _ _)
+  have hdm := Nat.div_add_mod k P
+  have hmod := Nat.mod_lt k hP
+  have e0 : (k / P + 1) * P = P * (k / P) + P := by
+    rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm (k / P) P]
+  have e : N + k % P + (k / P + 1) * P + P = k + (N + 2 * P) := by
+    rw [e0]
+    omega
+  rw [e] at g
+  have hpow : 2 ^ k ≤ 2 ^ ((k / P + 1) * P) :=
+    Nat.pow_le_pow_right (by decide) (by rw [e0]; omega)
+  omega
 
 end Rule30KernelDepthCeiling
 end Ruliology.CellularAutomata
