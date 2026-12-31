@@ -171,6 +171,9 @@ public import Ruliology.CellularAutomata.Rule30FeedbackErasure
 public import Ruliology.CellularAutomata.Rule30ClockMask
 public import Ruliology.CellularAutomata.Rule30FiniteClockCertificate
 public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
+public import Ruliology.CellularAutomata.Rule30RunBit
+public import Ruliology.CellularAutomata.Rule30WhiteRunSides
+public import Ruliology.CellularAutomata.Rule30EvenRunsFold
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
