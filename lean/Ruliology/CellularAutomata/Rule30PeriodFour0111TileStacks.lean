@@ -344,7 +344,7 @@ theorem strip_succ (x : Nat → Bool) (n : Nat) : strip x (n + 1) = fourth (stri
     show wordAt w0111 (4 * n + 1 + 1 + 1) = true from w 3]
   rfl
 
-def val (x : Nat → Bool) (n : Nat) : Nat := value form tree (strip x n)
+noncomputable def val (x : Nat → Bool) (n : Nat) : Nat := value form tree (strip x n)
 
 theorem step_of {x : Nat → Bool} {n : Nat} (h : read x n = false) :
     Step form 157 tree (strip x n) := all_white _ ⟨h, trivial⟩

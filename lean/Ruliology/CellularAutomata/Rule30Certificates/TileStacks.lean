@@ -23,7 +23,7 @@ open Rule30FallingTrees
 
 def form : Form := ⟨10, 22, 8, 111⟩
 
-def tree : Nat :=
+noncomputable def tree : Nat :=
   (((((((((part9 <<< 360000 ||| part8) <<< 360000 ||| part7) <<< 360000 ||| part6) <<< 360000
   ||| part5) <<< 360000 ||| part4) <<< 360000 ||| part3) <<< 360000 ||| part2) <<< 360000 |||
   part1) <<< 360000 ||| part0)
