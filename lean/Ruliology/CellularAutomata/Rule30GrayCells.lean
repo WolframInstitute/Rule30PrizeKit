@@ -6,16 +6,15 @@ public import Ruliology.CellularAutomata.Rule30EveryColor
 # Rule 30 with a third color: no single column repeats
 
 Call a white cell of Rule 30 gray if its two right neighbors read white, black. The colors white, gray
-and black again evolve by a cellular automaton (`rule3`), and forgetting the gray gives Rule 30
-(`plain_run3`).
+and black again evolve by a cellular automaton, and forgetting the gray gives Rule 30. From every row with a
+leftmost black cell, no column of this three-color automaton is eventually periodic.
 
-* `three_color_column_not_periodic`: from every row with a leftmost black cell, no column of this
-  three-color automaton is eventually periodic.
+This is the case `q = 2` of a statement for the rules `x' = l + [c ≠ 0 or r ≠ 0]` modulo `q` of
+`Rule30ManyColors`, `q ≥ 2`. Call cell `i` marked if the cells `i, i + 1, i + 2` read `0, 0, nonzero`. Start
+from any row with a leftmost nonzero cell.
 
-This is a case of a statement for the rules `x' = l + [c ≠ 0 or r ≠ 0]` modulo `q` of
-`Rule30ManyColors`, `q ≥ 2`, where `q = 2` is Rule 30. Call cell `i` marked if the cells
-`i, i + 1, i + 2` read `0, 0, nonzero`. Start from any row with a leftmost nonzero cell.
-
+* `gray_column_not_periodic`: give the marked cells a new color `q`. This is a cellular automaton with
+  `q + 1` colors over the old one (`grayRun`, `plain_grayRun`), and none of its columns is eventually periodic.
 * `marked_column_not_periodic`: column `i` and the marks in column `i + d` are not both eventually
   periodic, for every distance `d ≥ 0`.
 * `marks_recur`: so beside an eventually periodic column there are marks in column `i + d` after every
@@ -34,10 +33,10 @@ information. `marks_recur` says what must stand beside a repeating column; it ex
 
 **In the kit already.** `Rule30MarkerDecoder` (Dusty Galindo) decodes the next column from the center and
 the marks at distance `1`, for one black cell and `q = 2`, with explicit windows, which are not given
-here. The present proof follows the same idea; the distance `0`, needed for the three colors, all
+here. The present proof follows the same idea; the distance `0`, needed for the new color, all
 other distances, all `q` and all rows with a left edge are added.
 `Rule30FiniteMaskedJen.orCol_not_eventuallyPeriodic` gives the same conclusion as
-`three_color_column_not_periodic` if every white cell before a black one is colored gray. Here only
+`gray_column_not_periodic` for `q = 2` if every white cell before a black one is colored gray. Here only
 those before white, black are.
 -/
 
@@ -171,74 +170,72 @@ theorem marks_recur {q : Nat} (hq : 2 ≤ q) {x : Int → Nat} (h : LeftStart q 
     marked_column_not_periodic hq h i d hc ⟨T, 1, by omega, fun t ht => ?_⟩
   exact ⟨fun a => (n ⟨_, by omega, a⟩).elim, fun a => (n ⟨_, ht, a⟩).elim⟩
 
-/-! ### As a cellular automaton with three colors over Rule 30 -/
+/-! ### As a cellular automaton with one more color -/
 
-/-- Colors: `1` black, `0` white, `2` gray, a white cell before `white black`. -/
-def color (a b c : Nat) : Nat := if a = 0 then if b = 0 ∧ c ≠ 0 then 2 else 0 else 1
+/-- The new color `q`, gray, is given to a `0` before `0, nonzero`. -/
+def color (q a b c : Nat) : Nat := if a = 0 ∧ b = 0 ∧ c ≠ 0 then q else a
 
-/-- Forget the shade: gray is white. -/
-def plain (a : Nat) : Nat := if a = 1 then 1 else 0
+/-- Forget the shade: gray is `0`. -/
+def plain (q a : Nat) : Nat := if a = q then 0 else a
 
-/-- The three-color rule. It reads the plain colors of the cells `i - 1, …, i + 3` only. -/
-def rule3 (a b c d e : Nat) : Nat :=
-  color (f 2 (plain a) (plain b) (plain c)) (f 2 (plain b) (plain c) (plain d)) (f 2 (plain c) (plain d) (plain e))
+/-- The rule with `q + 1` colors. It reads the plain colors of the cells `i - 1, …, i + 3` only. -/
+def grayRule (q a b c d e : Nat) : Nat :=
+  color q (f q (plain q a) (plain q b) (plain q c)) (f q (plain q b) (plain q c) (plain q d))
+    (f q (plain q c) (plain q d) (plain q e))
 
-def run3 (u : Int → Nat) : Nat → Int → Nat
+def grayRun (q : Nat) (u : Int → Nat) : Nat → Int → Nat
   | 0 => u
-  | t + 1 => fun i => rule3 (run3 u t (i - 1)) (run3 u t i) (run3 u t (i + 1))
-      (run3 u t (i + 2)) (run3 u t (i + 3))
+  | t + 1 => fun i => grayRule q (grayRun q u t (i - 1)) (grayRun q u t i) (grayRun q u t (i + 1))
+      (grayRun q u t (i + 2)) (grayRun q u t (i + 3))
 
-theorem plain_color (a b c : Nat) (h : a < 2) : plain (color a b c) = a := by
+theorem plain_color {q a : Nat} (h : a < q) (b c : Nat) : plain q (color q a b c) = a := by
   unfold plain color
-  split <;> split at * <;> try split at * <;> omega
-  all_goals omega
+  split <;> split at * <;> omega
 
-/-- Forgetting the shade gives Rule 30, from every row of the three colors. -/
-theorem plain_run3 (u : Int → Nat) (t : Nat) (i : Int) :
-    plain (run3 u t i) = run 2 (fun j => plain (u j)) t i := by
+/-- Forgetting the shade gives the rule with `q` colors, for `q = 2` Rule 30, from every row. -/
+theorem plain_grayRun {q : Nat} (hq : 0 < q) (u : Int → Nat) (t : Nat) (i : Int) :
+    plain q (grayRun q u t i) = run q (fun j => plain q (u j)) t i := by
   induction t generalizing i with
   | zero => rfl
   | succ t ih =>
-    show plain (rule3 _ _ _ _ _) = f 2 _ _ _
-    rw [rule3, plain_color _ _ _ (show f 2 _ _ _ < 2 from Nat.mod_lt _ (by omega)), ih, ih, ih]
+    show plain q (grayRule q _ _ _ _ _) = f q _ _ _
+    rw [grayRule, plain_color (show f q _ _ _ < q from Nat.mod_lt _ hq), ih, ih, ih]
 
-theorem run3_eq (u : Int → Nat) (t : Nat) (i : Int) :
-    let r := run 2 (fun j => plain (u j)) (t + 1)
-    run3 u (t + 1) i = color (r i) (r (i + 1)) (r (i + 1 + 1)) := by
-  show rule3 _ _ _ _ _ = color (f 2 _ _ _) (f 2 _ _ _) (f 2 _ _ _)
-  rw [rule3]
-  simp only [plain_run3]
+theorem grayRun_eq {q : Nat} (hq : 0 < q) (u : Int → Nat) (t : Nat) (i : Int) :
+    let r := run q (fun j => plain q (u j)) (t + 1)
+    grayRun q u (t + 1) i = color q (r i) (r (i + 1)) (r (i + 1 + 1)) := by
+  show grayRule q _ _ _ _ _ = color q (f q _ _ _) (f q _ _ _) (f q _ _ _)
+  rw [grayRule]
+  simp only [plain_grayRun hq]
   rw [show i + 1 - 1 = i by omega, show i + 1 + 1 - 1 = i + 1 by omega, show i + 1 + 1 = i + 2 by omega,
     show i + 2 + 1 = i + 3 by omega]
 
-/-- **Three colors.** From every row of the three colors with a leftmost black cell, no single column of
-`run3` is eventually periodic. The gray cells of the starting row are arbitrary. -/
-theorem three_color_column_not_periodic (u : Int → Nat) (hb : ∃ a, u a = 1 ∧ ∀ i, i < a → u i ≠ 1) (i : Int) :
-    ¬ EventuallyPeriodic fun t => run3 u t i := by
+/-- **One more color.** From every row of the `q + 1` colors whose plain row has a leftmost nonzero cell, no
+single column of `grayRun q` is eventually periodic. For `q = 2` the colors are white, black and gray, over
+Rule 30. The gray cells of the starting row are arbitrary. -/
+theorem gray_column_not_periodic {q : Nat} (hq : 2 ≤ q) (u : Int → Nat)
+    (hu : LeftStart q fun j => plain q (u j)) (i : Int) : ¬ EventuallyPeriodic fun t => grayRun q u t i := by
   rintro ⟨T, p, hp, h⟩
-  have hx : LeftStart 2 fun j => plain (u j) := by
-    obtain ⟨a, ha, hl⟩ := hb
-    refine ⟨fun j => ?_, a, ?_, fun j hj => ?_⟩
-    · show plain (u j) < 2
-      unfold plain; split <;> omega
-    · simp [plain, ha]
-    · simp [plain, hl j hj]
-  have mk : ∀ t, run3 u (t + 1) i = 2 ↔ Marked 2 (fun j => plain (u j)) (t + 1) i := by
+  have h0 : 0 < q := by omega
+  have mk : ∀ t, grayRun q u (t + 1) i = q ↔ Marked q (fun j => plain q (u j)) (t + 1) i := by
     intro t
-    rw [run3_eq]
+    have lt := run_lt hu.colors (t + 1) i
+    rw [grayRun_eq h0]
     unfold Marked color
     split
-    · split <;> simp_all
     · simp_all
-  refine marked_column_not_periodic (q := 2) (by omega) hx i 0 ⟨T, p, hp, fun t ht => ?_⟩
+    · constructor
+      · intro e; omega
+      · intro e; contradiction
+  refine marked_column_not_periodic hq hu i 0 ⟨T, p, hp, fun t ht => ?_⟩
     ⟨T + 1, p, hp, fun t ht => ?_⟩
-  · show run 2 _ (t + p) i = run 2 _ t i
-    rw [← plain_run3, ← plain_run3]; exact congrArg plain (h t ht)
+  · show run q _ (t + p) i = run q _ t i
+    rw [← plain_grayRun h0, ← plain_grayRun h0]; exact congrArg (plain q) (h t ht)
   · obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
     have := h (s + 1) (by omega)
     rw [show s + 1 + p = s + p + 1 by omega] at this ⊢
     rw [show i + ((0 : Nat) : Int) = i by omega, ← mk, ← mk]
-    exact iff_of_eq (congrArg (· = 2) this)
+    exact iff_of_eq (congrArg (· = q) this)
 
 end Rule30GrayCells
 end Ruliology.CellularAutomata
