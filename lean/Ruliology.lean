@@ -847,6 +847,7 @@ public import Ruliology.CellularAutomata.Rule30SidewaysOrSensitization
 public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 public import Ruliology.CellularAutomata.Rule30SidewaysPairCeilings
 public import Ruliology.CellularAutomata.Rule30StripTrees
+public import Ruliology.CellularAutomata.Rule30LinearWhitePadding
 public import Ruliology.CellularAutomata.Rule30SingletonSupport
 public import Ruliology.CellularAutomata.Rule30SupportResidues
 public import Ruliology.CellularAutomata.Rule30TwoSupportJump
