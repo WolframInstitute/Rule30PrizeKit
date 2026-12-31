@@ -216,10 +216,32 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30SingletonTowerAvoidance` | 12 s | 2.0 GB |
 | `Rule30BorderCertificates` | 13 s | 1.2 GB |
 | `Rule30Certificates/WallPotential` | 17 s | 1.9 GB |
+| `Rule30WidthFiveFactors` | 60 s | 2.2 GB |
+| `Rule30SmallWidthFactors` | 57 s | 2.3 GB |
+| `Rule30Certificates/LeftRichnessEight` | 49 s | 3.8 GB |
+| `Rule30Emulation` | 33 s | 8.0 GB |
+| `Rule30Certificates/AnyOffsetWalsh` | 31 s | 1.3 GB |
+| `Rule30Certificates/WidthFiveFactors` | 31 s | 3.1 GB |
+| `Rule30MirrorRecovery` | 28 s | 3.2 GB |
+| `Rule30MirrorPairs` | 22 s | 2.9 GB |
+| `Rule30PairWindow` | 19 s | 1.3 GB |
+| `Rule30LeftPermutiveFactors` | 19 s | 1.1 GB |
+| `Rule30MirrorSums` | 19 s | 2.5 GB |
+| `Rule30Certificates/WidthFiveFactorsP0`–`P7` | 11–18 s each | 2.1–3.1 GB each |
+| `Rule30Certificates/LockRing728` | 16 s | 1.5 GB |
+| `Rule30AnyOffsetWalsh` | 14 s | 0.8 GB |
+| `Rule30LockPrefixCertificates` | 13 s | 2.3 GB |
+| `Rule30XorBoundaryDefectSlabs` | 10 s | 1.2 GB |
+| `Rule30PeriodTwoWidth13` | 9 s | 0.8 GB |
+| `Rule30AsymmetricReversibleFactors` | 9 s | 0.6 GB |
+| `Rule30Certificates/PaddedTreesLong` | 9 s | 0.9 GB |
+| `Rule30PeriodThreeEntry` | 8 s | 0.6 GB |
+| `Rule30PeriodTwoSingleCell` | 8 s | 1.4 GB |
+| `Rule30Problem3Bounds` | 6 s | 1.4 GB |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, and the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, and the rows from WidthFiveFactors to Problem3Bounds on 2026-12-31, each with built imports.
 
 ### Contributed stripe-front modules
 
