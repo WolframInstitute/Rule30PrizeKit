@@ -39,7 +39,7 @@ open Rule30FiniteStrips (Enc enc_step enc_encRow encRow)
 theorem withHead_mem {c : Bool} {r : Nat} (hr : r < 2 ^ 6) (h : r.testBit 0 = c) :
     (withHead c).testBit r = true := by
   cases c
-  · rw [withHead, ite_eq_right (by decide), Nat.testBit_xor, testBit_fullSet, testBit_bm]; simp [hr, h]
+  · rw [withHead, ite_eq_right (by decide), testBit_off hr, h]; rfl
   · rw [withHead, ite_eq_left rfl, testBit_bm]; simp [hr, h]
 
 /-- One tick keeps the actual patch in the set reached by the move. -/

@@ -45,7 +45,7 @@ def setAt (i : Nat) : Nat := (sets >>> (64 * i)) % 2 ^ 64
 def move (i : Nat) (l c : Bool) : Nat := (moves >>> (10 * (4 * i + 2 * l.toNat + c.toNat))) % 2 ^ 10
 
 /-- The patches whose first cell has the color `c`. -/
-def withHead (c : Bool) : Nat := if c then bm 0 6 else fullSet 6 ^^^ bm 0 6
+def withHead (c : Bool) : Nat := if c then bm 0 6 else off 6 0
 
 def movesOk (i : Nat) (l c : Bool) : Bool :=
   force (setAt i &&& withHead c) fun A => force (setAt (move i l c)) fun B => fcovers 6 l A B
