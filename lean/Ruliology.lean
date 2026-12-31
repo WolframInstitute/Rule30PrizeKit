@@ -883,6 +883,7 @@ public import Ruliology.CellularAutomata.Rule30EastLucasAnf
 public import Ruliology.CellularAutomata.Rule30DiagonalWaits
 public import Ruliology.CellularAutomata.Rule30TwoSidedSidewaysLocks
 public import Ruliology.CellularAutomata.Rule30SidewaysLeftFrontDuality
+public import Ruliology.CellularAutomata.Rule30CenterLayer
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111WhiteWall
 public import Ruliology.CellularAutomata.Rule30LeftBand
 public import Ruliology.CellularAutomata.Rule30SelfCopy
