@@ -11,24 +11,22 @@ Characterizes white column-`1` sample runs at multiples of `4` ticks on
 `0111`-driven eastern rows `x : Nat → Bool` and establishes a sharp dichotomy
 between unrestricted driven rows and rows avoiding the depth-zero `(2, 2)` wall:
 
-* `testWord_exact`, `white_language`, `tile_iff`, `wall_words`, `wall_language`:
+* `testWord_exact`, `tile_iff`, `wall_words`, `wall_language`:
   the first seven positive sites at sample `m` depend only on the initial
   `(4 * m + 7)`-site prefix (`testWord x m`). Every row entering `AtWall x d t`
   has white samples at all `4 * m ≥ t` with first seven-site word in `{36, 106}`
   for `d = 0` and `50` (`0100110`, `tile false`) for `d > 0`.
-* `white_prefix`, `twenty_not_at_nine`, `all_white_samples_without_leading_tile`,
-  `no_blank_threshold`: every row whose first `21` positive sites are white
-  enters `AtWall` first at tick `9` (`d = 0`) while keeping every sample white
-  and never forming a leading `0100110` block (sharp against `20` leading white
-  sites on `rowOfNat (2 ^ 20)`), so no finite white-sample threshold forces
-  `Repeat _ false r` (`1 ≤ r`) across unrestricted driven rows.
-* `covered`, `separate`, `wall_free_blank_forces_E`, `before_black`,
-  `completed_gap`, `matched_blank`, `no_infinite_avoidance`, `sharp`: whenever
-  `¬ AtWall x 0 (4 * (m + 26))`, `27` consecutive white samples `m .. m + 26`
-  force `Block (sampleRow x (m + i)) 0 false` at some `i ≤ 26`. In particular,
-  every completed return gap `g ≥ 28` and every `27`-sample white window on a
-  matched singleton `0111` tail produces a leading `0100110` block, while
-  `rowOfNat 0x19afef5506e139b82d1803edef4f2` attains `26` consecutive white
+* `white_prefix`, `twenty_not_at_nine`, `no_blank_threshold`: every row whose
+  first `21` positive sites are white enters `AtWall` first at tick `9` (`d = 0`)
+  while keeping every sample white and never forming a leading `0100110` block
+  (sharp against `20` leading white sites on `rowOfNat (2 ^ 20)`), so some driven
+  row keeps every sample white and never forms `Repeat _ false r` (`1 ≤ r`).
+* `wall_free_blank_forces_E`, `before_black`, `completed_gap`, `matched_blank`,
+  `sharp`: whenever `¬ AtWall x 0 (4 * (m + 26))`, `27` consecutive white samples
+  `m .. m + 26` force `Block (sampleRow x (m + i)) 0 false` at some `i ≤ 26`. In
+  particular, every completed return gap `g ≥ 28` and every `27`-sample white
+  window on a matched singleton `0111` tail produces a leading `0100110` block,
+  while `rowOfNat 0x19afef5506e139b82d1803edef4f2` attains `26` consecutive white
   samples without `0100110` before turning black at sample `26` (`sharp`).
 
 Higher-block wall-free thresholds, exclusion of `0111` at arbitrary onset, and
@@ -51,7 +49,7 @@ open Rule30PeriodFourNearWallFlushing (prefixMask prefixMask_testBit code_testBi
 open Rule30SingletonTowerAvoidance (eastRow cell_eq_drv_of_center_tail
   singleton_never_enters_period_four_tower_all_d)
 open Rule30PeriodFour0111Preimages (AtWall FirstAt sample wall_zero wall_bit_zero first_zero
-  preimageRow preimage_cone)
+  preimage_cone)
 open Rule30Certificates.PeriodFour0111TileCheck (tile)
 open Rule30PeriodFour0111TiledBlocks (Block Repeat)
 open Rule30Certificates.PeriodFour0111BlankCheck
@@ -268,24 +266,10 @@ theorem twenty_not_at_nine :
   refine ⟨fun i hi => (show ∀ j : Fin 20, rowOfNat (2 ^ 20) (j.val + 1) = false by decide) ⟨i, hi⟩,
     fun h => absurd ((wall_bit_zero (2 ^ 20) 9).mp h) (by decide +kernel)⟩
 
-/-- An infinite black tail after twenty-one leading white sites. -/
-def whiteStart21 (p : Nat) : Bool := decide (21 < p)
-
-theorem all_white_samples_without_leading_tile :
-    (∀ p, 21 < p → whiteStart21 p = true) ∧
-    (∀ b, ¬ ∀ p, 1 ≤ p → whiteStart21 p = preimageRow (false, b) p) ∧
-    FirstAt whiteStart21 9 ∧
-    ∀ m, sample whiteStart21 m = false ∧ ¬ Block (sampleRow whiteStart21 m) 0 false := by
-  refine ⟨fun _ h => decide_eq_true h, ?_, white_prefix (by intro i hi; exact decide_eq_false (by omega))⟩
-  intro b h
-  cases b
-  · exact Bool.noConfusion (h 2 (by decide))
-  · exact Bool.noConfusion (h 1 (by decide))
-
-theorem no_blank_threshold (r B : Nat) (hr : 1 ≤ r) :
-    ∃ x, (∀ m, sample x m = false) ∧ ∀ i j, j < B → ¬ Repeat (sampleRow x (i + j)) false r := by
-  have h := all_white_samples_without_leading_tile.2.2.2
-  exact ⟨whiteStart21, fun m => (h m).1, fun i j _ p => (h (i + j)).2 (p 0 hr)⟩
+theorem no_blank_threshold (r : Nat) (hr : 1 ≤ r) :
+    ∃ x, (∀ m, sample x m = false) ∧ ∀ m, ¬ Repeat (sampleRow x m) false r := by
+  have h := (white_prefix (x := fun _ => false) (fun _ _ => rfl)).2
+  exact ⟨fun _ => false, fun m => (h m).1, fun m p => (h m).2 (p 0 hr)⟩
 
 /-- Subtree of `tree` reached after reading the first `n` positive sites of `y`. -/
 def path (tree : Nat) (y : Nat → Bool) : Nat → Nat
@@ -480,11 +464,6 @@ theorem matched_blank {T m : Nat} (h : ∀ s, center (T + s) = wordAt w0111 s)
     (singleton_never_enters_period_four_tower_all_d aligned_0111_2 h _ _).1 white
   rw [matched_sampleRow h (m + i)] at e
   exact ⟨i, hi, e⟩
-
-theorem no_infinite_avoidance {x : Nat → Bool} (safe : ∀ t, ¬ AtWall x 0 t)
-    (white : ∀ m, sample x m = false) (m : Nat) :
-    ∃ i, i ≤ 26 ∧ Block (sampleRow x (m + i)) 0 false :=
-  wall_free_blank_forces_E (safe _) (fun _ _ => white _)
 
 /-- Packed finite eastern row attaining `26` consecutive white samples without `0100110` before turning black at sample `26`. -/
 def witness26 : Nat := 0x19afef5506e139b82d1803edef4f2
