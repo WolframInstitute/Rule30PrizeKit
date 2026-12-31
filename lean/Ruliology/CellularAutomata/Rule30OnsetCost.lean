@@ -801,10 +801,6 @@ def marks : List (List Bool) :=
 theorem marks_closed : ∀ ms, ms ∈ marks →
     closed ms (reach ms 12 (feedAll ms true (0, blank ms)).toList) = true := by decide +kernel
 
-theorem evol_more (y : Row) (s : Nat) : ∀ t, evol (evol y s) t = evol y (s + t)
-  | 0 => rfl
-  | t + 1 => congrArg (evol · 1) (evol_more y s t)
-
 theorem period_evol {y : Row} {p : Nat} (h : Period y p) : ∀ t, Period (evol y t) p
   | 0 => h
   | t + 1 => period_image (period_evol h t)
@@ -833,8 +829,8 @@ theorem Gap.two {y : Row} {p : Nat} (hp : 0 < p) (per : Period y p) {b : Int} {w
   have q₂ := par (at_tick t₂ (by omega) f₂) (at_tick t₃ hw f₃)
   -- read from the first of the three ticks on
   obtain ⟨g', _, _⟩ := Gap.after y b t₁ (w - 2 * t₁) (by rwa [show w - 2 * t₁ + 2 * t₁ = w by omega])
-  have m₂ : ¬ Reset (evol (evol y t₁) (t₂ - t₁)) := by rwa [evol_more, show t₁ + (t₂ - t₁) = t₂ by omega]
-  have m₃ : ¬ Reset (evol (evol y t₁) (t₃ - t₁)) := by rwa [evol_more, show t₁ + (t₃ - t₁) = t₃ by omega]
+  have m₂ : ¬ Reset (evol (evol y t₁) (t₂ - t₁)) := by rwa [evol_add, show t₁ + (t₂ - t₁) = t₂ by omega]
+  have m₃ : ¬ Reset (evol (evol y t₁) (t₃ - t₁)) := by rwa [evol_add, show t₁ + (t₃ - t₁) = t₃ by omega]
   have go : ∀ ms, ms ∈ marks → 2 * ms.length < w - 2 * t₁ → Marked (evol y t₁) ms → False :=
     fun ms h1 h2 h3 => g'.read hp (period_evol per t₁) h2 f₁ h3 (closed_of (marks_closed ms h1))
   rcases (show t₂ - t₁ = 2 ∧ t₃ - t₁ = 4 ∨ t₂ - t₁ = 2 ∧ t₃ - t₁ = 6 ∨ t₂ - t₁ = 4 ∧ t₃ - t₁ = 6 by omega) with
