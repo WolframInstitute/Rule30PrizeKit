@@ -14,6 +14,9 @@ Fix the cells left of the center and leave the center and the right half free. A
 fixed during the `n` ticks, at most `9 (39/32)^n` words are possible, and if column `-1` is fixed
 during `n + 1` ticks and column `-2` during `n` ticks, at most `7 (19/16)^n`.
 
+Over all rows whose leftmost black cell is at `-m`, at most `2^m · 7 (5/4)^T` words `c(0), …, c(T)`
+are read down the center (`edge_class_bound`).
+
 **Proof.** Keep a set that covers the possible patches of six cells, the center and its five right
 neighbors, with any color entering from the right at every tick. Split the set by the color of
 the center and take the next set for each color. A thousand sets suffice. The two colors see
@@ -28,6 +31,7 @@ namespace Ruliology.CellularAutomata.Rule30FixedLeftWords
 open Rule30Jen Rule30Realization Rule30StripCertificates Rule30RunEnvelopes Rule30FastImage
 open Rule30Certificates.HorizontalDiversity (segment)
 open Rule30Certificates.FixedLeftWords
+open Rule30StripTrees (force_eq)
 open Rule30FiniteStrips (Enc enc_step enc_encRow encRow)
 
 /-! ## The sets of patches -/
@@ -147,16 +151,24 @@ theorem cover {E : Type} {L : Left E} {h : Nat → Nat → Nat} {D p q : Nat} (H
       · exact Or.inl ⟨_, mA x t r hf he hr h0, rfl⟩
       · exact Or.inr ⟨_, mB x t r hf he hr h0, rfl⟩
 
+/-- The list from the set of all patches: it serves every history that agrees with `e`. -/
+theorem exists_list {E : Type} {L : Left E} {h : Nat → Nat → Nat} {D p q : Nat} (H : Weights L h D p q)
+    (e : E) (t n : Nat) : ∃ W : List (List Bool), D * q ^ n * W.length ≤ p ^ n * h 0 (L.view e) ∧
+      ∀ x, L.Fit n e x t → word x t n ∈ W := by
+  obtain ⟨W, hW, hm⟩ := cover H n 0 e (by decide)
+  refine ⟨W, hW, fun x hx => ?_⟩
+  have he := Rule30FiniteStrips.enc_encRow (x := x) 6 t (-1)
+  exact hm x t _ hx he (setAt_zero he.1)
+
 /-- The count, for a list without repetitions. -/
 theorem count {E : Type} {L : Left E} {h : Nat → Nat → Nat} {D p q : Nat} (H : Weights L h D p q)
     (e : E) (t n : Nat) (l : List (List Bool)) (hl : l.Nodup)
     (hocc : ∀ w ∈ l, ∃ x, L.Fit n e x t ∧ word x t n = w) :
     D * q ^ n * l.length ≤ p ^ n * h 0 (L.view e) := by
-  obtain ⟨W, hW, hm⟩ := cover H n 0 e (by decide)
+  obtain ⟨W, hW, hm⟩ := exists_list H e t n
   refine Nat.le_trans (Nat.mul_le_mul_left _ (hl.length_le_of_subset fun w hw => ?_)) hW
   obtain ⟨x, hx, rfl⟩ := hocc w hw
-  have he := Rule30FiniteStrips.enc_encRow (x := x) 6 t (-1)
-  exact hm x t _ hx he (setAt_zero he.1)
+  exact hm x hx
 
 /-! ## The three kinds of knowledge -/
 
@@ -298,18 +310,49 @@ theorem centreWord_eq (x : Int → Bool) (T : Nat) : Rule30FreeRightWords.centre
       exact List.map_congr_left fun i _ => by simp only [Function.comp]; congr 1; omega
   exact h T 1
 
-/-- The same for the words of `Rule30FreeRightWords`: the center is fixed too, and the words
-start at tick `1`. -/
+/-- The center is fixed too, and the words start at tick `1`: one list for each left half. -/
+theorem centreWord_list (y : Int → Bool) (T : Nat) : ∃ W : List (List Bool), W.length * 4 ^ T ≤ 7 * 5 ^ T ∧
+    ∀ x : Int → Bool, (∀ p : Int, p ≤ 0 → x p = y p) → Rule30FreeRightWords.centreWord x T ∈ W := by
+  obtain ⟨W, hW, hm⟩ := exists_list row_weights (evol y 1) 1 T
+  refine ⟨W, finish hW (root_start _ _ _ _), fun x hx => ?_⟩
+  rw [centreWord_eq]
+  refine hm x fun p hp => ?_
+  refine Rule30FreeRightWords.left_agree_of_centre (T := 1) (fun q hq => hx q (by omega)) (fun t ht => ?_) 1 (Nat.le_refl 1) p hp
+  obtain rfl : t = 0 := by omega
+  exact hx 0 (Int.le_refl 0)
+
+/-- The same as a count, for the words of `Rule30FreeRightWords`. -/
 theorem nodup_centreWord_le (y : Int → Bool) (T : Nat) (l : List (List Bool)) (hl : l.Nodup)
     (hocc : ∀ w ∈ l, ∃ x : Int → Bool, (∀ p : Int, p ≤ 0 → x p = y p) ∧
       Rule30FreeRightWords.centreWord x T = w) :
     l.length * 4 ^ T ≤ 7 * 5 ^ T := by
-  refine finish (count row_weights (evol y 1) 1 T l hl fun w hw => ?_) (root_start _ _ _ _)
-  obtain ⟨x, hx, h⟩ := hocc w hw
-  refine ⟨x, fun p hp => ?_, by rw [← centreWord_eq, h]⟩
-  refine Rule30FreeRightWords.left_agree_of_centre (T := 1) (fun q hq => hx q (by omega)) (fun t ht => ?_) 1 (Nat.le_refl 1) p hp
-  obtain rfl : t = 0 := by omega
-  exact hx 0 (Int.le_refl 0)
+  obtain ⟨W, hW, hm⟩ := centreWord_list y T
+  refine Nat.le_trans (Nat.mul_le_mul_right _ (hl.length_le_of_subset fun w hw => ?_)) hW
+  obtain ⟨x, hx, rfl⟩ := hocc w hw
+  exact hm x hx
+
+/-- **A given left edge.** Over all configurations whose leftmost black cell is at `-m`, one list of
+at most `2^m · 7 (5/4)^T` words holds every center column `c(0), …, c(T)`. -/
+theorem edge_class_bound (m T : Nat) : ∃ W : List (List Bool), W.length * 4 ^ T ≤ 2 ^ m * (7 * 5 ^ T) ∧
+    ∀ x : Int → Bool, (x (-(m : Int)) = true ∧ ∀ p : Int, p < -(m : Int) → x p = false) →
+      Rule30FreeRightWords.columnWord x T ∈ W := by
+  have h4 : 0 < 4 ^ T := Nat.pow_pos (by decide)
+  obtain ⟨W, hW, hm⟩ := Rule30FreeRightWords.edge_class_of_left (T := T) (U := 7 * 5 ^ T / 4 ^ T) (fun y => by
+    obtain ⟨W, hW, hm⟩ := centreWord_list y T
+    exact ⟨W, (Nat.le_div_iff_mul_le h4).2 hW, hm⟩) m
+  refine ⟨W, Nat.le_trans (Nat.mul_le_mul_right _ hW) ?_, hm⟩
+  rw [Nat.mul_assoc]
+  exact Nat.mul_le_mul_left _ (Nat.div_mul_le_self _ _)
+
+/-- The same as a count. -/
+theorem nodup_edge_class_le (m T : Nat) (l : List (List Bool)) (hl : l.Nodup)
+    (hocc : ∀ w ∈ l, ∃ x : Int → Bool, (x (-(m : Int)) = true ∧ ∀ p : Int, p < -(m : Int) → x p = false) ∧
+      Rule30FreeRightWords.columnWord x T = w) :
+    l.length * 4 ^ T ≤ 2 ^ m * (7 * 5 ^ T) := by
+  obtain ⟨W, hW, hm⟩ := edge_class_bound m T
+  refine Nat.le_trans (Nat.mul_le_mul_right _ (hl.length_le_of_subset fun w hw => ?_)) hW
+  obtain ⟨x, hx, rfl⟩ := hocc w hw
+  exact hm x hx
 
 /-- **The center beside a fixed column.** If column `-1` reads `s` during `n` ticks, from any time
 on, at most `9 (39/32)^n` words are read down the center. The left row is free. -/
