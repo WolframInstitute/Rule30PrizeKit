@@ -22,6 +22,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredA
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedLayeredB
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesLong
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesShort
+public import Ruliology.CellularAutomata.Rule30Certificates.Padded110001Clock
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees101101
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees1101001
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees111011
@@ -48,7 +49,7 @@ bounds:
   and each is excluded at its bound in every column of every left-finite configuration
   (`no_six_core_leftFinite`, `no_six_core_leftFinite_22`; centre column: `no_six_core_ge_22`).
   The bounds are `7` (`101011`), `8` (`110011`), `9` (`101001`, `101111`, `110111`, `111011`), `11`
-  (`101101`), `13` (`100011`, `110001`), `14` (`110101`, `111111`), `15` (`111001`), `16`
+  (`101101`), `12` (`110001`), `13` (`100011`), `14` (`110101`, `111111`), `15` (`111001`), `16`
   (`100101`), `17` (`100001`, `100111`) and `20` (`111101`).
 - Lists of blocks `0^r u` with different `r` are excluded for `10101` (`r ≥ 24`), `10001` and
   `11011001` (`r ≥ 9`), `101111111001` and `101111111011` (`r ≥ 5`), by `excluded_blocks_10101` and
@@ -1345,14 +1346,16 @@ theorem excluded_101101 (r : Nat) (hr : 11 ≤ r) : Rule30StripTrees.Excluded30
     · exact Rule30Certificates.PaddedTreesShort.excluded13_101101.rule30
     · exact Rule30Certificates.PaddedTrees101101.excluded14_101101.rule30
 
-/-- `0^r 110001` for `r ≥ 13`. -/
-theorem excluded_110001 (r : Nat) (hr : 13 ≤ r) : Rule30StripTrees.Excluded30
+/-- `0^r 110001` for `r ≥ 12`. -/
+theorem excluded_110001 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, false, false, false, true]) := by
   by_cases h : 14 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedLayered110001.not_eventually_0q_110001_ge14 hlo hzero i r h
-  · obtain rfl : r = 13 := by omega
-    exact Rule30Certificates.PaddedTreesShort.excluded13_110001.rule30
+  · have h : r = 12 ∨ r = 13 := by omega
+    rcases h with rfl | rfl
+    · exact Rule30Certificates.Padded110001Clock.excluded12_110001.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_110001.rule30
 
 /-- `0^r 111011` for `r ≥ 9`. -/
 theorem excluded_111011 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded30
@@ -1436,7 +1439,7 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, true, false, true, true, true] then 9
   else if v = [true, false, false, false, true] then 9
   else if v = [true, false, false, false, true, true] then 13
-  else if v = [true, true, false, false, false, true] then 13
+  else if v = [true, true, false, false, false, true] then 12
   else if v = [true, true, false, true, false, true] then 14
   else if v = [true, true, true, true, true, true] then 14
   else if v = [true, false, true, true, false, true] then 11
