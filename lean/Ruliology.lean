@@ -910,6 +910,7 @@ public import Ruliology.CellularAutomata.Rule30EveryColor
 public import Ruliology.CellularAutomata.Rule30ThreeWords
 public import Ruliology.CellularAutomata.Rule30FoldPairs
 public import Ruliology.CellularAutomata.Rule30FixedLeftWords
+public import Ruliology.CellularAutomata.Rule30TailRigidity
 
 /-!
 # Rule 30 Prize: Lean snapshot
