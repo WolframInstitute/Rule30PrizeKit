@@ -334,19 +334,23 @@ theorem cartier_of_binary_kernel {f : Nat → Bool}
   · exact step s 0 n
   · exact step s 1 n
 
+/-- A finite binary kernel yields a one-tape machine computing `f n` in `bitLen n + 1` steps. -/
+theorem computes_of_hasFiniteRadixKernel {f : Nat → Bool}
+    (h : HasFiniteRadixKernel 2 (by decide) f) :
+    ∃ M : Machine, M.s = 0 ∧ Computes M f (fun n => bitLen n + 1) := by
+  obtain ⟨A, hA⟩ := (cobham_lsb_automatic_iff_finite_two_kernel f).1.mpr (cartier_of_binary_kernel h)
+  refine ⟨lsbAutoMachine A, rfl, ?_⟩
+  have hcomp := lsb_automaton_turing_compiler_and_strict_separation.1 A
+  rw [show A.eval = f from funext hA] at hcomp
+  exact hcomp
+
 /-- The singleton center can be read in one binary scan, even for 0 < i < j.
 The final step reads the blank, which is the first symbol at time zero. -/
 theorem center_scan {i j : Int} (ij : i < j) (reach : 0 ≤ j)
     (hi : HasFiniteRadixKernel 2 (by decide) (fun t => cell t i))
     (hj : HasFiniteRadixKernel 2 (by decide) (fun t => cell t j)) :
-    ∃ M : Machine, M.s = 0 ∧ Computes M center (fun n => bitLen n + 1) := by
-  have hc : HasFiniteCartierClosure center :=
-    cartier_of_binary_kernel (singleton_columns (by decide) ij reach hi hj)
-  obtain ⟨A, hA⟩ := (cobham_lsb_automatic_iff_finite_two_kernel center).1.mpr hc
-  refine ⟨lsbAutoMachine A, rfl, ?_⟩
-  have h := lsb_automaton_turing_compiler_and_strict_separation.1 A
-  rw [show A.eval = center from funext hA] at h
-  exact h
+    ∃ M : Machine, M.s = 0 ∧ Computes M center (fun n => bitLen n + 1) :=
+  computes_of_hasFiniteRadixKernel (singleton_columns (by decide) ij reach hi hj)
 
 /-- For every initial row, two separated base-b readers suffice for any fixed site x ≤ j. -/
 theorem automatic_columns {X : Nat → Int → Bool} (evol : Evolves X) (hb : 2 ≤ b)
