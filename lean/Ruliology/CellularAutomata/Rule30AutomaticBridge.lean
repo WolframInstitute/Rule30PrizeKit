@@ -164,72 +164,13 @@ theorem eventuallyPeriodic_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b) {f : Na
   (kernel_iff hb).mpr (eventuallyPeriodic_automatic hb h)
 
 /-- **Contrapositive.** A sequence with no finite binary kernel is not eventually periodic. -/
-theorem not_eventuallyPeriodic_of_not_hasFiniteRadixKernel {f : Nat → Bool}
-    (h : ¬ HasFiniteRadixKernel 2 (by decide) f) : ¬ EventuallyPeriodic f :=
-  fun hep => h (eventuallyPeriodic_hasFiniteRadixKernel (by decide) hep)
+theorem not_eventuallyPeriodic_of_not_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b)
+    {f : Nat → Bool} (h : ¬ HasFiniteRadixKernel b hb f) : ¬ EventuallyPeriodic f :=
+  fun hep => h (eventuallyPeriodic_hasFiniteRadixKernel hb hep)
 
-/-- **The centre column.** No finite binary kernel for `center` gives `Problem1`. -/
-theorem problem1_of_not_hasFiniteRadixKernel
-    (h : ¬ HasFiniteRadixKernel 2 (by decide) center) : Problem1 :=
-  not_eventuallyPeriodic_of_not_hasFiniteRadixKernel h
-
-/-- The same statement spelled out: no finite binary kernel for `center` means the centre column
-is not eventually periodic. -/
-theorem center_not_eventually_periodic_of_not_hasFiniteRadixKernel
-    (h : ¬ HasFiniteRadixKernel 2 (by decide) center) : ¬ EventuallyPeriodic center :=
-  problem1_of_not_hasFiniteRadixKernel h
-
-
-/-! ### A machine from a binary kernel, and the hierarchy consequence -/
-
-/-- `bitLen n ≤ n`: the binary length never exceeds the number itself. -/
-theorem bitLen_le_self (n : Nat) : bitLen n ≤ n := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    match n with
-    | 0 => simp [bitLen]
-    | m + 1 =>
-      have hbit : bitLen (m + 1) = bitLen ((m + 1) / 2) + 1 := by rw [bitLen]
-      have h := ih ((m + 1) / 2) (by omega)
-      omega
-
-/-- **A finite binary kernel gives a three-symbol one-tape machine in `bitLen n + 1` steps.**
-This is the composition that makes the hypothesis of `center_scan` bite: the Cobham-Cartier
-equivalence turns the kernel into an LSB automaton, and the kit's compiler turns that into a
-machine. -/
-theorem computes_of_hasFiniteRadixKernel {f : Nat → Bool}
-    (h : HasFiniteRadixKernel 2 (by decide) f) :
-    ∃ M : Machine, M.s = 0 ∧ Computes M f (fun n => bitLen n + 1) := by
-  have hcl : HasFiniteCartierClosure f := cartier_of_binary_kernel h
-  obtain ⟨A, hA⟩ := (cobham_lsb_automatic_iff_finite_two_kernel f).1.mpr hcl
-  refine ⟨lsbAutoMachine A, rfl, fun n => ?_⟩
-  rw [← hA n]
-  exact (lsb_automaton_turing_compiler_and_strict_separation.1 A) n
-
-/-- The centre column's machine, from periodicity, through the bridge. -/
-theorem exists_computes_center_of_eventuallyPeriodic (h : EventuallyPeriodic center) :
-    ∃ M : Machine, M.s = 0 ∧ Computes M center (fun n => bitLen n + 1) :=
-  computes_of_hasFiniteRadixKernel (eventuallyPeriodic_hasFiniteRadixKernel (by decide) h)
-
-/-- **The hierarchy, in the literal form of Problem 3.** An eventually periodic centre column
-would be computed by a three-symbol one-tape machine in `bitLen n + 1 ≤ n + 1` steps, so `Problem3`
-(no machine in `C * (n + 1)` steps) would fail.
-
-This is the contrapositive of the kit's `Rule30Problem3Bounds.problem1_of_problem3Robust`, which
-states the same implication in the stronger `n^o(1)` form and proves it directly from the
-periodicity. The content added here is only the route: the machine is built through the
-automaticity bridge rather than from the period. It is not progress on Problem 3, and it is not
-progress on Problem 1. -/
-theorem not_problem3_of_eventuallyPeriodic (h : EventuallyPeriodic center) : ¬ Problem3 := by
-  obtain ⟨M, _hs, hcomp⟩ := exists_computes_center_of_eventuallyPeriodic h
-  intro h3
-  refine h3 ⟨M, 1, hcomp.mono (fun n => ?_)⟩
-  have := bitLen_le_self n
-  omega
-
-/-- Problem 1's negation refutes Problem 3, in the literal form. The `n^o(1)` form of the same
-statement is `Rule30Problem3Bounds.problem1_of_problem3Robust`. -/
-theorem not_problem3_of_not_problem1 (h : ¬ Problem1) : ¬ Problem3 :=
-  not_problem3_of_eventuallyPeriodic (Classical.byContradiction h)
+/-- **The centre column.** No finite base-`b` kernel (`b ≥ 2`) for `center` gives `Problem1`. -/
+theorem problem1_of_not_hasFiniteRadixKernel {b : Nat} (hb : 2 ≤ b)
+    (h : ¬ HasFiniteRadixKernel b hb center) : Problem1 :=
+  not_eventuallyPeriodic_of_not_hasFiniteRadixKernel hb h
 
 end Ruliology.CellularAutomata.Rule30AutomaticBridge
