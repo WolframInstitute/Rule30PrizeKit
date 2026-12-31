@@ -174,6 +174,8 @@ public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
+public import Ruliology.CellularAutomata.Rule30MirrorSums
+public import Ruliology.CellularAutomata.Rule30UnbalancedMirror
 public import Ruliology.CellularAutomata.Rule30MirrorRecovery
 public import Ruliology.CellularAutomata.Rule30NortheastDoubleWhite
 public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
