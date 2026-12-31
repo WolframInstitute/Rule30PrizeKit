@@ -76,43 +76,6 @@ structure LeftStart (q : Nat) (x : Int → Nat) : Prop where
   colors : ∀ i, x i < q
   left : ∃ a, x a ≠ 0 ∧ ∀ i, i < a → x i = 0
 
-/-- A row of colors `0, …, q-1` with finitely many nonzero cells, at least one. -/
-structure FiniteNonzero (q : Nat) (x : Int → Nat) : Prop where
-  colors : ∀ i, x i < q
-  nonzero : ∃ i, x i ≠ 0
-  finite : ∃ N : Nat, ∀ i : Int, (i < -(N : Int) ∨ (N : Int) < i) → x i = 0
-
-theorem least (p : Nat → Prop) (h : ∃ n, p n) : ∃ n, p n ∧ ∀ m, m < n → ¬ p m := by
-  obtain ⟨n, hn⟩ := h
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    by_cases c : ∃ m, m < n ∧ p m
-    · obtain ⟨m, hm, pm⟩ := c
-      exact ih m hm pm
-    · exact ⟨n, hn, fun m hm pm => c ⟨m, hm, pm⟩⟩
-
-theorem FiniteNonzero.leftStart {q : Nat} {x : Int → Nat} (h : FiniteNonzero q x) : LeftStart q x := by
-  refine ⟨h.colors, ?_⟩
-  obtain ⟨i, hi⟩ := h.nonzero
-  obtain ⟨N, hN⟩ := h.finite
-  have hiN : -(N : Int) ≤ i := by
-    apply Int.not_lt.mp
-    intro hlt
-    exact hi (hN i (Or.inl hlt))
-  have ex : ∃ n : Nat, x ((n : Int) - N) ≠ 0 := by
-    refine ⟨(i + N).toNat, ?_⟩
-    have e : (((i + N).toNat : Nat) : Int) - N = i := by omega
-    rw [e]; exact hi
-  obtain ⟨n, hn, hmin⟩ := least _ ex
-  refine ⟨(n : Int) - N, hn, ?_⟩
-  intro j hj
-  by_cases c : j < -(N : Int)
-  · exact hN j (Or.inl c)
-  · have e : (((j + N).toNat : Nat) : Int) - N = j := by omega
-    have := hmin (j + N).toNat (by omega)
-    rw [e] at this
-    exact Classical.byContradiction this
-
 /-! ### The rule in linear arithmetic -/
 
 theorem f_spec {q l : Nat} (hl : l < q) (c r : Nat) :
@@ -493,11 +456,6 @@ eventually periodic. -/
 theorem avoiding_not_periodic {q : Nat} (hq : 2 ≤ q) {x : Int → Nat} (h : LeftStart q x) (i : Int)
     {T : Nat} (hn : ¬ Shows q (fun t => run q x t i) T) : ¬ EventuallyPeriodic (fun t => run q x t i) :=
   fun hc => hn (periodic_shows_all hq h i hc T)
-
-/-- Every finite nonzero row has a leftmost nonzero cell, so the theorems apply to it. -/
-theorem periodic_shows_finite {q : Nat} (hq : 2 ≤ q) {x : Int → Nat} (h : FiniteNonzero q x) (i : Int)
-    (hc : EventuallyPeriodic (fun t => run q x t i)) (T : Nat) : Shows q (fun t => run q x t i) T :=
-  periodic_shows_all hq h.leftStart i hc T
 
 end Rule30ManyColors
 end Ruliology.CellularAutomata
