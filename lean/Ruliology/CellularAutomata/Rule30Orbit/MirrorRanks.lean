@@ -12,8 +12,8 @@ method, check a rank on pairs with equal observations for every choice
 of exterior inputs. The rank bounds how long the readings can agree
 on two distinct visits to the single-cell orbit.
 
-If the center is eventually periodic, at least one of the two mirror
-XORs is not eventually periodic.
+That the two mirror XORs beside an eventually periodic center are not both
+eventually periodic is a case of `Rule30FoldPairs.pair`.
 -/
 
 @[expose] public section
@@ -258,63 +258,11 @@ theorem recover_inner {x y : Nat → Row} (a : ∀ t, t<17 → Edge (x t) (x (t+
   · rw [z,w]; decide
   · rw [z,w]; decide
 
-/-- A lagged match gives full synchronization after five ticks. -/
-theorem transfer {x : Nat → Row} (a : ∀ t, Edge (x t) (x (t+1))) {T p : Nat}
-    (h : ∀ t, T ≤ t → same (x t) (x (t+p))) : ∀ t, T+5 ≤ t → x t=x (t+p) := by
-  have r (t : Nat) (b : T+5≤t) : rank (x t) (x (t+p)) = 12 := by
-    have z := window (x:=fun i => x (t-5+i)) (y:=fun i => x (t-5+i+p))
-      (fun i _ => a _) (fun i _ => by
-        rw [show t-5+(i+1)+p=t-5+i+p+1 by omega];exact a _)
-      (fun i _ => h _ (by omega))
-    simpa only [show t-5+5=t by omega] using z.1
-  intro t b
-  apply Classical.byContradiction
-  intro ne
-  have stay (k : Nat) : x (t+k)=x t ∧ x (t+k+p)=x (t+p) := by
-    induction k with
-    | zero => exact ⟨rfl,rfl⟩
-    | succ k ih =>
-      have z := step (a (t+k)) (a (t+k+p)) (h _ (by omega)) (by
-        rw [show t+k+p+1=t+k+1+p by omega];exact h _ (by omega))
-      rw [show t+k+p+1=t+k+1+p by omega,r _ (by omega),r _ (by omega)] at z
-      rcases z with lt|⟨_,_,g|⟨g,l⟩⟩
-      · omega
-      · exact False.elim (ne (ih.1.symm.trans (g.trans ih.2)))
-      exact ⟨g.trans ih.1,l.trans ih.2⟩
-  exact ne (stay p).1.symm
-
 def row (t : Nat) : Row :=
   ⟨cell t (-4), cell t (-3), cell t (-2), cell t (-1), center t,
    cell t 1, cell t 2, cell t 3, cell t 4⟩
 
 def mirror (j t : Nat) := xor (cell t (-(j : Int))) (cell t j)
-
-theorem discrepancy (T p : Nat) (hp : 0<p) :
-    ∃ t, T≤t ∧ ¬ same (row t) (row (t+p)) := by
-  apply Classical.byContradiction
-  intro n
-  have z := transfer (x:=row) (p:=p) (T:=T)
-    (fun t => ⟨cell t (-5),cell t 5,rfl⟩)
-    (fun t b => Classical.byContradiction (fun j => n ⟨t,b,j⟩))
-  exact not_adjacent (-1) ⟨T+5,p,hp,fun t b => congrArg Row.d (z t b).symm⟩
-    ⟨T+5,p,hp,fun t b => congrArg Row.e (z t b).symm⟩
-
-/-- Under hypothetical center periodicity one of just two fixed mirror XORs
-is aperiodic. The three periods need not be specified or agree. -/
-theorem outer_pair (c : EventuallyPeriodic center) :
-    ¬ EventuallyPeriodic (mirror 3) ∨ ¬ EventuallyPeriodic (mirror 4) := by
-  by_cases g : EventuallyPeriodic (mirror 3)
-  · refine .inr (fun e => ?_)
-    obtain ⟨T,p,hp,u,v⟩ := common_period g e
-    obtain ⟨A,k,hk,w⟩ := c
-    obtain ⟨t,l,q⟩ := discrepancy (T+A) (k*p) (Nat.mul_pos hk hp)
-    apply q
-    exact ⟨Prod.ext (by
-      change center t = center (t+k*p)
-      rw [Nat.mul_comm]
-      exact (periodic_mul w p t (by omega)).symm)
-      (periodic_mul u k t (by omega)).symm,(periodic_mul v k t (by omega)).symm⟩
-  exact .inl g
 
 end Ruliology.CellularAutomata.Rule30Orbit.Outer
 

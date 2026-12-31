@@ -13,7 +13,8 @@ A two-rule machine (`Hybrid`): the cells left of `0` follow Rule 90, the cells `
 * `ninetyThirty_not_periodic`: with Rule 90 left of `0` and Rule 30 from `0` on, the center is not eventually periodic from any first row that is white left
   of `0` and not white everywhere. The row may be infinite.
 * `repeat_shape`: with finitely many black cells left of `0`, a center that is periodic from tick `T` on has a power of two as a period and no two consecutive
-  black ticks from `T` on. Whether such a center exists is not decided here.
+  black ticks from `T` on. Whether such a center exists is not decided here;
+  `Rule30NinetyThirty` excludes it with Rule 30 up to cell `12`.
 * `cell_one_needed`: with Rule 90 at cell `1` in place of Rule 30 the first statement is false.
 
 `Rule30HybridNinety` treats the mirrored arrangement, Rule 30 at every cell `≤ 0` and Rule 90 at every cell `≥ 1`. There an arbitrary right half can make the

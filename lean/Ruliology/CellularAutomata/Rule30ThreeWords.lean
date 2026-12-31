@@ -47,7 +47,7 @@ namespace Ruliology.CellularAutomata.Rule30ThreeWords
 open Rule30Jen (rule)
 open Rule30Realization (evol)
 open Rule30StripCertificates (stripStep stripStep_lt testBit_stripStep fullSet)
-open Rule30FastImage (testBit_fullSet bm testBit_bm)
+open Rule30FastImage (testBit_fullSet bm testBit_bm off leftOn testBit_off testBit_leftOn)
 
 /-! ## The left half as a natural -/
 
@@ -104,15 +104,6 @@ The kit's `fimage` is sound but keeps too many large intermediate numbers for th
 here. The same sweep on two tables of `2 ^ K` bits: `Lo` and `Hi` are the strips whose old cell
 `k + 1` is white or black. -/
 
-/-- The indices below `2 ^ K` whose bit `k` is white. -/
-def off (K k : Nat) : Nat := fullSet K ^^^ bm k K
-
-/-- Where the left neighbour of cell `k` is black, among the indices of `off K k`. -/
-def leftOn (K : Nat) (a : Bool) (k : Nat) : Nat :=
-  match k with
-  | 0 => if a then off K 0 else 0
-  | j + 1 => off K (j + 1) &&& bm j K
-
 def lsweep (K : Nat) (a : Bool) : Nat → Nat → Nat → Nat
   | 0, Lo, Hi => Lo ||| Hi
   | k + 1, Lo, Hi =>
@@ -125,16 +116,6 @@ def lsweep (K : Nat) (a : Bool) : Nat → Nat → Nat → Nat
 
 /-- All successors of the strips in `S`, for both values of the cell right of the strip. -/
 def limage (K : Nat) (a : Bool) (S : Nat) : Nat := lsweep K a K S S
-
-theorem testBit_off {K k x : Nat} (hx : x < 2 ^ K) : (off K k).testBit x = !x.testBit k := by
-  unfold off; rw [Nat.testBit_xor, testBit_fullSet, testBit_bm]; simp [hx]
-
-theorem testBit_leftOn {K k x : Nat} {a : Bool} (hx : x < 2 ^ K) (hk : x.testBit k = false) :
-    (leftOn K a k).testBit x = if k = 0 then a else x.testBit (k - 1) := by
-  unfold leftOn
-  cases k with
-  | zero => cases a <;> simp [testBit_off hx, hk]
-  | succ j => simp [Nat.testBit_and, testBit_off hx, hk, testBit_bm, hx]
 
 /-- Bits of an index once the cells `k, …, K - 1` hold the new strip. -/
 def LSpec (K k r s x : Nat) : Prop :=

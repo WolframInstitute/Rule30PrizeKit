@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Certificates.FoldPairs
 public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
+public import Ruliology.CellularAutomata.Rule30StripTrees
 
 /-!
 # Which folds can repeat beside a repeating column of Rule 30
@@ -26,8 +27,8 @@ Several folds:
 and the same folds. If they agree at two ticks, they agree at all ticks between (`between`). For this,
 one closed set of pairs of rows is listed: the pairs that do not agree now but can still come to agree.
 One tick back, a listed pair comes from listed pairs only (`closed`), and an agreeing pair comes from an
-agreeing or a listed pair (`open'`). So a listed pair was never in agreement before. The earlier row is solved from the later one
-from right to left, because the rule is an XOR in its left cell; its two last cells are free.
+agreeing or a listed pair (`open'`). So a listed pair was never in agreement before. The earlier row is
+solved from the later one from right to left, because the rule is an XOR in its left cell; its two last cells are free.
 
 Now let the data have period `P`. There are finitely many rows on nine cells, so for one lag `l * P` the
 rows at `t` and `t + l * P` agree for infinitely many `t`. Hence they agree at all late ticks, and the
@@ -36,20 +37,20 @@ columns `i` and `i + 1` repeat, against Jen's theorem.
 The set of pairs is stored as an automaton that reads both rows from the right. The checks visit a few
 ten thousand states and are run by the kernel.
 
-**In the kit already.** `Rule30MirrorPairs` shows for the center column of one black cell that the folds at
-1, 2, 3, 4 are not all eventually periodic; three of them suffice here, for every column of every such
-row. `Rule30MirrorSums` adds the two cells instead of taking the XOR and needs the distances 1 and 3 only;
-the sum also tells two white cells from two black ones. For the folds at 3 and 4 beside the center of one black cell see also `Rule30Orbit.MirrorRanks`.
+**In the kit already.** `Rule30MirrorPairs` and `Rule30Orbit.MirrorRanks` rank pairs of nine-cell rows with
+equal folds at 1, 2, 3, 4, or with an equal center and equal folds at 3 and 4. `Rule30MirrorSums` adds the
+two cells instead of taking the XOR and needs the distances 1 and 3 only; the sum also tells two white
+cells from two black ones.
 `Rule30EvenRunsFold` and `Rule30SourceArrivals.shell_aperiodic` treat the fold at distance 2 beside
 special columns. For Rule 90 the statements about several folds are false: from one black cell the center
 and all its folds are finally white.
 
 **Limits.** The theorems do not exclude any column. For this method on these cells the list is complete:
-the maintainer of the kit tried every set of distances from `1` to `4`, and the finite step holds exactly
-for the sets that contain one of those above. Beside a repeating column it fails without the distance `4`
+in a search over every set of distances from `1` to `4`, the finite step holds exactly for the sets that
+contain one of those above. Beside a repeating column it fails without the distance `4`
 and for `4` alone, also with up to three more cells on the right. It fails with white runs of five ticks in
-`four_white` and of two ticks in `three_white`, also with up to two more cells on the right. These
-computations are not part of this file, and they do not say that the statements themselves fail there.
+`four_white` and of two ticks in `three_white`, also with up to two more cells on the right. The
+search is not part of this file, and it does not say that the statements themselves fail there.
 -/
 
 @[expose] public section
@@ -58,6 +59,7 @@ namespace Ruliology.CellularAutomata
 namespace Rule30FoldPairs
 
 open Rule30Jen Rule30Realization Rule30Certificates.FoldPairs
+open Rule30StripTrees renaming force → evalN, force_eq → evalN_eq
 
 set_option autoImplicit false
 
@@ -76,16 +78,11 @@ def state (A : List Nat) (r s : Nat → Bool) : Nat → Nat
   | 0 => 1
   | n + 1 => look A n (state A r s n) (r n) (s n)
 
-/-- Pass a number on in normal form, so that the kernel meets the same term again. -/
-def evalN (n : Nat) (f : Nat → Bool) : Bool := match n with
-  | 0 => f 0
-  | k + 1 => f (k + 1)
-
+/-- `f b`, with `b` evaluated first by the kernel. -/
 def evalB (b : Bool) (f : Bool → Bool) : Bool := match b with
   | true => f true
   | false => f false
 
-theorem evalN_eq (n : Nat) (f : Nat → Bool) : evalN n f = f n := by cases n <;> rfl
 theorem evalB_eq (b : Bool) (f : Bool → Bool) : evalB b f = f b := by cases b <;> rfl
 
 def all4 (f : Bool → Bool → Bool) : Bool :=

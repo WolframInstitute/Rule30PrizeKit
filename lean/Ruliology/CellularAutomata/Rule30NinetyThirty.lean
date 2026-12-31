@@ -1,7 +1,9 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30FastImage
+public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 public import Ruliology.CellularAutomata.Rule30NinetyWest
+public import Ruliology.CellularAutomata.Rule30StripTrees
 
 /-!
 # Rule 90 left of 0, Rule 30 from 0 on: the center never repeats
@@ -12,7 +14,7 @@ half is Rule 90, so this says nothing about Rule 30 itself, and nothing here dec
 * `never_periodic`: from every start with finitely many, and at least one, black cells left of `0` the center is not eventually periodic. The center cell and
   the right half of the start are arbitrary.
 * `ninetyThirty_never_periodic`: Rule 90 left of `0` and Rule 30 from `0` on. From every first row with finitely many black cells left of `0`, except the
-  white row, the center is not eventually periodic. `one_block_not_periodic` is the case of one block of black cells, for example one cell at any distance.
+  white row, the center is not eventually periodic.
 * `not_periodic_of_pair`: with Rule 30 at the cells `0` and `1` only and finitely many black cells left of `0`, two consecutive black ticks of the center, at any
   time, are enough.
 
@@ -46,7 +48,9 @@ namespace Ruliology.CellularAutomata.Rule30NinetyThirty
 
 open Rule30Jen (EventuallyPeriodic)
 open Rule30StripCertificates (fullSet)
-open Rule30FastImage (bm testBit_bm testBit_fullSet)
+open Rule30FastImage (bm testBit_bm testBit_fullSet off leftOn testBit_off testBit_leftOn)
+open Rule30LeftUnbounded (code code_lt)
+open Rule30StripTrees renaming force → strict, force_eq → strict_eq
 open Rule30NinetyWest
 
 variable {x : Nat → Int → Bool} {M T P k0 k1 : Nat} {w : Int → Bool}
@@ -457,21 +461,13 @@ theorem strips_of_repeat {K : Nat} (m : Hybrid x)
 
 /-! ### Sets of rows as numbers, one step backwards in time -/
 
-/-- `f S`, with `S` evaluated first: the kernel then compares numbers, not terms -/
-noncomputable def strict {α : Type} (S : Nat) (f : Nat → α) : α := Nat.rec (f 0) (fun n _ => f (Nat.succ n)) S
-/-- the same, but `true` if `S` is the empty set -/
+/-- `f S`, with `S` evaluated first, and `true` if `S` is the empty set -/
 noncomputable def live (S : Nat) (f : Nat → Bool) : Bool := Nat.rec true (fun n _ => f (Nat.succ n)) S
 
-/-- the rows with cell `k` white -/
-def off (K k : Nat) : Nat := fullSet K ^^^ bm k K
-/-- the rows with cell `k` white and a black left neighbor (`a` is the center) -/
-def left (K : Nat) (a : Bool) : Nat → Nat
-  | 0 => bif a then off K 0 else 0
-  | k+1 => off K (k+1) &&& bm k K
-/-- for the cells `k, …, k+n-1`: the two sets above and `2^k` -/
+/-- for the cells `k, …, k+n-1`: the rows with this cell white, those of them with a black left neighbor (`a` is the center), and `2^k` -/
 def cells (K : Nat) (a : Bool) : Nat → Nat → List (Nat × Nat × Nat)
   | 0, _ => []
-  | n+1, k => (off K k, left K a k, 2^k) :: cells K a n (k+1)
+  | n+1, k => (off K k, leftOn K a k, 2^k) :: cells K a n (k+1)
 
 /-- Cell `k` of a step backwards. `A`, `B`: the rows whose cells `< k` are old and whose cells `≥ k` are new, for old cell `k` white, black. -/
 noncomputable def level (t : Nat × Nat × Nat) (A B : Nat) (f : Nat → Nat → Nat) : Nat :=
@@ -543,7 +539,6 @@ def dOnly (n0 _q n : Nat) : Option Nat := bif Nat.beq n n0 then some 0 else none
 
 /-! ### Soundness of a step backwards -/
 
-theorem strict_eq {α : Type} (S : Nat) (f : Nat → α) : strict S f = f S := by cases S <;> rfl
 theorem live_elim {S r : Nat} {f : Nat → Bool} (h : live S f = true) (m : S.testBit r = true) : f S = true := by
   cases S with
   | zero => rw [Nat.zero_testBit] at m; cases m
@@ -557,22 +552,14 @@ theorem forceL_eq (T : List (Nat × Nat × Nat)) (f : List (Nat × Nat × Nat) �
 theorem force_eq (E : Env) (f : Env → Bool) : force E f = f E := by
   unfold force; rw [forceL_eq, forceL_eq, strict_eq, strict_eq, strict_eq]
 
-/-- the row with the colors `b 0, …, b (n-1)` as a number -/
-def code (b : Nat → Bool) : Nat → Nat
-  | 0 => 0
-  | n+1 => 2^n * (b n).toNat + code b n
-
-theorem code_lt (b : Nat → Bool) : ∀ n, code b n < 2^n
-  | 0 => Nat.two_pow_pos 0
-  | n+1 => by have := code_lt b n; rw [code, Nat.pow_succ]; cases b n <;> simp <;> omega
-
 theorem code_congr {b b' : Nat → Bool} : ∀ n, (∀ i, i < n → b i = b' i) → code b n = code b' n
   | 0, _ => rfl
   | n+1, h => by rw [code, code, h n (by omega), code_congr n fun i hi => h i (by omega)]
 
 theorem code_bit (b : Nat → Bool) : ∀ n i, i < n → (code b n).testBit i = b i
   | n+1, i, h => by
-    rw [code, Nat.testBit_two_pow_mul_add _ (code_lt b n)]
+    rw [code, show code b n + (if b n then 2^n else 0) = 2^n * (b n).toNat + code b n by cases b n <;> simp <;> omega,
+      Nat.testBit_two_pow_mul_add _ (code_lt b n)]
     by_cases c : i < n
     · rw [ite_eq_left c]; exact code_bit b n i c
     · rw [ite_eq_right c, show i - n = 0 by omega, show i = n by omega]; cases b n <;> rfl
@@ -585,16 +572,10 @@ theorem code_upd (b : Nat → Bool) {k : Nat} : ∀ n, k < n →
     · subst e
       rw [code_congr (b := fun i => if i = k then true else b i) (b' := b) k fun i hi => ite_eq_right (by omega),
         code_congr (b := fun i => if i = k then false else b i) (b' := b) k fun i hi => ite_eq_right (by omega)]
-      simp
+      simp; omega
     · rw [code_upd b n (by omega)]; simp only [show n ≠ k by omega, ite_false]; omega
 
-theorem off_bit {K k r : Nat} (h : r < 2^K) (h0 : r.testBit k = false) : (off K k).testBit r = true := by
-  unfold off; rw [Nat.testBit_xor, testBit_fullSet, testBit_bm]; simp [h, h0]
-
-theorem left_bit {K k r : Nat} (h : r < 2^K) (h0 : r.testBit k = false) (a : Bool) : (left K a k).testBit r = if k = 0 then a else r.testBit (k-1) := by
-  cases k with
-  | zero => cases a <;> simp [left, off_bit h h0]
-  | succ k => simp [left, Nat.testBit_and, off_bit h h0, testBit_bm, h]
+theorem off_bit {K k r : Nat} (h : r < 2^K) (h0 : r.testBit k = false) : (off K k).testBit r = true := by rw [testBit_off h, h0]; rfl
 
 theorem land_bit (a b i : Nat) : (Nat.land a b).testBit i = (a.testBit i && b.testBit i) := Nat.testBit_and a b i
 theorem lor_bit (a b i : Nat) : (Nat.lor a b).testBit i = (a.testBit i || b.testBit i) := Nat.testBit_or a b i
@@ -629,7 +610,7 @@ theorem sweep_sound {K : Nat} {a : Bool} {x y : Nat → Bool} (hy : ∀ k, k < K
     have zk : (code z K).testBit k = false := by rw [code_bit _ K k (by omega), hz]; simp
     refine level_sound (off_bit (code_lt _ K) zk) (L := if k = 0 then a else x (k-1)) ?_ (x k) (x (k+1)) ?_
       fun A' B' h' => sweep_sound hy n (k+1) A' B' (by omega) ?_
-    · rw [left_bit (code_lt _ K) zk]
+    · rw [testBit_leftOn (code_lt _ K) zk]
       by_cases c : k = 0
       · simp [c]
       · rw [ite_eq_right c, ite_eq_right c, code_bit _ K _ (by omega), hz]; simp [show k - 1 ≠ k by omega, show k - 1 < k by omega]
@@ -1098,10 +1079,5 @@ theorem ninetyThirty_never_periodic {s : Int → Bool} (left : ∀ p : Int, p < 
     cases e : s p with
     | false => rfl
     | true => exact (c ⟨p, hp, e⟩).elim
-
-/-- **One block of black cells, anywhere left of or at `0`**, black exactly at the `n+1` cells `-(e+n), …, -e`. For `n = 0` this is one black cell at any
-distance. -/
-theorem one_block_not_periodic (e n : Nat) : ¬ EventuallyPeriodic fun t => ninetyThirty (fun p => decide (-((e+n : Nat):Int) ≤ p ∧ p ≤ -(e:Int))) t 0 :=
-  ninetyThirty_never_periodic (M := e+n) (fun p hp => decide_eq_false (by omega)) ⟨-(e:Int), decide_eq_true (by omega)⟩
 
 end Ruliology.CellularAutomata.Rule30NinetyThirty

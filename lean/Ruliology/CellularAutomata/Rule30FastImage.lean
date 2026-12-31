@@ -53,6 +53,25 @@ theorem testBit_bm (j : Nat) : ∀ m x, (bm j m).testBit x = (decide (x < 2 ^ m)
 theorem testBit_fullSet (n x : Nat) : (fullSet n).testBit x = decide (x < 2 ^ n) := by
   unfold fullSet; exact Nat.testBit_two_pow_sub_one _ _
 
+/-- The indices below `2 ^ K` whose bit `k` is white. -/
+def off (K k : Nat) : Nat := fullSet K ^^^ bm k K
+
+/-- Where the left neighbour of cell `k` is black, among the indices of `off K k`. -/
+def leftOn (K : Nat) (a : Bool) (k : Nat) : Nat :=
+  match k with
+  | 0 => if a then off K 0 else 0
+  | j + 1 => off K (j + 1) &&& bm j K
+
+theorem testBit_off {K k x : Nat} (hx : x < 2 ^ K) : (off K k).testBit x = !x.testBit k := by
+  unfold off; rw [Nat.testBit_xor, testBit_fullSet, testBit_bm]; simp [hx]
+
+theorem testBit_leftOn {K k x : Nat} {a : Bool} (hx : x < 2 ^ K) (hk : x.testBit k = false) :
+    (leftOn K a k).testBit x = if k = 0 then a else x.testBit (k - 1) := by
+  unfold leftOn
+  cases k with
+  | zero => cases a <;> simp [testBit_off hx, hk]
+  | succ j => simp [Nat.testBit_and, testBit_off hx, hk, testBit_bm, hx]
+
 theorem xor_two_pow_eq_add : ∀ (k x : Nat), x.testBit k = false → x ^^^ 2 ^ k = x + 2 ^ k
   | 0, x, h => by
     have h0 : x % 2 = 0 := by simp [Nat.testBit_zero] at h; omega
