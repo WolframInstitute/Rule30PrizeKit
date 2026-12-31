@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
+public import Ruliology.CellularAutomata.Rule30RunBit
 
 /-!
 # Beside black pairs the column decides whether its neighbors differ
@@ -29,6 +30,7 @@ namespace Ruliology.CellularAutomata
 namespace Rule30BlackPairs
 
 open Rule30Jen Rule30Realization Rule30FiniteConfigs
+open Rule30RunBit (right second)
 
 /-- From tick `T` on, every black run that starts has length exactly two. -/
 def Pairs (c : Nat → Bool) (T : Nat) : Prop :=
@@ -40,18 +42,6 @@ def Phase (x : Int → Bool) (i : Int) (t : Nat) : Prop :=
     evol x (t + 2) i = false) ∨
   (evol x t i = true ∧ evol x t (i + 1) = false ∧ evol x (t + 1) i = false) ∨
   (evol x t i = false ∧ (evol x t (i + 1) || evol x t (i + 2)) = true)
-
-theorem right (x : Int → Bool) (i : Int) (t : Nat) :
-    evol x (t + 1) (i + 1) = xor (evol x t i) (evol x t (i + 1) || evol x t (i + 2)) := by
-  show rule (evol x t (i + 1 - 1)) (evol x t (i + 1)) (evol x t (i + 1 + 1)) = _
-  rw [show i + 1 - 1 = i by omega, show i + 1 + 1 = i + 2 by omega]
-  rfl
-
-theorem second (x : Int → Bool) (i : Int) (t : Nat) :
-    evol x (t + 1) (i + 2) = xor (evol x t (i + 1)) (evol x t (i + 2) || evol x t (i + 3)) := by
-  show rule (evol x t (i + 2 - 1)) (evol x t (i + 2)) (evol x t (i + 2 + 1)) = _
-  rw [show i + 2 - 1 = i + 1 by omega, show i + 2 + 1 = i + 3 by omega]
-  rfl
 
 section
 variable {x : Int → Bool} {i : Int} {T : Nat} (hp : Pairs (fun t => evol x t i) T)
