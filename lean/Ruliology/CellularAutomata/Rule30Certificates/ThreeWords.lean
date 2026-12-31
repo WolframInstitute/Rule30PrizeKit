@@ -58,6 +58,53 @@ def closes (K k v : Nat) : Nat → Nat → Bool → Nat → Nat → Bool
         closes K k v n (leftStep false L) (!L.testBit 0) (limage K false (S &&& bm 0 K))
           (2 * h + (!L.testBit 0).toNat)
 
+/-! ## A tree in two parts -/
+
+/-- The states of `closes` after `m` ticks, without the branches that are closed by then. -/
+def front (K k v : Nat) : Nat → Nat → Bool → Nat → Nat → List (Nat × Bool × Nat × Nat)
+  | 0, L, c, S, h => [(L, c, S, h)]
+  | m + 1, L, c, S, h =>
+    bif stop k v h || S == 0 then [] else
+      match c with
+      | true => front K k v m (leftStep true L) (!L.testBit 0) (limage K true S)
+          (2 * h + (!L.testBit 0).toNat)
+      | false =>
+        front K k v m (leftStep false L) (L.testBit 0) (limage K false (S &&& off K 0))
+          (2 * h + (L.testBit 0).toNat) ++
+        front K k v m (leftStep false L) (!L.testBit 0) (limage K false (S &&& bm 0 K))
+          (2 * h + (!L.testBit 0).toNat)
+
+/-- All states of a list close within `n` ticks. -/
+def allClose (K k v n : Nat) (l : List (Nat × Bool × Nat × Nat)) : Bool :=
+  l.all fun s => closes K k v n s.1 s.2.1 s.2.2.1 s.2.2.2
+
+theorem closes_of_front {K k v n : Nat} : ∀ m L c S h,
+    allClose K k v n (front K k v m L c S h) = true → closes K k v (n + m) L c S h = true
+  | 0, L, c, S, h, a => by simpa [front, allClose] using a
+  | m + 1, L, c, S, h, a => by
+    show closes K k v (n + m + 1) L c S h = true
+    unfold front at a
+    unfold closes
+    cases e : (stop k v h || S == 0) with
+    | true => rfl
+    | false =>
+      rw [e] at a
+      cases c with
+      | true => exact closes_of_front m _ _ _ _ a
+      | false =>
+        simp only [Bool.cond_false, allClose, List.all_append, Bool.and_eq_true] at a
+        rw [Bool.false_or]
+        exact Bool.and_eq_true_iff.2 ⟨closes_of_front m _ _ _ _ a.1, closes_of_front m _ _ _ _ a.2⟩
+
+/-- A tree checked in two parts: the first `j` states after `m` ticks, and the others. -/
+theorem closes_of_parts {K k v n m L S h : Nat} {c : Bool} (j : Nat)
+    (a : allClose K k v n ((front K k v m L c S h).take j) = true)
+    (b : allClose K k v n ((front K k v m L c S h).drop j) = true) : closes K k v (n + m) L c S h = true := by
+  apply closes_of_front
+  rw [← List.take_append_drop j (front K k v m L c S h)]
+  unfold allClose at *
+  rw [List.all_append, a, b]; rfl
+
 /-! ## Six trees -/
 
 theorem c110 : closes 5 3 6 2 0 true (fullSet 5) 3 = true := by decide +kernel
