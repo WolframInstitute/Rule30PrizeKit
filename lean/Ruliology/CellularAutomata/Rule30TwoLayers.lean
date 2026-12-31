@@ -1,13 +1,14 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30DyadicDefectParity
 
 /-!
 # The pair of the first two graded layers of Rule 30 never repeats in a column
 
-Over `F_2`, Rule 30 is `x' = l + c + r + c r`: Rule 150 plus one product (`rule_eq`). Put a
-parameter `e` in front of the product. The layers of `x` are the coefficients of the powers of
-`e`; this is the graded recurrence of T. Nersissian, *Graded Layers and Pair Sources in Rule 30*
+Over `F_2`, Rule 30 is `x' = l + c + r + c r`: Rule 150 plus one product
+(`Rule30DyadicDefectParity.rule_eq_r150_xor_and`). Put a parameter `e` in front of the product. The
+layers of `x` are the coefficients of the powers of `e`; this is the graded recurrence of
+T. Nersissian, *Graded Layers and Pair Sources in Rule 30*
 (https://doi.org/10.5281/zenodo.22747649), read modulo two. Modulo `e ^ 2` two layers remain, a
 four-color cellular automaton (`layers`):
 
@@ -24,11 +25,11 @@ four-color cellular automaton (`layers`):
 The `u` layer alone has neither of the first two properties: from one black cell its center is
 constantly black (`center_layer_zero`), and a row and its mirror image have the same center column.
 
-**Method.** Let `U` be the prefix sums of `u`. `restart` is an exact formula for the row
-`2 ^ (n + 1)` steps later in terms of the present row. In it the product treats the copies arriving
-from the left and from the right differently, so a column from some time on determines `U` (`core`).
-An eventually periodic column would make the `u` layers of a row and of a later row equal, but the
-left edge moves (`left_edge`).
+**Method.** Let `U` be the prefix sums of `u`. `restart_fst` and `restart` are exact formulas for the
+row `2 ^ (n + 1)` steps later in terms of the present row. In the second one the product treats the
+copies arriving from the left and from the right differently, so a column from some time on
+determines `U` (`core`). An eventually periodic column would make the `u` layers of a row and of a
+later row equal, but the left edge moves (`left_edge`).
 
 **What this does not show.** It says nothing about the center column of Rule 30, which is the sum of
 all layers at `e = 1`. Compare the coefficient `e` with `e + e ^ 2`. Both give the same two layers
@@ -37,8 +38,9 @@ Working modulo `d ^ 2` at `e = 1 + d` does not help: there `e + e ^ 2` equals `d
 (`other_coefficient`), so the pair never repeats although its constant term is constantly black
 (`barrier`). The theorems here cannot by themselves exclude a periodic center.
 
-**In the kit already.** `Rule30DyadicDefectParity` has the dyadic formula for Rule 150 and Rule 30 as
-Rule 150 with a source; `Rule30Realization.center150` has the constant center of Rule 150;
+**From the kit.** `Rule30DyadicDefectParity` has Rule 150 (`r150Step`), its dyadic formula
+(`r150_frobenius_step`, used in `restart_fst`) and Rule 30 as Rule 150 with a source;
+`Rule30Realization.center150` has the constant center of Rule 150 (used in `center_layer_zero`);
 `Rule30GradedRightEdge` studies the integer grades of the same recurrence on the right edge.
 -/
 
@@ -47,9 +49,7 @@ Rule 150 with a source; `Rule30Realization.center150` has the constant center of
 namespace Ruliology.CellularAutomata
 namespace Rule30TwoLayers
 
-/-- Rule 30 is Rule 150 plus a product. -/
-theorem rule_eq (l c r : Bool) : Rule30Jen.rule l c r = xor (xor l (xor c r)) (c && r) := by
-  cases l <;> cases c <;> cases r <;> rfl
+open Rule30DyadicDefectParity Rule30Realization
 
 def iter {α : Type} (F : α → α) : Nat → α → α
   | 0, x => x
@@ -64,28 +64,38 @@ theorem iter_succ' {α : Type} (F : α → α)
   rw [iter_add F n 1 x]; rfl
 
 abbrev Row := Int → Bool
-/-- Rule 150. -/
-def T (u : Row) : Row := fun i => xor (u (i - 1)) (xor (u i) (u (i + 1)))
 /-- The second layer, with the first layer given by its prefix sums `U`: `u i = U i + U (i - 1)`. -/
 def W (U v : Row) : Row := fun i =>
-  xor (T v i) ((xor (U i) (U (i - 1))) && (xor (U i) (U (i + 1))))
+  xor (r150Step v i) ((xor (U i) (U (i - 1))) && (xor (U i) (U (i + 1))))
 /-- One step of the pair (prefix sums of the first layer, second layer). -/
-def F (s : Row × Row) : Row × Row := (T s.1, W s.1 s.2)
+def F (s : Row × Row) : Row × Row := (r150Step s.1, W s.1 s.2)
 
 theorem bool3 : ∀ a b c d e : Bool,
     xor (xor ((xor b a) && (xor b c)) (xor ((xor c b) && (xor c d)) ((xor d c) && (xor d e))))
-      ((xor (xor b (xor c d)) (xor a (xor b c))) && (xor (xor b (xor c d)) (xor c (xor d e)))) =
+      ((xor (xor (xor b c) d) (xor (xor a b) c)) && (xor (xor (xor b c) d) (xor (xor c d) e))) =
     xor (xor b d) ((xor c a) && (xor c e)) := by decide
 
 local instance : Std.Associative (α := Bool) xor := ⟨by decide⟩
 local instance : Std.Commutative (α := Bool) xor := ⟨by decide⟩
 
-/-- **The exact row `2H` steps later**, `H = 2 ^ e`: three copies at distance `2H`, plus the sums at
-distance `H`, plus one product of sums. The first half is the known dyadic formula for Rule 150
-(`Rule30DyadicDefectParity.r150_frobenius_step`); the second half is the step used here. -/
+theorem fst_iter : ∀ (t : Nat) (U v : Row), (iter F t (U, v)).1 = iter r150Step t U := by
+  intro t; induction t with
+  | zero => intro U v; rfl
+  | succ t ih => intro U v; exact ih (r150Step U) (W U v)
+
+/-- Rule 150, `2H` steps later, `H = 2 ^ e`: `Rule30DyadicDefectParity.r150_frobenius_step` with
+exponent `e + 1`. -/
+theorem restart_fst (e : Nat) (U : Row) (i : Int) :
+    iter r150Step (2 ^ e + 2 ^ e) U i = xor (xor (U (i - (2 ^ e + 2 ^ e : Nat))) (U i))
+      (U (i + (2 ^ e + 2 ^ e : Nat))) := by
+  have h := r150_frobenius_step (fun t => iter r150Step t U)
+    (fun t p => congrFun (iter_succ' r150Step t U) p) (e + 1) 0 i
+  rw [Nat.zero_add, show 2 ^ (e + 1) = 2 ^ e + 2 ^ e by rw [Nat.pow_succ]; omega] at h
+  exact h
+
+/-- **The second layer `2H` steps later**, `H = 2 ^ e`: three copies at distance `2H`, plus the sums
+at distance `H`, plus one product of sums. -/
 theorem restart : ∀ (e : Nat) (U v : Row) (i : Int),
-    (iter F (2 ^ e + 2 ^ e) (U, v)).1 i = xor (U (i - (2 ^ e + 2 ^ e : Nat)))
-        (xor (U i) (U (i + (2 ^ e + 2 ^ e : Nat)))) ∧
     (iter F (2 ^ e + 2 ^ e) (U, v)).2 i =
       xor (xor (v (i - (2 ^ e + 2 ^ e : Nat))) (xor (v i) (v (i + (2 ^ e + 2 ^ e : Nat)))))
         (xor (xor (U (i - (2 ^ e : Nat))) (U (i + (2 ^ e : Nat))))
@@ -94,42 +104,32 @@ theorem restart : ∀ (e : Nat) (U v : Row) (i : Int),
   intro e; induction e with
   | zero =>
     intro U v i
-    constructor
-    · show xor (xor (U (i - 1 - 1)) (xor (U (i - 1)) (U (i - 1 + 1)))) (xor (xor (U (i - 1))
-          (xor (U i) (U (i + 1))))
-        (xor (U (i + 1 - 1)) (xor (U (i + 1)) (U (i + 1 + 1))))) = xor (U (i - 2))
-            (xor (U i) (U (i + 2)))
-      rw [show i - 1 - 1 = i - 2 by omega, show i - 1 + 1 = i by omega,
-          show i + 1 - 1 = i by omega, show i + 1 + 1 = i + 2 by omega]
-      generalize U (i - 2) = a; generalize U (i - 1) = b; generalize U i = c
-      generalize U (i + 1) = d; generalize U (i + 2) = e
-      revert a b c d e; decide
-    · show xor (xor (W U v (i - 1)) (xor (W U v i) (W U v (i + 1)))) ((xor (T U i) (T U
-          (i - 1))) && (xor (T U i) (T U (i + 1)))) =
-        xor (xor (v (i - 2)) (xor (v i) (v (i + 2)))) (xor
-            (xor (U (i - 1)) (U (i + 1))) ((xor (U i) (U (i - 2))) && (xor (U i) (U (i + 2)))))
-      simp only [W, T]
-      rw [show i - 1 - 1 = i - 2 by omega, show i - 1 + 1 = i by omega,
-          show i + 1 - 1 = i by omega, show i + 1 + 1 = i + 2 by omega]
-      generalize U (i - 2) = a; generalize U (i - 1) = b; generalize U i = c
-      generalize U (i + 1) = d; generalize U (i + 2) = e
-      generalize v (i - 2) = p; generalize v (i - 1) = q; generalize v i = r
-      generalize v (i + 1) = s; generalize v (i + 2) = t
-      revert a b c d e p q r s t; decide
+    show xor (xor (xor (W U v (i - 1)) (W U v i)) (W U v (i + 1)))
+        ((xor (r150Step U i) (r150Step U (i - 1))) && (xor (r150Step U i) (r150Step U (i + 1)))) =
+      xor (xor (v (i - 2)) (xor (v i) (v (i + 2)))) (xor
+          (xor (U (i - 1)) (U (i + 1))) ((xor (U i) (U (i - 2))) && (xor (U i) (U (i + 2)))))
+    simp only [W, r150Step]
+    rw [show i - 1 - 1 = i - 2 by omega, show i - 1 + 1 = i by omega,
+        show i + 1 - 1 = i by omega, show i + 1 + 1 = i + 2 by omega]
+    generalize U (i - 2) = a; generalize U (i - 1) = b; generalize U i = c
+    generalize U (i + 1) = d; generalize U (i + 2) = e
+    generalize v (i - 2) = p; generalize v (i - 1) = q; generalize v i = r
+    generalize v (i + 1) = s; generalize v (i + 2) = t
+    revert a b c d e p q r s t; decide
   | succ e ih =>
     intro U v i
     have h2 : 2 ^ (e + 1) = 2 ^ e + 2 ^ e := by rw [Nat.pow_succ]; omega
+    have fst := restart_fst e U
     rw [h2]; generalize 2 ^ e = H at *
     rw [iter_add]
     obtain ⟨U1, v1, h1⟩ : ∃ U1 v1, iter F (H + H) (U, v) = (U1, v1) := ⟨_, _, rfl⟩
-    have a1 : ∀ i, U1 i = xor (U (i - (H + H : Nat)))
-        (xor (U i) (U (i + (H + H : Nat)))) := fun i => by
-      have := (ih U v i).1; rw [h1] at this; exact this
+    have a1 : ∀ i, U1 i = xor (xor (U (i - (H + H : Nat))) (U i)) (U (i + (H + H : Nat))) :=
+      fun i => by have := fst i; rw [← fst_iter _ U v, h1] at this; exact this
     have a2 : ∀ i, v1 i = xor (xor (v (i - (H + H : Nat))) (xor (v i) (v (i + (H + H : Nat)))))
         (xor (xor (U (i - (H : Nat))) (U (i + (H : Nat))))
           ((xor (U i) (U (i - (H + H : Nat)))) &&
               (xor (U i) (U (i + (H + H : Nat)))))) := fun i => by
-      have := (ih U v i).2; rw [h1] at this; exact this
+      have := ih U v i; rw [h1] at this; exact this
     have b := ih U1 v1 i
     rw [h1]
     have n1 : i - ((H + H : Nat) : Int) - ((H + H : Nat) : Int) = i - ((H + H +
@@ -146,68 +146,57 @@ theorem restart : ∀ (e : Nat) (U v : Row) (i : Int),
         (H : Int) := by omega
     have n10 : i + (H : Int) + ((H + H : Nat) : Int) = i + ((H + H : Nat) : Int) +
         (H : Int) := by omega
-    refine ⟨b.1.trans ?_, b.2.trans ?_⟩
-    · rw [a1, a1 i, a1, n1, n2, n3, n4]
-      generalize U (i - ((H + H + (H + H) : Nat) : Int)) = a
-      generalize U (i - ((H + H : Nat) : Int)) = b; generalize U i = c
-      generalize U (i + ((H + H : Nat) : Int)) = d
-      generalize U (i + ((H + H + (H + H) : Nat) : Int)) = e
-      revert a b c d e; decide
-    · rw [a2, a2 i, a2, a1, a1 (i + H), a1 i, a1 (i - (H + H : Nat)), a1 (i + (H + H : Nat)), n1,
-          n2, n3, n4, n5, n6, n7, n8, n9, n10]
-      generalize U (i - ((H + H + (H + H) : Nat) : Int)) = a
-      generalize U (i - ((H + H : Nat) : Int)) = b; generalize U i = c
-      generalize U (i + ((H + H : Nat) : Int)) = d
-      generalize U (i + ((H + H + (H + H) : Nat) : Int)) = e
-      generalize v (i - ((H + H + (H + H) : Nat) : Int)) = p
-      generalize v (i - ((H + H : Nat) : Int)) = q; generalize v i = r
-      generalize v (i + ((H + H : Nat) : Int)) = s
-      generalize v (i + ((H + H + (H + H) : Nat) : Int)) = t
-      generalize U (i - ((H + H : Nat) : Int) - (H : Int)) = f; generalize U (i - (H : Int)) = g
-      generalize U (i + (H : Int)) = h
-      generalize U (i + ((H + H : Nat) : Int) + (H : Int)) = j
-      have key := bool3 a b c d e
-      have lin : ∀ p q r s t f g h j x1 x2 x3 x4 y : Bool, xor (xor x1 (xor x2 x3)) x4 = y →
-          xor (xor (xor (xor p (xor q r)) (xor (xor f g) x1)) (xor (xor (xor q (xor r s)) (xor
-              (xor g h) x2)) (xor (xor r (xor s t)) (xor (xor h j) x3))))
-            (xor (xor (xor f (xor g h)) (xor g (xor h j))) x4) = xor (xor p (xor r t)) y := by
-        intro p q r s t f g h j x1 x2 x3 x4 y hy; subst hy
-        cases p <;> cases q <;> cases r <;> cases s <;> cases t <;> cases f <;> cases g <;>
-            cases h <;> cases j <;> (revert x1 x2 x3 x4; decide)
-      exact lin _ _ _ _ _ _ _ _ _ _ _ _ _ _ key
+    refine b.trans ?_
+    rw [a2, a2 i, a2, a1, a1 (i + H), a1 i, a1 (i - (H + H : Nat)), a1 (i + (H + H : Nat)), n1,
+        n2, n3, n4, n5, n6, n7, n8, n9, n10]
+    generalize U (i - ((H + H + (H + H) : Nat) : Int)) = a
+    generalize U (i - ((H + H : Nat) : Int)) = b; generalize U i = c
+    generalize U (i + ((H + H : Nat) : Int)) = d
+    generalize U (i + ((H + H + (H + H) : Nat) : Int)) = e
+    generalize v (i - ((H + H + (H + H) : Nat) : Int)) = p
+    generalize v (i - ((H + H : Nat) : Int)) = q; generalize v i = r
+    generalize v (i + ((H + H : Nat) : Int)) = s
+    generalize v (i + ((H + H + (H + H) : Nat) : Int)) = t
+    generalize U (i - ((H + H : Nat) : Int) - (H : Int)) = f; generalize U (i - (H : Int)) = g
+    generalize U (i + (H : Int)) = h
+    generalize U (i + ((H + H : Nat) : Int) + (H : Int)) = j
+    have key := bool3 a b c d e
+    have lin : ∀ p q r s t f g h j x1 x2 x3 x4 y : Bool, xor (xor x1 (xor x2 x3)) x4 = y →
+        xor (xor (xor (xor p (xor q r)) (xor (xor f g) x1)) (xor (xor (xor q (xor r s)) (xor
+            (xor g h) x2)) (xor (xor r (xor s t)) (xor (xor h j) x3))))
+          (xor (xor (xor (xor f g) h) (xor (xor g h) j)) x4) = xor (xor p (xor r t)) y := by
+      intro p q r s t f g h j x1 x2 x3 x4 y hy; subst hy
+      cases p <;> cases q <;> cases r <;> cases s <;> cases t <;> cases f <;> cases g <;>
+          cases h <;> cases j <;> (revert x1 x2 x3 x4; decide)
+    exact lin _ _ _ _ _ _ _ _ _ _ _ _ _ _ key
 
 /-! ### The edges of a finite row -/
-theorem fst_iter : ∀ (t : Nat) (U v : Row), (iter F t (U, v)).1 = iter T t U := by
-  intro t; induction t with
-  | zero => intro U v; rfl
-  | succ t ih => intro U v; exact ih (T U) (W U v)
-
 theorem edge_left : ∀ (t : Nat) (U v : Row) (m : Int), (∀ i, i < m → U i = false) →
     (∀ i, i < m → v i = false) →
-    ∀ i, i < m - t → iter T t U i = false ∧ (iter F t (U, v)).2 i = false := by
+    ∀ i, i < m - t → iter r150Step t U i = false ∧ (iter F t (U, v)).2 i = false := by
   intro t; induction t with
   | zero => intro U v m h1 h2 i hi; exact ⟨h1 i (by omega), h2 i (by omega)⟩
   | succ t ih =>
     intro U v m h1 h2 i hi
-    refine ih (T U) (W U v) (m - 1) (fun j hj => ?_) (fun j hj => ?_) i (by omega)
-    · show xor (U (j - 1)) (xor (U j) (U (j + 1))) = false
+    refine ih (r150Step U) (W U v) (m - 1) (fun j hj => ?_) (fun j hj => ?_) i (by omega)
+    · show xor (xor (U (j - 1)) (U j)) (U (j + 1)) = false
       rw [h1 (j - 1) (by omega), h1 j (by omega), h1 (j + 1) (by omega)]; rfl
-    · show xor (xor (v (j - 1)) (xor (v j) (v (j + 1)))) ((xor (U j) (U (j - 1))) &&
+    · show xor (xor (xor (v (j - 1)) (v j)) (v (j + 1))) ((xor (U j) (U (j - 1))) &&
           (xor (U j) (U (j + 1)))) = false
       rw [h1 (j - 1) (by omega), h1 j (by omega), h1 (j + 1) (by omega), h2 (j - 1) (by omega),
           h2 j (by omega), h2 (j + 1) (by omega)]; rfl
 
 theorem edge_right : ∀ (t : Nat) (U v : Row) (b : Int) (σ : Bool), (∀ i, b ≤ i → U i = σ) →
     (∀ i, b ≤ i → v i = false) →
-    ∀ i, b + t ≤ i → iter T t U i = σ ∧ (iter F t (U, v)).2 i = false := by
+    ∀ i, b + t ≤ i → iter r150Step t U i = σ ∧ (iter F t (U, v)).2 i = false := by
   intro t; induction t with
   | zero => intro U v b σ h1 h2 i hi; exact ⟨h1 i (by omega), h2 i (by omega)⟩
   | succ t ih =>
     intro U v b σ h1 h2 i hi
-    refine ih (T U) (W U v) (b + 1) σ (fun j hj => ?_) (fun j hj => ?_) i (by omega)
-    · show xor (U (j - 1)) (xor (U j) (U (j + 1))) = σ
+    refine ih (r150Step U) (W U v) (b + 1) σ (fun j hj => ?_) (fun j hj => ?_) i (by omega)
+    · show xor (xor (U (j - 1)) (U j)) (U (j + 1)) = σ
       rw [h1 (j - 1) (by omega), h1 j (by omega), h1 (j + 1) (by omega)]; cases σ <;> rfl
-    · show xor (xor (v (j - 1)) (xor (v j) (v (j + 1)))) ((xor (U j) (U (j - 1))) &&
+    · show xor (xor (xor (v (j - 1)) (v j)) (v (j + 1))) ((xor (U j) (U (j - 1))) &&
           (xor (U j) (U (j + 1)))) = false
       rw [h1 (j - 1) (by omega), h1 j (by omega), h1 (j + 1) (by omega), h2 (j - 1) (by omega),
           h2 j (by omega), h2 (j + 1) (by omega)]
@@ -215,28 +204,29 @@ theorem edge_right : ∀ (t : Nat) (U v : Row) (b : Int) (σ : Bool), (∀ i, b 
 
 /-- The right edge of a Rule 150 row moves right by one cell per step. -/
 theorem rightmost : ∀ (t : Nat) (E : Row) (r : Int), E r = true → (∀ i, r < i → E i = false) →
-    iter T t E (r + t) = true ∧ ∀ i, r + t < i → iter T t E i = false := by
+    iter r150Step t E (r + t) = true ∧ ∀ i, r + t < i → iter r150Step t E i = false := by
   intro t; induction t with
   | zero => intro E r h1 h2; exact ⟨by simpa [iter] using h1, fun i hi => h2 i (by omega)⟩
   | succ t ih =>
     intro E r h1 h2
-    have h := ih (T E) (r + 1) (by
-      show xor (E (r + 1 - 1)) (xor (E (r + 1)) (E (r + 1 + 1))) = true
+    have h := ih (r150Step E) (r + 1) (by
+      show xor (xor (E (r + 1 - 1)) (E (r + 1))) (E (r + 1 + 1)) = true
       rw [show r + 1 - 1 = r by omega, h1, h2 (r + 1) (by omega),
           h2 (r + 1 + 1) (by omega)]; rfl) (fun j hj => by
-      show xor (E (j - 1)) (xor (E j) (E (j + 1))) = false
+      show xor (xor (E (j - 1)) (E j)) (E (j + 1)) = false
       rw [h2 (j - 1) (by omega), h2 j (by omega), h2 (j + 1) (by omega)]; rfl)
     rw [show r + 1 + (t : Int) = r + ((t + 1 : Nat) : Int) by omega] at h
     exact h
 
-theorem T_xor (U U' : Row) : T (fun i => xor (U i) (U' i)) = fun i => xor (T U i) (T U' i) := by
-  funext i; show xor (xor _ _) (xor (xor _ _) (xor _ _)) = xor (xor _ (xor _ _)) (xor _
-      (xor _ _)); ac_rfl
-theorem iter_T_xor : ∀ (t : Nat) (U U' : Row),
-    iter T t (fun i => xor (U i) (U' i)) = fun i => xor (iter T t U i) (iter T t U' i) := by
+theorem iter_r150Step_xor : ∀ (t : Nat) (U U' : Row),
+    iter r150Step t (fun i => xor (U i) (U' i)) =
+        fun i => xor (iter r150Step t U i) (iter r150Step t U' i) := by
   intro t; induction t with
   | zero => intro U U'; rfl
-  | succ t ih => intro U U'; show iter T t (T _) = _; rw [T_xor, ih]; rfl
+  | succ t ih =>
+    intro U U'
+    show iter r150Step t (r150Step _) = _
+    rw [funext (r150Step_xor U U'), ih]; rfl
 
 /-- The second layer of cell `c` at time `s + 2H`, from the row at time `s`, for large `H = 2 ^ e`. -/
 theorem center (U v : Row) (m b c : Int) (σ : Bool) (hU : ∀ i, i < m → U i = false)
@@ -244,16 +234,17 @@ theorem center (U v : Row) (m b c : Int) (σ : Bool) (hU : ∀ i, i < m → U i 
     (hv : ∀ i, i < m → v i = false) (hv' : ∀ i, b ≤ i → v i = false) (e s : Nat)
     (h1 : c - (2 ^ e + 2 ^ e : Nat) < m - s) (h2 : b + s ≤ c + (2 ^ e + 2 ^ e : Nat)) :
     (iter F (s + (2 ^ e + 2 ^ e)) (U, v)).2 c = xor ((iter F s (U, v)).2 c)
-      (xor (xor (iter T s U (c - (2 ^ e : Nat))) (iter T s U (c + (2 ^ e : Nat)))) (iter T s U c &&
+      (xor (xor (iter r150Step s U (c - (2 ^ e : Nat))) (iter r150Step s U (c + (2 ^ e : Nat))))
+          (iter r150Step s U c &&
           !σ)) := by
   have l := edge_left s U v m hU hv _ h1
   have r := edge_right s U v b σ hU' hv' _ h2
   rw [iter_add]
-  have h := (restart e (iter F s (U, v)).1 (iter F s (U, v)).2 c).2
+  have h := restart e (iter F s (U, v)).1 (iter F s (U, v)).2 c
   refine h.trans ?_
   rw [l.2, r.2, fst_iter, l.1, r.1]
-  generalize (iter F s (U, v)).2 c = a; generalize iter T s U (c - ((2 ^ e : Nat) : Int)) = p
-  generalize iter T s U (c + ((2 ^ e : Nat) : Int)) = q; generalize iter T s U c = d
+  generalize (iter F s (U, v)).2 c = a; generalize iter r150Step s U (c - ((2 ^ e : Nat) : Int)) = p
+  generalize iter r150Step s U (c + ((2 ^ e : Nat) : Int)) = q; generalize iter r150Step s U c = d
   cases σ <;> (revert a p q d; decide)
 
 theorem exists_last (f : Int → Prop) (b : Int) (hb : ∀ i, b < i → ¬ f i) :
@@ -276,22 +267,26 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
         (hvb : ∀ i, b ≤ i → v i = false)
     (hU' : ∀ i, i < m → U' i = false) (hUb' : ∀ i, b ≤ i → U' i = σ')
         (hv' : ∀ i, i < m → v' i = false) (hvb' : ∀ i, b ≤ i → v' i = false)
-    (hc1 : ∀ t, T0 ≤ t → xor (iter T t U c) (iter T t U (c - 1)) = xor (iter T t U' c) (iter T t U'
+    (hc1 : ∀ t, T0 ≤ t → xor (iter r150Step t U c) (iter r150Step t U (c - 1)) =
+        xor (iter r150Step t U' c) (iter r150Step t U'
         (c - 1)))
     (hc2 : ∀ t, T0 ≤ t → (iter F t (U, v)).2 c = (iter F t (U', v')).2 c) : ∀ i, U i = U' i := by
   let E : Row := fun i => xor (U i) (U' i)
-  have hE : ∀ t i, iter T t E i = xor (iter T t U i) (iter T t U' i) := fun t i => congrFun
-      (iter_T_xor t U U') i
-  have stp : ∀ t i, iter T (t + 1) E i = xor (iter T t E (i - 1))
-      (xor (iter T t E i) (iter T t E (i + 1))) := fun t i => by
+  have hE : ∀ t i, iter r150Step t E i =
+      xor (iter r150Step t U i) (iter r150Step t U' i) := fun t i => congrFun
+      (iter_r150Step_xor t U U') i
+  have stp : ∀ t i, iter r150Step (t + 1) E i =
+      xor (xor (iter r150Step t E (i - 1)) (iter r150Step t E i)) (iter r150Step t E (i + 1)) :=
+          fun t i => by
     rw [iter_succ']; rfl
   -- sideways: `E` is a mirror about the axis `c - 1/2`
-  have side : ∀ j : Nat, ∀ t, T0 ≤ t → iter T t E (c + j) = iter T t E (c - 1 - j) ∧
-      iter T t E (c + j + 1) = iter T t E (c - 1 - j - 1) := by
-    have base : ∀ t, T0 ≤ t → iter T t E c = iter T t E (c - 1) := fun t ht => by
+  have side : ∀ j : Nat, ∀ t, T0 ≤ t → iter r150Step t E (c + j) = iter r150Step t E (c - 1 - j) ∧
+      iter r150Step t E (c + j + 1) = iter r150Step t E (c - 1 - j - 1) := by
+    have base : ∀ t, T0 ≤ t → iter r150Step t E c = iter r150Step t E (c - 1) := fun t ht => by
       rw [hE, hE]; have := hc1 t ht; revert this
-      generalize iter T t U c = a; generalize iter T t U (c - 1) = b; generalize iter T t U' c = d
-      generalize iter T t U' (c - 1) = e
+      generalize iter r150Step t U c = a; generalize iter r150Step t U (c - 1) =
+          b; generalize iter r150Step t U' c = d
+      generalize iter r150Step t U' (c - 1) = e
       revert a b d e; decide
     intro j; induction j with
     | zero =>
@@ -305,8 +300,8 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
       rw [show c - 1 + 1 = c by omega] at s2
       rw [s1, s2, b0] at b1
       revert b1
-      generalize iter T t E (c - 1) = x; generalize iter T t E (c + 1) = y
-      generalize iter T t E (c - 1 - 1) = z
+      generalize iter r150Step t E (c - 1) = x; generalize iter r150Step t E (c + 1) = y
+      generalize iter r150Step t E (c - 1 - 1) = z
       revert x y z; decide
     | succ j ih =>
       intro t ht
@@ -321,8 +316,9 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
       rw [show c - 1 - (j : Int) - 1 + 1 = c - 1 - j by omega] at s2
       rw [s1, s2, i1.1, i1.2] at i2
       revert i2
-      generalize iter T t E (c - 1 - j) = x; generalize iter T t E (c - 1 - j - 1) = y
-      generalize iter T t E (c + j + 1 + 1) = z; generalize iter T t E (c - 1 - j - 1 - 1) = w
+      generalize iter r150Step t E (c - 1 - j) = x; generalize iter r150Step t E (c - 1 - j - 1) = y
+      generalize iter r150Step t E (c + j + 1 + 1) =
+          z; generalize iter r150Step t E (c - 1 - j - 1 - 1) = w
       revert x y z w; decide
   -- parity of the two rows agrees
   have hσ : σ = σ' := by
@@ -344,7 +340,7 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
   have r3' : ∀ i, r < i → E i = false := fun i hi => by
       have := r3 i hi; revert this; generalize E i = x; revert x; decide
   -- (i) one far restart: `(1+σ) E_c(s) = 0` for all `s ≥ T0`
-  have quiet : ∀ s, T0 ≤ s → (iter T s E c && !σ) = false := by
+  have quiet : ∀ s, T0 ≤ s → (iter r150Step s E c && !σ) = false := by
     intro s hs
     obtain ⟨e, he⟩ : ∃ e : Nat, s + (b - c).toNat + (c - m).toNat + 1 ≤ 2 ^ e :=
       ⟨_, Nat.le_of_lt Nat.lt_two_pow_self⟩
@@ -356,8 +352,8 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
       (edge_right s U v b σ hUb hvb _ (by omega)).1,
           (edge_right s U' v' b σ hUb' hvb' _ (by omega)).1] at q
     rw [hE]; revert q
-    generalize (iter F s (U', v')).2 c = x; generalize iter T s U c = y
-    generalize iter T s U' c = z
+    generalize (iter F s (U', v')).2 c = x; generalize iter r150Step s U c = y
+    generalize iter r150Step s U' c = z
     cases σ <;> (revert x y z; decide)
   -- (ii) the restart whose half-distance sums meet the right edge of `E`
   obtain ⟨e, he⟩ : ∃ e : Nat, T0 + (b - c).toNat + (c - m).toNat + (b - r).toNat + (r - c).toNat +
@@ -374,9 +370,9 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
   have a' := center U' v' m b c σ hU' hUb' hv' hvb' e s (by omega) (by omega)
   have q := hc2 (s + (2 ^ e + 2 ^ e)) (by omega)
   have g := rightmost s E r r2 r3'
-  have g1 : iter T s E (c + (2 ^ e : Nat)) = false := g.2 _ (by omega)
+  have g1 : iter r150Step s E (c + (2 ^ e : Nat)) = false := g.2 _ (by omega)
   obtain ⟨j, hj⟩ : ∃ j : Nat, (j : Int) = (2 ^ e : Nat) - 1 := ⟨2 ^ e - 1, by omega⟩
-  have g2 : iter T s E (c - (2 ^ e : Nat)) = true := by
+  have g2 : iter r150Step s E (c - (2 ^ e : Nat)) = true := by
     have h := (side j s hsT).1
     rw [show c + (j : Int) = r + s by omega, show c - 1 - (j : Int) = c - (2 ^ e : Nat) by omega,
         g.1] at h
@@ -385,12 +381,12 @@ theorem core (U v U' v' : Row) (m b c : Int) (σ σ' : Bool) (T0 : Nat)
   rw [a, a', hc2 s hsT] at q
   rw [hE] at g1 g2 g3
   revert q g1 g2 g3
-  generalize (iter F s (U', v')).2 c = x1; generalize iter T s U c = x2
-  generalize iter T s U' c = x3
-  generalize iter T s U (c - ((2 ^ e : Nat) : Int)) = x4
-  generalize iter T s U' (c - ((2 ^ e : Nat) : Int)) = x5
-  generalize iter T s U (c + ((2 ^ e : Nat) : Int)) = x6
-  generalize iter T s U' (c + ((2 ^ e : Nat) : Int)) = x7
+  generalize (iter F s (U', v')).2 c = x1; generalize iter r150Step s U c = x2
+  generalize iter r150Step s U' c = x3
+  generalize iter r150Step s U (c - ((2 ^ e : Nat) : Int)) = x4
+  generalize iter r150Step s U' (c - ((2 ^ e : Nat) : Int)) = x5
+  generalize iter r150Step s U (c + ((2 ^ e : Nat) : Int)) = x6
+  generalize iter r150Step s U' (c + ((2 ^ e : Nat) : Int)) = x7
   cases σ <;> (revert x1 x2 x3 x4 x5 x6 x7; decide)
 
 /-! ### The pair of layers -/
@@ -401,15 +397,17 @@ def layers (x : Int → Bool × Bool) (i : Int) : Bool × Bool :=
 
 theorem proj : ∀ (t : Nat) (x : Int → Bool × Bool) (U : Row),
     (∀ i, (x i).1 = xor (U i) (U (i - 1))) → ∀ i,
-    (iter layers t x i).1 = xor (iter T t U i) (iter T t U (i - 1)) ∧ (iter layers t x i).2 =
+    (iter layers t x i).1 =
+        xor (iter r150Step t U i) (iter r150Step t U (i - 1)) ∧ (iter layers t x i).2 =
         (iter F t (U, fun i => (x i).2)).2 i := by
   intro t; induction t with
   | zero => intro x U h i; exact ⟨h i, rfl⟩
   | succ t ih =>
     intro x U h i
-    have h1 : ∀ i, (layers x i).1 = xor (T U i) (T U (i - 1)) := fun i => by
-      show xor (x (i - 1)).1 (xor (x i).1 (x (i + 1)).1) = xor (xor (U (i - 1))
-          (xor (U i) (U (i + 1)))) (xor (U (i - 1 - 1)) (xor (U (i - 1)) (U (i - 1 + 1))))
+    have h1 : ∀ i, (layers x i).1 = xor (r150Step U i) (r150Step U (i - 1)) := fun i => by
+      show xor (x (i - 1)).1 (xor (x i).1 (x (i + 1)).1) =
+        xor (xor (xor (U (i - 1)) (U i)) (U (i + 1)))
+          (xor (xor (U (i - 1 - 1)) (U (i - 1))) (U (i - 1 + 1)))
       rw [h, h i, h (i + 1), show i + 1 - 1 = i by omega, show i - 1 + 1 = i by omega]
       generalize U (i - 1 - 1) = a; generalize U (i - 1) = b; generalize U i = c
       generalize U (i + 1) = d
@@ -417,12 +415,13 @@ theorem proj : ∀ (t : Nat) (x : Int → Bool × Bool) (U : Row),
     have h2 : (fun i => (layers x i).2) = W U (fun i => (x i).2) := by
       funext i
       show xor (xor (x (i - 1)).2 (xor (x i).2 (x (i + 1)).2)) ((x i).1 && (x (i + 1)).1) =
-        xor (xor (x (i - 1)).2 (xor (x i).2 (x (i + 1)).2)) ((xor (U i) (U (i - 1))) &&
+        xor (xor (xor (x (i - 1)).2 (x i).2) (x (i + 1)).2) ((xor (U i) (U (i - 1))) &&
             (xor (U i) (U (i + 1))))
       rw [h i, h (i + 1), show i + 1 - 1 = i by omega]
       generalize U (i - 1) = b; generalize U i = c; generalize U (i + 1) = d
-      cases b <;> cases c <;> cases d <;> rfl
-    have := ih (layers x) (T U) h1 i
+      generalize (x (i - 1)).2 = p; generalize (x i).2 = q; generalize (x (i + 1)).2 = r
+      revert b c d p q r; decide
+    have := ih (layers x) (r150Step U) h1 i
     rw [h2] at this
     exact this
 
@@ -567,39 +566,28 @@ theorem layers_eq_withCoefficient : layers = withCoefficient (false, true) := by
   simp
 
 theorem layer_zero : ∀ (t : Nat) (x : Int → Bool × Bool) (i : Int),
-    (iter layers t x i).1 = iter T t (fun j => (x j).1) i := by
+    (iter layers t x i).1 = iter r150Step t (fun j => (x j).1) i := by
   intro t; induction t with
   | zero => intro x i; rfl
-  | succ t ih => intro x i; exact ih (layers x) i
-
-theorem symmetric_step {u : Row} (h : ∀ j, u (-j) = u j) : ∀ j, T u (-j) = T u j := by
-  intro j
-  show xor (u (-j - 1)) (xor (u (-j)) (u (-j + 1))) = xor (u (j - 1)) (xor (u j) (u (j + 1)))
-  rw [show -j - 1 = -(j + 1) by omega, show -j + 1 = -(j - 1) by omega, h (j + 1), h j, h (j - 1)]
-  generalize u (j - 1) = a; generalize u j = b; generalize u (j + 1) = c
-  revert a b c; decide
-
-theorem symmetric_center : ∀ (t : Nat) (u : Row), (∀ j, u (-j) = u j) → iter T t u 0 = u 0 := by
-  intro t; induction t with
-  | zero => intro u _; rfl
   | succ t ih =>
-    intro u h
-    show iter T t (T u) 0 = u 0
-    rw [ih (T u) (symmetric_step h)]
-    show xor (u (0 - 1)) (xor (u 0) (u (0 + 1))) = u 0
-    rw [show (0 : Int) - 1 = -1 by omega, show (0 : Int) + 1 = 1 by omega, h 1]
-    generalize u 0 = a; generalize u 1 = b; revert a b; decide
+    intro x i
+    have h : (fun j => (layers x j).1) = r150Step (fun j => (x j).1) :=
+      funext fun j => (Bool.xor_assoc _ _ _).symm
+    exact (ih (layers x) i).trans (by rw [h]; rfl)
+
+/-- Rule 150 from one black cell is `Rule30Realization.run g150`. -/
+theorem iter_eq_run (t : Nat) : iter r150Step t (fun j => decide (j = 0)) = run g150 t := by
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [iter_succ', ih]; exact funext fun _ => Bool.xor_assoc _ _ _
 
 /-- One black cell, with a white second layer. -/
 def seed (i : Int) : Bool × Bool := (decide (i = 0), false)
 
-/-- The first layer of the single cell has a constantly black center (compare
-`Rule30Realization.center150`). -/
-theorem center_layer_zero (t : Nat) : (iter layers t seed 0).1 = true := by
-  rw [layer_zero, symmetric_center t _ (fun j => ?_)]
-  · rfl
-  · show decide (-j = 0) = decide (j = 0)
-    exact decide_eq_decide.2 (by omega)
+/-- The first layer of the single cell has a constantly black center, by
+`Rule30Realization.center150`. -/
+theorem center_layer_zero (t : Nat) : (iter layers t seed 0).1 = true :=
+  (layer_zero t seed 0).trans ((congrFun (iter_eq_run t) 0).trans (center150 t))
 
 /-- **The second layer alone, from one black cell, has a center column that is not eventually
 periodic.** -/
