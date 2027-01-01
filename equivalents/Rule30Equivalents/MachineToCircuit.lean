@@ -13,7 +13,8 @@ Step 2: `T_max`-step unrolling (`initProg`, `stepProgN`, `acceptProg`, `simProg`
 Step 3: Quadratic circuit upper bound `(123 + 35m + 3m²) * (2k + 2)²` for `2`-automatic sequences
   (`automatic_circuit_bound`), fixed-`m` `2`-kernel exclusion
   (`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and super-quadratic circuit lower
-  bound implying `Rule30Prize.Problem1` (`problem1_of_superquad_circuits`).
+  bound reducing to `Rule30Prize.Problem1` (`problem1_reduction_of_superquad_circuits`,
+  `problem1_of_superquad_circuits`).
 -/
 
 @[expose] public section
@@ -312,8 +313,8 @@ theorem wire_mapNot_at {k s : ℕ} (P : Prog k s) (n : ℕ) (u : Fin n → Fin (
     dsimp [mapNot]
     rcases Fin.lastCases (motive := fun j =>
         (addGate (mapNot P n (fun t => u t.castSucc)) (fun a _ => !a)
-          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp [Nat.add_eq])⟩
-          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp [Nat.add_eq])⟩).wire x
+          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp)⟩
+          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp)⟩).wire x
           ⟨k + s + j.1, by omega⟩ = !(P.wire x (u j)))
       (by
         simp only [Fin.val_last]
@@ -347,8 +348,8 @@ theorem wire_mapOr_at {k s : ℕ} (P : Prog k s) (n : ℕ) (u v : Fin n → Fin 
     dsimp [mapOr]
     rcases Fin.lastCases (motive := fun j =>
         (addGate (mapOr P n (fun t => u t.castSucc) (fun t => v t.castSucc)) (· || ·)
-          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp [Nat.add_eq])⟩
-          ⟨(v ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (v ⟨n, by omega⟩).isLt (by simp [Nat.add_eq])⟩).wire x
+          ⟨(u ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (u ⟨n, by omega⟩).isLt (by simp)⟩
+          ⟨(v ⟨n, by omega⟩).1, Nat.lt_of_lt_of_le (v ⟨n, by omega⟩).isLt (by simp)⟩).wire x
           ⟨k + s + j.1, by omega⟩ = (P.wire x (u j) || P.wire x (v j)))
       (by
         simp only [Fin.val_last]
@@ -422,7 +423,7 @@ theorem wire_batchOrAll_at {k s : ℕ} (P : Prog k s) (falseW : Fin (k + s)) (m 
         rw [wire_progCast]
         have hlast : (⟨k + s + m * n + (n - 1), by omega⟩ : Fin (k + (s + m * n + n))) =
             if hn0 : n = 0 then ⟨falseW.1, by omega⟩ else ⟨k + (s + m * n) + n - 1, by omega⟩ := by
-          rw [dif_neg hn.ne']
+          rw [dite_eq_right hn.ne']
           exact Fin.ext (by simp; omega)
         rw [hlast, wire_orAll]
         · constructor
@@ -473,8 +474,8 @@ noncomputable def stepProg (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Prog
     (s' : ℕ) × Prog k (s + s') × CfgWires M W k (s + s') :=
   let nQ := Fintype.card M.Q
   let nΓ := Fintype.card M.Γ
-  haveI : Nonempty M.Q := ⟨M.start⟩
-  haveI : Nonempty M.Γ := ⟨M.blank⟩
+  have : Nonempty M.Q := ⟨M.start⟩
+  have : Nonempty M.Γ := ⟨M.blank⟩
   let eQ := Fintype.equivFin M.Q
   let eΓ := Fintype.equivFin M.Γ
   -- 1. Constant false wire
@@ -656,7 +657,7 @@ theorem exists_if_onehot {k s n : ℕ} (P : Prog k s) (falseW : Fin (k + s))
   constructor
   · rintro ⟨idx, hidx⟩
     by_cases hp : pred idx = true
-    · rw [if_pos hp, hws] at hidx
+    · rw [ite_eq_left hp, hws] at hidx
       rwa [← hidx]
     · simp [hp, hfalse] at hidx
   · intro hp
@@ -670,8 +671,8 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
     (hc : lo ≤ c.h ∧ c.h < lo + W)
     (hnext : lo ≤ (step c).h ∧ (step c).h < lo + W) :
     (stepProg M W hW P cw).2.2.Valid (stepProg M W hW P cw).2.1 x (step c) lo := by
-  haveI : Nonempty M.Q := ⟨M.start⟩
-  haveI : Nonempty M.Γ := ⟨M.blank⟩
+  have : Nonempty M.Q := ⟨M.start⟩
+  have : Nonempty M.Γ := ⟨M.blank⟩
   set nQ := Fintype.card M.Q with hnQ
   set nΓ := Fintype.card M.Γ with hnΓ
   set eQ := Fintype.equivFin M.Q
@@ -705,8 +706,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
       have hq := idx_mul_add_lt' (Nat.mul_pos (Fintype.card_pos (α := M.Q)) (Fintype.card_pos (α := M.Γ))) q1.isLt
       have h45eq : stepS4 nQ nΓ W + nQ * (nQ * nΓ) = stepS5 nQ nΓ W := rfl
       omega
-    simp only [stepS2.eq_def, stepS3.eq_def, stepS4.eq_def, stepS5.eq_def, stepS6.eq_def,
-      stepS7.eq_def, stepS8.eq_def, stepS9.eq_def] at hq1_lt'
+    simp only [stepS2.eq_def, stepS3.eq_def, stepS4.eq_def, stepS5.eq_def] at hq1_lt'
     have h58 : stepS5 nQ nΓ W ≤ stepS8 nQ nΓ W := le_trans h56 (le_trans h67 h78)
     have hw9 : k + (s + stepS4 nQ nΓ W) + q1.1 * (nQ * nΓ) + (nQ * nΓ - 1) <
         k + (s + stepS8 nQ nΓ W + W + W + W * nΓ + W * nΓ) := by have := hq1_lt; omega
@@ -730,7 +730,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
         k + (s + stepS6 nQ nΓ W) := by have := hq1_lt; omega
     have hw5 : k + (s + stepS4 nQ nΓ W) + q1.1 * (nQ * nΓ) + (nQ * nΓ - 1) <
         k + (s + stepS5 nQ nΓ W) := hq1_lt'
-    simp only [hnQ, hnΓ, stepS2.eq_def, stepS3.eq_def, stepS4.eq_def, stepS5.eq_def, stepS6.eq_def, stepS7.eq_def, stepS8.eq_def, stepS9.eq_def] at hw9 hw9d hw9c hw9b hw9a hw8c hw8b hw8a hw7 hw6 hw5
+    simp only [hnQ, hnΓ, stepS2.eq_def, stepS3.eq_def, stepS4.eq_def, stepS5.eq_def, stepS6.eq_def, stepS7.eq_def, stepS8.eq_def] at hw9 hw9d hw9c hw9b hw9a hw8c hw8b hw8a hw7 hw6 hw5
     have hw9' : k + (s + stepS4 nQ nΓ W) + q1.1 * (nQ * nΓ) + (nQ * nΓ - 1) <
         k + (s + 1 + nΓ * W + nΓ * W + nQ * nΓ + nQ + nQ * (nQ * nΓ) +
           nΓ * (nQ * nΓ) + 3 * (nQ * nΓ) + W + W + W + W * 3 + W + W +
@@ -821,7 +821,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                     Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
                 ((Fintype.equivFin M.Γ).symm
                   ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).1) = q1
-      · rw [ite_cond_eq_true _ _ (eq_true hcond)] at hidx
+      · rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)] at hidx
         rw [wire_foldGate_lt _ _ _ _ _ x (by
             have := idx.isLt; dsimp only [stepS2]; omega)] at hidx
         dsimp only [stepS2] at hidx
@@ -877,7 +877,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
         simp only [Equiv.symm_apply_apply] at hcond
         unfold step
         split_ifs at hcond ⊢ <;> simpa using hcond
-      · rw [ite_cond_eq_false _ _ (eq_false hcond)] at hidx
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false hcond)] at hidx
         rw [wire_foldGate_lt _ _ _ _ _ x (by omega),
             wire_mapAnd_lt _ _ _ _ x (by omega),
             wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -921,7 +921,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
         simp only [Equiv.symm_apply_apply]
         unfold step at hstep
         split_ifs at hstep ⊢ <;> simpa using hstep
-      rw [ite_cond_eq_true _ _ (eq_true hcond)]
+      rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
       rw [wire_foldGate_lt _ _ _ _ _ x (by
           have := idx₀.isLt; dsimp only [stepS2]; omega)]
       dsimp only [stepS2]
@@ -961,7 +961,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
           dsimp [aj₀]; rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j₀.isLt]
         have haj₀_div : aj₀.1 / W = (eΓ (c.tape c.h)).1 := by
           dsimp [aj₀]; rw [Nat.add_comm, Nat.add_mul_div_right _ _ hW, Nat.div_eq_of_lt j₀.isLt, Nat.zero_add]
-        simp [Fin.ext_iff, hj₀, haj₀_mod, haj₀_div, eΓ]
+        simp [hj₀, haj₀_mod, haj₀_div, eΓ]
   · -- h_eq
     intro j
     dsimp only [stepProg]
@@ -1297,7 +1297,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
         · constructor
           · intro h_left
             by_cases hj0 : 0 < j.1
-            · rw [dif_pos hj0,
+            · rw [dite_eq_left hj0,
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1309,7 +1309,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   wire_constGate_lt _ _ _ x (cw.h _).isLt, hcw.h_eq] at h_left
               simp only [decide_eq_true_eq] at h_left
               exact ⟨hj0, h_left⟩
-            · rw [dif_neg hj0,
+            · rw [dite_eq_right hj0,
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1321,7 +1321,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   wire_constGate_last] at h_left
               simp at h_left
           · rintro ⟨hj0, h_eq_j⟩
-            rw [dif_pos hj0,
+            rw [dite_eq_left hj0,
                 wire_mapAnd_lt _ _ _ _ x (by omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1549,7 +1549,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
         · constructor
           · intro h_left
             by_cases hjW : j.1 + 1 < W
-            · rw [dif_pos hjW,
+            · rw [dite_eq_left hjW,
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1562,7 +1562,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   wire_constGate_lt _ _ _ x (cw.h _).isLt, hcw.h_eq] at h_left
               simp only [decide_eq_true_eq] at h_left
               exact ⟨hjW, h_left⟩
-            · rw [dif_neg hjW,
+            · rw [dite_eq_right hjW,
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_mapAnd_lt _ _ _ _ x (by omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1575,7 +1575,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   wire_constGate_last] at h_left
               simp at h_left
           · rintro ⟨hjW, h_eq_j⟩
-            rw [dif_pos hjW,
+            rw [dite_eq_left hjW,
                 wire_mapAnd_lt _ _ _ _ x (by omega),
                 wire_mapAnd_lt _ _ _ _ x (by omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -1788,11 +1788,11 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               have haj₀_div : aj₀.1 / W = (eΓ (c.tape c.h)).1 := by
                 dsimp [aj₀]; rw [Nat.add_comm, Nat.add_mul_div_right _ _ hW, Nat.div_eq_of_lt j₀.isLt, Nat.zero_add]
               simp [hj₀, haj₀_mod, haj₀_div, eΓ]
-    · unfold step
+    · have _ := hnext
+      unfold step
       split_ifs with hhalt
-      · simp [hhalt]
-      · simp only [hhalt, Bool.false_eq_true, ↓reduceIte]
-        cases (M.δ c.q (c.tape c.h)).2.2 <;> simp [Move.shift] <;> omega
+      · simp
+      · cases (M.δ c.q (c.tape c.h)).2.2 <;> simp [Move.shift] <;> omega
   · -- tape_eq
     intro j a
     dsimp only [stepProg]
@@ -1800,7 +1800,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
     simp only [decide_eq_true_eq]
     rw [wire_progCast]
     let ja_idx : Fin (W * Fintype.card M.Γ) :=
-      ⟨j.1 * Fintype.card M.Γ + a.1, idx_mul_add_lt j.isLt (by simpa [nΓ] using a.isLt)⟩
+      ⟨j.1 * Fintype.card M.Γ + a.1, idx_mul_add_lt j.isLt (by simp)⟩
     rw [show (⟨k + (s + stepS8 (Fintype.card M.Q) (Fintype.card M.Γ) W + W + W +
           2 * (W * Fintype.card M.Γ)) + (j.1 * Fintype.card M.Γ + a.1), by
           have := ja_idx.isLt; dsimp [ja_idx, stepS8, stepS7, stepS6, stepS5, stepS4, stepS3, stepS2] at this ⊢; omega⟩ :
@@ -1927,7 +1927,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               else ⟨k + (s + 1 + Fintype.card M.Γ * W + Fintype.card M.Γ * W +
                 Fintype.card M.Q * Fintype.card M.Γ) + Fintype.card M.Q - 1, by
                 have : 0 < Fintype.card M.Q := Fintype.card_pos; omega⟩ := by
-            rw [dif_neg Fintype.card_ne_zero]
+            rw [dite_eq_right Fintype.card_ne_zero]
             exact Fin.ext (by have : 0 < Fintype.card M.Q := Fintype.card_pos; dsimp [stepS3, stepS2]; omega)
           rw [hlast, wire_orAll _ _ _ (by
             rw [wire_mapAnd_lt _ _ _ _ x (by omega), wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -2217,7 +2217,7 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               else ⟨k + (s + 1 + Fintype.card M.Γ * W + Fintype.card M.Γ * W +
                 Fintype.card M.Q * Fintype.card M.Γ) + Fintype.card M.Q - 1, by
                 have : 0 < Fintype.card M.Q := Fintype.card_pos; omega⟩ := by
-            rw [dif_neg Fintype.card_ne_zero]
+            rw [dite_eq_right Fintype.card_ne_zero]
             exact Fin.ext (by have : 0 < Fintype.card M.Q := Fintype.card_pos; dsimp [stepS3, stepS2]; omega)
           rw [hlast, wire_orAll _ _ _ (by
             rw [wire_mapAnd_lt _ _ _ _ x (by omega), wire_batchOrAll_lt _ _ _ _ _ x (by omega),
@@ -2514,8 +2514,8 @@ noncomputable def initProg (M : TM) (zero : M.Γ) (T_max k : ℕ) (hk : 0 < k) :
     Prog k (initS (Fintype.card M.Γ) k) ×
       CfgWires M (2 * T_max + k + 1) k (initS (Fintype.card M.Γ) k) :=
   let nΓ := Fintype.card M.Γ
-  haveI : Nonempty M.Q := ⟨M.start⟩
-  haveI : Nonempty M.Γ := ⟨M.blank⟩
+  have : Nonempty M.Q := ⟨M.start⟩
+  have : Nonempty M.Γ := ⟨M.blank⟩
   let eQ := Fintype.equivFin M.Q
   let eΓ := Fintype.equivFin M.Γ
   let P0 : Prog k 0 := emptyProg k
@@ -3024,14 +3024,22 @@ theorem not_isAutomatic_of_superquad_circuits {f : ℕ → Bool}
     (h (kernelGateConst m)).and_eventually (eventually_ge_atTop 1) |>.exists
   exact not_isAutomatic_card_le_of_circuit_lower_bound m hk hk_hard ⟨hf, le_rfl⟩
 
-/-- **Step 3b for the Rule 30 center column `c`**: super-quadratic circuit complexity
-(`∀ C : ℕ, ∃ᶠ k in atTop`, no `Prog` of size `≤ C * (2 * k + 2) ^ 2`) implies
-`Rule30Prize.Problem1`. -/
-theorem problem1_of_superquad_circuits
+/-- **Step 3b conditional reduction for the Rule 30 center column `c`**: super-quadratic circuit
+complexity (`∀ C : ℕ, ∃ᶠ k in atTop`, no `Prog` of size `≤ C * (2 * k + 2) ^ 2`) reduces via
+`¬ IsAutomatic 2 c` to `Rule30Prize.Problem1`. -/
+theorem problem1_reduction_of_superquad_circuits
     (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
       ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
     Rule30Prize.Problem1 :=
   problem1_of_not_automatic le_rfl (not_isAutomatic_of_superquad_circuits h)
+
+/-- Alias of `problem1_reduction_of_superquad_circuits` following `equivalents/`'s `problem1_of_*`
+naming convention for sufficient conditions. -/
+theorem problem1_of_superquad_circuits
+    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
+      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
+    Rule30Prize.Problem1 :=
+  problem1_reduction_of_superquad_circuits h
 
 end Step3
 
