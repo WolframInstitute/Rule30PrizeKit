@@ -10,6 +10,10 @@ Step 1: `Prog` combinators (`addGate`, `mux`, `andAll`) and one-step machine sim
   (`stepProg`, `step_preserves_valid`).
 Step 2: `T_max`-step unrolling (`initProg`, `stepProgN`, `acceptProg`, `simProg`,
   `stepProgN_gate_bound`) with explicit gate bound `simGateConst M * (T_max + k + 1) ^ 2`.
+Step 3: Quadratic circuit upper bound `(123 + 35m + 3m²) * (2k + 2)²` for `2`-automatic sequences
+  (`automatic_circuit_bound`), fixed-`m` `2`-kernel exclusion
+  (`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and super-quadratic circuit lower
+  bound implying `Rule30Prize.Problem1` (`problem1_of_superquad_circuits`).
 -/
 
 @[expose] public section
@@ -2932,5 +2936,103 @@ theorem stepProgN_gate_bound (M : TM) (zero : M.Γ) (f : ℕ → Bool) (T : ℕ 
   exact (hM (index k x)).2
 
 end Step2
+
+section Step3
+
+open OneTapeGap ProblemThree Automatic Filter Ruliology.CellularAutomata
+
+/-- Explicit quadratic circuit-size coefficient `simGateConst (kernelTM f hf)` as a function of the
+`2`-kernel size `m`: with `|Q| = m + 2` and `|Γ| = 3`,
+`26 + 2(m + 2) + 13 · 3 + 3(m + 2)(m + 9) = 123 + 35m + 3m²`. -/
+def kernelGateConst (m : ℕ) : ℕ :=
+  123 + 35 * m + 3 * m ^ 2
+
+theorem simGateConst_kernelTM {f : ℕ → Bool} (hf : IsAutomatic 2 f) :
+    simGateConst (kernelTM f hf) = kernelGateConst (Nat.card (kernel 2 f)) := by
+  have hfin : (kernel 2 f).Finite := hf
+  let _ : Fintype (kernel 2 f) := hfin.fintype
+  have hcard_m : Fintype.card (kernel 2 f) = Nat.card (kernel 2 f) :=
+    (Nat.card_eq_fintype_card (α := kernel 2 f)).symm
+  have hQ : @Fintype.card (kernelTM f hf).Q (kernelTM f hf).instFintype =
+      Nat.card (kernel 2 f) + 2 := by
+    rw [Subsingleton.elim (kernelTM f hf).instFintype
+      (inferInstanceAs (Fintype (↥(kernel 2 f) ⊕ Bool)))]
+    change Fintype.card (↥(kernel 2 f) ⊕ Bool) = _
+    rw [Fintype.card_sum, hcard_m, Fintype.card_bool]
+  have hΓ : @Fintype.card (kernelTM f hf).Γ (kernelTM f hf).instFintypeΓ = 3 := by
+    rw [Subsingleton.elim (kernelTM f hf).instFintypeΓ
+      (inferInstanceAs (Fintype (Option Bool)))]
+    change Fintype.card (Option Bool) = 3
+    simp
+  unfold simGateConst kernelGateConst
+  dsimp only
+  rw [hQ, hΓ]
+  ring
+
+/-- **Unconditional quadratic circuit upper bound for `2`-automatic sequences**: every
+`2`-automatic sequence `f` is computed on `k`-bit inputs (`k ≥ 1`) by a `Prog` with at most
+`kernelGateConst (Nat.card (kernel 2 f)) * (2 * k + 2) ^ 2` gates. -/
+theorem automatic_circuit_bound {f : ℕ → Bool} (hf : IsAutomatic 2 f) {k : ℕ} (hk : 0 < k) :
+    ∃ s : ℕ, s + 1 ≤ kernelGateConst (Nat.card (kernel 2 f)) * (2 * k + 2) ^ 2 ∧
+      ∃ P : Prog k (s + 1), P.Computes (fun x => f (index k x)) := by
+  have hT : ∀ n < 2 ^ k, n.size + 1 ≤ k + 1 := fun n hn =>
+    Nat.add_le_add_right (Nat.size_le.mpr hn) 1
+  obtain ⟨s, hs, P, hP⟩ :=
+    stepProgN_gate_bound (kernelTM f hf) (some false) f (fun n => n.size + 1)
+      (decidesBinInTime_kernelTM hf) hk (k + 1) hT
+  refine ⟨s, ?_, P, hP⟩
+  rw [simGateConst_kernelTM hf] at hs
+  exact hs.trans_eq (by ring)
+
+/-- **Step 3a (fixed `2`-kernel size bound `m`)**: if for some `k ≥ 1` no `Prog` of size at most
+`(123 + 35 * m + 3 * m ^ 2) * (2 * k + 2) ^ 2` computes `x ↦ f (index k x)`, then `f` cannot be
+`2`-automatic with `2`-kernel of size at most `m`. -/
+theorem not_isAutomatic_card_le_of_circuit_lower_bound {f : ℕ → Bool} (m : ℕ)
+    {k : ℕ} (hk : 0 < k)
+    (h : ∀ s : ℕ, s + 1 ≤ kernelGateConst m * (2 * k + 2) ^ 2 →
+      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => f (index k x))) :
+    ¬ (IsAutomatic 2 f ∧ Nat.card (kernel 2 f) ≤ m) := by
+  rintro ⟨hf, hle⟩
+  obtain ⟨s, hs, P, hP⟩ := automatic_circuit_bound hf hk
+  have hmono : kernelGateConst (Nat.card (kernel 2 f)) ≤ kernelGateConst m := by
+    dsimp only [kernelGateConst]
+    gcongr
+  exact h s (hs.trans (Nat.mul_le_mul_right _ hmono)) P hP
+
+/-- Specialization of Step 3a to the Rule 30 center column `c`: a single `k ≥ 1` where
+`x ↦ c (index k x)` requires more than `(123 + 35 * m + 3 * m ^ 2) * (2 * k + 2) ^ 2` gates
+excludes any `2`-kernel for `c` of size at most `m`. -/
+theorem center_not_isAutomatic_card_le_of_circuit_lower_bound (m : ℕ)
+    {k : ℕ} (hk : 0 < k)
+    (h : ∀ s : ℕ, s + 1 ≤ kernelGateConst m * (2 * k + 2) ^ 2 →
+      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
+    ¬ (IsAutomatic 2 c ∧ Nat.card (kernel 2 c) ≤ m) :=
+  not_isAutomatic_card_le_of_circuit_lower_bound m hk h
+
+/-- **Step 3b (super-quadratic circuit complexity excludes `2`-automaticity)**: if `s(k) ≠ O(k²)`,
+stated with quantifier order `∀ C : ℕ, ∃ᶠ k in atTop` (not the vacuous `∃ᶠ k in atTop, ∀ C : ℕ`,
+which fails for every function since `k`-bit truth tables have finite circuits, whereas
+`Circuits.ae_circuit_lower_bound_trace` satisfies `∀ C, ∃ᶠ k` almost surely), then `f` is not
+`2`-automatic. -/
+theorem not_isAutomatic_of_superquad_circuits {f : ℕ → Bool}
+    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
+      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => f (index k x))) :
+    ¬ IsAutomatic 2 f := by
+  intro hf
+  set m := Nat.card (kernel 2 f)
+  obtain ⟨k, hk_hard, hk⟩ :=
+    (h (kernelGateConst m)).and_eventually (eventually_ge_atTop 1) |>.exists
+  exact not_isAutomatic_card_le_of_circuit_lower_bound m hk hk_hard ⟨hf, le_rfl⟩
+
+/-- **Step 3b for the Rule 30 center column `c`**: super-quadratic circuit complexity
+(`∀ C : ℕ, ∃ᶠ k in atTop`, no `Prog` of size `≤ C * (2 * k + 2) ^ 2`) implies
+`Rule30Prize.Problem1`. -/
+theorem problem1_of_superquad_circuits
+    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
+      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
+    Rule30Prize.Problem1 :=
+  problem1_of_not_automatic le_rfl (not_isAutomatic_of_superquad_circuits h)
+
+end Step3
 
 end Rule30Equivalents.MachineToCircuit

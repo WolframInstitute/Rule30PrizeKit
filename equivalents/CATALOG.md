@@ -2298,7 +2298,7 @@ so they are strictly stronger.
 | **Not a zero set in characteristic p** (new): S is not the zero set of a linear recurrence sequence over an infinite field of characteristic p, such as F_p(x) | if c is EP, S is the zero set of 1 − c, which is EP and so linear-recurrent | Strictly stronger: over F_p(x), u(n) = (x + 1)ⁿ − xⁿ − 1 has the non-EP zero set {pᵏ : k ≥ 0}. Derksen showed that such zero sets are p-automatic of a special form, so "c is not p-automatic" implies this statement. Over F_p(x), and over every countable field, it holds for almost every configuration, since such zero sets are countably many (`TypicalConditions.ae_not_zero_set_ratFunc_trace`). | [Der07] |
 | **Π⁰₁ defect bound**: for all T and P ≥ 1, some t ∈ [T, T + 3·log₂(T + P + 1)] has c(t + P) ≠ c(t) | an EP c has arbitrarily long stretches without a defect | Holds for T + P ≤ 65536, with maximum defect distance 29 (own computation, logic survey). | logic survey |
 | **Th(ℕ, +, S) is undecidable** | if c is EP, S is Presburger-definable and the theory is decidable | It would follow from disjunctiveness (own reasoning, below). In definable form: if multiplication is definable in (ℕ, 0, 1, +, S), with any parameters, Problem 1 holds (`PresburgerExpansion.problem1_of_mul_definable`): for an EP c every set definable in (ℕ, +, S) is semilinear, and the graph of multiplication is not. | logic survey, critic; [KNO26] |
-| **Problem 3 and its relatives**: no polylog-time digit extraction; circuit lower bounds for n ↦ c(n) | EP or automatic ⟹ O(log n) time | Beyond current techniques: the best general-circuit lower bound for any explicit function is about 3.1n. For almost every configuration, by Shannon's counting argument, no circuit with at most 2ᵏ/(8k) gates computes t ↦ c(t) on t < 2ᵏ from the k binary digits of t, for all large k (`Circuits.ae_circuit_lower_bound_trace`). | [W19], [LY22], [FGHK16] |
+| **Problem 3 and its relatives**: no polylog-time digit extraction; circuit lower bounds for n ↦ c(n) | EP or automatic ⟹ O(log n) time ⟹ O(k²) gates | Beyond current techniques: the best general-circuit lower bound for any explicit function is about 3.1k on k input bits. Super-quadratic circuit lower bounds on x ↦ c(index k x) (`∀ C, ∃ᶠ k`, size > C(2k + 2)²) exclude 2-automaticity and imply Problem 1 (`MachineToCircuit.problem1_of_superquad_circuits`). For almost every configuration, by Shannon's counting argument, no circuit with at most 2ᵏ/(8k) gates computes t ↦ c(t) on t < 2ᵏ from the k binary digits of t, for all large k (`Circuits.ae_circuit_lower_bound_trace`). | [W19], [LY22], [FGHK16], [Lup58] |
 
 **Undecidability from disjunctiveness** (logic survey and critic, own reasoning). Suppose every
 finite word occurs in c. Then, as x ranges over ℕ, the windows S ∩ [x, x + k) − x realize every
@@ -2679,8 +2679,25 @@ with Turing machines reading n. Notes:
   OneTapeGap there one step slower (`OfTM.computes_ofTM`), so the kit's statements imply the ones
   here (`problem3_of_kit`, `problem3Verbal_of_kit`), and `Problem3Robust` implies Problem 1
   (`problem1_of_problem3Robust`).
-- Its circuit-complexity strengthenings are beyond current lower-bound techniques [LY22], [FGHK16],
-  and natural proofs are a barrier [RR97].
+- *Machine-to-circuit bridge and the Lupanov ceiling.* [MachineToCircuit](Rule30Equivalents/MachineToCircuit.lean)
+  unrolls a one-tape machine `M` running in time `T(n) ≤ T_max` on `n < 2ᵏ` into a straight-line
+  program `Circuits.Prog` of size at most `simGateConst M · (T_max + k + 1)²`
+  (`stepProgN_gate_bound`, from `step_preserves_valid`). On `kernelTM` (`T_max = k + 1`), every
+  2-automatic sequence with 2-kernel of size `m` has circuits of size at most
+  `(123 + 35m + 3m²) · (2k + 2)²` (`automatic_circuit_bound`); a single `k ≥ 1` requiring more
+  gates excludes any 2-kernel for `c` of size at most `m`
+  (`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and super-quadratic circuit
+  complexity (`∀ C, ∃ᶠ k`, no `Prog` of size `≤ C(2k + 2)²`) excludes 2-automaticity and implies
+  Problem 1 (`problem1_of_superquad_circuits`). By contrast, circuit-size lower bounds on `k`-bit
+  restrictions `x ↦ c(index k x)` **cannot** imply `Problem3` (`¬ O(n)`) or `Problem3Verbal`
+  (`¬ o(n)`): for an `O(n)`-time machine, `T_max` on `n < 2ᵏ` is `Θ(2ᵏ)`, so the simulation bound
+  `simGateConst M · (T_max + k + 1)²` is `Θ(4ᵏ)` (and even an `O(T log T)` simulation is
+  `Θ(k · 2ᵏ)`), far above the `2ᵏ/(8k)` Shannon regime of `Circuits.ae_circuit_lower_bound_trace`.
+  That mismatch is intrinsic, not simulation loss: by Lupanov's theorem [Lup58] *every* `k`-bit
+  Boolean function—computable or not—has circuits of size `(1 + o(1)) 2ᵏ/k`, so gate-count lower
+  bounds on `k`-bit restrictions top out at `Θ(2ᵏ/k)` and cannot rule out any machine running in
+  time `Ω(√(n / log n))`. Even the super-quadratic hypothesis for Problem 1 is beyond current
+  explicit-function techniques [LY22], [FGHK16], and natural proofs are a barrier [RR97].
 - In the query model the t-step map is provably linear. A decision tree that reads cells of the
   initial row one at a time and computes the center cell after t ≥ 2 steps has depth at least
   2t − 1, since a tree of depth d computes a function of algebraic degree at most d over 𝔽₂ and
@@ -3472,6 +3489,8 @@ Logic, automata and computation
 - [FGHK16] M. G. Find, A. Golovnev, E. A. Hirsch, A. S. Kulikov, A better-than-3n lower bound for the
   circuit complexity of an explicit function, FOCS 2016.
 - [RR97] A. A. Razborov, S. Rudich, Natural proofs, J. Comput. System Sci. 55 (1997) 24–35.
+- [Lup58] O. B. Lupanov, A method of circuit synthesis, Izv. Vyssh. Uchebn. Zaved. Radiofizika 1(1)
+  (1958) 120–140.
 
 Analysis
 
