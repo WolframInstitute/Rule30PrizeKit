@@ -880,6 +880,7 @@ public import Ruliology.CellularAutomata.Rule30LagHighBand
 public import Ruliology.CellularAutomata.Rule30DissipationBarrier
 public import Ruliology.CellularAutomata.Rule30FreeStripAmbiguity
 public import Ruliology.CellularAutomata.Rule30QuotientPeriods
+public import Ruliology.CellularAutomata.Rule30DifferentPeriods
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWallComplexity
 public import Ruliology.CellularAutomata.Rule30MetallicClockCollapse
 public import Ruliology.CellularAutomata.Rule30GenuineEasternRightHalf
