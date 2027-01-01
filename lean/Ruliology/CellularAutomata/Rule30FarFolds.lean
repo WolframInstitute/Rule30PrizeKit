@@ -215,6 +215,37 @@ theorem dark {i : Int} {T P : Nat} (hP : 0 < P) (h13 : P ≤ 13) (hc : ∀ t, T 
         rw [show t - P + P = t by omega] at this
         rw [this]; exact ih (t - P) (by omega) (by omega)
 
+/-- **No relation if the left side follows.** Let column `i` be eventually periodic and `b ≥ 1`. Suppose that for late ticks `u`, `v`
+with the same residue modulo `P` and the same future in column `i`, rows that agree nearer to `i` than `b` places agree at `i - b` and
+`i - (b + 1)` too. Then no function `g` of the cells `i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
+theorem not_periodic_of_west (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (b : Nat) (hb : 1 ≤ b) {P : Nat} (hP : 0 < P)
+    (hw : ∃ S, ∀ u v, S ≤ u → S ≤ v → u % P = v % P → (∀ r, evol x (u + r) i = evol x (v + r) i) →
+      (∀ p, i - b < p → p < i + b → evol x u p = evol x v p) →
+      evol x u (i - b) = evol x v (i - b) ∧ evol x u (i - (b + 1 : Nat)) = evol x v (i - (b + 1 : Nat)))
+    (g : (Int → Bool) → Bool) (hg : ∀ u v : Int → Bool, (∀ p, i - b - 1 ≤ p → p < i + b → u p = v p) → g u = g v) :
+    ¬ EventuallyPeriodic fun t => xor (g (evol x t)) (evol x t (i + b)) := by
+  intro h
+  obtain ⟨S, hw⟩ := hw
+  obtain ⟨T, q, hq, col, out⟩ := common_period hc h
+  obtain ⟨n, rfl⟩ : ∃ n, b = n + 1 := ⟨b - 1, by omega⟩
+  refine Rule30UnbalancedMirror.no_unbalanced hlo hzero i hc n ⟨max S T, P * q, Nat.mul_pos hP hq, fun u v hu hv hm near => ?_⟩
+  have hmq : u % q = v % q := by rw [← Nat.mod_mul_left_mod u P q, hm, Nat.mod_mul_left_mod]
+  have hmP : u % P = v % P := by rw [← Nat.mod_mul_right_mod u P q, hm, Nat.mod_mul_right_mod]
+  have center : ∀ r, evol x (u + r) i = evol x (v + r) i := fun r =>
+    eq_of_mod_eq (f := fun t => evol x t i) col (by omega) (by omega) (by rw [Nat.add_mod, hmq, ← Nat.add_mod])
+  obtain ⟨west, next⟩ := hw u v (by omega) (by omega) hmP center fun p h1 h2 => near p (by omega) (by omega)
+  have key := eq_of_mod_eq (f := fun t => xor (g (evol x t)) (evol x t (i + (n + 1 : Nat)))) (T := T) out (m := u) (m' := v)
+    (by omega) (by omega) hmq
+  have inner : g (evol x u) = g (evol x v) := hg _ _ fun p h1 h2 => by
+    by_cases e : p = i - (n + 1 + 1 : Nat)
+    · rw [e]; exact next
+    · by_cases e : p = i - (n + 1 : Nat)
+      · rw [e]; exact west
+      · exact near p (by omega) (by omega)
+  simp only [inner] at key
+  have east := Bool.xor_right_inj.1 key
+  rwa [show i + ((n + 1 : Nat) : Int) = i + n + 1 by omega] at east
+
 /-- **No relation without long white diagonals.** Let column `i` be eventually periodic, with any period, and `b ≥ 1`. If from some
 tick on no white diagonal of length `b - 1` or `b` ends at a white cell of the column, no function `g` of the cells
 `i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
@@ -222,28 +253,14 @@ theorem not_periodic_of_dark (i : Int) (hc : EventuallyPeriodic fun t => evol x 
     (hd : ∃ S, ∀ u, S ≤ u → ∀ n, n = b - 1 ∨ n = b → ¬ (hist x i u n 0 = false ∧ liveDiag (hist x i u) n))
     (g : (Int → Bool) → Bool) (hg : ∀ u v : Int → Bool, (∀ p, i - b - 1 ≤ p → p < i + b → u p = v p) → g u = g v) :
     ¬ EventuallyPeriodic fun t => xor (g (evol x t)) (evol x t (i + b)) := by
-  intro h
   obtain ⟨S, hd⟩ := hd
-  obtain ⟨T, q, hq, col, out⟩ := common_period hc h
+  refine not_periodic_of_west hlo hzero i hc b hb (P := 1) (by omega) ⟨S, fun u v hu hv _ center near => ?_⟩ g hg
   obtain ⟨n, rfl⟩ : ∃ n, b = n + 1 := ⟨b - 1, by omega⟩
-  refine Rule30UnbalancedMirror.no_unbalanced hlo hzero i hc n ⟨max S T, q, hq, fun u v hu hv hm hw => ?_⟩
-  have center : ∀ r, evol x (u + r) i = evol x (v + r) i := fun r =>
-    eq_of_mod_eq (f := fun t => evol x t i) col (by omega) (by omega) (by rw [Nat.add_mod, hm, ← Nat.add_mod])
-  have west := west_agree center hw (hd u (by omega) n (by omega))
-  have wide : ∀ p, i - (n + 1 : Nat) ≤ p → p < i + (n + 1 : Nat) → evol x u p = evol x v p := fun p h1 h2 => by
-    by_cases e : p = i - (n + 1 : Nat)
-    · rw [e]; exact west
-    · exact hw p (by omega) (by omega)
-  have next := west_agree_next hb center wide (hd u (by omega) _ (.inr rfl)) (hd v (by omega) _ (.inr rfl))
-  have key := eq_of_mod_eq (f := fun t => xor (g (evol x t)) (evol x t (i + (n + 1 : Nat)))) (T := T) out (m := u) (m' := v)
-    (by omega) (by omega) hm
-  have inner : g (evol x u) = g (evol x v) := hg _ _ fun p h1 h2 => by
-    by_cases e : p = i - (n + 1 + 1 : Nat)
-    · rw [e]; exact next
-    · exact wide p (by omega) (by omega)
-  simp only [inner] at key
-  have east := Bool.xor_right_inj.1 key
-  rwa [show i + ((n + 1 : Nat) : Int) = i + n + 1 by omega] at east
+  have west := west_agree center (fun p h1 h2 => near p (by omega) (by omega)) (hd u hu n (by omega))
+  refine ⟨west, west_agree_next hb center (fun p h1 h2 => ?_) (hd u hu _ (.inr rfl)) (hd v hv _ (.inr rfl))⟩
+  by_cases e : p = i - (n + 1 : Nat)
+  · rw [e]; exact west
+  · exact near p (by omega) (by omega)
 
 /-- **No relation with reach 60 or more.** If column `i` has a period `P ≤ 13` from some tick on and `b ≥ 60`, no function `g` of
 the cells `i - b - 1, …, i + b - 1` has an eventually periodic XOR with the cell `i + b`. -/
