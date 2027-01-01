@@ -6,15 +6,14 @@ public import Rule30Equivalents.ProblemThree
 /-!
 # Turing Machine to Boolean Circuit (`Prog`) Simulation
 
-Step 1: `Prog` combinators (`addGate`, `mux`, `andAll`) and one-step machine simulation
-  (`stepProg`, `step_preserves_valid`).
-Step 2: `T_max`-step unrolling (`initProg`, `stepProgN`, `acceptProg`, `simProg`,
-  `stepProgN_gate_bound`) with explicit gate bound `simGateConst M * (T_max + k + 1) ^ 2`.
-Step 3: Quadratic circuit upper bound `(123 + 35m + 3m²) * (2k + 2)²` for `2`-automatic sequences
-  (`automatic_circuit_bound`), fixed-`m` `2`-kernel exclusion
-  (`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and super-quadratic circuit lower
-  bound reducing to `Rule30Prize.Problem1` (`problem1_reduction_of_superquad_circuits`,
-  `problem1_of_superquad_circuits`).
+One-step machine simulation (`stepProg`, `step_preserves_valid`) and `T_max`-step unrolling
+(`initProg`, `stepProgN`, `acceptProg`, `simProg`, `stepProgN_gate_bound`) with explicit gate bound
+`simGateConst M * (T_max + k + 1) ^ 2`.
+
+Direct linear-size circuit upper bound `3mk + 3` for `2`-automatic sequences
+(`automatic_circuit_bound`), fixed-`m` `2`-kernel exclusion
+(`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and superlinear circuit lower bound
+reducing to `Rule30Prize.Problem1` (`problem1_of_superlinear_circuits`).
 -/
 
 @[expose] public section
@@ -166,7 +165,7 @@ theorem wire_andAll {k s : ℕ} (P : Prog k s) (init : Fin (k + s)) (x : Fin k �
       rw [Bool.and_eq_true, ih', Fin.forall_fin_succ']
       rfl
 
-section Step1
+section OneStep
 
 open OneTapeGap
 
@@ -2283,9 +2282,9 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
     rw [step_tape_of_ne c hne]
     exact hcw.outside_blank i hi
 
-end Step1
+end OneStep
 
-section Step2
+section Unrolling
 
 open OneTapeGap ProblemThree
 
@@ -2915,7 +2914,7 @@ theorem simGates_succ_le (M : TM) (T_max k : ℕ) :
     (26 + 2 * nQ + 13 * nΓ + A) * X ^ 2
   linarith
 
-/-- **Step 2 (`TM → Prog`)**: if `M` decides `f` from binary digits in time `T`, and
+/-- If `M` decides `f` from binary digits in time `T`, and
 `T n ≤ T_max` for all `n < 2 ^ k` (with `0 < k`), then some circuit `P : Prog k (s + 1)` of size
 `s + 1 ≤ simGateConst M * (T_max + k + 1) ^ 2` computes `x ↦ f (index k x)`. -/
 theorem stepProgN_gate_bound (M : TM) (zero : M.Γ) (f : ℕ → Bool) (T : ℕ → ℕ)
@@ -2935,112 +2934,197 @@ theorem stepProgN_gate_bound (M : TM) (zero : M.Γ) (f : ℕ → Bool) (T : ℕ 
   rw [hfrz]
   exact (hM (index k x)).2
 
-end Step2
+end Unrolling
 
-section Step3
+section AutomaticCircuits
 
 open OneTapeGap ProblemThree Automatic Filter Ruliology.CellularAutomata
 
-/-- Explicit quadratic circuit-size coefficient `simGateConst (kernelTM f hf)` as a function of the
-`2`-kernel size `m`: with `|Q| = m + 2` and `|Γ| = 3`,
-`26 + 2(m + 2) + 13 · 3 + 3(m + 2)(m + 9) = 123 + 35m + 3m²`. -/
-def kernelGateConst (m : ℕ) : ℕ :=
-  123 + 35 * m + 3 * m ^ 2
+/-- Some wire of `P` carries `f`. -/
+def Carries {k s : ℕ} (P : Prog k s) (f : (Fin k → Bool) → Bool) : Prop :=
+  ∃ u, ∀ x, P.wire x u = f x
 
-theorem simGateConst_kernelTM {f : ℕ → Bool} (hf : IsAutomatic 2 f) :
-    simGateConst (kernelTM f hf) = kernelGateConst (Nat.card (kernel 2 f)) := by
+theorem carries_eq {k s : ℕ} {P : Prog k s} {f g : (Fin k → Bool) → Bool}
+    (hf : Carries P f) (h : ∀ x, g x = f x) : Carries P g := by
+  rwa [show g = f from funext h]
+
+theorem carries_input {k : ℕ} (i : Fin k) : ∀ {s : ℕ} (P : Prog k s), Carries P fun x => x i
+  | 0, _ => ⟨⟨i.1, by omega⟩, fun _ => rfl⟩
+  | s + 1, P => by
+    obtain ⟨u, hu⟩ := carries_input i P.1
+    exact ⟨⟨u, by omega⟩, fun x => by simp [Prog.wire, hu]⟩
+
+/-- Append one binary gate to `P`: all previously carried functions remain carried, and the new
+program computes `x ↦ op (f x) (g x)` on its final wire. -/
+theorem gate {k s : ℕ} {P : Prog k s} {f g : (Fin k → Bool) → Bool} (op : Bool → Bool → Bool)
+    (hf : Carries P f) (hg : Carries P g) :
+    ∃ Q : Prog k (s + 1), (∀ h, Carries P h → Carries Q h) ∧
+      Q.Computes fun x => op (f x) (g x) := by
+  obtain ⟨u, hu⟩ := hf; obtain ⟨v, hv⟩ := hg
+  refine ⟨(P, op, u, v), fun h ⟨w, hw⟩ => ⟨⟨w, by omega⟩, fun x => by simp [Prog.wire, hw]⟩,
+    fun x => ?_⟩
+  simp [Prog.wire, hu, hv]
+
+theorem carries_of_computes {k s : ℕ} {P : Prog k (s + 1)} {f : (Fin k → Bool) → Bool}
+    (h : P.Computes f) : Carries P f := ⟨_, h⟩
+
+/-- Two gates carry both constant functions `true` and `false` (for `k ≥ 1`). -/
+theorem carries_consts {k : ℕ} (hk : 0 < k) :
+    ∃ P : Prog k 2, Carries P (fun _ => true) ∧ Carries P (fun _ => false) := by
+  let P₀ : Prog k 0 := emptyProg k
+  obtain ⟨P₁, _, ht⟩ := gate (fun _ _ => true) (carries_input ⟨0, hk⟩ P₀) (carries_input ⟨0, hk⟩ P₀)
+  obtain ⟨P₂, o₂, hf⟩ := gate (fun _ _ => false) (carries_of_computes ht) (carries_of_computes ht)
+  exact ⟨P₂, o₂ _ (carries_of_computes ht), carries_of_computes hf⟩
+
+theorem carries_const_bool {k s : ℕ} {P : Prog k s}
+    (ht : Carries P (fun _ => true)) (hf : Carries P (fun _ => false)) (b : Bool) :
+    Carries P (fun _ => b) := by
+  cases b
+  · exact hf
+  · exact ht
+
+/-- Three gates carry `x ↦ if c x then f x else g x`. -/
+theorem carries_mux {k s : ℕ} {P : Prog k s} {c f g : (Fin k → Bool) → Bool}
+    (hc : Carries P c) (hf : Carries P f) (hg : Carries P g) :
+    ∃ Q : Prog k (s + 3), (∀ h, Carries P h → Carries Q h) ∧
+      Carries Q fun x => if c x then f x else g x := by
+  obtain ⟨Q₁, o₁, n₁⟩ := gate (fun a b => a && b) hc hf
+  obtain ⟨Q₂, o₂, n₂⟩ := gate (fun a b => !a && b) (o₁ _ hc) (o₁ _ hg)
+  obtain ⟨Q₃, o₃, n₃⟩ := gate (fun a b => a || b) (o₂ _ (carries_of_computes n₁))
+    (carries_of_computes n₂)
+  refine ⟨Q₃, fun h hh => o₃ _ (o₂ _ (o₁ _ hh)), ?_⟩
+  refine carries_eq (carries_of_computes n₃) fun x => ?_
+  cases c x <;> simp
+
+/-- One input digit across `m` kernel functions costs `3 * n` gates for the first `n` functions. -/
+theorem carries_layer {k s m : ℕ} {P : Prog k s} {c : (Fin k → Bool) → Bool}
+    {V : Fin m → (Fin k → Bool) → Bool}
+    (a b : Fin m → Fin m) (hc : Carries P c) (hV : ∀ g, Carries P (V g)) :
+    ∀ n, ∃ Q : Prog k (s + 3 * n), (∀ h, Carries P h → Carries Q h) ∧
+      ∀ g : Fin m, (g : ℕ) < n → Carries Q fun x => if c x then V (a g) x else V (b g) x
+  | 0 => ⟨P, fun _ h => h, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1 => by
+    obtain ⟨Q, o, q⟩ := carries_layer a b hc hV n
+    by_cases hn : n < m
+    · obtain ⟨R, o', r⟩ := carries_mux (o _ hc) (o _ (hV (a ⟨n, hn⟩))) (o _ (hV (b ⟨n, hn⟩)))
+      refine ⟨R, fun h hh => o' _ (o _ hh), fun g hg => ?_⟩
+      by_cases e : (g : ℕ) = n
+      · obtain rfl : g = ⟨n, hn⟩ := Fin.ext e
+        exact r
+      · exact o' _ (q g (by omega))
+    · obtain ⟨R, o', -⟩ := carries_mux (o _ hc) (o _ hc) (o _ hc)
+      exact ⟨R, fun h hh => o' _ (o _ hh), fun g _ => o' _ (q g (by omega))⟩
+
+/-- If `val : Fin m → ℕ → Bool` satisfies `val g (2 * n + b.toNat) = val (step g b) n`, then on
+`k ≥ 1` binary digits `3 * m * k + 3` gates compute `x ↦ val g (N x)`. -/
+theorem linear_circuit {k m : ℕ} (hk : 0 < k) (val : Fin m → ℕ → Bool)
+    (step : Fin m → Bool → Fin m)
+    (hstep : ∀ g n b, val g (2 * n + b.toNat) = val (step g b) n)
+    (N : (Fin k → Bool) → ℕ) (hN : ∀ x, N x < 2 ^ k)
+    (bit : ∀ x (i : Fin k), (N x).testBit i = x i) (g : Fin m) :
+    ∃ P : Prog k (2 + 3 * m * k + 1), P.Computes fun x => val g (N x) := by
+  have all : ∀ j, j ≤ k → ∃ P : Prog k (2 + 3 * m * j),
+      ∀ g, Carries P fun x => val g (N x / 2 ^ (k - j)) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      obtain ⟨P₂, ht, hf⟩ := carries_consts (k := k) hk
+      refine ⟨P₂, fun g => ?_⟩
+      have e : ∀ x, N x / 2 ^ (k - 0) = 0 := fun x => Nat.div_eq_of_lt (hN x)
+      simp only [e]
+      exact carries_const_bool ht hf (val g 0)
+    | succ j ih =>
+      intro hj
+      obtain ⟨P, hP⟩ := ih (by omega)
+      obtain ⟨Q, -, q⟩ := carries_layer (fun g => step g true) (fun g => step g false)
+        (carries_input ⟨k - (j + 1), by omega⟩ P) hP m
+      have sz : 2 + 3 * m * j + 3 * m = 2 + 3 * m * (j + 1) := by rw [Nat.mul_succ]; omega
+      refine sz ▸ ⟨Q, fun g => ?_⟩
+      refine carries_eq (q g g.isLt) fun x => ?_
+      have hb := bit x ⟨k - (j + 1), by omega⟩
+      have hp : 2 ^ (k - j) = 2 ^ (k - (j + 1)) * 2 := by
+        rw [← Nat.pow_succ]; congr 1; omega
+      have hd : N x / 2 ^ (k - (j + 1)) =
+          2 * (N x / 2 ^ (k - j)) + (x ⟨k - (j + 1), by omega⟩).toNat := by
+        rw [← hb, hp, ← Nat.div_div_eq_div_mul, Nat.testBit_eq_decide_div_mod_eq]
+        have := Nat.mod_two_eq_zero_or_one (N x / 2 ^ (k - (j + 1)))
+        rcases this with h | h <;> simp [h] <;> omega
+      rw [hd, hstep]
+      cases x ⟨k - (j + 1), by omega⟩ <;> rfl
+  obtain ⟨P, hP⟩ := all k (Nat.le_refl k)
+  obtain ⟨Q, -, h⟩ := gate (fun a _ => a) (hP g) (hP g)
+  exact ⟨Q, by simpa using h⟩
+
+/-- Every `2`-automatic sequence `f` is computed on `k`-bit inputs (`k ≥ 1`) by a straight-line
+program with `3 * Nat.card (kernel 2 f) * k + 3` binary gates. -/
+theorem automatic_circuit_bound {f : ℕ → Bool} (hf : IsAutomatic 2 f) {k : ℕ} (hk : 0 < k) :
+    ∃ P : Prog k (2 + 3 * Nat.card (kernel 2 f) * k + 1),
+      P.Computes (fun x => f (index k x)) := by
   have hfin : (kernel 2 f).Finite := hf
   let _ : Fintype (kernel 2 f) := hfin.fintype
-  have hcard_m : Fintype.card (kernel 2 f) = Nat.card (kernel 2 f) :=
-    (Nat.card_eq_fintype_card (α := kernel 2 f)).symm
-  have hQ : @Fintype.card (kernelTM f hf).Q (kernelTM f hf).instFintype =
-      Nat.card (kernel 2 f) + 2 := by
-    rw [Subsingleton.elim (kernelTM f hf).instFintype
-      (inferInstanceAs (Fintype (↥(kernel 2 f) ⊕ Bool)))]
-    change Fintype.card (↥(kernel 2 f) ⊕ Bool) = _
-    rw [Fintype.card_sum, hcard_m, Fintype.card_bool]
-  have hΓ : @Fintype.card (kernelTM f hf).Γ (kernelTM f hf).instFintypeΓ = 3 := by
-    rw [Subsingleton.elim (kernelTM f hf).instFintypeΓ
-      (inferInstanceAs (Fintype (Option Bool)))]
-    change Fintype.card (Option Bool) = 3
-    simp
-  unfold simGateConst kernelGateConst
-  dsimp only
-  rw [hQ, hΓ]
-  ring
+  let e : ↥(kernel 2 f) ≃ Fin (Nat.card (kernel 2 f)) :=
+    (Fintype.equivFin (kernel 2 f)).trans (Equiv.cast (congrArg Fin Nat.card_eq_fintype_card.symm))
+  let stepFn : Fin (Nat.card (kernel 2 f)) → Bool → Fin (Nat.card (kernel 2 f)) :=
+    fun g b => e ⟨fun n => (e.symm g).1 (2 * n + b.toNat),
+      mem_kernel_step (e.symm g).2 (by cases b <;> decide)⟩
+  have hstep : ∀ g n b, (e.symm g).1 (2 * n + b.toNat) = (e.symm (stepFn g b)).1 n := by
+    intro g n b
+    dsimp only [stepFn]
+    rw [Equiv.symm_apply_apply]
+  let g₀ : Fin (Nat.card (kernel 2 f)) := e ⟨f, self_mem_kernel 2 f⟩
+  have hg₀ : (e.symm g₀).1 = f := by
+    dsimp only [g₀]
+    rw [Equiv.symm_apply_apply]
+  obtain ⟨P, hP⟩ := linear_circuit hk (fun g => (e.symm g).1) stepFn hstep
+    (fun x => (index k x : ℕ)) (fun x => (index k x).isLt) (fun x i => testBit_index k x i) g₀
+  rw [hg₀] at hP
+  exact ⟨P, hP⟩
 
-/-- **Unconditional quadratic circuit upper bound for `2`-automatic sequences**: every
-`2`-automatic sequence `f` is computed on `k`-bit inputs (`k ≥ 1`) by a `Prog` with at most
-`kernelGateConst (Nat.card (kernel 2 f)) * (2 * k + 2) ^ 2` gates. -/
-theorem automatic_circuit_bound {f : ℕ → Bool} (hf : IsAutomatic 2 f) {k : ℕ} (hk : 0 < k) :
-    ∃ s : ℕ, s + 1 ≤ kernelGateConst (Nat.card (kernel 2 f)) * (2 * k + 2) ^ 2 ∧
-      ∃ P : Prog k (s + 1), P.Computes (fun x => f (index k x)) := by
-  have hT : ∀ n < 2 ^ k, n.size + 1 ≤ k + 1 := fun n hn =>
-    Nat.add_le_add_right (Nat.size_le.mpr hn) 1
-  obtain ⟨s, hs, P, hP⟩ :=
-    stepProgN_gate_bound (kernelTM f hf) (some false) f (fun n => n.size + 1)
-      (decidesBinInTime_kernelTM hf) hk (k + 1) hT
-  refine ⟨s, ?_, P, hP⟩
-  rw [simGateConst_kernelTM hf] at hs
-  exact hs.trans_eq (by ring)
-
-/-- **Step 3a (fixed `2`-kernel size bound `m`)**: if for some `k ≥ 1` no `Prog` of size at most
-`(123 + 35 * m + 3 * m ^ 2) * (2 * k + 2) ^ 2` computes `x ↦ f (index k x)`, then `f` cannot be
-`2`-automatic with `2`-kernel of size at most `m`. -/
+/-- If for some `k ≥ 1` no `Prog` with at most `3 * m * k + 3` gates computes `x ↦ f (index k x)`,
+then `f` cannot be `2`-automatic with `2`-kernel of size at most `m`. -/
 theorem not_isAutomatic_card_le_of_circuit_lower_bound {f : ℕ → Bool} (m : ℕ)
     {k : ℕ} (hk : 0 < k)
-    (h : ∀ s : ℕ, s + 1 ≤ kernelGateConst m * (2 * k + 2) ^ 2 →
+    (h : ∀ s : ℕ, s + 1 ≤ 3 * m * k + 3 →
       ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => f (index k x))) :
     ¬ (IsAutomatic 2 f ∧ Nat.card (kernel 2 f) ≤ m) := by
   rintro ⟨hf, hle⟩
-  obtain ⟨s, hs, P, hP⟩ := automatic_circuit_bound hf hk
-  have hmono : kernelGateConst (Nat.card (kernel 2 f)) ≤ kernelGateConst m := by
-    dsimp only [kernelGateConst]
-    gcongr
-  exact h s (hs.trans (Nat.mul_le_mul_right _ hmono)) P hP
+  obtain ⟨P, hP⟩ := automatic_circuit_bound hf hk
+  have hsz : (2 + 3 * Nat.card (kernel 2 f) * k) + 1 ≤ 3 * m * k + 3 := by
+    have : Nat.card (kernel 2 f) * k ≤ m * k := Nat.mul_le_mul_right k hle
+    linarith
+  exact h (2 + 3 * Nat.card (kernel 2 f) * k) hsz P hP
 
-/-- Specialization of Step 3a to the Rule 30 center column `c`: a single `k ≥ 1` where
-`x ↦ c (index k x)` requires more than `(123 + 35 * m + 3 * m ^ 2) * (2 * k + 2) ^ 2` gates
-excludes any `2`-kernel for `c` of size at most `m`. -/
+/-- Specialization to the Rule 30 center column `c`: a single `k ≥ 1` where `x ↦ c (index k x)`
+requires more than `3 * m * k + 3` gates excludes any `2`-kernel for `c` of size at most `m`. -/
 theorem center_not_isAutomatic_card_le_of_circuit_lower_bound (m : ℕ)
     {k : ℕ} (hk : 0 < k)
-    (h : ∀ s : ℕ, s + 1 ≤ kernelGateConst m * (2 * k + 2) ^ 2 →
+    (h : ∀ s : ℕ, s + 1 ≤ 3 * m * k + 3 →
       ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
     ¬ (IsAutomatic 2 c ∧ Nat.card (kernel 2 c) ≤ m) :=
   not_isAutomatic_card_le_of_circuit_lower_bound m hk h
 
-/-- **Step 3b (super-quadratic circuit complexity excludes `2`-automaticity)**: if `s(k) ≠ O(k²)`,
-stated with quantifier order `∀ C : ℕ, ∃ᶠ k in atTop` (not the vacuous `∃ᶠ k in atTop, ∀ C : ℕ`,
-which fails for every function since `k`-bit truth tables have finite circuits, whereas
-`Circuits.ae_circuit_lower_bound_trace` satisfies `∀ C, ∃ᶠ k` almost surely), then `f` is not
-`2`-automatic. -/
-theorem not_isAutomatic_of_superquad_circuits {f : ℕ → Bool}
-    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
+/-- Superlinear circuit complexity (`s(k) ≠ O(k)`, stated with quantifier order
+`∀ C : ℕ, ∃ᶠ k in atTop`, not the vacuous `∃ᶠ k in atTop, ∀ C : ℕ`) excludes `2`-automaticity. -/
+theorem not_isAutomatic_of_superlinear_circuits {f : ℕ → Bool}
+    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * k →
       ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => f (index k x))) :
     ¬ IsAutomatic 2 f := by
   intro hf
   set m := Nat.card (kernel 2 f)
   obtain ⟨k, hk_hard, hk⟩ :=
-    (h (kernelGateConst m)).and_eventually (eventually_ge_atTop 1) |>.exists
-  exact not_isAutomatic_card_le_of_circuit_lower_bound m hk hk_hard ⟨hf, le_rfl⟩
+    (h (3 * m + 3)).and_eventually (eventually_ge_atTop 1) |>.exists
+  refine not_isAutomatic_card_le_of_circuit_lower_bound m hk ?_ ⟨hf, le_rfl⟩
+  intro s hs
+  exact hk_hard s (hs.trans (by nlinarith))
 
-/-- **Step 3b conditional reduction for the Rule 30 center column `c`**: super-quadratic circuit
-complexity (`∀ C : ℕ, ∃ᶠ k in atTop`, no `Prog` of size `≤ C * (2 * k + 2) ^ 2`) reduces via
-`¬ IsAutomatic 2 c` to `Rule30Prize.Problem1`. -/
-theorem problem1_reduction_of_superquad_circuits
-    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
+/-- Superlinear circuit complexity of `x ↦ c (index k x)` implies `Rule30Prize.Problem1`. -/
+theorem problem1_of_superlinear_circuits
+    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * k →
       ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
     Rule30Prize.Problem1 :=
-  problem1_of_not_automatic le_rfl (not_isAutomatic_of_superquad_circuits h)
+  problem1_of_not_automatic le_rfl (not_isAutomatic_of_superlinear_circuits h)
 
-/-- Alias of `problem1_reduction_of_superquad_circuits` following `equivalents/`'s `problem1_of_*`
-naming convention for sufficient conditions. -/
-theorem problem1_of_superquad_circuits
-    (h : ∀ C : ℕ, ∃ᶠ k in atTop, ∀ s : ℕ, s + 1 ≤ C * (2 * k + 2) ^ 2 →
-      ∀ P : Prog k (s + 1), ¬ P.Computes (fun x => c (index k x))) :
-    Rule30Prize.Problem1 :=
-  problem1_reduction_of_superquad_circuits h
-
-end Step3
+end AutomaticCircuits
 
 end Rule30Equivalents.MachineToCircuit
