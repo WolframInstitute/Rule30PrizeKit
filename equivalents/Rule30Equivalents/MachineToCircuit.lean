@@ -1058,5 +1058,4 @@ theorem ae_exp_circuits_trace :
   calc 2 ^ (k / 2) * (8 * k) ≤ 2 ^ (k / 2) * 2 ^ (k - k / 2) := Nat.mul_le_mul_left _ h8k
     _ = 2 ^ k := by rw [← pow_add]; congr 1; omega
 
-
 end Rule30Equivalents.MachineToCircuit
