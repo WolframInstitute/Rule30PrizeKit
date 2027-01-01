@@ -385,15 +385,6 @@ def ladderOkAux (K : Nat) (u : List Bool) (q0 : Nat) : Nat → Nat → List Ladd
 def bitmaskLadderOk (K : Nat) (u : List Bool) (q0 : Nat) (steps : List LadderStep) : Bool :=
   decide (1 ≤ K) && decide (1 ≤ q0) && ladderOkAux K u q0 0 0 steps
 
-private theorem enc_unique {x : Int → Bool} {K t : Nat} {j : Int} {r1 r2 : Nat}
-    (h1 : Rule30FiniteStrips.Enc x K t j r1) (h2 : Rule30FiniteStrips.Enc x K t j r2) : r1 = r2 := by
-  apply Nat.eq_of_testBit_eq
-  intro k
-  by_cases hk : k < K
-  · rw [h1.2 k hk, h2.2 k hk]
-  · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h1.1 (Nat.pow_le_pow_right (by omega) (Nat.le_of_not_lt hk)))]
-    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h2.1 (Nat.pow_le_pow_right (by omega) (Nat.le_of_not_lt hk)))]
-
 private theorem getD_append_rep {u : List Bool} {q s : Nat} (hs : s < u.length + q) :
     (u ++ List.replicate q false).getD s false =
       if s < u.length then u.getD s false else false := by
@@ -518,7 +509,7 @@ private theorem ladder_aux_sound {x : Int → Bool} {lo : Int}
         have ht2 : T + n * P + (u.length + q0) + (q - q0) = T + (n + 1) * P := by
           rw [Nat.succ_mul]; omega
         rw [ht2] at he2
-        have heq := enc_unique he2 (Rule30FiniteStrips.enc_encRow (x := x) K (T + (n + 1) * P) j)
+        have heq := Rule30FiniteStrips.enc_unique he2 (Rule30FiniteStrips.enc_encRow (x := x) K (T + (n + 1) * P) j)
         rwa [← heq]
       · rw [hsink] at hbranch
         simp only [ite_true, Bool.and_eq_true] at hbranch ⊢
@@ -527,7 +518,7 @@ private theorem ladder_aux_sound {x : Int → Bool} {lo : Int}
         have ht2 : T + n * P + (u.length + q0) + (q - q0) = T + (n + 1) * P := by
           rw [Nat.succ_mul]; omega
         rw [ht2] at he2
-        have heq := enc_unique he2 (Rule30FiniteStrips.enc_encRow (x := x) K (T + (n + 1) * P) j)
+        have heq := Rule30FiniteStrips.enc_unique he2 (Rule30FiniteStrips.enc_encRow (x := x) K (T + (n + 1) * P) j)
         rwa [← heq]
     have hnot_stR : ∀ n, st.R.testBit (Rule30FiniteStrips.encRow x (T + n * P) j K) = false := by
       intro n

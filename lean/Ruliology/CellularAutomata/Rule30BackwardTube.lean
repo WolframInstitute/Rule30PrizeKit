@@ -34,20 +34,6 @@ theorem preCheck_sound {K Q R s : Nat} {a z : Bool}
     rw [ht, Bool.not_true, Bool.false_or] at hh
     exact hh
 
-theorem enc_unique {x : Int → Bool} {K t : Nat} {i : Int} {r s : Nat}
-    (hr : Rule30FiniteStrips.Enc x K t i r) (hs : Rule30FiniteStrips.Enc x K t i s) : r = s := by
-  apply Nat.eq_of_testBit_eq
-  intro j
-  by_cases hj : j < K
-  · rw [hr.2 j hj, hs.2 j hj]
-  · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hr.1 (Nat.pow_le_pow_right (by decide) (by omega))),
-      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hs.1 (Nat.pow_le_pow_right (by decide) (by omega)))]
-
-theorem encRow_step (x : Int → Bool) (K t : Nat) (i : Int) :
-    Rule30FiniteStrips.encRow x (t+1) i K =
-      stripStep K (evol x t i) (evol x t (i+1+K)) (Rule30FiniteStrips.encRow x t i K) :=
-  enc_unique (Rule30FiniteStrips.enc_encRow K (t+1) i) (Rule30FiniteStrips.enc_step (Rule30FiniteStrips.enc_encRow K t i))
-
 theorem enc_backward {x : Int → Bool} {K t Q R : Nat} {i : Int} {a : Bool}
     (h : preCheck K a Q R = true) (ha : evol x t i = a)
     (hR : R.testBit (Rule30FiniteStrips.encRow x (t+1) i K) = true) :

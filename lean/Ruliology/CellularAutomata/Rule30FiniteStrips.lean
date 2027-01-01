@@ -65,6 +65,20 @@ theorem enc_encRow {x : Int → Bool} (K t : Nat) (j : Int) : Enc x K t j (encRo
   · rw [testBit_encRow]; simp [show ¬ i < K by omega]
   · rw [testBit_encRow]; simp [hk]
 
+/-- A strip has only one code. -/
+theorem enc_unique {x : Int → Bool} {K t : Nat} {j : Int} {r s : Nat} (hr : Enc x K t j r) (hs : Enc x K t j s) : r = s := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  by_cases hk : k < K
+  · rw [hr.2 k hk, hs.2 k hk]
+  · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hr.1 (Nat.pow_le_pow_right (by decide) (by omega))),
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hs.1 (Nat.pow_le_pow_right (by decide) (by omega)))]
+
+/-- One tick of Rule 30 on the code of a strip. -/
+theorem encRow_step (x : Int → Bool) (K t : Nat) (j : Int) :
+    encRow x (t + 1) j K = stripStep K (evol x t j) (evol x t (j + 1 + K)) (encRow x t j K) :=
+  enc_unique (enc_encRow K (t + 1) j) (enc_step (enc_encRow K t j))
+
 /-- **Soundness of the strip sets.** If the actual strip is in `S` at time `t` and column `j` carries
 the word `u` from `t` on, the actual strip at time `t + u.length` is in `applyWord K u S`. -/
 theorem enc_applyWord {x : Int → Bool} {K : Nat} {j : Int} :

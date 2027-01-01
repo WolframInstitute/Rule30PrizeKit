@@ -25,7 +25,7 @@ open Rule30MaskedAnchors
 open Rule30StripCertificates (allBelow allBelow_spec stripStep)
 open Rule30StripTrees (force force_eq)
 open Rule30Jen Rule30Realization Rule30ShortFolds
-open Rule30FiniteStrips (encRow enc_encRow testBit_encRow)
+open Rule30FiniteStrips (encRow enc_encRow encRow_step testBit_encRow)
 open Rule30StripTrees (Form child walk falling down down_leaf rank Bounded before next next_eq walk_sound walk_bounded right join)
 
 /-! ### Two paths with the same ends and the same labels -/

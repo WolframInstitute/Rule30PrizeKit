@@ -679,15 +679,6 @@ def lsetT0Closed (K0 : Nat) (Z : LSet) : Bool :=
         Z.cov K0 (idx + 1) (stripStep K false false r) &&
         Z.cov K0 (idx + 1) (stripStep K false true r))) 0 Z.hi
 
-private theorem enc_unique {x : Int → Bool} {K t : Nat} {j : Int} {r1 r2 : Nat}
-    (h1 : Rule30FiniteStrips.Enc x K t j r1) (h2 : Rule30FiniteStrips.Enc x K t j r2) : r1 = r2 := by
-  apply Nat.eq_of_testBit_eq
-  intro k
-  by_cases hk : k < K
-  · rw [h1.2 k hk, h2.2 k hk]
-  · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h1.1 (Nat.pow_le_pow_right (by omega) (Nat.le_of_not_lt hk)))]
-    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h2.1 (Nat.pow_le_pow_right (by omega) (Nat.le_of_not_lt hk)))]
-
 private theorem lsetT0Closed_step {x : Int → Bool} {K0 t : Nat} {j : Int} {Z : LSet}
     (hZ : lsetT0Closed K0 Z = true)
     (hcov : LSet.CovAt x K0 t j Z) (h0 : evol x t j = false) :
@@ -697,7 +688,7 @@ private theorem lsetT0Closed_step {x : Int → Bool} {K0 t : Nat} {j : Int} {Z :
   · have he := Rule30FiniteStrips.enc_encRow (x := x) K0 t j
     have he1 := Rule30FiniteStrips.enc_step he
     rw [h0] at he1
-    have heq := enc_unique he1 (Rule30FiniteStrips.enc_encRow (x := x) K0 (t + 1) j)
+    have heq := Rule30FiniteStrips.enc_unique he1 (Rule30FiniteStrips.enc_encRow (x := x) K0 (t + 1) j)
     have him := mem_imageFast (a := false) he.1 hbase (evol x t (j + 1 + K0))
     rw [heq] at him
     exact Or.inl (maskSub_spec hZ.1 him)
@@ -709,7 +700,7 @@ private theorem lsetT0Closed_step {x : Int → Bool} {K0 t : Nat} {j : Int} {Z :
     have he := Rule30FiniteStrips.enc_encRow (x := x) K t j
     have he1 := Rule30FiniteStrips.enc_step he
     rw [h0] at he1
-    have heq := enc_unique he1 (Rule30FiniteStrips.enc_encRow (x := x) K (t + 1) j)
+    have heq := Rule30FiniteStrips.enc_unique he1 (Rule30FiniteStrips.enc_encRow (x := x) K (t + 1) j)
     cases hb : evol x t (j + 1 + K)
     · rw [hb] at heq
       have hcov1 := hp.1
@@ -790,7 +781,7 @@ private theorem lsetApplyWordSub_sound {x : Int → Bool} {K0 t : Nat} {j : Int}
   rcases hD with hb | ⟨idx, ti, hget, hmem⟩
   · have he := Rule30FiniteStrips.enc_encRow (x := x) K0 t j
     obtain ⟨r', he', hS'⟩ := enc_applyWordFast w t _ D.base he hb hw
-    have heq := enc_unique he' (Rule30FiniteStrips.enc_encRow (x := x) K0 (t + w.length) j)
+    have heq := Rule30FiniteStrips.enc_unique he' (Rule30FiniteStrips.enc_encRow (x := x) K0 (t + w.length) j)
     rw [heq] at hS'
     exact Or.inl (maskSub_spec h.1 hS')
   · have hall := allHiAux_spec 0 D.hi idx ti h.2 hget
@@ -798,7 +789,7 @@ private theorem lsetApplyWordSub_sound {x : Int → Bool} {K0 t : Nat} {j : Int}
     let K := K0 + 2 * (idx + 1)
     have he := Rule30FiniteStrips.enc_encRow (x := x) K t j
     obtain ⟨r', he', hr'⟩ := enc_applyWordSparse w t _ ti.toList he (NatTree.mem_toList hmem) hw
-    have heq := enc_unique he' (Rule30FiniteStrips.enc_encRow (x := x) K (t + w.length) j)
+    have heq := Rule30FiniteStrips.enc_unique he' (Rule30FiniteStrips.enc_encRow (x := x) K (t + w.length) j)
     have hcov := List.all_eq_true.mp hall r' hr'
     rw [heq] at hcov
     exact LSet.cov_sound hcov

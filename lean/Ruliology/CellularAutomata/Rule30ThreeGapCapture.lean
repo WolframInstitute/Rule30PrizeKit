@@ -127,20 +127,6 @@ theorem forever {x : Int→Bool} (j : Int) (T q : Nat→Nat)
 end Ruliology.CellularAutomata.Rule30ThreeGapCapture
 namespace Ruliology.CellularAutomata.Rule30ThreeGapCapture.Pos
 open Ruliology.CellularAutomata Rule30StripCertificates Rule30FastImage Rule30Realization Rule30ResetMixtures Ruliology.CellularAutomata.Rule30ThreeGapCapture.Driven
-theorem enc_unique {x : Int → Bool} {K t : Nat} {i : Int} {r s : Nat}
-    (hr : Rule30FiniteStrips.Enc x K t i r) (hs : Rule30FiniteStrips.Enc x K t i s) : r = s := by
-  apply Nat.eq_of_testBit_eq
-  intro j
-  by_cases hj : j < K
-  · rw [hr.2 j hj, hs.2 j hj]
-  · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hr.1 (Nat.pow_le_pow_right (by decide) (by omega))),
-      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hs.1 (Nat.pow_le_pow_right (by decide) (by omega)))]
-
-theorem encRow_step (x : Int → Bool) (K t : Nat) (i : Int) :
-    Rule30FiniteStrips.encRow x (t+1) i K =
-      stripStep K (evol x t i) (evol x t (i+1+K)) (Rule30FiniteStrips.encRow x t i K) :=
-  enc_unique (Rule30FiniteStrips.enc_encRow K (t+1) i) (Rule30FiniteStrips.enc_step (Rule30FiniteStrips.enc_encRow K t i))
-
 def Bit (W u : Nat) (x : Int→Bool) (j : Int) (t : Nat) := u.testBit (Frow x t j W)=true
 theorem proj {W : Nat} (lim:8≤W) (x : Int→Bool) (j : Int) (t : Nat) :
     (Frow x t j W)%256=Frow x t j 8 := by
@@ -184,7 +170,7 @@ theorem push_mem {W : Nat} {x : Int → Bool} {j : Int} (w : List Bool) (t s : N
   | nil => simpa [push] using start
   | cons a w ih =>
     have ha : evol x t j = a := by simpa using read 0 (by simp)
-    have st := encRow_step x W t j
+    have st := Rule30FiniteStrips.encRow_step x W t j
     rw [ha] at st
     have nx : Bit W (fimage W a s) x j (t+1) := by
       unfold Bit Frow
