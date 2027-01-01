@@ -10,8 +10,8 @@ Let column `i` of a configuration with a leftmost black cell be eventually perio
 every `b ≥ 2` at least one of the four ORs of a cell at `i - b` or `i - b + 1` with a cell at `i + b` or `i + b - 1` is not eventually
 periodic (`four_ors`).
 
-For the XOR of a mirrored pair, `Rule30MirrorPairs.mirror_discrepancy` shows for the single black cell that the distances 1 to 4 do not
-repeat together, with no condition on the column. An OR hides the right cell where the left cell is black.
+For the XORs of mirrored pairs, `Rule30FoldPairs.triple` shows that those at the distances `d`, 3, 4, for `d = 1, 2`, do not all repeat,
+with no condition on the column. An OR hides the right cell where the left cell is black.
 
 **Proof.** For every clock there are late ticks `u`, `v` of equal phase with equal cells `i - n, …, i + n`, but different cells `i + n`
 one tick later (`Rule30UnbalancedMirror.crossing`). Take `n = b - 1` and the common period of the four ORs.
