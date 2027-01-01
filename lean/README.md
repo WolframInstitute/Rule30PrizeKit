@@ -115,8 +115,8 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30ZeroBoundarySmall` | 19 s | 3.2 GB |
 | `Rule30ZeroBoundaryStripe` | 18 s | 1.8 GB |
 | `Rule30Certificates/WhiteEndChecks` | 34 s | 0.8 GB |
-| `Rule30Certificates/LinearWhitePadding` | 25 s | 3.0 GB |
-| `Rule30Certificates/FixedLeftWords` | 18 s | 1.2 GB |
+| `Rule30Certificates/LinearWhitePadding` | 48 s | 3.1 GB |
+| `Rule30Certificates/FixedLeftWords` | 40 s | 1.5 GB |
 | `Rule30Certificates/PeriodTwoWidth13` | 40 s | 0.7 GB |
 | `Rule30Certificates/White17` | 21.604 s (2026-10-28, clean module with built imports) | 845,365,248 bytes |
 | `Rule30Certificates/Grammar` | 27.791 s (2026-10-28, clean module with built imports) | 845,393,920 bytes |
@@ -241,11 +241,33 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30PeriodTwoSingleCell` | 8 s | 1.4 GB |
 | `Rule30Problem3Bounds` | 6 s | 1.4 GB |
 | `Rule30Certificates/TileStacksCheck0`–`16` | 12–34 s each | 1.3–2.2 GB each |
+| `Rule30Orbit/MirrorRanks` | 59 s | 1.8 GB |
+| `Rule30NinetyThirty` | 49 s | 0.8 GB |
+| `Rule30FoldPairs` | 40 s | 2.4 GB |
+| `Rule30RestartVisibility` | 36 s | 9.2 GB |
+| `Rule30SampledPairs` | 27 s | 2.3 GB |
+| `Rule30HorizontalVocabulary` | 17 s | 0.6 GB |
+| `Rule30Certificates/EastEdgeInfluence` | 15 s | 1.6 GB |
+| `Rule30AgeTwentyFourInverse` | 14 s | 0.9 GB |
+| `Rule30OnsetCost` | 12 s | 0.7 GB |
+| `Rule30Orbit/Pairs` | 12 s | 0.6 GB |
+| `Rule30Certificates/ThreeWords000` | 11 s | 3.7 GB |
+| `Rule30FoldTwo` | 10 s | 1.3 GB |
+| `Rule30SourceObservables` | 10 s | 0.9 GB |
+| `Rule30LateTwins` | 8 s | 0.8 GB |
+| `Rule30VacuumGapAncestry` | 8 s | 0.5 GB |
+| `Rule30Orbit/Cones` | 8 s | 0.6 GB |
+| `Rule30Orbit/Repetition` | 8 s | 0.5 GB |
+| `Rule30Orbit/Reserves` | 8 s | 0.5 GB |
+| `Rule30PairReadings` | 8 s | 0.5 GB |
+| `Rule30Orbit/MovingMirror` | 7 s | 1.4 GB |
+| `Rule30Certificates/FreeRightWords` | 6 s | 1.3 GB |
+| `Rule30Certificates/ThreeWords111` | 5 s | 3.4 GB |
 | `Rule30Certificates/WhiteInflowEleven`, `…Twelve`, `…ThirteenA`, `…Thirteen` | 16–35 s each | 1.1–3.3 GB each |
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, and the rows from WidthFiveFactors to TileStacksCheck on 2026-12-31, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, the rows from WidthFiveFactors to TileStacksCheck on 2026-12-31, and the LinearWhitePadding and FixedLeftWords rows and those from MirrorRanks to ThreeWords111 on 2026-12-31 and 2027-01-01, each with built imports.
 
 ### Contributed stripe-front modules
 
