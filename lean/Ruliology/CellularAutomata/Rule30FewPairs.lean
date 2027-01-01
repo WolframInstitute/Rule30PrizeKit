@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30PairEcho
+public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
 
 /-!
 # Few black pairs force a short period
@@ -408,15 +409,6 @@ theorem mem_echoes {L : List Int} {r : Int} (h : r ∈ L) (v : Nat) : r ∈ echo
     · exact List.mem_append.2 (Or.inl (ih.2 j c))
     · exact List.mem_append.2 (Or.inr (List.mem_map.2 ⟨r, h, rfl⟩))
 
-theorem odd_part (P : Nat) : 0 < P → ∃ v o, P = 2^v*o ∧ o % 2 = 1 := by
-  induction P using Nat.strongRecOn with
-  | ind P ih =>
-    intro hP
-    by_cases e : P % 2 = 1
-    · exact ⟨0, P, by simp, e⟩
-    · obtain ⟨v, o, h, odd⟩ := ih (P/2) (by omega) (by omega)
-      exact ⟨v+1, o, by rw [Nat.pow_succ, Nat.mul_right_comm, ← h]; omega, odd⟩
-
 /-- **Few pairs force a short period.** Rule 90 left of `-1`, Rule 30 at every cell from `-1` on, white left half, any right half. Let the center have period `P` from
 tick `T` on, with at most `K` black pairs in a period, at any places. If `P` is larger than `Bound K`, which depends on `K` alone, the center is white at every tick. -/
 theorem few_pairs (m : Full x) (white : ∀ p, p < 0 → x 0 p = false) {K : Nat} (hc : ∀ t, T ≤ t → x (t+P) 0 = x t 0)
@@ -424,7 +416,7 @@ theorem few_pairs (m : Full x) (white : ∀ p, p < 0 → x 0 p = false) {K : Nat
   have hP : 0 < P := by omega
   obtain ⟨c, per, h⟩ := word_exists hP hc
   have d := word m.three white hP per h
-  obtain ⟨v, o, hv, odd⟩ := odd_part P hP
+  obtain ⟨v, o, odd, hv⟩ := Rule30DiagramAutomaticity.exists_two_pow_mul_odd P hP
   have d := settle d hv odd
   -- the classes of the pairs
   obtain ⟨L, hL, cov⟩ : ∃ L : List Int, L.length ≤ K ∧ ∀ t, two c t = true → ∃ r ∈ L, (P:Int) ∣ t - r := by

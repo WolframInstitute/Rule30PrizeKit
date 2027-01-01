@@ -27,7 +27,8 @@ decides Problem 1.
 * `repeating_center` (`Full`): the two results together. If the first row is not white everywhere and the center has period `2^a N` from some tick on, then
   one of `2^1, …, 2^(2a)` is `1` modulo `p` when `N` is `p` or a power of `p` of the kind above, and for every `N` the black pairs do not all stand near the beginnings of the blocks.
 
-Not decided: a repeating center with few blocks and pairs spread over the blocks, for example period `3 * 2^a` in general.
+Not decided for `Full`: a repeating center with few blocks and pairs spread over the blocks, for example period `3 * 2^a` in general. For `Three` the period
+`3 * 2^9` occurs (`Rule30ThreeRepeats`).
 
 **Method.** (1) Many blocks. A repeating word hears its own pairs at the delays `2^i`. At a black center the right neighbor has no influence, so no delayed pair falls
 on a black cell (`avoid`). At a run of pairs, the first quiet cell after it has to be supported by a delayed pair (`support`). Rows modulo `2^a` that differ by plus

@@ -23,8 +23,8 @@ pattern to use. They need not be trusted: by the soundness proof,
 any directions that the check accepts are enough. What was heard from before the first pair is not known, and `accept` checks that the last
 pattern does not use it.
 
-`Word`, the echo formula, the step from the center to a word and `not_dying` are from `Rule30PairEcho`. The general case of periods divisible by 64 remains
-open.
+`Word`, the echo formula, the step from the center to a word and `not_dying` are from `Rule30PairEcho`. Periods divisible by 64 are
+not all impossible: `Rule30ThreeRepeats` has a center of period `1536 = 3 * 2^9`. Which others occur remains open.
 -/
 
 @[expose] public section

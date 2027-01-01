@@ -1,6 +1,6 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30FewPairs
+public import Ruliology.CellularAutomata.Rule30PairWindow
 public import Ruliology.CellularAutomata.Rule30Certificates.DensePairs
 
 /-!
@@ -15,7 +15,7 @@ nothing here decides Problem 1.
 
 **Method.** At every level `v + j` the left neighbor of the center is the same xor of pairs, up to the pairs at the delays `2^v, ..., 2^(v+j-1)`. So the words of the center in
 windows at distance `2^v` restrict each other, and the rules do not contain `v`: twelve windows of ten ticks give one finite set of clauses for all periods. It has no
-solution (`Rule30Certificates.DensePairs`, replayed in the kernel by `Rule30MovingStrip.replayPackedN`).
+solution (`Rule30Certificates.DensePairs`, replayed in the kernel by `Rule30MovingStrip.replayPackedN`). The rules are the two of `Word` and `Rule30PairWindow.wbw`.
 
 **Limits.** For gaps of nine ticks these rules alone have solutions (three windows, odd part `3`), so the method needs more rules there. Nothing is said about centers whose
 pairs are rare but not few. Such centers exist: `Rule30ThreeRepeats` has one of period `3 * 2^9 = 1536`.
@@ -31,7 +31,7 @@ open Rule30NinetyWest (per_mul)
 
 section
 
-/-! ### One more rule: a single black tick after a black right neighbor -/
+/-! ### The rule `Rule30PairWindow.wbw` at every level from `v` on -/
 
 /-- At every level `k ≥ k1`: if cell `1` is black beside a white center, and the center is black for one tick only, then cell `1` is white afterwards. -/
 def Turn (c : Int → Bool) (k1 : Nat) : Prop := ∀ k a, k1 ≤ k → c a = false → c (a+1) = true → c (a+1+1) = false →
@@ -39,32 +39,12 @@ def Turn (c : Int → Bool) (k1 : Nat) : Prop := ∀ k a, k1 ≤ k → c a = fal
 
 variable {x : Nat → Int → Bool} {c : Int → Bool} {P T v : Nat}
 
-theorem two_steps (m : Three x) {t : Int} (h : 0 ≤ t) (w : col x 0 t = false) (b : col x 1 t = true) (b' : col x 0 (t+1) = true) :
-    col x 1 (t+1+1) = false := by
-  have o := one' m h w b
-  rw [col_eq (by omega)] at o b'; rw [col_succ (by omega), m.one, o, b']; rfl
-
+/-- `Turn` holds from some level on, by `Rule30PairWindow.wbw`. -/
 theorem turn (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) (hP : 0 < P) (per : ∀ a, c (a+P) = c a)
-    (h : ∀ t : Int, (T:Int) ≤ t → col x 0 t = c t) : Turn c (T+P+4) := by
-  intro k a hk w b w' r
-  obtain ⟨k, rfl⟩ : ∃ l, k = l+1 := ⟨k-1, by omega⟩
-  obtain ⟨t', q, h1, h2, e⟩ := window (T := T+1) hP (k := k) (by omega) (a+1)
-  obtain ⟨t, rfl⟩ : ∃ t, t' = t+1 := ⟨t'-1, by omega⟩
-  have pos : (0:Int) < 2^k := Int.pow_pos (by decide)
-  have e0 : t = a + P*q := by omega
-  have e1 : a + P*q + 1 = a + 1 + P*q := by omega
-  have e2 : a + 1 + P*q + 1 = a + 1 + 1 + P*q := by omega
-  have e3 : a + 1 + 1 + P*q + 1 = a + 1 + 1 + 1 + P*q := by omega
-  have z := zero' m (t := t) (by omega)
-  have z' := zero' m (t := t+1+1) (by omega)
-  have o := two_steps m (t := t) (by omega) (by rw [h t (by omega), e0, per_mul per]; exact w)
-  rw [left_word (k := k) m white h (by omega) (by omega), h t (by omega), h (t+1) (by omega), e0, S_per per, e1, per_mul per, per_mul per, w] at z
-  rw [left_word (k := k) m white h (by omega) (by omega), h _ (by omega), h _ (by omega), e0, e1, e2, S_per per, e3, per_mul per, per_mul per, w'] at z'
-  rw [h (t+1) (by omega), e0, e1, per_mul per, e2] at o
-  revert z z' o r
-  rw [b]
-  cases S (two c) (k+1) a <;> cases S (two c) (k+1) (a+1+1) <;> cases c (a+1+1+1) <;> cases col x 1 (a + P*q) <;>
-    cases col x 1 (a + 1 + 1 + P*q) <;> simp
+    (h : ∀ t : Int, (T:Int) ≤ t → col x 0 t = c t) : Turn c (T+P+3) := fun k a hk w b w' r => by
+  cases e : xor (S (two c) k (a+1+1)) (c (a+1+1+1)) with
+  | false => rfl
+  | true => exact (Rule30PairWindow.wbw m white hP per h k a hk w b w' r e).elim
 
 theorem Turn.settle {k1 o : Nat} (w : Turn c k1) (per : ∀ a, c (a+P) = c a) (hP : P = 2^v*o) (odd : o % 2 = 1) : Turn c v := by
   obtain ⟨d, d0, h⟩ := level P per hP odd
@@ -200,7 +180,7 @@ theorem thin_window (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) {o : 
 /-- A center with a pair beginning in every seven ticks, from some tick on, never repeats. -/
 theorem dense_never_repeats (m : Three x) (white : ∀ p, p < 0 → x 0 p = false) (hP : 0 < P) (dense : ∀ s, T ≤ s → ∃ j, j < 7 ∧ x (s+j) 0 = true ∧ x (s+j+1) 0 = true) :
     ¬ ∀ t, T ≤ t → x (t+P) 0 = x t 0 := fun hc => by
-  obtain ⟨v, o, hv, odd⟩ := Rule30FewPairs.odd_part P hP
+  obtain ⟨v, o, odd, hv⟩ := Rule30DiagramAutomaticity.exists_two_pow_mul_odd P hP
   subst hv
   obtain ⟨k, _, i, _, h⟩ := thin_window m white odd hc (Nat.le_refl T)
   obtain ⟨j, hj, b⟩ := dense (T+k*2^v+i) (by omega)
