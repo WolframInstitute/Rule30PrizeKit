@@ -92,26 +92,10 @@ theorem half_zero (v : Int → Bool) (t : Nat) : half v t 0 = v t := by cases t 
 
 /-- `jump` and `outside` of `Rule30NinetyWest`, for `half` -/
 theorem half_jump (v : Int → Bool) (k t i : Nat) :
-    half v (t+2^k) (-((i+2^k : Nat) : Int)) = xor (half v t (-(i:Int))) (half v t (-((i+2*2^k : Nat) : Int))) := by
-  induction k generalizing t i with
-  | zero =>
-    rw [Nat.pow_zero, half_west v t (-((i+1 : Nat) : Int)) (by omega), Bool.xor_comm,
-      show -((i+1 : Nat) : Int) + 1 = -(i:Int) by omega, show -((i+1 : Nat) : Int) - 1 = -((i+2*1 : Nat) : Int) by omega]
-  | succ k ih =>
-    have a := ih (t+2^k) (i+2^k)
-    have b := ih t i
-    have c := ih t (i+2*2^k)
-    have p : 2^(k+1) = 2*2^k := by rw [Nat.pow_succ]; omega
-    rw [show t+2^(k+1) = t+2^k+2^k by omega, show i+2^(k+1) = i+2^k+2^k by omega, a, b,
-      show i+2^k+2*2^k = i+2*2^k+2^k by omega, c, show i+2*2^k+2*2^k = i+2*2^(k+1) by omega]
-    cases half v t (-(i:Int)) <;> cases half v t (-((i+2*2^k : Nat) : Int)) <;> cases half v t (-((i+2*2^(k+1) : Nat) : Int)) <;> rfl
+    half v (t+2^k) (-((i+2^k : Nat) : Int)) = xor (half v t (-(i:Int))) (half v t (-((i+2*2^k : Nat) : Int))) := jump (half_west v) k t i
 
-theorem half_outside (v : Int → Bool) (t i : Nat) (h : t < i) : half v t (-(i:Int)) = false := by
-  induction t generalizing i with
-  | zero => simp only [half, Bool.and_eq_false_iff, beq_eq_false_iff_ne]; left; omega
-  | succ t ih =>
-    rw [half_west v t _ (by omega), show -(i:Int)-1 = -((i+1 : Nat):Int) by omega, show -(i:Int)+1 = -((i-1 : Nat):Int) by omega,
-      ih _ (by omega), ih _ (by omega)]; rfl
+theorem half_outside (v : Int → Bool) (t i : Nat) (h : t < i) : half v t (-(i:Int)) = false :=
+  outside (M := 0) (half_west v) (fun p h => by simp only [half, Bool.and_eq_false_iff, beq_eq_false_iff_ne]; left; omega) t i h
 
 theorem half_congr {v v' : Int → Bool} (t : Nat) (h : ∀ n : Nat, n < t → v n = v' n) (p : Int) (hp : p < 0) : half v t p = half v' t p := by
   induction t generalizing p with
@@ -210,7 +194,7 @@ theorem Rep.near (r : Rep x M T P w k1 k0) (q : Past x M F) {k : Nat} {j : Int} 
   have a := r.big k
   have e := r.cast k lo
   obtain ⟨n, hn⟩ : ∃ n : Nat, (n:Int) = M + j := ⟨(M+j).toNat, by omega⟩
-  rw [rest r.m (k+k1) _ (by omega), echo_word r.col (by omega), e, L_shift (r.inv k hk)]
+  rw [rest r.m.west (k+k1) _ (by omega), echo_word r.col (by omega), e, L_shift (r.inv k hk)]
   have u := half_jump (fun n => F (n - M)) (k+k1) n 0
   rw [Nat.zero_add, half_outside _ n (0+2*2^(k+k1)) (by omega), Bool.xor_false] at u
   rw [q.row r.m _ _ (by omega), show M + (tau k1 k j + 1 - 2^(k+k1)) = n + 2^(k+k1) by omega, u]
