@@ -428,6 +428,27 @@ and any rules of the kind `Row` left of it. -/
 def Excluded (w : List Bool) : Prop :=
   ∀ ⦃x : Nat → Int → Bool⦄ ⦃i lo : Int⦄ ⦃G : Int → Bool → Bool → Bool⦄, Row x i lo G → ¬ Repeats x i w
 
+/-- Reading a position in a block of copies reads the corresponding position in one word. -/
+theorem getD_copies (w : List Bool) : ∀ d n : Nat, n < d * w.length →
+    (List.replicate d w).flatten.getD n false = w.getD (n % w.length) false
+  | 0, _, h => by simp at h
+  | d + 1, n, h => by
+    rw [List.replicate_succ, List.flatten_cons, List.getD_eq_getElem?_getD]
+    by_cases l : n < w.length
+    · rw [List.getElem?_append_left l, Nat.mod_eq_of_lt l, List.getD_eq_getElem?_getD]
+    · rw [Nat.succ_mul] at h
+      rw [List.getElem?_append_right (by omega), ← List.getD_eq_getElem?_getD,
+        getD_copies w d _ (by omega),
+        ← Nat.mod_eq_sub_mod (by omega)]
+
+/-- A column repeating a word also repeats any positive number of copies of it. -/
+theorem excluded_of_copies {w : List Bool} {d : Nat} (hd : 0 < d) (hw : 0 < w.length)
+    (h : Excluded (List.replicate d w).flatten) : Excluded w := fun _ _ _ _ row ⟨T, rep⟩ =>
+  h row ⟨T, fun t ht => by
+    have e : (List.replicate d w).flatten.length = d * w.length := by simp
+    rw [rep t ht, e, getD_copies w d _ (Nat.mod_lt _ (Nat.mul_pos hd hw)),
+      Nat.mod_mod_of_dvd _ (Nat.dvd_mul_left _ _)]⟩
+
 /-- The word is excluded from every column of every Rule 30 row with a leftmost black cell. -/
 def Excluded30 (w : List Bool) : Prop :=
   ∀ ⦃x : Int → Bool⦄ ⦃lo : Int⦄, x lo = true → (∀ p, p < lo → x p = false) →
