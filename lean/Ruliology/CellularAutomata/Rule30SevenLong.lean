@@ -16,8 +16,6 @@ step to cover unbounded gaps. Three exceptional strips give the delay-five branc
 
 The exclusion of periodic lists uses masked Jen and needs only a leftmost black cell.
 The nonempty list may have any length, with arbitrary onset, phase and site.
-
-Contributed by Dusty Galindo with OpenAI Codex. Partial result for Problem 1.
 -/
 
 @[expose] public section
