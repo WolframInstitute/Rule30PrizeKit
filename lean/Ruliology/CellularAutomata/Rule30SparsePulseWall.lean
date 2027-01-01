@@ -42,8 +42,10 @@ after it" is equivalent to a statement about a half line beside a white wall who
 reads `1` except `0 1 0 0` from the step before each pulse to two steps after it. Whether the
 class is empty is open, and nothing here decides it. For an eventually periodic sparse column the
 law makes column `i + 1` periodic at the white cells, which is the hypothesis of the kit's masked
-form of Jen's theorem; that step is not taken here. The kit excludes periodic pulse trains of the
-single cell with long gaps by other certificates (`Rule30White17Runs`, `Rule30MixedGapClocks`).
+form of Jen's theorem. For rows with a leftmost black cell,
+`Rule30SevenLong.seven_long_no_period` excludes periodic gap sequences with all gaps at least
+ten in every column. The kit excludes periodic pulse trains of the single cell with long gaps
+by other certificates (`Rule30White17Runs`, `Rule30MixedGapClocks`).
 
 The threshold 10 is what `nine_black` gives: with ten white cells the latched column `i + 1` is
 black for nine steps before the next pulse. The reduction is from Trevor Cappallo's and Claude's
