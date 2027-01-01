@@ -454,25 +454,10 @@ theorem isBigO_mul_succ (C : ℕ) :
 theorem isLittleO_of_forall_exists_mul_le {T : ℕ → ℕ}
     (hT : ∀ k, ∃ N, ∀ n, N ≤ n → k * T n ≤ n) :
     (fun n => (T n : ℝ)) =o[atTop] (fun n => (n : ℝ)) := by
-  refine Asymptotics.isLittleO_iff.2 fun ε hε => ?_
-  set k := ⌈1 / ε⌉₊ + 1
-  have hk_pos : (0 : ℝ) < k := by positivity
-  have hk_inv : (1 : ℝ) / k ≤ ε := by
-    rw [div_le_iff₀ hk_pos]
-    have hceil : 1 / ε ≤ ⌈1 / ε⌉₊ := Nat.le_ceil (1 / ε)
-    have hlt : (⌈1 / ε⌉₊ : ℝ) ≤ k := by exact_mod_cast Nat.le_succ _
-    have hmul : (1 / ε) * ε ≤ (k : ℝ) * ε := mul_le_mul_of_nonneg_right (hceil.trans hlt) hε.le
-    rw [one_div_mul_cancel hε.ne'] at hmul
-    linarith
+  refine Asymptotics.isLittleO_iff_nat_mul_le.2 fun k => ?_
   obtain ⟨N, hN⟩ := hT k
   filter_upwards [eventually_ge_atTop N] with n hn
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-    abs_of_nonneg (by positivity)]
-  have hkn : (k : ℝ) * (T n : ℝ) ≤ (n : ℝ) := by exact_mod_cast hN n hn
-  have hTn : (T n : ℝ) ≤ (1 / (k : ℝ)) * (n : ℝ) := by
-    rw [one_div_mul_eq_div, le_div_iff₀' hk_pos]
-    exact hkn
-  exact hTn.trans (mul_le_mul_of_nonneg_right hk_inv (by positivity))
+  simpa using (by exact_mod_cast hN n hn : (k : ℝ) * (T n : ℝ) ≤ (n : ℝ))
 
 /-- Time `O(n)` as a real bound gives `T n + 1 ≤ C · (n + 1)` for every `n`. -/
 theorem exists_succ_le_mul_of_isBigO {T : ℕ → ℕ}
