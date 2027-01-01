@@ -7,15 +7,18 @@ public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 
 Let column `i` of a configuration with a leftmost black cell be eventually periodic. Then for no `s`
 is the cell at `i + s + 1`, from some tick on, a function of the cells `i - s, …, i + s` and of the
-tick modulo some `q` (`no_unbalanced`). So the XOR of the cell at `i + b` with any function `g` of
-the cells nearer to `i` is not eventually periodic (`xor_not_periodic`). With `g` the cell at `p`
+tick modulo some `q` (`no_unbalanced`). More is true: for every clock there are late ticks of equal
+phase with equal cells `i - n, …, i + n` and different cells `i + n` one tick later (`crossing`).
+So the XOR of the cell at `i + b` with any function `g` of the cells nearer to `i` is not eventually
+periodic (`xor_not_periodic`). With `g` the cell at `p`
 this is a pair of cells at different distances (`pair_not_periodic`); with `g` an XOR of cells it is
 any mask that reaches further to the right of `i` than to the left.
 
 **Proof.** Beside a repeating column the cell at `i - s` is decided by the cells `i - s + 1, …, i + s`
-and the phase (`peel`). If the cell at `i + s + 1` were decided too, the strip `i - s + 1, …, i + s`
+and the phase (`peel`). If the next cell at `i + s` were decided too, the strip `i - s + 1, …, i + s`
 would run on its own with a periodic clock. It would become periodic, and the cell at `i + 1` with
-it, against Jen's theorem.
+it, against Jen's theorem. This gives `crossing`. At the two ticks the cells at `i + s + 1` must
+differ, which gives `no_unbalanced`.
 
 The argument uses left permutivity and the leftmost black cell only, so it does not separate Rule 30
 from rules such as Rule 90 whose center repeats. In `Rule30Orbit.Endpoint.split` the repeating column
@@ -56,6 +59,58 @@ section
 variable {x : Int → Bool} {lo : Int} (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false)
 include hlo hzero
 
+/-- **Crossings.** Beside an eventually periodic column and for every clock `q` there are late ticks of equal phase with equal cells
+`i - n, …, i + n` and different cells `i + n` one tick later. -/
+theorem crossing (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (n : Nat) (hn : 1 ≤ n) (T q : Nat) (hq : 0 < q) :
+    ∃ u v, T ≤ u ∧ T ≤ v ∧ u % q = v % q ∧ (∀ p, i - n ≤ p → p ≤ i + n → evol x u p = evol x v p) ∧
+      evol x (u + 1) (i + n) ≠ evol x (v + 1) (i + n) := by
+  refine Classical.byContradiction fun no => ?_
+  have next : ∀ u v, T ≤ u → T ≤ v → u % q = v % q → (∀ p, i - n ≤ p → p ≤ i + n → evol x u p = evol x v p) →
+      evol x (u + 1) (i + n) = evol x (v + 1) (i + n) := fun u v hu hv m e =>
+    Classical.byContradiction fun d => no ⟨u, v, hu, hv, m, e, d⟩
+  obtain ⟨S, P, hP, per⟩ := hc
+  obtain ⟨N, hN⟩ : ∃ N, N = max S T := ⟨_, rfl⟩
+  have hPq : 0 < P * q := Nat.mul_pos hP hq
+  obtain ⟨j, k, hjk, -, he⟩ := pigeonhole (2 * n)
+    (fun m => (List.range (2 * n)).map fun r : Nat => evol x (N + m * (P * q)) (i - n + 1 + r)) (fun m => by simp)
+  obtain ⟨u, hu⟩ : ∃ u, u = N + j * (P * q) := ⟨_, rfl⟩
+  obtain ⟨L, hL⟩ : ∃ L, L = (k - j) * (P * q) := ⟨_, rfl⟩
+  have hL0 : 0 < L := hL ▸ Nat.mul_pos (by omega) hPq
+  have huL : N + k * (P * q) = u + L := by rw [hu, hL, Nat.add_assoc, ← Nat.add_mul]; congr 2; omega
+  have hNu : N ≤ u := hu ▸ Nat.le_add_right _ _
+  have column : ∀ t, N ≤ t → evol x (t + L) i = evol x t i := fun t ht => by
+    have := periodic_mul (f := fun t => evol x t i) per ((k - j) * q) t (by omega)
+    rwa [show (k - j) * q * P = L by rw [hL, Nat.mul_assoc, Nat.mul_comm q P]] at this
+  have phase : ∀ t, (t + L) % q = t % q := fun t => by
+    rw [hL, ← Nat.mul_assoc, Nat.add_mul_mod_self_right]
+  have closed : ∀ t, N ≤ t → (∀ p, i - n < p → p ≤ i + n → evol x (t + L) p = evol x t p) →
+      ∀ p, i - n ≤ p → p ≤ i + n → evol x (t + L) p = evol x t p := fun t ht strip p h1 h2 => by
+    by_cases e : p = i - n
+    · subst e
+      exact peel n (fun r => by rw [show t + L + r = t + r + L by omega]; exact column _ (by omega)) strip
+    · exact strip p (by omega) h2
+  have all : ∀ r, ∀ p, i - n < p → p ≤ i + n → evol x (u + r + L) p = evol x (u + r) p := fun r => by
+    induction r with
+    | zero =>
+      intro p h1 h2
+      have := congrArg (fun l => l.getD (p - (i - n + 1)).toNat false) he
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (show (p - (i - n + 1)).toNat < 2 * n by omega),
+        Option.map_some, Option.getD_some] at this
+      rw [show i - (n : Int) + 1 + (((p - (i - n + 1)).toNat : Nat) : Int) = p by omega, huL, ← hu] at this
+      exact this.symm
+    | succ r ih =>
+      have w := closed (u + r) (by omega) ih
+      intro p h1 h2
+      rw [show u + (r + 1) + L = u + r + L + 1 by omega, show u + (r + 1) = u + r + 1 by omega]
+      by_cases e : p = i + n
+      · subst e; exact next _ _ (by omega) (by omega) (phase _) w
+      · show rule (evol x (u + r + L) (p - 1)) (evol x (u + r + L) p) (evol x (u + r + L) (p + 1)) =
+          rule (evol x (u + r) (p - 1)) (evol x (u + r) p) (evol x (u + r) (p + 1))
+        rw [w (p - 1) (by omega) (by omega), w p (by omega) (by omega), w (p + 1) (by omega) (by omega)]
+  refine not_adjacent hlo hzero i ⟨S, P, hP, per⟩ ⟨u, L, hL0, fun t ht => ?_⟩
+  have := all (t - u) (i + 1) (by omega) (by omega)
+  rwa [show u + (t - u) = t by omega] at this
+
 /-- **No unbalanced relation.** If column `i` is eventually periodic, the cell at `i + s + 1` is
 never decided, from some tick on, by the cells `i - s, …, i + s` and the tick modulo `q`. -/
 theorem no_unbalanced (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (s : Nat) :
@@ -63,65 +118,20 @@ theorem no_unbalanced (i : Int) (hc : EventuallyPeriodic fun t => evol x t i) (s
       (∀ p, i - s ≤ p → p ≤ i + s → evol x u p = evol x v p) →
       evol x u (i + s + 1) = evol x v (i + s + 1) := by
   rintro ⟨T, q, hq, hf⟩
-  obtain ⟨S, P, hP, hper⟩ := hc
-  let N := max S T
-  have hPq : 0 < P * q := Nat.mul_pos hP hq
-  obtain ⟨m, n, hmn, -, he⟩ := pigeonhole (2 * s)
-    (fun m => (List.range (2 * s)).map fun r : Nat => evol x (N + m * (P * q)) (i - s + 1 + r))
-    (fun m => by simp)
-  have hmul : m * (P * q) + (n - m) * (P * q) = n * (P * q) := by
-    rw [← Nat.add_mul]; congr 1; omega
-  let u := N + m * (P * q)
-  let L := (n - m) * (P * q)
-  have hL : 0 < L := Nat.mul_pos (by omega) hPq
-  have huL : N + n * (P * q) = u + L := by simp only [u, L]; omega
-  have hSu : S ≤ u := Nat.le_trans (Nat.le_max_left S T) (Nat.le_add_right _ _)
-  have hTu : T ≤ u := Nat.le_trans (Nat.le_max_right S T) (Nat.le_add_right _ _)
-  have center : ∀ t, S ≤ t → evol x (t + L) i = evol x t i := by
-    intro t ht
-    have := periodic_mul (f := fun t => evol x t i) hper ((n - m) * q) t ht
-    rwa [show (n - m) * q * P = L by simp only [L]; rw [Nat.mul_assoc, Nat.mul_comm q P]] at this
-  have phase : ∀ t, (t + L) % q = t % q := by
-    intro t
-    rw [show L = (n - m) * P * q by simp only [L]; rw [Nat.mul_assoc], Nat.add_mul_mod_self_right]
-  have start : ∀ p, i - s < p → p ≤ i + s → evol x (u + L) p = evol x u p := by
-    intro p h1 h2
-    have := congrArg (fun l => l.getD (p - (i - s + 1)).toNat false) he
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range (show (p - (i - s + 1)).toNat < 2 * s by omega),
-      Option.map_some, Option.getD_some] at this
-    rw [show i - (s : Int) + 1 + (((p - (i - s + 1)).toNat : Nat) : Int) = p by omega, huL] at this
-    exact this.symm
-  have wide : ∀ t, u ≤ t → (∀ p, i - s < p → p ≤ i + s → evol x (t + L) p = evol x t p) →
-      ∀ p, i - s ≤ p → p ≤ i + s + 1 → evol x (t + L) p = evol x t p := by
-    intro t ht strip
-    have west : evol x (t + L) (i - s) = evol x t (i - s) :=
-      peel s (fun k => by
-        rw [show t + L + k = t + k + L by omega]; exact center _ (by omega)) strip
-    have closed : ∀ p, i - s ≤ p → p ≤ i + s → evol x (t + L) p = evol x t p := by
-      intro p h1 h2
-      by_cases e : p = i - s
-      · rw [e]; exact west
-      · exact strip p (by omega) h2
-    intro p h1 h2
-    by_cases e : p = i + s + 1
-    · rw [e]; exact hf (t + L) t (by omega) (by omega) (phase _) closed
-    · exact closed p h1 (by omega)
-  have all : ∀ r, ∀ p, i - s < p → p ≤ i + s → evol x (u + r + L) p = evol x (u + r) p := by
-    intro r
-    induction r with
-    | zero => exact start
-    | succ r ih =>
-      have w := wide (u + r) (by omega) ih
-      intro p h1 h2
-      rw [show u + (r + 1) + L = u + r + L + 1 by omega, show u + (r + 1) = u + r + 1 by omega]
-      show rule (evol x (u + r + L) (p - 1)) (evol x (u + r + L) p) (evol x (u + r + L) (p + 1)) =
-        rule (evol x (u + r) (p - 1)) (evol x (u + r) p) (evol x (u + r) (p + 1))
-      rw [w (p - 1) (by omega) (by omega), w p (by omega) (by omega),
-        w (p + 1) (by omega) (by omega)]
-  refine not_adjacent hlo hzero i ⟨S, P, hP, hper⟩ ⟨u, L, hL, fun t ht => ?_⟩
-  have := wide (u + (t - u)) (by omega) (all (t - u)) (i + 1) (by omega) (by omega)
-  rwa [show u + (t - u) = t by omega] at this
+  by_cases hs : s = 0
+  · subst hs
+    obtain ⟨S, P, hP, per⟩ := id hc
+    refine not_adjacent hlo hzero i hc ⟨max S T, q * P, Nat.mul_pos hq hP, fun t ht => ?_⟩
+    have c := periodic_mul (f := fun t => evol x t i) per q t (by omega)
+    have := hf (t + q * P) t (by omega) (by omega) (Nat.add_mul_mod_self_left t q P) fun p h1 h2 => by
+      obtain rfl : p = i := by omega
+      exact c
+    simpa using this
+  · obtain ⟨u, v, hu, hv, m, e, d⟩ := crossing hlo hzero i hc s (by omega) T q hq
+    refine d ?_
+    show rule (evol x u (i + s - 1)) (evol x u (i + s)) (evol x u (i + s + 1)) =
+      rule (evol x v (i + s - 1)) (evol x v (i + s)) (evol x v (i + s + 1))
+    rw [e _ (by omega) (by omega), e _ (by omega) (by omega), hf u v hu hv m e]
 
 /-- **No unbalanced XOR.** If column `i` is eventually periodic and `g` depends on the cells nearer
 to `i` than `i + b` only, the XOR of `g` and the cell at `i + b` is not eventually periodic. -/

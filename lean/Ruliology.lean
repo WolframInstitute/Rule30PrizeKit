@@ -183,6 +183,7 @@ public import Ruliology.CellularAutomata.Rule30BlackPairs
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
 public import Ruliology.CellularAutomata.Rule30MirrorSums
 public import Ruliology.CellularAutomata.Rule30UnbalancedMirror
+public import Ruliology.CellularAutomata.Rule30JointOrFolds
 public import Ruliology.CellularAutomata.Rule30MirrorRecovery
 public import Ruliology.CellularAutomata.Rule30NortheastDoubleWhite
 public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
