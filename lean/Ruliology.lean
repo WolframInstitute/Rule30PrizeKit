@@ -938,6 +938,7 @@ public import Ruliology.CellularAutomata.Rule30FoldMap
 public import Ruliology.CellularAutomata.Rule30FixedLeftWords
 public import Ruliology.CellularAutomata.Rule30TailRigidity
 public import Ruliology.CellularAutomata.Rule30GrayCells
+public import Ruliology.CellularAutomata.Rule30RightHalfReach
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 
 /-!
