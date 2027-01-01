@@ -4,6 +4,7 @@ public import Ruliology.CellularAutomata.Rule30FiniteBlackRuns
 public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
 public import Ruliology.CellularAutomata.Rule30NoBeat
 public import Ruliology.CellularAutomata.Rule30StrobedBorders
+public import Ruliology.CellularAutomata.Rule30Tower
 
 /-!
 # Rule 30: a free right neighbor at every strip width
@@ -15,9 +16,10 @@ the cells beyond `K`.
   can repeat `v u` from the start while column `1` shows any prescribed sequence of colors, one per repeat. Column `-1`
   then shows the same sequence, or its opposite.
 * `neighbors_never_repeat`: so column `0` can repeat while neither neighbor is eventually periodic.
-* `many_observations`, `no_strip_bound`: in the terms of `Rule30EasternChannelBarriers`, some word of `n · span K`
-  letters leaves at least `2 ^ n` observations on strips of width `K`, and no `StripChannelBound K M C p q` with
-  `p ^ span K < 2 q ^ span K` holds.
+* `many_observations`, `no_strip_bound`, `no_strip_bound_for_pairDensity`: in the terms of
+  `Rule30EasternChannelBarriers`, some word of `n · span K` letters leaves at least `2 ^ n` observations on strips of
+  width `K`, and no `StripChannelBound K M C p q` with `p ^ span K < 2 q ^ span K` holds, nor one usable with
+  `PairDensity a b` when `2 · span K · a < b`.
 
 **The proof.** No certificate is used.
 1. `reset`: a black run of `9 ⌈K / 2⌉` ticks leaves cells `1, …, K` white, black, white, …, for suitable inputs at cell
@@ -26,10 +28,10 @@ the cells beyond `K`.
    cells white for all `j ≤ K` at once.
 3. `carry`: through white cells a color moves left unchanged. The input at tick `K` reaches cell `1` at tick `2 K`.
 
-**Earlier work.** `Rule30EasternRealizability.Switch` (Dusty Galindo) has a free neighbor beside one word of period 9 on a
-strip of 32 cells, every 333 ticks, and `Rule30EasternChannelBarriers` (Krzysztof Woś) derives the barriers for
-`K ≤ 9` and `K ≤ 32`. Here the width is arbitrary and the word depends on it; `span 32 = 209`. `Rule30NoBeat` (Parker
-Grootenhuis) has one word that no width decides, for neighbors that repeat with the word.
+**Related modules.** `Rule30EasternRealizability.Switch` has a free neighbor beside one fixed word of period 9 on a strip
+of 32 cells, every 333 ticks. Here the width is arbitrary and the word depends on it; `span 32 = 209`.
+`Rule30EasternChannelBarriers.certK9` gives a stronger bound at width 9. `Rule30NoBeat` has one word that no width decides,
+for neighbors that repeat with the word.
 
 **What is not proved.** In a row of Rule 30 the cells beyond `K` follow the rule too, and a wider strip may decide the
 neighbor beside the same word. Nothing is said about rows with a leftmost black cell, and no prize problem is decided.
@@ -365,20 +367,6 @@ theorem free_neighbor (K : Nat) (v : List Bool) : ∃ u : List Bool, u.length = 
   rw [next, w0, show (0 : Int) + 1 = 1 from rfl, a, show (0 : Int) - 1 = -1 from rfl] at st
   rw [st]; simp [rule]
 
-theorem sample_not_periodic {f : Nat → Bool} {P r : Nat} (hP : 0 < P)
-    (h : ¬ EventuallyPeriodic fun k => f (k * P + r)) : ¬ EventuallyPeriodic f := by
-  rintro ⟨T, p, p0, per⟩
-  refine h ⟨T, p, p0, fun k hk => ?_⟩
-  have all : ∀ m t, T ≤ t → f (t + m * p) = f t := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih => intro t ht; rw [Nat.succ_mul, ← Nat.add_assoc, per _ (by omega), ih t ht]
-  have := all P (k * P + r) (Nat.le_trans hk (Nat.le_trans (Nat.le_mul_of_pos_right k hP) (Nat.le_add_right ..)))
-  show f ((k + p) * P + r) = _
-  rw [show (k + p) * P + r = k * P + r + P * p by rw [Nat.add_mul, Nat.mul_comm p P]; omega]
-  exact this
-
 /-- **Column `0` repeats from the start and no neighbor ever does.** This happens at every width, and after every word. -/
 theorem neighbors_never_repeat (K : Nat) (v : List Bool) : ∃ u : List Bool, u.length = span K ∧
     ∃ h, Upto K h ∧ (∀ t, h t 0 = loop (v ++ u) t) ∧
@@ -386,11 +374,13 @@ theorem neighbors_never_repeat (K : Nat) (v : List Bool) : ∃ u : List Bool, u.
   obtain ⟨u, ul, go⟩ := free_neighbor K v
   obtain ⟨h, up, zero, hs⟩ := go isPow2
   have P0 : 0 < (v ++ u).length := by simp [ul]; unfold span; omega
-  refine ⟨u, ul, h, up, zero, sample_not_periodic (r := (v ++ u).length - 1) P0 ?_,
-    sample_not_periodic (r := (v ++ u).length - 1) P0 ?_⟩
-  · simpa only [(hs _).1] using single_column_phase_decoupled_realizability.1
-  · simp only [(hs _).2]
-    rintro ⟨T, p, p0, per⟩
+  have sampled {f : Nat → Bool} (e : EventuallyPeriodic f) :
+      EventuallyPeriodic fun k => f (k * (v ++ u).length + ((v ++ u).length - 1)) := by
+    simpa only [Nat.mul_comm] using Rule30Tower.sub e P0 ((v ++ u).length - 1)
+  refine ⟨u, ul, h, up, zero, fun e => ?_, fun e => ?_⟩
+  · exact single_column_phase_decoupled_realizability.1 (by simpa only [(hs _).1] using sampled e)
+  · obtain ⟨T, p, p0, per⟩ := sampled e
+    simp only [(hs _).2] at per
     exact single_column_phase_decoupled_realizability.1 ⟨T, p, p0, fun k hk => by simpa using per k hk⟩
 
 /-! ## The strip channel -/
@@ -468,5 +458,10 @@ theorem no_strip_bound (K M C : Nat) {p q : Nat} (rate : p ^ span K < 2 * q ^ sp
     _ ≤ D.length * q ^ c.length := Nat.mul_le_mul_right _ (Nat.le_trans many this)
     _ ≤ C * p ^ c.length := size
     _ = C * (p ^ span K) ^ n := by rw [cl, Nat.mul_comm n, Nat.pow_mul]
+
+/-- No strip of `K` cells reaches a rate usable with `PairDensity a b` (`p ^ b ≤ 4 ^ a * q ^ b`) when `2 * span K * a < b`. -/
+theorem no_strip_bound_for_pairDensity (K M C : Nat) {a b p q : Nat} (hab : 2 * span K * a < b) (hq : 0 < q)
+    (hpq : p ^ b ≤ 4 ^ a * q ^ b) : ¬ StripChannelBound K M C p q :=
+  no_strip_bound K M C (pow_rate_lt_of_pairDensity hab hq hpq)
 
 end Ruliology.CellularAutomata.Rule30EveryWidth
