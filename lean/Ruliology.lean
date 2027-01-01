@@ -184,6 +184,9 @@ public import Ruliology.CellularAutomata.Rule30FoldTwo
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
+public import Ruliology.CellularAutomata.Rule30DelayedFolds
+public import Ruliology.CellularAutomata.Rule30MachineFolds
+public import Ruliology.CellularAutomata.Rule30MovingFolds
 public import Ruliology.CellularAutomata.Rule30EdgeFold
 public import Ruliology.CellularAutomata.Rule30BlackPairs
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
