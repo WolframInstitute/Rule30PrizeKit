@@ -29,8 +29,8 @@ nothing about the single black cell. In terms of the single black cell it says t
 
 **Related work.** That at most one column is eventually periodic is Jen's theorem (`Rule30FiniteConfigs.periodic_column_unique`).
 That stripes at the right end do not change the columns further left is known: `Rule30CheckerboardNormalForm` (for the
-single black cell `fiber_singleton_center_eq`) and `Rule30StripeMeeting`. New here is only the combination of
-the two.
+single black cell `fiber_singleton_center_eq`) and `Rule30StripeMeeting`. New here is only the
+combination of the two.
 -/
 
 @[expose] public section

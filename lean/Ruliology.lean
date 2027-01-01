@@ -935,6 +935,7 @@ public import Ruliology.CellularAutomata.Rule30OneLongRun
 public import Ruliology.CellularAutomata.Rule30ShortGaps
 public import Ruliology.CellularAutomata.Rule30HalfOfStarts
 public import Ruliology.CellularAutomata.Rule30AlternatingStarts
+public import Ruliology.CellularAutomata.Rule30StartsThreeSevenths
 public import Ruliology.CellularAutomata.Rule30EveryColor
 public import Ruliology.CellularAutomata.Rule30ThreeWords
 public import Ruliology.CellularAutomata.Rule30FoldPairs

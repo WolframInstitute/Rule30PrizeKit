@@ -30,7 +30,8 @@ shape repeated in column `c` at two places, it would have two repeating columns,
 midpoint (`Mid`). The midpoint behaves as the repeating column must: a row has at most one (`mid_unique`), it moves
 with the row (`mid_translate`), and it is kept by every tick of Rule 30 (`mid_evol`), because both ends of the support
 move out by one cell per tick. But for every `n` half of all rows on `[-n, n]` have their midpoint at the cell `0`. So
-an argument that uses only these three properties cannot show that the share tends to `0`.
+an argument that uses only these three properties cannot show that the share tends to `0`. With one more fact about
+Rule 30, `Rule30StartsThreeSevenths` lowers the bound to three sevenths.
 
 **What this does not show.** It gives no single start with a center that never repeats, and nothing about the single
 black cell. It says nothing about the starts whose two end cells are both black, since each of these has only one
