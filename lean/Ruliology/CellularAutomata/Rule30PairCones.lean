@@ -124,7 +124,8 @@ private theorem left (s : Seed x L R) :
     exact s.east i (by omega)
   exact exists_leftmost fin ⟨R,s.tip⟩
 
-private theorem strip (be : x e = true) (he : ∀ i, i < e → x i = false) :
+/-- The left diagonals of a row with leftmost black cell at `e` form a `TailLeft` array. -/
+theorem tailLeft_Ld (be : x e = true) (he : ∀ i, i < e → x i = false) :
     TailLeft (Ld x e) := by
   have z (t : Nat) : Ld x e 0 t = true := by
     simpa [Ld] using evol_left_edge be he t
@@ -134,7 +135,7 @@ private theorem strip (be : x e = true) (he : ∀ i, i < e → x i = false) :
 
 private theorem anchors (be : x e = true) (he : ∀ i, i < e → x i = false)
     (R M F : Int) : ∃ T : Nat, ∀ t : Nat, T ≤ t → ∀ i, i ≤ e-2*t+F → Mark x R M t i := by
-  obtain ⟨b,hb,B,hB⟩ := tail_black_unbounded (strip be he) (M+F).toNat
+  obtain ⟨b,hb,B,hB⟩ := tail_black_unbounded (tailLeft_Ld be he) (M+F).toNat
   refine ⟨B+b+e.natAbs+R.natAbs+1,fun t ht i hi =>
     ⟨e-2*t+b,by omega,by omega,?_⟩⟩
   unfold frame

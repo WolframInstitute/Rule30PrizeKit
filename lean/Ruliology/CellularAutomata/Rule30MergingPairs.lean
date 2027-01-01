@@ -34,6 +34,7 @@ direction (how fast a difference can move to the left).
 
 namespace Ruliology.CellularAutomata.Rule30MergingPairs
 open Rule30Jen Rule30Realization Rule30FiniteConfigs Rule30FiniteMaskedJen
+open Rule30ZeroBoundaryBarriers (evol_local_le)
 
 /-- The row after `a`. -/
 def next (a : Int → Bool) (p : Int) : Bool := rule (a (p - 1)) (a p) (a (p + 1))
@@ -139,20 +140,13 @@ theorem exists_first {k : Int} (same : ∀ p, p ≤ k → a p = b p) (ne : a ≠
 section
 variable {x y : Int → Bool} {k : Int} {S : Nat}
 
-/-- Rows that agree at and left of `n` agree at and left of `n - t` at tick `t`. -/
-theorem cone {n : Int} (agree : ∀ p, p ≤ n → x p = y p) : ∀ (t : Nat) (p : Int), p ≤ n - t → evol x t p = evol y t p
-  | 0, p, hp => agree p (by omega)
-  | t + 1, p, hp => by
-    show rule _ _ _ = rule _ _ _
-    rw [cone agree t (p - 1) (by omega), cone agree t p (by omega), cone agree t (p + 1) (by omega)]
-
-/-- If two rows agree at and left of `k` at tick `T`, and column `k` is the same from then on, they agree at and left of `k` from then on. -/
-theorem left_same {T : Nat} (now : ∀ p, p ≤ k → evol x T p = evol y T p) (col : ∀ t, T ≤ t → evol x t k = evol y t k) :
+/-- If two rows agree at and left of `n ≥ k + T`, and column `k` is the same from tick `T` on, they agree at and left of `k` from then on. -/
+theorem left_same {n : Int} {T : Nat} (agree : ∀ p, p ≤ n → x p = y p) (hT : k + T ≤ n) (col : ∀ t, T ≤ t → evol x t k = evol y t k) :
     ∀ t, T ≤ t → ∀ p, p ≤ k → evol x t p = evol y t p := by
   have key : ∀ r p, p ≤ k → evol x (T + r) p = evol y (T + r) p := by
     intro r
     induction r with
-    | zero => exact now
+    | zero => intro p hp; simpa using evol_local_le (d := 0) (by simpa using agree) T p (by omega)
     | succ r ih =>
       intro p hp
       by_cases e : p = k
@@ -169,14 +163,16 @@ from tick `T` on. -/
 theorem same_column {n : Int} {T P : Nat} (hP : 0 < P) (agree : ∀ p, p ≤ n → x p = y p) (hn : k + T + P ≤ n)
     (hx : ∀ t, T ≤ t → evol x (t + P) k = evol x t k) (hy : ∀ t, T ≤ t → evol y (t + P) k = evol y t k) :
     ∀ t, T ≤ t → evol x t k = evol y t k := by
+  have cone : ∀ t : Nat, t < T + P → evol x t k = evol y t k := fun t ht => by
+    simpa using evol_local_le (d := 0) (by simpa using agree) t k (by omega)
   have key : ∀ r, ∀ t, T ≤ t → t ≤ T + r → evol x t k = evol y t k := by
     intro r
     induction r with
-    | zero => intro t h1 h2; exact cone agree t k (by omega)
+    | zero => intro t h1 h2; exact cone t (by omega)
     | succ r ih =>
       intro t h1 h2
       by_cases e : t < T + P
-      · exact cone agree t k (by omega)
+      · exact cone t (by omega)
       · have a := hx (t - P) (by omega)
         have b := hy (t - P) (by omega)
         rw [show t - P + P = t by omega] at a b
@@ -301,15 +297,16 @@ theorem merges {n : Int} {T : Nat} (agree : ∀ p, p ≤ n → x p = y p) (hT : 
     (hS : T ≤ S) : evol x S = evol y S ∨
       ∃ t d, S ≤ t ∧ k < d ∧ First (evol x t) (evol y t) d ∧ Merge (evol x t) (evol y t) d := by
   exact Classical.or_iff_not_imp_left.2 fun ne => merge_again hlo hzero hk
-    (fun t ht => left_same (fun p _ => cone agree T p (by omega)) col t (by omega)) ne
+    (fun t ht => left_same agree hT col t (by omega)) ne
 
+omit hk in
 /-- **The same for two rows with the same beginning whose column `k` has the same period from the same tick on.** Nothing has to be assumed
 about the colors: if the rows agree at and left of `n ≥ k + T + P`, and column `k` of both has period `P` from tick `T` on, then both columns
 are the same from tick `T` on. So among the right parts behind a long enough beginning any two that keep the period merge again and again. -/
 theorem merges_of_period {n : Int} {T P : Nat} (hP : 0 < P) (agree : ∀ p, p ≤ n → x p = y p) (hT : k + T + P ≤ n)
     (hx : ∀ t, T ≤ t → evol x (t + P) k = evol x t k) (hy : ∀ t, T ≤ t → evol y (t + P) k = evol y t k) (hS : T ≤ S) :
     evol x S = evol y S ∨ ∃ t d, S ≤ t ∧ k < d ∧ First (evol x t) (evol y t) d ∧ Merge (evol x t) (evol y t) d := by
-  exact merges hlo hzero hk agree (by omega) (same_column hP agree hT hx hy) hS
+  exact merges hlo hzero ⟨T, P, hP, hx⟩ agree (by omega) (same_column hP agree hT hx hy) hS
 
 end
 

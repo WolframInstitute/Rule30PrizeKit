@@ -9,7 +9,7 @@ A row has white cells far on the left, a fixed finite left part, and a fair coin
 whether a given column of such a row is eventually periodic with probability `0`. This module shows that the facts used so far cannot
 settle it. They hold for Rule 210, `left xor (not center and right)` (`Rule30Realization.g210`), and there the probability is not `0`.
 
-* `one_column`: for every rule `left xor g (center, right)` with `g 0 0 = 0`, `g 0 1 = 1` (Rules 30, 90, 150, 210, ...) and every row with
+* `one_column`: for every rule `left xor g (center, right)` with `g 0 0 = 0`, `g 0 1 = 1` (Rules 30, 90, 150 and 210) and every row with
   a leftmost black cell at most one column is eventually periodic. `masked` is the masked form.
 * `hidden`: under Rule 210 let the leftmost black cell be at `0` and let the next one, if there is one, come after an even number of white
   cells. Then at tick `t` all cells at or left of `t` are those of the single black cell. The rest of the row is never seen there.
