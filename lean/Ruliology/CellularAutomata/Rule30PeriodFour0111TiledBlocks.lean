@@ -13,16 +13,20 @@ eastern rows `x : Nat → Bool` tiled on positive sites by the two seven-cell
 
 * `prepend`, `mixed_many`, `mixed`: prepending an extra leading copy of a
   repeated block shifts wall entry one rung deeper while column `1` stays white
-  at positive multiples of `4` before entry; any switch between the two blocks
-  followed by eight block/zero positions (seven when at least two equal blocks
-  lead) enters `AtWall` at a positive tick `≤ 96` (`sharp_mixed` attains first
-  entry at tick `96` on `rowOfNat 825609`, `1001000` followed by two copies of
-  `0100110` and zeros).
+  at positive multiples of `4` before entry; any switch after at least two equal
+  leading blocks followed by seven block/zero positions enters `AtWall` cleanly
+  by tick `89` (`mixed_many`, attained first at tick `89` on `rowOfNat 105677961`
+  in `sharp_mixed_many`), and any switch after one or more blocks followed by
+  eight block/zero positions enters at a positive tick `≤ 96` (`mixed`, attained
+  first at tick `96` on `rowOfNat 825609` in `sharp_mixed`).
 * `moreE`, `moreS`, `homogeneous`, `finite_tiled`: pure `0100110` words enter
-  by tick `9`, pure `1001000` words by tick `196`, and every finite arrangement
-  of the two blocks followed by zeros enters `AtWall` at a positive tick `≤ 196`
-  (`sharp_all` attains first entry at tick `196` on `rowOfNat 1161`, two copies
-  of `1001000` followed by zeros).
+  by tick `9`, pure `1001000` words of at least four copies enter cleanly by tick
+  `187` (`moreS`, attained first at tick `187` on `rowOfNat 19022985` in
+  `sharp_moreS`, while three copies enter first at tick `195` on `rowOfNat 148617`
+  in `three_copies_S`), and every finite arrangement of the two blocks followed
+  by zeros enters `AtWall` at a positive tick `≤ 196` (`sharp_all` attains first
+  entry at tick `196` on `rowOfNat 1161`, two copies of `1001000` followed by
+  zeros).
 * `tiled_dichotomy`, `infinite_tiled_avoid_wall_iff`: within the language
   `Tiled x` of finite and infinite concatenations of the two seven-cell blocks
   (with optional zero tails), a row avoids `AtWall x d t` at all rungs `d` and
@@ -174,7 +178,7 @@ private theorem pad {x : Nat → Bool} {n z : Nat} (h : Match x n z) (zero : Zer
 
 theorem branch_sound {x : Nat → Bool} {clean : Bool} {k n z : Nat}
     (h : Match x n z) (hn : n + 7 * k ≤ 240) (ht : Tail x n k)
-    (pass : branch clean k n z = true) : Captured x 96 clean := by
+    (pass : branch clean k n z = true) : Captured x (if clean then 89 else 96) clean := by
   induction k generalizing n z with
   | zero => exact start_sound h (by simpa only [branch] using pass)
   | succ k ih =>
@@ -355,7 +359,7 @@ private theorem tail_drop {x : Nat → Bool} {n k : Nat} (h : Tail x (7 + n) k) 
 
 theorem mixed_many {x : Nat → Bool} {b : Bool} {r : Nat} (hr : 2 ≤ r)
     (h : Repeat x b r) (sw : Block x (7 * r) (!b)) (rest : Tail x (7 * r + 7) 7) :
-    Captured x 96 true := by
+    Captured x 89 true := by
   induction r generalizing x with
   | zero => omega
   | succ r ih =>
@@ -396,7 +400,7 @@ theorem mixed {x : Nat → Bool} {b : Bool} {r : Nat} (hr : 1 ≤ r)
   exact weaken (mixed_many (by omega) h sw (fun j hj => rest j (by omega))) (by decide)
 
 theorem moreS {x : Nat → Bool} {r : Nat} (hr : 4 ≤ r)
-    (h : Repeat x true r) (z : Zeros x (7 * r)) : Captured x 196 true := by
+    (h : Repeat x true r) (z : Zeros x (7 * r)) : Captured x 187 true := by
   induction r generalizing x with
   | zero => omega
   | succ r ih =>
@@ -434,7 +438,10 @@ theorem homogeneous {x : Nat → Bool} {b : Bool} {r : Nat} (h : Repeat x b r)
   cases r with
   | zero => exact weaken (start_sound (pad (baseMatch x) z (by decide)) empty_check) (by decide)
   | succ r =>
-    exact weaken (start_sound (pad (repeat_match h) z (by omega)) (pure_check ⟨r, by omega⟩)) (by decide)
+    have hk : r ≠ 3 := by omega
+    have hscan : scan false 196 0 240 (pureCode true (r + 1)) = true := by
+      simpa [hk] using pure_check ⟨r, by omega⟩
+    exact start_sound (pad (repeat_match h) z (by omega)) hscan
 
 /-- Every seven-site slot either begins a preimage block or begins an infinite white tail. -/
 def Tiled (x : Nat → Bool) : Prop :=
@@ -521,6 +528,24 @@ theorem finite_tiled {x : Nat → Bool} (h : Tiled x) {W : Nat} (z : Zeros x W) 
     · contradiction
   exact done
 
+theorem sharp_mixed_many :
+    let x := rowOfNat 105677961
+    FirstAt x 89 ∧ Repeat x true 2 ∧ Block x 14 false ∧ Tail x 21 7 ∧
+      Block x 21 false ∧ Zeros x 28 := by
+  have a : Block (rowOfNat 105677961) 21 false := fun i hi =>
+    (show ∀ j : Fin 7, rowOfNat 105677961 (21 + j.val + 1) = (tile false).testBit j.val by decide) ⟨i, hi⟩
+  have z : Zeros (rowOfNat 105677961) 28 :=
+    fun i hi => rowOfNat_gt (show 105677961 < 2 ^ 28 by decide) (i + 1) (by omega)
+  refine ⟨first_zero _ _ (by decide +kernel) (by decide +kernel), ?_, ?_, ?_, a, z⟩
+  · exact fun j hj i hi => (show ∀ p : Fin 2, ∀ q : Fin 7,
+      rowOfNat 105677961 (7 * p.val + q.val + 1) = (tile true).testBit q.val by decide) ⟨j, hj⟩ ⟨i, hi⟩
+  · exact fun i hi => (show ∀ j : Fin 7,
+      rowOfNat 105677961 (14 + j.val + 1) = (tile false).testBit j.val by decide) ⟨i, hi⟩
+  · intro j _
+    cases j with
+    | zero => exact Or.inr ⟨false, a⟩
+    | succ j => exact Or.inl (fun i hi => z i (by omega))
+
 theorem sharp_mixed : FirstAt (rowOfNat 825609) 96 ∧ Block (rowOfNat 825609) 0 true ∧
     Block (rowOfNat 825609) 7 false ∧ Block (rowOfNat 825609) 14 false ∧ Zeros (rowOfNat 825609) 21 := by
   refine ⟨first_zero _ _ (by decide +kernel) (by decide +kernel), ?_, ?_, ?_, ?_⟩
@@ -529,6 +554,22 @@ theorem sharp_mixed : FirstAt (rowOfNat 825609) 96 ∧ Block (rowOfNat 825609) 0
   · exact fun i h => (show ∀ j : Fin 7, rowOfNat 825609 (14 + j.val + 1) = (tile false).testBit j.val by decide) ⟨i, h⟩
   · intro i hi
     exact rowOfNat_gt (show 825609 < 2 ^ 21 by decide) (i + 1) (by omega)
+
+theorem sharp_moreS :
+    FirstAt (rowOfNat 19022985) 187 ∧ Repeat (rowOfNat 19022985) true 4 ∧ Zeros (rowOfNat 19022985) 28 := by
+  refine ⟨first_zero _ _ (by decide +kernel) (by decide +kernel), ?_, ?_⟩
+  · exact fun j h i g => (show ∀ a : Fin 4, ∀ b : Fin 7,
+      rowOfNat 19022985 (7 * a.val + b.val + 1) = (tile true).testBit b.val by decide) ⟨j, h⟩ ⟨i, g⟩
+  · intro i hi
+    exact rowOfNat_gt (show 19022985 < 2 ^ 28 by decide) (i + 1) (by omega)
+
+theorem three_copies_S :
+    FirstAt (rowOfNat 148617) 195 ∧ Repeat (rowOfNat 148617) true 3 ∧ Zeros (rowOfNat 148617) 21 := by
+  refine ⟨first_zero _ _ (by decide +kernel) (by decide +kernel), ?_, ?_⟩
+  · exact fun j h i g => (show ∀ a : Fin 3, ∀ b : Fin 7,
+      rowOfNat 148617 (7 * a.val + b.val + 1) = (tile true).testBit b.val by decide) ⟨j, h⟩ ⟨i, g⟩
+  · intro i hi
+    exact rowOfNat_gt (show 148617 < 2 ^ 21 by decide) (i + 1) (by omega)
 
 theorem sharp_all : FirstAt (rowOfNat 1161) 196 ∧ Repeat (rowOfNat 1161) true 2 ∧ Zeros (rowOfNat 1161) 14 := by
   refine ⟨first_zero _ _ (by decide +kernel) (by decide +kernel), ?_, ?_⟩

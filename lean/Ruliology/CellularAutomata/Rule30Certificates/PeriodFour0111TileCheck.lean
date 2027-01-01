@@ -60,9 +60,13 @@ def grow (n z : Nat) (b : Bool) : Nat := z ||| (tile b <<< n)
 
 /-- Branch over both next blocks and zero termination until the retained prefix enters a wall. -/
 def branch (clean : Bool) : Nat → Nat → Nat → Bool
-  | 0, n, z => scan clean 96 0 n z
-  | k + 1, n, z => scan clean 96 0 n z ||
-      (scan clean 96 0 240 z && branch clean k (n + 7) (grow n z false) &&
+  | 0, n, z =>
+    let H := if clean then 89 else 96
+    scan clean H 0 n z
+  | k + 1, n, z =>
+    let H := if clean then 89 else 96
+    scan clean H 0 n z ||
+      (scan clean H 0 240 z && branch clean k (n + 7) (grow n z false) &&
         branch clean k (n + 7) (grow n z true))
 
 /-- One block followed by the opposite block. -/
@@ -89,7 +93,7 @@ def pureCode (b : Bool) : Nat → Nat
 theorem empty_check : scan true 9 0 240 0 = true := by decide +kernel
 
 theorem pure_check : ∀ k : Fin 4,
-    scan (decide (k.val = 3)) 196 0 240 (pureCode true (k.val + 1)) = true := by
+    scan (decide (k.val = 3)) (if k.val = 3 then 187 else 196) 0 240 (pureCode true (k.val + 1)) = true := by
   decide +kernel
 
 end Ruliology.CellularAutomata.Rule30Certificates.PeriodFour0111TileCheck

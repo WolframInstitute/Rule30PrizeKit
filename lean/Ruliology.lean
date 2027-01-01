@@ -943,6 +943,7 @@ public import Ruliology.CellularAutomata.Rule30FixedLeftWords
 public import Ruliology.CellularAutomata.Rule30TailRigidity
 public import Ruliology.CellularAutomata.Rule30GrayCells
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111BlankRepeat
 
 /-!
 # Rule 30 Prize: Lean snapshot
