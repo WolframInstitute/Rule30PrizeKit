@@ -20,6 +20,8 @@ distances from there on one short search is enough; `Rule30FarFolds` has this ar
 search of its own, in `Rule30Certificates.ShortPeriodFoldsSeven` and the five modules for the lengths 8 and 9.
 
 `Rule30FoldPairs.four_white` has distance 4 for every period, if the white runs of the column have at most four ticks.
+`Rule30AllFolds` has every distance from 1 on beside `01` and `0111` and from 2 on beside `011` and `001`; from distance 3, 4 or 5 on also the XOR of the
+cell `i + b` with any function of the nearer cells.
 
 **Limits.** This gives no new exclusion of center words. Distance 3 is not covered: beside `0001` rows that separate can agree again,
 by computation also with 16 more cells on the right.
