@@ -916,6 +916,7 @@ public import Ruliology.CellularAutomata.Rule30LeftBand
 public import Ruliology.CellularAutomata.Rule30SelfCopy
 public import Ruliology.CellularAutomata.Rule30SwitchLadder
 public import Ruliology.CellularAutomata.Rule30SwitchLadderCarries
+public import Ruliology.CellularAutomata.Rule30Tower
 public import Ruliology.CellularAutomata.Rule30TwoLayers
 public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
 public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
