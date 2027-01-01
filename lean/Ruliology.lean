@@ -601,6 +601,8 @@ public import Ruliology.CellularAutomata.Rule30BackwardKernelTransfer
 public import Ruliology.CellularAutomata.Rule30WhiteDiagonalGaps
 public import Ruliology.CellularAutomata.Rule30DiagramLineKernel
 public import Ruliology.CellularAutomata.Rule30KernelDepthCeiling
+public import Ruliology.CellularAutomata.Rule30KernelPeriodRecurrence
+public import Ruliology.CellularAutomata.Rule30StripVocabulary
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30LiftedShortSeeds
 public import Ruliology.CellularAutomata.Rule30LiftedArity

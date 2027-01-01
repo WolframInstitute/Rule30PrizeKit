@@ -258,7 +258,7 @@ theorem line_transfer {a : Nat → Nat → Bool} {L : List (Nat → Nat → Bool
 
 /-- A sequence with the eventual period `Q` on each residue class modulo `M` has the eventual
 period `M * Q`. -/
-private theorem evPer_of_residues {f : Nat → Bool} {M Q : Nat} (hM : 0 < M)
+theorem evPer_of_residues {f : Nat → Bool} {M Q : Nat} (hM : 0 < M)
     (h : ∀ r, r < M → EvPer (fun n => f (M * n + r)) Q) : EvPer f (M * Q) := by
   obtain ⟨T, hT⟩ := eventually_all_lt h
   refine ⟨M * T, fun t ht => ?_⟩

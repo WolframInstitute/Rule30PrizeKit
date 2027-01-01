@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30NoGroupCover
 public import Ruliology.CellularAutomata.Rule30WhiteDiagonalGaps
+public import Ruliology.CellularAutomata.Rule30KernelPeriodRecurrence
 
 /-!
 # Rule 30: a finite kernel gives the doubling depths one linear recurrence, and a ceiling
@@ -18,7 +19,10 @@ light cone, `d n ≤ 2^(n+1)` (`Rule30ConeCube.d_bounds`). This module shows wha
   `2^v`-kernel of the diagram gives `P ≥ 1` and `N` such that, for every `n ≥ N`,
   `d (n + 2 P) + 2^P d n = (2^P + 1) d (n + P)` and `d n < d (n + P)`.** So on each residue class
   modulo `P` the depths have the closed form `d (n0 + j P) = α 2^(j P) + β` with rational `α > 0`
-  and `β`, for all large `j`.
+  and `β`, for all large `j`. This is an instance of
+  `Rule30KernelPeriodRecurrence.recurrence_of_finiteKernel`.
+* `lt_d_iff`: `d n` is the number of right diagonals `R 0, R 1, …` up to the first one without the
+  eventual period `2^n`.
 * `not_finiteKernel_two_pow_of_recurrence`, `not_isAutomatic2D_two_pow_of_recurrence`: so the
   diagram has no finite kernel in any base `2^v`, `v ≥ 1`, and is not `2^v`-automatic, if for all
   `P ≥ 1` and `N` some `n ≥ N` has `d (n + 2 P) + 2^P d n ≠ (2^P + 1) d (n + P)` or
@@ -38,35 +42,34 @@ light cone, `d n ≤ 2^(n+1)` (`Rule30ConeCube.d_bounds`). This module shows wha
 * `not_per_below_cone_of_finiteKernel`: the same for the periods: for every `n ≥ K` there is a
   depth `j` with `j + 2^(n-K) < 2^(n+1)` whose right diagonal `R j` does not have the period `2^n`.
 
-Two steps of the proof of the recurrence are stated on their own.
-`leading_digits_of_finiteKernel`: there are `p ≥ 1`, `K` and `N` such that, for every `n ≥ N`,
-`2^K ≤ d n` and `d (n + p) / 2^(K + p) = d n / 2^K` (division of natural numbers), so from row
-`2^n` to row `2^(n + p)` the depth keeps all its binary digits above the last `K` and gets `p`
-more. `doubling_error_periodic_of_finiteKernel`: the error `d (n + p) - 2^p d n` is eventually
-periodic along every progression `n0 + j p`, `n0 ≥ N`, with a period that may depend on `n0`. The
-recurrence holds for a multiple `P` of this `p`, with one period for all `n`.
-
 So a finite `2^v`-kernel needs `2^(n-E) ≤ d n ≤ 2^(n+1) - 2^(n-K)` for all large `n`; the lower
 bound is `Rule30DiagramAutomaticity.two_pow_le_d_of_finiteKernel_two_pow`. It also needs
 `d (n0 + j P) = α 2^(j P) + β` on each residue class modulo `P`. The computed values
 `d 0, …, d 19` are `1, 3, 4, 6, 7, 9, 15, 16, 24, 25, 27, 29, 34, 36, 37, 39, 41, 43, 48, 49`.
 They grow by less than `3` per step on average, far below any `2^(n - E)` with a small `E`. So the
-hypothesis of `not_finiteKernel_two_pow_of_d`, and with it the hypothesis of the criterion here,
-looks true. No proof of it is known.
+hypothesis of `Rule30DiagramAutomaticity.not_finiteKernel_two_pow_of_d`, and with it the hypothesis
+of the criterion here, looks true. No proof of it is known.
 
-`scales_repeat` and `periodic_of_scales` are the two steps for any two-dimensional sequence `a`
-and any base `b ≥ 2`: with the `b`-kernel of `a` in `L`, the sequence `t ↦ a t (2 t - u)` is
-periodic with the period `b^(n + 3 |L|)` from the time `b^(n + 3 |L|)` on, as soon as `u ≤ b^n`
-and the sequence has an eventual period that divides a power of `b`.
+`scales_repeat` and `periodic_of_scales` are the two steps of `left_period_of_kernel` for any
+two-dimensional sequence `a` and any base `b ≥ 2`: with the `b`-kernel of `a` in `L`, the sequence
+`t ↦ a t (2 t - u)` is periodic with the period `b^(n + 3 |L|)` from the time `b^(n + 3 |L|)` on, as
+soon as `u ≤ b^n` and the sequence has an eventual period that divides a power of `b`.
 
-**Proof.** As `D u t = diagram t (2 t - u)`, for `u ≤ b^e` and any `r` the function
+**Proof.** The right diagonals `(j, t) ↦ R j t` are the transpose of the diagram, so they have a
+finite `2^v`-kernel too (`Rule30KernelPeriodRecurrence.finiteKernel_right`). By `lt_d_iff` the
+depths `d n` are their counts of rows with the eventual period `2^n`, and
+`Rule30KernelPeriodRecurrence.recurrence_of_finiteKernel` gives the recurrence and
+`d n < d (n + P)`. With both, `d` grows by at least `2^(j P)` from `n + j P` to `n + (j + 1) P`
+(`growth_of_recurrence`), which gives `recurrence_hyp_of_d_hyp`.
+
+For the left diagonals, as `D u t = diagram t (2 t - u)`, for `u ≤ b^e` and any `r` the function
 `m ↦ a t (2 t - u)`, `t = b^e m + (r mod b^e)`, `m ≥ 1`, is a kernel element at the scale `b^e`
 read on one of the lines `(m, 2 m - 1 + c)`, `c ≤ 2` (`line_eq_kernel`, `kernel_on_line`). Among
 the scales `n, …, n + 3 |L|` two, `i < j`, give the same element and the same `c`
 (`Rule30NoGroupCover.pigeon_le`, `scales_repeat`). The function at the scale `j` is the function at
-the scale `i` read at `b^(j-i) m + q`, so `g m = f (b^i m + (r mod b^i))` satisfies `g m = g (b^p m + q)` with
-`p = j - i ≥ 1`. Iterating, `g m = g (b^(p s) m + Q_s)` with `Q_s` independent of `m`; the
-arguments for two values of `m` differ by a multiple of `b^(p s)`, so for large `s` an eventual
+the scale `i` read at `b^(j-i) m + q`, so `g m = f (b^i m + (r mod b^i))` satisfies
+`g m = g (b^p m + q)` with `p = j - i ≥ 1`. Iterating, `g m = g (b^(p s) m + Q_s)` with `Q_s`
+independent of `m`; the arguments for two values of `m` differ by a multiple of `b^(p s)`, so for large `s` an eventual
 period of `f` gives `g m = g m'` (`const_of_self_similar`). Hence `f` is constant on each residue
 class modulo `b^(n + 3 |L|)` from that time on (`periodic_of_scales`). The left diagonal `D u` has
 the eventual period `2^u` (`Rule30Diagonals.D_periodic`), which gives `left_period_of_kernel`. A
@@ -77,36 +80,6 @@ diagonal `D w` that is black from some time on is then black at the time `B^N`, 
 `(x + 2, C (x + 1) + 2]` (`evBlack_in_window`), so one with `B^(N-K) < w ≤ B^(N - 3 |L|)`
 (`black_window_of_finiteKernel`); the rows `2^n` with `v ∤ n` are the multiples
 `B^(n / v) * 2^(n mod v)`.
-
-For the leading digits, call a kernel element of the scale `B^e` with the time residue `0` an
-element of the level `e` (`Level`). Row `B^e m` has a black cell in the block
-`[B^e q, B^e (q + 1))` exactly when an element of the level `e` is black at `(m, q)`
-(`block_iff_level`). The levels are subsets of `L`, so two of the levels `0, …, 2^|L|` are equal
-(`subset_pigeon`), say `e1 < e2`, and then rows `B^e1 m` and `B^e2 m` have their black cells in the
-same blocks, for every `m` (`scales_same_blocks`). For `m = 2^(n - v e1)` these are the rows `2^n`
-and `2^(n + p)`, `p = v (e2 - e1)`. If `d n` is at least the block length `X`, then `d n / X` is
-the first block `q ≥ 1` with a black cell (`block_of_d`), and the lower bound of
-`Rule30DiagramAutomaticity` gives that for `n ≥ v e1 + E`.
-
-For the periodicity, let `K = v e1`, so `B^e1 = 2^K` and `B^e2 = 2^(K + p)`, and for `n ≥ N` let
-`V n` be the values of the elements of the level at `(2^(n - K), d n / 2^K)`. An element of the
-level `e1` read at `(2^p m, 2^p q + t)` is an element of the level `e2` read at `(m, q)`, and the
-two levels are equal. So `V n` gives the cells of row `2^n` in the block `d n / 2^K` of length
-`2^K` and the cells of row `2^(n + p)` in the block `d n / 2^K` of length `2^(K + p)`
-(`cells_agree`), hence the last `K` digits of `d n`, the last `K + p` digits of `d (n + p)`
-(`mod_eq_of_blocks`), the error `d (n + p) - 2^p d n`, and `V (n + p)` (`split_block`,
-`agree_step`). Along `n0 + j p` the values `V` are subsets of `L`, so two of them are equal, and
-then all later ones repeat (`doubling_error_periodic_of_levels`).
-
-For the recurrence, the error over one step `p` has an eventual period on each of the `p` residue
-classes modulo `p`, and a common multiple `J` of these periods is a period for every large `n`
-(`sameErr_common`, `sameErr_eventually`). The error over `k` steps, `d (n + k p) - 2^(k p) d n`,
-is the sum of `2^(p (k - 1 - i))` times the error over one step at `n + i p`, `i < k`, so it has
-the same period (`sameErr_steps`). For `k` a multiple of `J` and `P = k p` this is
-`d (n + 2 P) - 2^P d (n + P) = d (n + P) - 2^P d n` (`recurrence_of_sameErr`). With `P ≥ E + 2`,
-the bounds `2^(n + P - E) ≤ d (n + P)` and `d n ≤ 2^(n+1)` give `d n < d (n + P)`
-(`d_lt_of_lower`). With both, `d` grows by at least `2^(j P)` from `n + j P` to `n + (j + 1) P`
-(`growth_of_recurrence`), which gives `recurrence_hyp_of_d_hyp`.
 
 **Scope.** This does not prove that the diagram is not `2^v`-automatic, and it proves neither the
 recurrence, the linear time nor `d n + 2^(n-K) < 2^(n+1)` without the finite kernel. The
@@ -128,7 +101,9 @@ namespace Rule30KernelDepthCeiling
 set_option autoImplicit false
 
 open Rule30Diagonals Rule30RightPeriods Rule30LeftUnbounded Rule30DiagramAutomaticity
+open Rule30LeftReset (EvPer)
 open Rule30KernelLineTransfer (D_eq_diagram)
+open Rule30KernelPeriodRecurrence (finiteKernel_right recurrence_of_finiteKernel)
 
 /-! ### A kernel on the lines `j = 2 t - u` -/
 
@@ -511,552 +486,21 @@ theorem not_per_below_cone_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
   obtain ⟨K, hc⟩ := ceiling_of_finiteKernel hv h
   exact ⟨K, fun n hn => ⟨Rule30ConeCube.d n, hc n hn, Rule30ConeCube.not_per_d n⟩⟩
 
-/-! ### The leading binary digits of the doubling depths -/
-
-/-- The pigeonhole principle for subsets of `{0, …, k - 1}`: among `2^k + 1` of them two are
-equal (`Rule30Jen.pigeonhole`). -/
-theorem subset_pigeon (k : Nat) (P : Nat → Nat → Bool) :
-    ∃ e1 e2, e1 < e2 ∧ e2 ≤ 2 ^ k ∧ ∀ i, i < k → P e1 i = P e2 i := by
-  obtain ⟨e1, e2, h12, h2, he⟩ :=
-    Rule30Jen.pigeonhole k (fun e => (List.range k).map (P e)) (fun e => by simp)
-  exact ⟨e1, e2, h12, h2, fun i hi => List.map_inj_left.1 he i (List.mem_range.2 hi)⟩
-
-/-- `g` is an element of the `b`-kernel of `a` at the scale `b^e` with the time residue `0`. -/
-def Level (b : Nat) (a : Nat → Nat → Bool) (e : Nat) (g : Nat → Nat → Bool) : Prop :=
-  ∃ s, s < b ^ e ∧ ∀ m q, a (b ^ e * m) (b ^ e * q + s) = g m q
-
-/-- Row `b^e m` of `a` has a black cell in the block `[b^e q, b^e (q + 1))` exactly when some
-kernel element of the scale `b^e` with the time residue `0` is black at `(m, q)`. -/
-theorem block_iff_level {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
-    {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < b ^ e → s < b ^ e →
-      ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n) (e m q : Nat) :
-    (∃ s, s < b ^ e ∧ a (b ^ e * m) (b ^ e * q + s) = true) ↔
-      ∃ g, g ∈ L ∧ Level b a e g ∧ g m q = true := by
-  constructor
-  · rintro ⟨s, hs, hbl⟩
-    obtain ⟨g, hgL, hg⟩ := hL e 0 s (Nat.pow_pos hb) hs
-    have hg' : ∀ m q, a (b ^ e * m) (b ^ e * q + s) = g m q := fun m q => hg m q
-    exact ⟨g, hgL, ⟨s, hs, hg'⟩, by rw [← hg' m q]; exact hbl⟩
-  · rintro ⟨g, _, ⟨s, hs, hg⟩, hgm⟩
-    exact ⟨s, hs, by rw [hg m q]; exact hgm⟩
-
-/-- **Two scales with the same level.** Among the scales `0, …, 2^|L|` two, `e1 < e2`, have the
-same kernel elements with the time residue `0` in the list `L`. -/
-theorem levels_equal (b : Nat) (a : Nat → Nat → Bool) (L : List (Nat → Nat → Bool)) :
-    ∃ e1 e2, e1 < e2 ∧ e2 ≤ 2 ^ L.length ∧
-      ∀ g, g ∈ L → (Level b a e1 g ↔ Level b a e2 g) := by
-  classical
-  obtain ⟨e1, e2, h12, h2, he⟩ := subset_pigeon L.length
-    (fun e i => decide (∃ g, L[i]? = some g ∧ Level b a e g))
-  have hto : ∀ x y, (∀ i, i < L.length →
-      decide (∃ g, L[i]? = some g ∧ Level b a x g) =
-        decide (∃ g, L[i]? = some g ∧ Level b a y g)) →
-      ∀ g, g ∈ L → Level b a x g → Level b a y g := by
-    intro x y hxy g hgL hlev
-    obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hgL
-    obtain ⟨hil, _⟩ := List.getElem?_eq_some_iff.1 hi
-    have h1 : decide (∃ g, L[i]? = some g ∧ Level b a x g) = true :=
-      decide_eq_true ⟨g, hi, hlev⟩
-    rw [hxy i hil] at h1
-    obtain ⟨g', hg', hlev'⟩ := of_decide_eq_true h1
-    rw [hi] at hg'
-    cases Option.some.inj hg'
-    exact hlev'
-  exact ⟨e1, e2, h12, h2, fun g hg =>
-    ⟨hto e1 e2 he g hg, hto e2 e1 (fun i hi => (he i hi).symm) g hg⟩⟩
-
-/-- Two scales with the same level have the same blocks: for all `m` and `q`, row `b^e1 m` has a
-black cell in the block `q` of length `b^e1` exactly when row `b^e2 m` has one in the block `q` of
-length `b^e2`. -/
-theorem same_blocks_of_levels {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
-    {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < b ^ e → s < b ^ e →
-      ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n) {e1 e2 : Nat}
-    (hlev : ∀ g, g ∈ L → (Level b a e1 g ↔ Level b a e2 g)) (m q : Nat) :
-    (∃ s, s < b ^ e1 ∧ a (b ^ e1 * m) (b ^ e1 * q + s) = true) ↔
-      ∃ s, s < b ^ e2 ∧ a (b ^ e2 * m) (b ^ e2 * q + s) = true := by
-  rw [block_iff_level hb hL, block_iff_level hb hL]
-  constructor
-  · rintro ⟨g, hgL, hl, hgm⟩
-    exact ⟨g, hgL, (hlev g hgL).1 hl, hgm⟩
-  · rintro ⟨g, hgL, hl, hgm⟩
-    exact ⟨g, hgL, (hlev g hgL).2 hl, hgm⟩
-
-/-- **Two scales with the same blocks.** If the list `L` contains the `b`-kernel of `a`, there are
-two scales `e1 < e2 ≤ 2^|L|` such that, for all `m` and `q`, row `b^e1 m` has a black cell in the
-block `q` of length `b^e1` exactly when row `b^e2 m` has one in the block `q` of length `b^e2`. -/
-theorem scales_same_blocks {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
-    {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < b ^ e → s < b ^ e →
-      ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n) :
-    ∃ e1 e2, e1 < e2 ∧ e2 ≤ 2 ^ L.length ∧ ∀ m q,
-      ((∃ s, s < b ^ e1 ∧ a (b ^ e1 * m) (b ^ e1 * q + s) = true) ↔
-        ∃ s, s < b ^ e2 ∧ a (b ^ e2 * m) (b ^ e2 * q + s) = true) := by
-  obtain ⟨e1, e2, h12, h2, hlev⟩ := levels_equal b a L
-  exact ⟨e1, e2, h12, h2, same_blocks_of_levels hb hL hlev⟩
-
-/-- If row `2^n` is row `X m` and `X ≤ d n`, then `d n / X` is the first block `q ≥ 1` of length
-`X` in which that row has a black cell. -/
-theorem block_of_d {n X m : Nat} (hX : 0 < X) (hrow : 2 ^ n = X * m)
-    (hd : X ≤ Rule30ConeCube.d n) :
-    1 ≤ Rule30ConeCube.d n / X ∧
-      (∃ s, s < X ∧ diagram (X * m) (X * (Rule30ConeCube.d n / X) + s) = true) ∧
-      ∀ q, 1 ≤ q → q < Rule30ConeCube.d n / X →
-        ¬ ∃ s, s < X ∧ diagram (X * m) (X * q + s) = true := by
-  obtain ⟨_, hb, hw⟩ := Rule30ConeCube.d_spec n
-  refine ⟨Nat.div_pos hd hX, ⟨Rule30ConeCube.d n % X, Nat.mod_lt _ hX, ?_⟩, ?_⟩
-  · rw [Nat.div_add_mod, ← hrow]
-    rw [Rule30ConeCube.f_eq_R] at hb
-    exact hb
-  · rintro q hq1 hq ⟨s, hs, hbl⟩
-    have h2 : X * (q + 1) ≤ X * (Rule30ConeCube.d n / X) := Nat.mul_le_mul_left _ hq
-    have h4 : X * (Rule30ConeCube.d n / X) ≤ Rule30ConeCube.d n := Nat.mul_div_le _ _
-    rw [Nat.mul_add, Nat.mul_one] at h2
-    have h5 : X * 1 ≤ X * q := Nat.mul_le_mul_left _ hq1
-    rw [Nat.mul_one] at h5
-    have hwh := hw (X * q + s) (by omega) (by omega)
-    rw [← hrow] at hbl
-    rw [Rule30ConeCube.f_eq_R] at hwh
-    have hbl' : R (X * q + s) (2 ^ n) = true := hbl
-    rw [hwh] at hbl'
-    exact absurd hbl' (by decide)
-
-/-- Two predicates that agree have the same first positive witness. -/
-theorem first_unique {P Q : Nat → Prop} (h : ∀ q, P q ↔ Q q) {x y : Nat}
-    (hx1 : 1 ≤ x) (hx : P x) (hxm : ∀ q, 1 ≤ q → q < x → ¬ P q)
-    (hy1 : 1 ≤ y) (hy : Q y) (hym : ∀ q, 1 ≤ q → q < y → ¬ Q q) : x = y := by
-  rcases Nat.lt_trichotomy x y with hlt | heq | hgt
-  · exact absurd ((h x).1 hx) (hym x hx1 hlt)
-  · exact heq
-  · exact absurd ((h y).2 hy) (hxm y hy1 hgt)
-
-/-- The leading digits from two scales with the same blocks: with `K = v e1`, `p = v (e2 - e1)`
-and the lower bound `2^k ≤ d (k + E)`, every `n ≥ K + E` has `2^K ≤ d n`, `2^(K + p) ≤ d (n + p)`
-and `d (n + p) / 2^(K + p) = d n / 2^K`. -/
-theorem leading_digits_of_blocks {v E e1 e2 : Nat}
-    (hE : ∀ k, 2 ^ k ≤ Rule30ConeCube.d (k + E)) (h12 : e1 < e2)
-    (hrep : ∀ m q, ((∃ s, s < (2 ^ v) ^ e1 ∧
-        diagram ((2 ^ v) ^ e1 * m) ((2 ^ v) ^ e1 * q + s) = true) ↔
-      ∃ s, s < (2 ^ v) ^ e2 ∧ diagram ((2 ^ v) ^ e2 * m) ((2 ^ v) ^ e2 * q + s) = true))
-    {n : Nat} (hn : v * e1 + E ≤ n) :
-    2 ^ (v * e1) ≤ Rule30ConeCube.d n ∧
-      2 ^ (v * e1 + v * (e2 - e1)) ≤ Rule30ConeCube.d (n + v * (e2 - e1)) ∧
-      Rule30ConeCube.d (n + v * (e2 - e1)) / 2 ^ (v * e1 + v * (e2 - e1)) =
-        Rule30ConeCube.d n / 2 ^ (v * e1) := by
-  have hA : (2 ^ v) ^ e1 = 2 ^ (v * e1) := (Nat.pow_mul 2 v e1).symm
-  have t0 : e1 + (e2 - e1) = e2 := by omega
-  have hB : (2 ^ v) ^ e2 = 2 ^ (v * e1 + v * (e2 - e1)) := by
-    rw [← Nat.mul_add, t0]
-    exact (Nat.pow_mul 2 v e2).symm
-  rw [hA, hB] at hrep
-  have t1 : v * e1 + (n - v * e1) = n := by omega
-  have t2 : v * e1 + v * (e2 - e1) + (n - v * e1) = n + v * (e2 - e1) := by omega
-  have hrow1 : 2 ^ n = 2 ^ (v * e1) * 2 ^ (n - v * e1) := by rw [← Nat.pow_add, t1]
-  have hrow2 : 2 ^ (n + v * (e2 - e1)) = 2 ^ (v * e1 + v * (e2 - e1)) * 2 ^ (n - v * e1) := by
-    rw [← Nat.pow_add, t2]
-  have hd1 : 2 ^ (v * e1) ≤ Rule30ConeCube.d n := by
-    have h1 := hE (n - E)
-    have t3 : n - E + E = n := by omega
-    rw [t3] at h1
-    exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (by omega)) h1
-  have hd2 : 2 ^ (v * e1 + v * (e2 - e1)) ≤ Rule30ConeCube.d (n + v * (e2 - e1)) := by
-    have h1 := hE (n + v * (e2 - e1) - E)
-    have t3 : n + v * (e2 - e1) - E + E = n + v * (e2 - e1) := by omega
-    rw [t3] at h1
-    exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (by omega)) h1
-  obtain ⟨a1, a2, a3⟩ := block_of_d (Nat.two_pow_pos _) hrow1 hd1
-  obtain ⟨b1, b2, b3⟩ := block_of_d (Nat.two_pow_pos _) hrow2 hd2
-  exact ⟨hd1, hd2,
-    first_unique (fun q => (hrep (2 ^ (n - v * e1)) q).symm) b1 b2 b3 a1 a2 a3⟩
-
-/-- **A finite kernel fixes the leading binary digits of the doubling depths.** If the diagram has
-a finite `2^v`-kernel, `v ≥ 1`, there are `p ≥ 1`, `K` and `N` such that for every `n ≥ N`:
-`2^K ≤ d n`, and `d (n + p)` without its last `K + p` binary digits is `d n` without its last `K`
-binary digits. -/
-theorem leading_digits_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
-    (h : FiniteKernel (2 ^ v) diagram) :
-    ∃ p K N, 1 ≤ p ∧ ∀ n, N ≤ n → 2 ^ K ≤ Rule30ConeCube.d n ∧
-      Rule30ConeCube.d (n + p) / 2 ^ (K + p) = Rule30ConeCube.d n / 2 ^ K := by
-  obtain ⟨E, hE⟩ := two_pow_le_d_of_finiteKernel_two_pow hv h
-  obtain ⟨L, hL⟩ := h
-  obtain ⟨e1, e2, h12, _, hrep⟩ := scales_same_blocks (Nat.two_pow_pos v) hL
-  refine ⟨v * (e2 - e1), v * e1, v * e1 + E, Nat.mul_pos (by omega) (by omega), fun n hn => ?_⟩
-  obtain ⟨a, _, c⟩ := leading_digits_of_blocks hE h12 hrep hn
-  exact ⟨a, c⟩
-
-/-! ### The doubling error is eventually periodic -/
-
-/-- If the kernel elements of the level `e` take the same values at `(m, q)` and at `(m', q')`,
-then rows `b^e m` and `b^e m'` agree on the blocks `q` and `q'` of length `b^e`. -/
-theorem cells_agree {b : Nat} (hb : 0 < b) {a : Nat → Nat → Bool}
-    {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < b ^ e → s < b ^ e →
-      ∃ g ∈ L, ∀ m n, a (b ^ e * m + r) (b ^ e * n + s) = g m n)
-    {e m q m' q' : Nat}
-    (hag : ∀ g, g ∈ L → Level b a e g → g m q = g m' q') (s : Nat) (hs : s < b ^ e) :
-    a (b ^ e * m) (b ^ e * q + s) = a (b ^ e * m') (b ^ e * q' + s) := by
-  obtain ⟨g, hgL, hg⟩ := hL e 0 s (Nat.pow_pos hb) hs
-  have hg' : ∀ m q, a (b ^ e * m) (b ^ e * q + s) = g m q := fun m q => hg m q
-  rw [hg', hg']
-  exact hag g hgL ⟨s, hs, hg'⟩
-
-/-- One half of `mod_eq_of_blocks`. -/
-theorem mod_le_of_blocks {n n' X m m' : Nat} (hX : 0 < X) (hrow : 2 ^ n = X * m)
-    (hrow' : 2 ^ n' = X * m') (hd' : X ≤ Rule30ConeCube.d n')
-    (hag : ∀ s, s < X → diagram (X * m) (X * (Rule30ConeCube.d n / X) + s) =
-      diagram (X * m') (X * (Rule30ConeCube.d n' / X) + s)) :
-    Rule30ConeCube.d n' % X ≤ Rule30ConeCube.d n % X := by
-  obtain ⟨_, hb, _⟩ := Rule30ConeCube.d_spec n
-  rw [Rule30ConeCube.f_eq_R] at hb
-  have hb1 : diagram (X * m) (X * (Rule30ConeCube.d n / X) + Rule30ConeCube.d n % X) = true := by
-    rw [Nat.div_add_mod, ← hrow]
-    exact hb
-  rw [hag _ (Nat.mod_lt _ hX), ← hrow'] at hb1
-  have h5 : X * 1 ≤ X * (Rule30ConeCube.d n' / X) := Nat.mul_le_mul_left X (Nat.div_pos hd' hX)
-  rw [Nat.mul_one] at h5
-  have hle := d_le_of_black_row (Nat.le_trans (Nat.le_trans hX h5) (Nat.le_add_right _ _)) hb1
-  have h6 := Nat.div_add_mod (Rule30ConeCube.d n') X
-  omega
-
-/-- If rows `2^n = X m` and `2^n' = X m'` agree on their first blocks `q ≥ 1` with a black cell,
-then `d n` and `d n'` have the same remainder modulo the block length `X`. -/
-theorem mod_eq_of_blocks {n n' X m m' : Nat} (hX : 0 < X) (hrow : 2 ^ n = X * m)
-    (hrow' : 2 ^ n' = X * m') (hd : X ≤ Rule30ConeCube.d n) (hd' : X ≤ Rule30ConeCube.d n')
-    (hag : ∀ s, s < X → diagram (X * m) (X * (Rule30ConeCube.d n / X) + s) =
-      diagram (X * m') (X * (Rule30ConeCube.d n' / X) + s)) :
-    Rule30ConeCube.d n % X = Rule30ConeCube.d n' % X :=
-  Nat.le_antisymm (mod_le_of_blocks hX hrow' hrow hd (fun s hs => (hag s hs).symm))
-    (mod_le_of_blocks hX hrow hrow' hd' hag)
-
-/-- A cell of the block `D / X` of length `X` lies in the block `D / (X Y)` of length `X Y`. -/
-theorem split_block {D X Y s : Nat} (hX : 0 < X) (hY : 0 < Y) (hs : s < X) :
-    X * (D / X) + s = X * Y * (D / (X * Y)) + (X * (D % (X * Y) / X) + s) ∧
-      X * (D % (X * Y) / X) + s < X * Y := by
-  have h1 := Nat.div_add_mod D (X * Y)
-  have h2 : D / X = Y * (D / (X * Y)) + D % (X * Y) / X := by
-    calc D / X = (X * (Y * (D / (X * Y))) + D % (X * Y)) / X := by
-          rw [← Nat.mul_assoc, h1]
-      _ = Y * (D / (X * Y)) + D % (X * Y) / X := Nat.mul_add_div hX _ _
-  have ht : D % (X * Y) / X < Y := Nat.div_lt_of_lt_mul (Nat.mod_lt _ (Nat.mul_pos hX hY))
-  have h3 : X * (D % (X * Y) / X + 1) ≤ X * Y := Nat.mul_le_mul_left X ht
-  rw [Nat.mul_add, Nat.mul_one] at h3
-  refine ⟨?_, by omega⟩
-  rw [h2, Nat.mul_add, Nat.mul_assoc, Nat.add_assoc]
-
-/-- **One step.** Let the levels `e1 < e2` be equal, `B^e1 = 2^K`, `B^e2 = 2^(K + p)`, and let rows
-`2^n` and `2^n'` have their leading digits fixed as in `leading_digits_of_blocks`. If every element
-of the level takes the same value at `(2^(n - K), d n / 2^K)` and at `(2^(n' - K), d n' / 2^K)`,
-then `d (n + p) - 2^p d n = d (n' + p) - 2^p d n'`, and the same agreement holds for `n + p` and
-`n' + p`. -/
-theorem agree_step {v : Nat} {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < (2 ^ v) ^ e → s < (2 ^ v) ^ e →
-      ∃ g ∈ L, ∀ m n, diagram ((2 ^ v) ^ e * m + r) ((2 ^ v) ^ e * n + s) = g m n)
-    {e1 e2 K p : Nat} (hK : (2 ^ v) ^ e1 = 2 ^ K) (hKp : (2 ^ v) ^ e2 = 2 ^ K * 2 ^ p)
-    (hlev : ∀ g, g ∈ L → Level (2 ^ v) diagram e2 g → Level (2 ^ v) diagram e1 g)
-    {n n' : Nat} (hn : K ≤ n) (hn' : K ≤ n')
-    (hd1 : 2 ^ K ≤ Rule30ConeCube.d n) (hd1' : 2 ^ K ≤ Rule30ConeCube.d n')
-    (hd2 : 2 ^ K * 2 ^ p ≤ Rule30ConeCube.d (n + p))
-    (hd2' : 2 ^ K * 2 ^ p ≤ Rule30ConeCube.d (n' + p))
-    (hq : Rule30ConeCube.d (n + p) / (2 ^ K * 2 ^ p) = Rule30ConeCube.d n / 2 ^ K)
-    (hq' : Rule30ConeCube.d (n' + p) / (2 ^ K * 2 ^ p) = Rule30ConeCube.d n' / 2 ^ K)
-    (hag : ∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-      g (2 ^ (n - K)) (Rule30ConeCube.d n / 2 ^ K) =
-        g (2 ^ (n' - K)) (Rule30ConeCube.d n' / 2 ^ K)) :
-    (Rule30ConeCube.d (n + p) + 2 ^ p * Rule30ConeCube.d n' =
-        Rule30ConeCube.d (n' + p) + 2 ^ p * Rule30ConeCube.d n) ∧
-      ∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-        g (2 ^ (n + p - K)) (Rule30ConeCube.d (n + p) / 2 ^ K) =
-          g (2 ^ (n' + p - K)) (Rule30ConeCube.d (n' + p) / 2 ^ K) := by
-  have hB : 0 < 2 ^ v := Nat.two_pow_pos v
-  have hX : 0 < 2 ^ K := Nat.two_pow_pos K
-  have hY : 0 < 2 ^ p := Nat.two_pow_pos p
-  have hXY : 0 < 2 ^ K * 2 ^ p := Nat.mul_pos hX hY
-  have t1 : K + (n - K) = n := by omega
-  have t1' : K + (n' - K) = n' := by omega
-  have hrow1 : 2 ^ n = 2 ^ K * 2 ^ (n - K) := by rw [← Nat.pow_add, t1]
-  have hrow1' : 2 ^ n' = 2 ^ K * 2 ^ (n' - K) := by rw [← Nat.pow_add, t1']
-  have t2 : K + p + (n - K) = n + p := by omega
-  have t2' : K + p + (n' - K) = n' + p := by omega
-  have hrow2 : 2 ^ (n + p) = 2 ^ K * 2 ^ p * 2 ^ (n - K) := by
-    rw [← Nat.pow_add, ← Nat.pow_add, t2]
-  have hrow2' : 2 ^ (n' + p) = 2 ^ K * 2 ^ p * 2 ^ (n' - K) := by
-    rw [← Nat.pow_add, ← Nat.pow_add, t2']
-  have c1 : ∀ s, s < 2 ^ K →
-      diagram (2 ^ K * 2 ^ (n - K)) (2 ^ K * (Rule30ConeCube.d n / 2 ^ K) + s) =
-        diagram (2 ^ K * 2 ^ (n' - K)) (2 ^ K * (Rule30ConeCube.d n' / 2 ^ K) + s) := by
-    have h := cells_agree hB hL (e := e1) (m := 2 ^ (n - K)) (q := Rule30ConeCube.d n / 2 ^ K)
-      (m' := 2 ^ (n' - K)) (q' := Rule30ConeCube.d n' / 2 ^ K) hag
-    rwa [hK] at h
-  have c2 : ∀ s, s < 2 ^ K * 2 ^ p →
-      diagram (2 ^ K * 2 ^ p * 2 ^ (n - K))
-          (2 ^ K * 2 ^ p * (Rule30ConeCube.d n / 2 ^ K) + s) =
-        diagram (2 ^ K * 2 ^ p * 2 ^ (n' - K))
-          (2 ^ K * 2 ^ p * (Rule30ConeCube.d n' / 2 ^ K) + s) := by
-    have h := cells_agree hB hL (e := e2) (m := 2 ^ (n - K)) (q := Rule30ConeCube.d n / 2 ^ K)
-      (m' := 2 ^ (n' - K)) (q' := Rule30ConeCube.d n' / 2 ^ K)
-      (fun g hg hl => hag g hg (hlev g hg hl))
-    rwa [hKp] at h
-  have m1 : Rule30ConeCube.d n % 2 ^ K = Rule30ConeCube.d n' % 2 ^ K :=
-    mod_eq_of_blocks hX hrow1 hrow1' hd1 hd1' c1
-  have m2 : Rule30ConeCube.d (n + p) % (2 ^ K * 2 ^ p) =
-      Rule30ConeCube.d (n' + p) % (2 ^ K * 2 ^ p) :=
-    mod_eq_of_blocks hXY hrow2 hrow2' hd2 hd2' (by rw [hq, hq']; exact c2)
-  refine ⟨?_, fun g _ hl => ?_⟩
-  · have a1 := Nat.div_add_mod (Rule30ConeCube.d n) (2 ^ K)
-    have a1' := Nat.div_add_mod (Rule30ConeCube.d n') (2 ^ K)
-    have a2 := Nat.div_add_mod (Rule30ConeCube.d (n + p)) (2 ^ K * 2 ^ p)
-    have a2' := Nat.div_add_mod (Rule30ConeCube.d (n' + p)) (2 ^ K * 2 ^ p)
-    rw [hq] at a2
-    rw [hq'] at a2'
-    rw [m1] at a1
-    rw [m2] at a2
-    have tz : ∀ z, 2 ^ K * 2 ^ p * z = 2 ^ p * (2 ^ K * z) := fun z => by
-      rw [Nat.mul_comm (2 ^ K) (2 ^ p), Nat.mul_assoc]
-    have b1 : 2 ^ p * Rule30ConeCube.d n =
-        2 ^ p * (2 ^ K * (Rule30ConeCube.d n / 2 ^ K)) +
-          2 ^ p * (Rule30ConeCube.d n' % 2 ^ K) := by
-      rw [← Nat.mul_add, a1]
-    have b1' : 2 ^ p * Rule30ConeCube.d n' =
-        2 ^ p * (2 ^ K * (Rule30ConeCube.d n' / 2 ^ K)) +
-          2 ^ p * (Rule30ConeCube.d n' % 2 ^ K) := by
-      rw [← Nat.mul_add, a1']
-    rw [tz] at a2 a2'
-    omega
-  · obtain ⟨s, hs, hg⟩ := hl
-    rw [hK] at hs hg
-    have r1 : 2 ^ K * 2 ^ (n + p - K) = 2 ^ K * 2 ^ p * 2 ^ (n - K) := by
-      have t : K + (n + p - K) = K + p + (n - K) := by omega
-      rw [← Nat.pow_add, ← Nat.pow_add, ← Nat.pow_add, t]
-    have r1' : 2 ^ K * 2 ^ (n' + p - K) = 2 ^ K * 2 ^ p * 2 ^ (n' - K) := by
-      have t : K + (n' + p - K) = K + p + (n' - K) := by omega
-      rw [← Nat.pow_add, ← Nat.pow_add, ← Nat.pow_add, t]
-    obtain ⟨sp1, _⟩ := split_block (D := Rule30ConeCube.d (n + p)) hX hY hs
-    obtain ⟨sp1', sp2'⟩ := split_block (D := Rule30ConeCube.d (n' + p)) hX hY hs
-    rw [← hg, ← hg, r1, r1', sp1, sp1', hq, hq', m2]
-    exact c2 _ sp2'
-
-/-- The periodicity of the doubling error from two equal levels: the values of the elements of the
-level at `(2^(n - K), d n / 2^K)`, `n = n0 + j p`, repeat for two `j1 < j2` (`subset_pigeon`), and
-`agree_step` carries the repetition to all later `j`. -/
-theorem doubling_error_periodic_of_levels {v : Nat} {L : List (Nat → Nat → Bool)}
-    (hL : ∀ e r s, r < (2 ^ v) ^ e → s < (2 ^ v) ^ e →
-      ∃ g ∈ L, ∀ m n, diagram ((2 ^ v) ^ e * m + r) ((2 ^ v) ^ e * n + s) = g m n)
-    {e1 e2 K p N : Nat} (hK : (2 ^ v) ^ e1 = 2 ^ K) (hKp : (2 ^ v) ^ e2 = 2 ^ K * 2 ^ p)
-    (hlev : ∀ g, g ∈ L → Level (2 ^ v) diagram e2 g → Level (2 ^ v) diagram e1 g)
-    (hKN : K ≤ N)
-    (core : ∀ n, N ≤ n → 2 ^ K ≤ Rule30ConeCube.d n ∧ 2 ^ K * 2 ^ p ≤ Rule30ConeCube.d (n + p) ∧
-      Rule30ConeCube.d (n + p) / (2 ^ K * 2 ^ p) = Rule30ConeCube.d n / 2 ^ K)
-    {n0 : Nat} (hn0 : N ≤ n0) :
-    ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j2 * p + i * p) =
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) +
-          2 ^ p * Rule30ConeCube.d (n0 + j1 * p + i * p) := by
-  classical
-  have stp : ∀ n n', N ≤ n → N ≤ n' →
-      (∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-        g (2 ^ (n - K)) (Rule30ConeCube.d n / 2 ^ K) =
-          g (2 ^ (n' - K)) (Rule30ConeCube.d n' / 2 ^ K)) →
-      (Rule30ConeCube.d (n + p) + 2 ^ p * Rule30ConeCube.d n' =
-          Rule30ConeCube.d (n' + p) + 2 ^ p * Rule30ConeCube.d n) ∧
-        ∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-          g (2 ^ (n + p - K)) (Rule30ConeCube.d (n + p) / 2 ^ K) =
-            g (2 ^ (n' + p - K)) (Rule30ConeCube.d (n' + p) / 2 ^ K) := by
-    intro n n' hn hn' hag
-    obtain ⟨a1, a2, a3⟩ := core n hn
-    obtain ⟨b1, b2, b3⟩ := core n' hn'
-    exact agree_step hL hK hKp hlev (by omega) (by omega) a1 b1 a2 b2 a3 b3 hag
-  obtain ⟨j1, j2, hj, _, he⟩ := subset_pigeon L.length (fun j i => decide (∃ g, L[i]? = some g ∧
-    Level (2 ^ v) diagram e1 g ∧
-      g (2 ^ (n0 + j * p - K)) (Rule30ConeCube.d (n0 + j * p) / 2 ^ K) = true))
-  have hag0 : ∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-      g (2 ^ (n0 + j1 * p - K)) (Rule30ConeCube.d (n0 + j1 * p) / 2 ^ K) =
-        g (2 ^ (n0 + j2 * p - K)) (Rule30ConeCube.d (n0 + j2 * p) / 2 ^ K) := by
-    intro g hgL hlv
-    obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hgL
-    obtain ⟨hil, _⟩ := List.getElem?_eq_some_iff.1 hi
-    have hiff := decide_eq_decide.1 (he i hil)
-    cases hx : g (2 ^ (n0 + j1 * p - K)) (Rule30ConeCube.d (n0 + j1 * p) / 2 ^ K) with
-    | true =>
-      obtain ⟨g', hg', _, ht⟩ := hiff.1 ⟨g, hi, hlv, hx⟩
-      rw [hi] at hg'
-      cases Option.some.inj hg'
-      exact ht.symm
-    | false =>
-      cases hy : g (2 ^ (n0 + j2 * p - K)) (Rule30ConeCube.d (n0 + j2 * p) / 2 ^ K) with
-      | false => rfl
-      | true =>
-        obtain ⟨g', hg', _, ht⟩ := hiff.2 ⟨g, hi, hlv, hy⟩
-        rw [hi] at hg'
-        cases Option.some.inj hg'
-        rw [hx] at ht
-        exact absurd ht (by decide)
-  have hall : ∀ i, ∀ g, g ∈ L → Level (2 ^ v) diagram e1 g →
-      g (2 ^ (n0 + j1 * p + i * p - K)) (Rule30ConeCube.d (n0 + j1 * p + i * p) / 2 ^ K) =
-        g (2 ^ (n0 + j2 * p + i * p - K)) (Rule30ConeCube.d (n0 + j2 * p + i * p) / 2 ^ K) := by
-    intro i
-    induction i with
-    | zero =>
-      rw [Nat.zero_mul, Nat.add_zero, Nat.add_zero]
-      exact hag0
-    | succ i ih =>
-      have e1' : n0 + j1 * p + (i + 1) * p = n0 + j1 * p + i * p + p := by
-        rw [Nat.add_mul, Nat.one_mul]; omega
-      have e2' : n0 + j2 * p + (i + 1) * p = n0 + j2 * p + i * p + p := by
-        rw [Nat.add_mul, Nat.one_mul]; omega
-      rw [e1', e2']
-      exact (stp _ _ (by omega) (by omega) ih).2
-  exact ⟨j1, j2, hj, fun i => (stp _ _ (by omega) (by omega) (hall i)).1⟩
-
-/-- **A finite kernel makes the doubling error eventually periodic.** If the diagram has a finite
-`2^v`-kernel, `v ≥ 1`, there are `p ≥ 1` and `N` such that for every `n0 ≥ N` there are `j1 < j2`
-with `d (n + p) - 2^p d n = d (n' + p) - 2^p d n'` for `n = n0 + (j1 + i) p`,
-`n' = n0 + (j2 + i) p` and every `i`: along `n0 + j p` the error `d (n + p) - 2^p d n` is periodic
-in `j` from `j1` on, with the period `j2 - j1`. -/
-theorem doubling_error_periodic_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
-    (h : FiniteKernel (2 ^ v) diagram) :
-    ∃ p N, 1 ≤ p ∧ ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      Rule30ConeCube.d (n0 + j1 * p + i * p + p) + 2 ^ p * Rule30ConeCube.d (n0 + j2 * p + i * p) =
-        Rule30ConeCube.d (n0 + j2 * p + i * p + p) +
-          2 ^ p * Rule30ConeCube.d (n0 + j1 * p + i * p) := by
-  obtain ⟨E, hE⟩ := two_pow_le_d_of_finiteKernel_two_pow hv h
-  obtain ⟨L, hL⟩ := h
-  obtain ⟨e1, e2, h12, _, hlev⟩ := levels_equal (2 ^ v) diagram L
-  have hrep := same_blocks_of_levels (Nat.two_pow_pos v) hL hlev
-  have hK : (2 ^ v) ^ e1 = 2 ^ (v * e1) := (Nat.pow_mul 2 v e1).symm
-  have t0 : e1 + (e2 - e1) = e2 := by omega
-  have hKp : (2 ^ v) ^ e2 = 2 ^ (v * e1) * 2 ^ (v * (e2 - e1)) := by
-    rw [← Nat.pow_add, ← Nat.mul_add, t0]
-    exact (Nat.pow_mul 2 v e2).symm
-  have core : ∀ n, v * e1 + E ≤ n → 2 ^ (v * e1) ≤ Rule30ConeCube.d n ∧
-      2 ^ (v * e1) * 2 ^ (v * (e2 - e1)) ≤ Rule30ConeCube.d (n + v * (e2 - e1)) ∧
-      Rule30ConeCube.d (n + v * (e2 - e1)) / (2 ^ (v * e1) * 2 ^ (v * (e2 - e1))) =
-        Rule30ConeCube.d n / 2 ^ (v * e1) := by
-    intro n hn
-    have h3 := leading_digits_of_blocks hE h12 hrep hn
-    rwa [Nat.pow_add] at h3
-  exact ⟨v * (e2 - e1), v * e1 + E, Nat.mul_pos (by omega) (by omega), fun n0 hn0 =>
-    doubling_error_periodic_of_levels hL hK hKp (fun g hg hl => (hlev g hg).2 hl)
-      (Nat.le_add_right _ _) core hn0⟩
-
 /-! ### One recurrence for the doubling depths -/
 
-/-- The error `D (n + q) - 2^q D n` takes the same value at `n = a` and at `n = b`, stated without
-subtraction. -/
-def SameErr (D : Nat → Nat) (q a b : Nat) : Prop :=
-  D (a + q) + 2 ^ q * D b = D (b + q) + 2 ^ q * D a
-
-theorem sameErr_trans {D : Nat → Nat} {q a b c : Nat} (h1 : SameErr D q a b)
-    (h2 : SameErr D q b c) : SameErr D q a c := by
-  unfold SameErr at *
-  omega
-
-/-- A period `q` of the error along `x + i p`, `i ≥ T`, is repeated. -/
-theorem sameErr_mul {D : Nat → Nat} {p x q T : Nat}
-    (h : ∀ i, T ≤ i → SameErr D p (x + i * p) (x + (i + q) * p)) :
-    ∀ m i, T ≤ i → SameErr D p (x + i * p) (x + (i + m * q) * p)
-  | 0, i, _ => by
-    rw [Nat.zero_mul, Nat.add_zero]
-    unfold SameErr
-    rfl
-  | m + 1, i, hi => by
-    have h1 := sameErr_mul h m i hi
-    have h2 := h (i + m * q) (Nat.le_trans hi (Nat.le_add_right _ _))
-    rw [Nat.succ_mul, ← Nat.add_assoc]
-    exact sameErr_trans h1 h2
-
-/-- The periods of the error on the first `k` residue classes modulo `p` have a common
-multiple. -/
-theorem sameErr_common {D : Nat → Nat} {p N : Nat}
-    (h : ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      SameErr D p (n0 + j1 * p + i * p) (n0 + j2 * p + i * p)) :
-    ∀ k, ∃ J T, 1 ≤ J ∧ ∀ r, r < k → ∀ i, T ≤ i →
-      SameErr D p (N + r + i * p) (N + r + (i + J) * p)
-  | 0 => ⟨1, 0, Nat.le_refl 1, fun r hr => absurd hr (Nat.not_lt_zero r)⟩
-  | k + 1 => by
-    obtain ⟨J, T, hJ, hk⟩ := sameErr_common h k
-    obtain ⟨j1, j2, hj, hi⟩ := h (N + k) (Nat.le_add_right N k)
-    have hq : ∀ i, j1 ≤ i → SameErr D p (N + k + i * p) (N + k + (i + (j2 - j1)) * p) := by
-      intro i hi1
-      have e := hi (i - j1)
-      have a1 : j1 + (i - j1) = i := by omega
-      have a2 : j2 + (i - j1) = i + (j2 - j1) := by omega
-      have e1 : N + k + j1 * p + (i - j1) * p = N + k + i * p := by
-        rw [Nat.add_assoc, ← Nat.add_mul, a1]
-      have e2 : N + k + j2 * p + (i - j1) * p = N + k + (i + (j2 - j1)) * p := by
-        rw [Nat.add_assoc, ← Nat.add_mul, a2]
-      rwa [e1, e2] at e
-    refine ⟨J * (j2 - j1), max T j1, Nat.mul_pos hJ (by omega), fun r hr i hi2 => ?_⟩
-    have hT : T ≤ i := Nat.le_trans (Nat.le_max_left T j1) hi2
-    have hj1 : j1 ≤ i := Nat.le_trans (Nat.le_max_right T j1) hi2
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hr with hlt | heq
-    · have h1 := sameErr_mul (hk r hlt) (j2 - j1) i hT
-      rwa [Nat.mul_comm (j2 - j1) J] at h1
-    · rw [heq]
-      exact sameErr_mul hq J i hj1
-
-/-- From some `M` on, the error over one step `p` has the period `c J p` for every `c`. -/
-theorem sameErr_eventually {D : Nat → Nat} {p N : Nat} (hp : 1 ≤ p)
-    (h : ∀ n0, N ≤ n0 → ∃ j1 j2, j1 < j2 ∧ ∀ i,
-      SameErr D p (n0 + j1 * p + i * p) (n0 + j2 * p + i * p)) :
-    ∃ J M, 1 ≤ J ∧ ∀ c n, M ≤ n → SameErr D p n (n + c * J * p) := by
-  obtain ⟨J, T, hJ, hk⟩ := sameErr_common h p
-  refine ⟨J, N + T * p, hJ, fun c n hn => ?_⟩
-  have hr : (n - N) % p < p := Nat.mod_lt _ hp
-  have hi : T ≤ (n - N) / p := (Nat.le_div_iff_mul_le hp).2 (by omega)
-  have hdm := Nat.div_add_mod (n - N) p
-  have e1 : N + (n - N) % p + (n - N) / p * p = n := by
-    rw [Nat.mul_comm ((n - N) / p) p]
-    omega
-  have key := sameErr_mul (hk _ hr) c _ hi
-  rw [Nat.add_mul, ← Nat.add_assoc, e1] at key
-  exact key
-
-/-- One step of the induction over the number of steps. -/
-theorem sameErr_step {A B x1 x2 y1 y2 da db : Nat} (h1 : y1 + A * x2 = y2 + A * x1)
-    (h2 : x1 + B * db = x2 + B * da) : y1 + B * A * db = y2 + B * A * da := by
-  have h3 : A * x1 + A * (B * db) = A * x2 + A * (B * da) := by
-    rw [← Nat.mul_add, ← Nat.mul_add, h2]
-  have e1 : B * A * db = A * (B * db) := by rw [Nat.mul_comm B A, Nat.mul_assoc]
-  have e2 : B * A * da = A * (B * da) := by rw [Nat.mul_comm B A, Nat.mul_assoc]
-  omega
-
-/-- A period `Q` of the error over one step `p` is a period of the error over `k` steps: the
-error `D (n + k p) - 2^(k p) D n` is the sum of `2^(p (k - 1 - i))` times the error over one step
-at `n + i p`, `i < k`. -/
-theorem sameErr_steps {D : Nat → Nat} {p Q M : Nat}
-    (h : ∀ n, M ≤ n → SameErr D p n (n + Q)) :
-    ∀ k n, M ≤ n → SameErr D (k * p) n (n + Q)
-  | 0, n, _ => by
-    unfold SameErr
-    rw [Nat.zero_mul, Nat.pow_zero, Nat.one_mul, Nat.one_mul]
-    exact Nat.add_comm _ _
-  | k + 1, n, hn => by
-    have h1 := h (n + k * p) (Nat.le_trans hn (Nat.le_add_right _ _))
-    have h2 := sameErr_steps h k n hn
-    unfold SameErr at h1 h2 ⊢
-    have e1 : n + k * p + Q = n + Q + k * p := by omega
-    rw [e1] at h1
-    rw [Nat.succ_mul k p, Nat.pow_add, ← Nat.add_assoc, ← Nat.add_assoc]
-    exact sameErr_step h1 h2
-
-/-- The recurrence is the period `P` of the error over `P` steps. -/
-theorem recurrence_of_sameErr {D : Nat → Nat} {P n : Nat} (h : SameErr D P n (n + P)) :
-    D (n + 2 * P) + 2 ^ P * D n = (2 ^ P + 1) * D (n + P) := by
-  unfold SameErr at h
-  rw [Nat.two_mul, ← Nat.add_assoc, Nat.add_mul, Nat.one_mul]
-  omega
-
-/-- The lower bound `2^k ≤ d (k + E)` and the light cone give `d n < d (n + P)` for
-`P ≥ E + 2`. -/
-theorem d_lt_of_lower {E P : Nat} (hE : ∀ k, 2 ^ k ≤ Rule30ConeCube.d (k + E))
-    (hP : E + 2 ≤ P) (n : Nat) : Rule30ConeCube.d n < Rule30ConeCube.d (n + P) := by
-  have h1 := (Rule30ConeCube.d_bounds n).2
-  have h2 := hE (n + P - E)
-  have e : n + P - E + E = n + P := by omega
-  rw [e] at h2
-  have h3 : 2 ^ (n + 1) < 2 ^ (n + P - E) := Nat.pow_lt_pow_right (by decide) (by omega)
-  exact Nat.lt_of_le_of_lt h1 (Nat.lt_of_lt_of_le h3 h2)
+/-- `d n` is the number of right diagonals `R 0, R 1, …` up to the first one without the eventual
+period `2^n`. -/
+theorem lt_d_iff (n i : Nat) :
+    i < Rule30ConeCube.d n ↔ ∀ i', i' ≤ i → EvPer (R i') (2 ^ n) := by
+  constructor
+  · exact fun hi i' h' => ⟨0, fun t _ => per_mono_le (by omega) (Rule30ConeCube.per_below_d n) t⟩
+  · intro h
+    refine Nat.lt_of_not_le fun hle => Rule30ConeCube.not_per_d n fun t => ?_
+    obtain ⟨T, hT⟩ := h _ hle
+    have hp := (per_R_periodic (Rule30ConeCube.d n)).mul T
+    have e := hT (t + T * 2 ^ Rule30ConeCube.d n)
+      (Nat.le_trans (Nat.le_mul_of_pos_right T (Nat.two_pow_pos _)) (Nat.le_add_left _ _))
+    rwa [Nat.add_right_comm, hp, hp] at e
 
 /-- **A finite kernel gives the doubling depths one linear recurrence.** If the diagram has a
 finite `2^v`-kernel, `v ≥ 1`, there are `P ≥ 1` and `N` such that for every `n ≥ N`:
@@ -1067,15 +511,10 @@ theorem doubling_recurrence_of_finiteKernel {v : Nat} (hv : 1 ≤ v)
     ∃ P N, 1 ≤ P ∧ ∀ n, N ≤ n →
       Rule30ConeCube.d (n + 2 * P) + 2 ^ P * Rule30ConeCube.d n =
         (2 ^ P + 1) * Rule30ConeCube.d (n + P) ∧
-      Rule30ConeCube.d n < Rule30ConeCube.d (n + P) := by
-  obtain ⟨E, hE⟩ := two_pow_le_d_of_finiteKernel_two_pow hv h
-  obtain ⟨p, N, hp, hper⟩ := doubling_error_periodic_of_finiteKernel hv h
-  obtain ⟨J, M, hJ, hM⟩ := sameErr_eventually (D := Rule30ConeCube.d) hp hper
-  have hP := sameErr_steps (hM (E + 2)) ((E + 2) * J)
-  have hge : E + 2 ≤ (E + 2) * J * p :=
-    Nat.le_trans (Nat.le_mul_of_pos_right (E + 2) hJ) (Nat.le_mul_of_pos_right _ hp)
-  exact ⟨(E + 2) * J * p, M, by omega, fun n hn =>
-    ⟨recurrence_of_sameErr (hP n hn), d_lt_of_lower hE hge n⟩⟩
+      Rule30ConeCube.d n < Rule30ConeCube.d (n + P) :=
+  recurrence_of_finiteKernel hv (finiteKernel_right h) (q := 1)
+    (fun i => by rw [Nat.one_mul]; exact ⟨0, fun t _ => R_periodic i t⟩)
+    (fun n i => by rw [Nat.one_mul]; exact lt_d_iff n i)
 
 /-- The same for an automaton in a base `2^v`. -/
 theorem doubling_recurrence_of_isAutomatic2D {v : Nat} (hv : 1 ≤ v)
