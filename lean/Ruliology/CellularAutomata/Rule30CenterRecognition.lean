@@ -1,6 +1,6 @@
 module
 
-public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30QuadraticLeftPermutive
 
 /-!
 # Recognizing Rule 30 from the center column
@@ -17,37 +17,45 @@ bit to the infinite automaton, even for a nonquiescent white background.
 The two samples also determine the entire diagram up to one reflection,
 so Jen's uniqueness theorem applies to the unknown rule.
 
-The numbering and evolution follow Rule30Equivalents.Symmetry. We use
-core Lean to stay independent of the Mathlib-based equivalences library.
+Evolution and the seed come from Rule30QuadraticLeftPermutive. The only
+chronologically ordered pair that works through step 26 is (20, 26).
 -/
 
 @[expose] public section
 
 namespace Ruliology.CellularAutomata.Rule30CenterRecognition
 
+open Ruliology.CellularAutomata.Rule30QuadraticLeftPermutive (evolve singleSeed)
+
+/-- The output bit of an elementary rule in Wolfram neighborhood order. -/
 def ruleBit (r : Nat) (l c b : Bool) : Bool :=
   r.testBit (4 * l.toNat + 2 * c.toNat + b.toNat)
 
-def evolve (r : Nat) (seed : Int → Bool) : Nat → Int → Bool
-  | 0, x => seed x
-  | t + 1, x => ruleBit r (evolve r seed t (x - 1)) (evolve r seed t x)
-      (evolve r seed t (x + 1))
+/-- Center of rule `r` after `t` steps from one black cell on white. -/
+def center (r t : Nat) := evolve (ruleBit r) singleSeed t 0
 
-def blackSeed (x : Int) : Bool := decide (x = 0)
-
-def center (r t : Nat) := evolve r blackSeed t 0
-
-theorem mirror (t : Nat) (x : Int) :
-    evolve 86 blackSeed t x = evolve 30 blackSeed t (-x) := by
+/-- Reflecting both the local rule and the seed reflects the whole evolution. -/
+theorem mirror (f : Bool → Bool → Bool → Bool) (s : Int → Bool) (t : Nat) (x : Int) :
+    evolve (fun l c r => f r c l) (fun i => s (-i)) t x = evolve f s t (-x) := by
   induction t generalizing x with
-  | zero => simp [evolve, blackSeed]
+  | zero => rfl
   | succ t ih =>
-    have swap (l c b : Bool) : ruleBit 86 l c b = ruleBit 30 b c l := by
-      cases l <;> cases c <;> cases b <;> decide
-    simp only [evolve, ih, swap, show -(x-1) = -x+1 by omega, show -(x+1) = -x-1 by omega]
+    simp only [evolve, ih, show -(x-1) = -x+1 by omega, show -(x+1) = -x-1 by omega]
 
+/-- Rule 86 on the single seed reflects Rule 30 about the origin. -/
+theorem mirror_86 (t : Nat) (x : Int) :
+    evolve (ruleBit 86) singleSeed t x = evolve (ruleBit 30) singleSeed t (-x) := by
+  have swap : ruleBit 86 = fun l c r => ruleBit 30 r c l := by
+    funext l c r
+    cases l <;> cases c <;> cases r <;> decide
+  have symm : (fun i => singleSeed (-i)) = singleSeed := by
+    funext i
+    simp [singleSeed]
+  rw [swap, ← mirror, symm]
+
+/-- Reflection fixes the center at every time. -/
 theorem mirror_center (t : Nat) : center 86 t = center 30 t := by
-  simpa only [center, Int.neg_zero] using mirror t 0
+  simpa only [center, Int.neg_zero] using mirror_86 t 0
 
 /-! ## A packed evaluator with a shrinking interval of valid bits
 
@@ -83,10 +91,10 @@ private theorem tick_bit (r w i : Nat) (h : i < 53) :
   cases w.testBit i <;> cases w.testBit (1+i) <;> cases w.testBit (2+i) <;> rfl
 
 private theorem correct (r t i : Nat) (h : i + 2*t < 53) :
-    (packed r t).testBit i = evolve r blackSeed t ((i : Int) + t - 26) := by
+    (packed r t).testBit i = evolve (ruleBit r) singleSeed t ((i : Int) + t - 26) := by
   induction t generalizing i with
   | zero =>
-    rw [packed, Nat.testBit_two_pow, evolve, blackSeed]
+    rw [packed, Nat.testBit_two_pow, evolve, singleSeed]
     apply Bool.eq_iff_iff.mpr
     simp only [decide_eq_true_eq]
     omega
@@ -126,11 +134,13 @@ private theorem filtered {p : Nat → Bool} (r : Nat) (hr : r < 256)
   rw [cert] at mem
   simpa [List.mem_range, hr] using mem.symm
 
+/-- White at step 20 and black at 26 characterize the two rule numbers. -/
 theorem sample_iff {r : Nat} (hr : r < 256) :
     center r 20 = false ∧ center r 26 = true ↔ r = 30 ∨ r = 86 := by
   simpa only [sparse, read_eq r 20 (by decide), read_eq r 26 (by decide),
     Bool.and_eq_true, Bool.not_eq_true'] using filtered r hr two_reads
 
+/-- The four readings from time three through six identify the same two rules. -/
 theorem early_iff {r : Nat} (hr : r < 256) :
     ((center r 3 = true ∧ center r 4 = true) ∧ center r 5 = true) ∧
       center r 6 = false ↔ r = 30 ∨ r = 86 := by
@@ -162,6 +172,7 @@ theorem six_suffice {r : Nat} (hr : r < 256) :
   rw [h 3 (by decide), h 4 (by decide), h 5 (by decide), h 6 (by decide)]
   exact (early_iff (r := 30) (by decide)).mpr (.inl rfl)
 
+/-- Rule 175 agrees up to time five, then differs at time six. -/
 theorem five_fail : (∀ t, t ≤ 5 → center 175 t = center 30 t) ∧
     center 175 6 ≠ center 30 6 := by
   have a : ∀ k : Fin 6, readCenter 175 k.val = readCenter 30 k.val := by decide +kernel
@@ -191,27 +202,30 @@ theorem one_fails (t : Nat) :
       exact ⟨255, by decide, by rw [center, evolve, black],
         by rw [trace_iff (by decide)]; decide⟩
 
-/-! ## Why no earlier pair works
+/-! ## The unique earliest pair
 
-A small set of other rules covers all pairs of times below 26. Each
-pair has its own impostor. We do not need to minimize this set.
+Ten other rules cover every other pair through time 26, including
+repeated times. The exceptions are the two orders of the same pair.
 -/
-private def rivals : List Nat := [135,147,25,45,4,126,54,57,109]
+private def rivals : List Nat := [0, 1, 25, 45, 57, 109, 126, 135, 147, 175]
 private def agrees (r t : Nat) := readCenter r t == readCenter 30 t
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 private theorem cover :
-    ∀ i j : Fin 26, rivals.any (fun r => agrees r i.val && agrees r j.val) = true := by
+    ∀ i j : Fin 27, ¬ (i.val = 20 ∧ j.val = 26) → ¬ (i.val = 26 ∧ j.val = 20) →
+      rivals.any (fun r => agrees r i.val && agrees r j.val) = true := by
   decide +kernel
 
 private theorem outside : rivals.all (fun r => decide (r < 256 ∧ r ≠ 30 ∧ r ≠ 86)) = true := by
   decide
 
-theorem earlier_pair_fails (i j : Nat) (hi : i < 26) (hj : j < 26) :
+/-- Every other pair through step 26 admits a rule with a different center trace. -/
+theorem other_pair_fails (i j : Nat) (hi : i ≤ 26) (hj : j ≤ 26)
+    (a : ¬ (i = 20 ∧ j = 26)) (b : ¬ (i = 26 ∧ j = 20)) :
     ∃ r, r < 256 ∧ center r i = center 30 i ∧ center r j = center 30 j ∧
       ¬ (∀ u, center r u = center 30 u) := by
-  obtain ⟨r, hr, h⟩ := List.any_eq_true.mp (cover ⟨i,hi⟩ ⟨j,hj⟩)
+  obtain ⟨r, hr, h⟩ := List.any_eq_true.mp (cover ⟨i,by omega⟩ ⟨j,by omega⟩ a b)
   obtain ⟨hbound, h30, h86⟩ := of_decide_eq_true (List.all_eq_true.mp outside r hr)
   refine ⟨r, hbound, ?_, ?_, ?_⟩
   · simpa only [agrees, read_eq r i (by omega), read_eq 30 i (by omega), beq_iff_eq]
@@ -221,23 +235,44 @@ theorem earlier_pair_fails (i j : Nat) (hi : i < 26) (hj : j < 26) :
   · rw [trace_iff hbound]
     exact fun hbad => hbad.elim h30 h86
 
+/-- No two observations finishing before step 26 determine the trace. -/
+theorem earlier_pair_fails (i j : Nat) (hi : i < 26) (hj : j < 26) :
+    ∃ r, r < 256 ∧ center r i = center 30 i ∧ center r j = center 30 j ∧
+      ¬ (∀ u, center r u = center 30 u) :=
+  other_pair_fails i j (by omega) (by omega) (by omega) (by omega)
+
+/-- Among ordered pairs of observation times up to 26, exactly (20,26) works. -/
+theorem unique_pair (i j : Nat) (hij : i ≤ j) (hj : j ≤ 26) :
+    (∀ r, r < 256 → center r i = center 30 i → center r j = center 30 j →
+      ∀ u, center r u = center 30 u) ↔ i = 20 ∧ j = 26 := by
+  constructor
+  · intro identify
+    by_cases good : i = 20 ∧ j = 26
+    · exact good
+    · obtain ⟨r, hr, a, b, bad⟩ := other_pair_fails i j (by omega) hj good (by omega)
+      exact (bad (identify r hr a b)).elim
+  · rintro ⟨rfl, rfl⟩ r hr h20 h26
+    apply (two_determine_all hr).mp
+    rw [h20, h26]
+    exact (sample_iff (r := 30) (by decide)).mpr (.inl rfl)
+
 /-- Orientation is the only missing information. A single extra bit,
 one cell right of center at time two, resolves it. -/
 theorem orientation {r : Nat} (hr : r < 256)
     (h : center r 20 = false ∧ center r 26 = true) :
-    (evolve r blackSeed 2 1 = false ↔ r = 30) := by
+    (evolve (ruleBit r) singleSeed 2 1 = false ↔ r = 30) := by
   rcases (sample_iff hr).mp h with rfl | rfl <;> decide
 
 /-- A single choice of orientation works for the entire spacetime diagram. -/
 theorem whole_diagram {r : Nat} (hr : r < 256) :
     (center r 20 = false ∧ center r 26 = true) ↔
-    ((∀ t x, evolve r blackSeed t x = evolve 30 blackSeed t x) ∨
-     (∀ t x, evolve r blackSeed t x = evolve 30 blackSeed t (-x))) := by
+    ((∀ t x, evolve (ruleBit r) singleSeed t x = evolve (ruleBit 30) singleSeed t x) ∨
+     (∀ t x, evolve (ruleBit r) singleSeed t x = evolve (ruleBit 30) singleSeed t (-x))) := by
   constructor
   · intro h
     rcases (sample_iff hr).mp h with rfl | rfl
     · exact .inl fun _ _ => rfl
-    · exact .inr mirror
+    · exact .inr mirror_86
   · intro h
     apply (two_determine_all hr).mpr
     intro t
@@ -247,7 +282,8 @@ theorem whole_diagram {r : Nat} (hr : r < 256) :
 
 /-! ## Consequence for periodic columns -/
 
-theorem to_catalog (t : Nat) (x : Int) : evolve 30 blackSeed t x = Rule30Jen.cell t x := by
+/-- Evolution under rule number 30 agrees with the catalog at every cell. -/
+theorem to_catalog (t : Nat) (x : Int) : evolve (ruleBit 30) singleSeed t x = Rule30Jen.cell t x := by
   induction t generalizing x with
   | zero => rfl
   | succ t ih =>
@@ -268,8 +304,8 @@ theorem recognize_prize_center {r : Nat} (hr : r < 256) :
 which of the 256 elementary rules is running. -/
 theorem periodic_column_unique {r : Nat} (hr : r < 256)
     (h : center r 20 = false ∧ center r 26 = true) (j k : Int)
-    (hj : Rule30Jen.EventuallyPeriodic fun t => evolve r blackSeed t j)
-    (hk : Rule30Jen.EventuallyPeriodic fun t => evolve r blackSeed t k) : j = k := by
+    (hj : Rule30Jen.EventuallyPeriodic fun t => evolve (ruleBit r) singleSeed t j)
+    (hk : Rule30Jen.EventuallyPeriodic fun t => evolve (ruleBit r) singleSeed t k) : j = k := by
   rcases (whole_diagram hr).mp h with a | b
   · simp only [a, to_catalog] at hj hk
     exact Rule30Jen.periodic_column_unique j k hj hk
