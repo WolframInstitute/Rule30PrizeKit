@@ -80,14 +80,16 @@ def HasDegreeAtMost (d w : Nat) (Phi : (Fin w → Bool) → Bool) : Prop :=
   ∀ (coords : List (Fin w)), DistinctList coords → coords.length = d + 1 →
     ∀ u : Fin w → Bool, iterBoolDeriv w coords Phi u = false
 
-private theorem boolDeriv_xor (w : Nat) (i : Fin w) (f g : (Fin w → Bool) → Bool)
+/-- The single-coordinate Boolean derivative distributes over XOR. -/
+theorem boolDeriv_xor (w : Nat) (i : Fin w) (f g : (Fin w → Bool) → Bool)
     (u : Fin w → Bool) :
     boolDeriv w i (fun v => xor (f v) (g v)) u = xor (boolDeriv w i f u) (boolDeriv w i g u) := by
   unfold boolDeriv
   dsimp only
   cases f u <;> cases g u <;> cases f (flipAtFin w i u) <;> cases g (flipAtFin w i u) <;> rfl
 
-private theorem iterBoolDeriv_xor (w : Nat) (coords : List (Fin w)) (f g : (Fin w → Bool) → Bool)
+/-- Iterated Boolean derivatives distribute over XOR. -/
+theorem iterBoolDeriv_xor (w : Nat) (coords : List (Fin w)) (f g : (Fin w → Bool) → Bool)
     (u : Fin w → Bool) :
     iterBoolDeriv w coords (fun v => xor (f v) (g v)) u =
       xor (iterBoolDeriv w coords f u) (iterBoolDeriv w coords g u) := by
@@ -101,7 +103,8 @@ private theorem iterBoolDeriv_xor (w : Nat) (coords : List (Fin w)) (f g : (Fin 
     rw [hfun, boolDeriv_xor]
     rfl
 
-private theorem iterBoolDeriv_const (w : Nat) (coords : List (Fin w)) (hne : coords ≠ [])
+/-- Any nonempty iterated Boolean derivative of a constant function is identically `false`. -/
+theorem iterBoolDeriv_const (w : Nat) (coords : List (Fin w)) (hne : coords ≠ [])
     (c : Bool) (u : Fin w → Bool) :
     iterBoolDeriv w coords (fun _ => c) u = false := by
   induction coords generalizing u with
@@ -118,7 +121,8 @@ private theorem iterBoolDeriv_const (w : Nat) (coords : List (Fin w)) (hne : coo
       rw [hfun]
       rfl
 
-private theorem iterBoolDeriv_xor_const (w : Nat) (coords : List (Fin w)) (hne : coords ≠ [])
+/-- XORing with a constant does not change any nonempty iterated Boolean derivative. -/
+theorem iterBoolDeriv_xor_const (w : Nat) (coords : List (Fin w)) (hne : coords ≠ [])
     (f : (Fin w → Bool) → Bool) (c : Bool) (u : Fin w → Bool) :
     iterBoolDeriv w coords (fun v => xor (f v) c) u = iterBoolDeriv w coords f u := by
   rw [iterBoolDeriv_xor, iterBoolDeriv_const w coords hne c u, Bool.xor_false]
@@ -128,7 +132,8 @@ private theorem iterBoolDeriv_comm_head (w : Nat) (a b : Fin w) (is : List (Fin 
     iterBoolDeriv w (a :: b :: is) f u = iterBoolDeriv w (b :: a :: is) f u :=
   boolDeriv_comm w a b (iterBoolDeriv w is f) u
 
-private theorem iterBoolDeriv_zero_of_indep (w : Nat) (coords : List (Fin w))
+/-- If `f` is independent of a coordinate appearing in `coords`, the iterated derivative vanishes. -/
+theorem iterBoolDeriv_zero_of_indep (w : Nat) (coords : List (Fin w))
     (f : (Fin w → Bool) → Bool) (k : Fin w) (hk : k ∈ coords)
     (hind : ∀ v, f (flipAtFin w k v) = f v) (u : Fin w → Bool) :
     iterBoolDeriv w coords f u = false := by
@@ -257,7 +262,8 @@ private theorem evol_originLocal (k : Nat) : OriginLocal k (fun x => evol x k) :
   intro x y hag
   exact evol_window (fun q h1 h2 => hag q (by omega) (by omega))
 
-private theorem local_at_site {r : Nat} {F : (Int → Bool) → (Int → Bool)}
+/-- Shift-commutation and radius-`r` locality at the origin imply locality at every site `i`. -/
+theorem local_at_site {r : Nat} {F : (Int → Bool) → (Int → Bool)}
     (hSC : ShiftCommutes F) (hLoc : OriginLocal r F)
     {x y : Int → Bool} (i : Int)
     (hag : ∀ j : Int, i - (r : Int) ≤ j → j ≤ i + (r : Int) → x j = y j) :
@@ -278,7 +284,8 @@ private theorem local_at_site {r : Nat} {F : (Int → Bool) → (Int → Bool)}
   unfold shiftCfg
   exact hag (j + i) (by omega) (by omega)
 
-private theorem shiftCommutes_comp {F H : (Int → Bool) → (Int → Bool)}
+/-- Composition of two shift-commuting maps commutes with shifts. -/
+theorem shiftCommutes_comp {F H : (Int → Bool) → (Int → Bool)}
     (hF : ShiftCommutes F) (hH : ShiftCommutes H) :
     ShiftCommutes (fun x => F (H x)) := by
   intro d x i
@@ -287,7 +294,8 @@ private theorem shiftCommutes_comp {F H : (Int → Bool) → (Int → Bool)}
   rw [hHd]
   exact hF d (H x) i
 
-private theorem originLocal_comp {rF rH : Nat} {F H : (Int → Bool) → (Int → Bool)}
+/-- Composition of origin-local maps with a shift-commuting inner map has additive radius. -/
+theorem originLocal_comp {rF rH : Nat} {F H : (Int → Bool) → (Int → Bool)}
     (hLocF : OriginLocal rF F) (hSH : ShiftCommutes H) (hLocH : OriginLocal rH H) :
     OriginLocal (rF + rH) (fun x => F (H x)) := by
   intro x y hag
@@ -425,13 +433,15 @@ theorem patt_involutive_shift (s : Nat) (x : Int → Bool) (i : Int) :
   cases x (i + (2 * s : Int)) <;>
     cases (x (i + (s : Int)) && !(x (i + (3 * s : Int))) && x (i + (4 * s : Int))) <;> rfl
 
-private theorem piB_one_shiftCommutes {w : Nat} (Phi : (Fin w → Bool) → Bool) :
+/-- The unit-stride sliding-block map `PiB 1 Phi` commutes with spatial shifts. -/
+theorem piB_one_shiftCommutes {w : Nat} (Phi : (Fin w → Bool) → Bool) :
     ShiftCommutes (PiB 1 Phi) := by
   intro d x i
   unfold PiB shiftCfg
   congr 1; funext j; congr 1; omega
 
-private theorem piB_one_originLocal {w : Nat} (Phi : (Fin w → Bool) → Bool) :
+/-- The unit-stride sliding-block map `PiB 1 Phi` is origin-local with radius `w - 1`. -/
+theorem piB_one_originLocal {w : Nat} (Phi : (Fin w → Bool) → Bool) :
     OriginLocal (w - 1) (PiB 1 Phi) := by
   intro x y hag
   unfold PiB
@@ -780,7 +790,8 @@ private theorem iterBoolDeriv_eq_subcubeXorSum (t : Nat) (f : (Int → Bool) →
     · simp
     · simp [Bool.xor_comm]
 
-private theorem distinctList_map_inj {α β : Type} (g : α → β)
+/-- Mapping an injective function preserves `DistinctList`. -/
+theorem distinctList_map_inj {α β : Type} (g : α → β)
     (hinj : ∀ a b, g a = g b → a = b) :
     ∀ l : List α, DistinctList l → DistinctList (l.map g)
   | [], .nil => .nil

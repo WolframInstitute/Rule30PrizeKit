@@ -30,7 +30,7 @@ namespace Ruliology.CellularAutomata.Rule30EntropyRecordsCore
 open Ruliology.CellularAutomata
 open Rule30Jen Rule30Realization Rule30LeftRichness Rule30LeftRichnessStripCert Rule30TwoColumnEntropy
 open Rule30Certificates.EntropyRecordsR65
-open Ruliology.CellularAutomata.Rule30Certificates.TwoColumnEntropyEight
+open Ruliology.CellularAutomata.Rule30Certificates.StripButterfly
   (all128 lo64
    loSw0 hiSw0 keep0 loSw1 hiSw1 keep1 loSw2 hiSw2 keep2
    loSw3 hiSw3 keep3 loSw4 hiSw4 keep4 loSw5 hiSw5 keep5)

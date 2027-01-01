@@ -1304,115 +1304,115 @@ theorem excluded_101111111011 (r : Nat) (hr : 5 ≤ r) : Rule30StripTrees.Exclud
     excluded_blocks_101111111011 [r] (by simp) (by simpa using hr)
 
 /-- `0^r 111` for `r ≥ 15`. -/
-theorem excluded_111 (r : Nat) (hr : 15 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_111 (r : Nat) (hr : 15 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, true]) := by
   by_cases h : 17 ≤ r
   · exact fun _ _ hlo hzero i =>
       no_short_tail_leftFinite_17 hlo hzero i _ (by decide) r h
   · have h : r = 15 ∨ r = 16 := by omega
     rcases h with rfl | rfl
-    · exact Rule30Certificates.PaddedTreesShort.excluded15_111
-    · exact Rule30Certificates.PaddedTreesShort.excluded16_111
+    · exact Rule30Certificates.PaddedTreesShort.excluded15_111.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded16_111.rule30
 
 /-- `0^r 1001` for `r ≥ 16`. -/
-theorem excluded_1001 (r : Nat) (hr : 16 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_1001 (r : Nat) (hr : 16 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, false, false, true]) := by
   by_cases h : 17 ≤ r
   · exact fun _ _ hlo hzero i =>
       no_short_tail_leftFinite_17 hlo hzero i _ (by decide) r h
   · obtain rfl : r = 16 := by omega
-    exact Rule30Certificates.PaddedTreesShort.excluded16_1001
+    exact Rule30Certificates.PaddedTreesShort.excluded16_1001.rule30
 
 /-- `0^r 101011` for `r ≥ 7`. -/
-theorem excluded_101011 (r : Nat) (hr : 7 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_101011 (r : Nat) (hr : 7 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, false, true, false, true, true]) := by
   by_cases h : 8 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101011_ge8 hlo hzero i r h
   · obtain rfl : r = 7 := by omega
-    exact Rule30Certificates.PaddedTreesShort.excluded7_101011
+    exact Rule30Certificates.PaddedTreesShort.excluded7_101011.rule30
 
 /-- `0^r 101101` for `r ≥ 11`. -/
-theorem excluded_101101 (r : Nat) (hr : 11 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_101101 (r : Nat) (hr : 11 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, false, true, true, false, true]) := by
   by_cases h : 15 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_101101_ge15 hlo hzero i r h
   · have h : r = 11 ∨ r = 12 ∨ r = 13 ∨ r = 14 := by omega
     rcases h with rfl | rfl | rfl | rfl
-    · exact Rule30Certificates.PaddedTreesShort.excluded11_101101
-    · exact Rule30Certificates.PaddedTreesShort.excluded12_101101
-    · exact Rule30Certificates.PaddedTreesShort.excluded13_101101
-    · exact Rule30Certificates.PaddedTrees101101.excluded14_101101
+    · exact Rule30Certificates.PaddedTreesShort.excluded11_101101.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded12_101101.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_101101.rule30
+    · exact Rule30Certificates.PaddedTrees101101.excluded14_101101.rule30
 
 /-- `0^r 110001` for `r ≥ 13`. -/
-theorem excluded_110001 (r : Nat) (hr : 13 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_110001 (r : Nat) (hr : 13 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, false, false, false, true]) := by
   by_cases h : 14 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedLayered110001.not_eventually_0q_110001_ge14 hlo hzero i r h
   · obtain rfl : r = 13 := by omega
-    exact Rule30Certificates.PaddedTreesShort.excluded13_110001
+    exact Rule30Certificates.PaddedTreesShort.excluded13_110001.rule30
 
 /-- `0^r 111011` for `r ≥ 9`. -/
-theorem excluded_111011 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_111011 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, true, false, true, true]) := by
   by_cases h : 15 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedLayeredB.not_eventually_0q_111011_ge15 hlo hzero i r h
   · have h : r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 ∨ r = 14 := by omega
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Rule30Certificates.PaddedTreesShort.excluded9_111011
-    · exact Rule30Certificates.PaddedTreesShort.excluded10_111011
-    · exact Rule30Certificates.PaddedTreesShort.excluded11_111011
-    · exact Rule30Certificates.PaddedTrees111011.excluded12_111011
-    · exact Rule30Certificates.PaddedTreesShort.excluded13_111011
-    · exact Rule30Certificates.PaddedTreesShort.excluded14_111011
+    · exact Rule30Certificates.PaddedTreesShort.excluded9_111011.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded10_111011.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded11_111011.rule30
+    · exact Rule30Certificates.PaddedTrees111011.excluded12_111011.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_111011.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded14_111011.rule30
 
 /-- `0^r 111101` for `r ≥ 20`. -/
-theorem excluded_111101 (r : Nat) (hr : 20 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_111101 (r : Nat) (hr : 20 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, true, true, false, true]) := by
   by_cases h : 22 ≤ r
   · exact fun _ _ hlo hzero i =>
       Rule30Certificates.PaddedLayeredA.not_eventually_0q_111101_ge22 hlo hzero i r h
   · have h : r = 20 ∨ r = 21 := by omega
     rcases h with rfl | rfl
-    · exact Rule30Certificates.PaddedTreesShort.excluded20_111101
-    · exact Rule30Certificates.PaddedTreesShort.excluded21_111101
+    · exact Rule30Certificates.PaddedTreesShort.excluded20_111101.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded21_111101.rule30
 
 /-- `0^r 1011011` for `r ≥ 6`. -/
-theorem excluded_1011011 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_1011011 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, false, true, true, false, true, true]) := by
   by_cases h : 7 ≤ r
   · exact fun _ _ hlo hzero i =>
       not_eventually_zeros_1011011_ge7_leftmost hlo hzero i r h
   · obtain rfl : r = 6 := by omega
-    exact Rule30Certificates.PaddedTreesShort.excluded6_1011011
+    exact Rule30Certificates.PaddedTreesShort.excluded6_1011011.rule30
 
 /-- `0^r 1101001` for `r ≥ 6`. -/
-theorem excluded_1101001 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_1101001 (r : Nat) (hr : 6 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, false, true, false, false, true]) := by
   by_cases h : 9 ≤ r
   · exact fun _ _ hlo hzero i =>
       not_eventually_zeros_1101001_ge9_leftmost hlo hzero i r h
   · have h : r = 6 ∨ r = 7 ∨ r = 8 := by omega
     rcases h with rfl | rfl | rfl
-    · exact Rule30Certificates.PaddedTrees1101001.excluded6_1101001
-    · exact Rule30Certificates.PaddedTreesShort.excluded7_1101001
-    · exact Rule30Certificates.PaddedTreesShort.excluded8_1101001
+    · exact Rule30Certificates.PaddedTrees1101001.excluded6_1101001.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded7_1101001.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded8_1101001.rule30
 
 /-- `0^r 1111111` for `r ≥ 12`. -/
-theorem excluded_1111111 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded
+theorem excluded_1111111 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded30
     (List.replicate r false ++ [true, true, true, true, true, true, true]) := by
   by_cases h : 16 ≤ r
   · exact fun _ _ hlo hzero i =>
       not_eventually_zeros_seven_black_leftmost hlo hzero i r h
   · have h : r = 12 ∨ r = 13 ∨ r = 14 ∨ r = 15 := by omega
     rcases h with rfl | rfl | rfl | rfl
-    · exact Rule30Certificates.PaddedTreesShort.excluded12_1111111
-    · exact Rule30Certificates.PaddedTreesShort.excluded13_1111111
-    · exact Rule30Certificates.PaddedTreesShort.excluded14_1111111
-    · exact Rule30Certificates.PaddedTreesShort.excluded15_1111111
+    · exact Rule30Certificates.PaddedTreesShort.excluded12_1111111.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded13_1111111.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded14_1111111.rule30
+    · exact Rule30Certificates.PaddedTreesShort.excluded15_1111111.rule30
 
 /-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
 
@@ -1494,9 +1494,9 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact not_eventuallyWord_zeros_1011 r (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_1101 (by simpa [sharpenedCoreBound] using hr)
   · exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7_center r (by simpa [sharpenedCoreBound] using hr)
-  · exact (excluded_10001 r (by simpa [sharpenedCoreBound] using hr)).center
+  · exact (excluded_10001 r (by simpa [sharpenedCoreBound] using hr)).rule30.center
   · exact lift_fparam_seed (by decide) (by decide) cert_10011 (by simpa [sharpenedCoreBound] using hr)
-  · exact (excluded_10101 r (by simpa [sharpenedCoreBound] using hr)).center
+  · exact (excluded_10101 r (by simpa [sharpenedCoreBound] using hr)).rule30.center
   · exact lift_fparam_seed (by decide) (by decide) cert_10111 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11001 (by simpa [sharpenedCoreBound] using hr)
   · exact lift_fparam_seed (by decide) (by decide) cert_11011 (by simpa [sharpenedCoreBound] using hr)
@@ -1807,10 +1807,10 @@ theorem no_five_core_leftFinite_24 {x : Int → Bool} {lo : Int}
     ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ v) := by
   simp only [fiveCores, List.mem_cons, List.not_mem_nil, or_false] at hv
   rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact excluded_10001 r (by omega) hlo hzero j
+  · exact (excluded_10001 r (by omega)).rule30 hlo hzero j
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 8 _ 9 4
       (by decide) (by decide) cert_10011 r (by omega)
-  · exact excluded_10101 r hr hlo hzero j
+  · exact (excluded_10101 r hr).rule30 hlo hzero j
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 9 _ 8 3
       (by decide) (by decide) cert_10111 r (by omega)
   · exact not_eventually_fparam_word_leftmost hlo hzero j false 18 _ 10 2

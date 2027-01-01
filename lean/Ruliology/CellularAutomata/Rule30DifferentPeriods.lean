@@ -1,7 +1,30 @@
-import Ruliology.CellularAutomata.Rule30Realization
+module
 
+public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
+public import Ruliology.CellularAutomata.Rule30LeftUnbounded
+
+/-!
+# Unrelated period fits across arbitrary-width strips
+
+If k consecutive physical columns fit individual positive periods bounded by B on
+a common window of at least 3B+1 dates, their periodic extensions satisfy a separated
+Rule 30 identity. The least joint period of the two westernmost extensions obeys a
+product bound across all k columns. The finite-window form of Jen's theorem bounds
+the excess length beyond the advancing left edge. This holds for any initial
+configuration with a leftmost black cell; it does not exclude periodicity of a
+single column or settle Problem 1.
+
+The proof uses the window form of Jen's theorem and the kit's finite binary-code
+pigeonhole principle. The separated identities extend by commuting differences;
+the endpoint-lap bounds then count missing common-period factors.
+-/
+
+@[expose] public section
+
+namespace Ruliology.CellularAutomata
 namespace Rule30DifferentPeriods
 
+/-- A (not necessarily least) period of a Boolean sequence. -/
 def Per (f : Nat → Bool) (p : Nat) : Prop :=
   ∀ t, f (t + p) = f t
 
@@ -134,43 +157,6 @@ theorem extends_effective_identity (x : Int → Bool) (s : Nat) (i : Int)
     cases A <;> cases B <;> cases C <;> cases D <;> cases E <;> simp_all
   exact cancel _ _ _ _ _ he
 
--- At most two endpoint laps are needed for the middle column. The
--- periodicity of a and c does not require either to have its least period.
-theorem double_endpoint_lap (a b c : Nat → Bool) (L : Nat)
-    (ha : Per a L) (hc : Per c L)
-    (h : ∀ t, a t = Bool.xor (Bool.xor (b t) (b (t+1))) (c t && c (t+1))) :
-    Per b (2*L) := by
-  have next (A B C D E : Bool)
-      (h : A = Bool.xor (Bool.xor B C) (D && E)) :
-      C = Bool.xor B (Bool.xor A (D && E)) := by
-    cases A <;> cases B <;> cases C <;> cases D <;> cases E <;> simp_all
-  have advance (t : Nat) : b (t+1) =
-      Bool.xor (b t) (Bool.xor (a t) (c t && c (t+1))) :=
-    next _ _ _ _ _ (h t)
-  intro t
-  induction t with
-  | zero =>
-    have shift (n : Nat) :
-        Bool.xor (b (n+L)) (b n) = Bool.xor (b L) (b 0) := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [show n+1+L=n+L+1 by omega, advance (n+L), advance n, ha n,
-          show n+L+1=n+1+L by omega, hc n, hc (n+1)]
-        have cancel (A B D : Bool) : Bool.xor (Bool.xor A D) (Bool.xor B D) = Bool.xor A B := by
-          cases A <;> cases B <;> cases D <;> rfl
-        rw [cancel, ih]
-    have hs := shift L
-    rw [show L+L=2*L by omega] at hs
-    simp only [Nat.zero_add]
-    have eq (A B C : Bool) (he : Bool.xor A B = Bool.xor B C) : A = C := by
-      cases A <;> cases B <;> cases C <;> simp_all
-    exact eq _ _ _ hs
-  | succ t ih =>
-    rw [show t+1+2*L=t+2*L+1 by omega, advance (t+2*L), advance t, ih]
-    rw [show t+2*L=t+L+L by omega, ha (t+L), ha t, hc (t+L), hc t]
-    rw [show t+L+L+1=t+1+L+L by omega, hc (t+1+L), hc (t+1)]
-
 theorem per_multiple {f : Nat → Bool} {p q : Nat} (h : Per f p) (hd : p ∣ q) : Per f q := by
   obtain ⟨m, rfl⟩ := hd
   intro t
@@ -198,94 +184,6 @@ theorem least_divides {f : Nat → Bool} {p : Nat}
       have hd' := Nat.dvd_add hd (Nat.dvd_refl p)
       rwa [show q-p+p=q by omega] at hd'
 
-theorem three_period_arithmetic (a b c : Nat) (ha : 0 < a) (_hb : 0 < b)
-    (hc : 0 < c) (h1 : a.lcm b ∣ b*c) (h2 : a.lcm b ∣ 2*a*c) :
-    (a.lcm b)*(a.lcm b) ≤ 2*a*b*c := by
-  have hd : a.lcm b ∣ (b*c).gcd ((2*a)*c) := Nat.dvd_gcd h1 h2
-  rw [Nat.gcd_mul_right] at hd
-  have hdiv : b.gcd (2*a) ∣ (2*b).gcd (2*a) :=
-    Nat.dvd_gcd (Nat.dvd_trans (Nat.gcd_dvd_left _ _) (Nat.dvd_mul_left b 2))
-      (Nat.gcd_dvd_right _ _)
-  rw [Nat.gcd_mul_left, Nat.gcd_comm b a] at hdiv
-  have hdiv' := Nat.dvd_trans hd (Nat.mul_dvd_mul_right hdiv c)
-  have hpos : 0 < 2 * a.gcd b * c := by
-    have hg : 0 < a.gcd b := Nat.gcd_pos_of_pos_left _ ha
-    exact Nat.mul_pos (Nat.mul_pos (by decide) hg) hc
-  have hle := Nat.le_of_dvd hpos hdiv'
-  have hle' := Nat.mul_le_mul_left (a.lcm b) hle
-  calc
-    a.lcm b * a.lcm b ≤ a.lcm b * (2 * a.gcd b * c) := hle'
-    _ = 2 * (a.gcd b * a.lcm b) * c := by ac_rfl
-    _ = 2*a*b*c := by rw [Nat.gcd_mul_lcm]; ac_rfl
-
-theorem three_least_periods (a b c : Nat → Bool) (p q r : Nat)
-    (hp : 0 < p) (hq : 0 < q) (hr : 0 < r)
-    (ha : Per a p) (hb : Per b q) (hc : Per c r)
-    (minp : ∀ n, 0 < n → Per a n → p ≤ n)
-    (minq : ∀ n, 0 < n → Per b n → q ≤ n)
-    (h : ∀ t, a t = Bool.xor (Bool.xor (b t) (b (t+1))) (c t && c (t+1))) :
-    (p.lcm q)*(p.lcm q) ≤ 2*p*q*r := by
-  have pa : Per a (q*r) := by
-    have hb' := per_multiple hb (Nat.dvd_mul_right q r)
-    have hc' := per_multiple hc (Nat.dvd_mul_left r q)
-    intro t
-    rw [h (t+q*r), h t, hb' t, hc' t,
-      show t+q*r+1=t+1+q*r by omega, hb' (t+1), hc' (t+1)]
-  have hd1 : p.lcm q ∣ q*r := Nat.lcm_dvd (least_divides hp ha minp _ pa) (Nat.dvd_mul_right q r)
-  have ha' := per_multiple ha (Nat.dvd_mul_right p r)
-  have hc' := per_multiple hc (Nat.dvd_mul_left r p)
-  have pb := double_endpoint_lap a b c (p*r) ha' hc' h
-  have hd2' := least_divides hq hb minq _ pb
-  have hd2 : p.lcm q ∣ 2*p*r := by
-    apply Nat.lcm_dvd
-    · exact Nat.dvd_trans (Nat.dvd_mul_left p 2) (Nat.dvd_mul_right (2*p) r)
-    · simpa [Nat.mul_assoc] using hd2'
-  exact three_period_arithmetic p q r hp hq hr hd1 hd2
-
-theorem left_edge (x : Int → Bool) (lo : Int)
-    (black : x lo = true) (white : ∀ i < lo, x i = false) (t : Nat) :
-    evol x t (lo - t) = true ∧ (∀ i < lo - t, evol x t i = false) := by
-  induction t with
-  | zero => simpa [evol] using And.intro black white
-  | succ t ih =>
-    constructor
-    · change rule (evol x t (lo-(t+1:Nat)-1)) (evol x t (lo-(t+1:Nat)))
-        (evol x t (lo-(t+1:Nat)+1)) = true
-      rw [ih.2 _ (by omega), ih.2 _ (by omega),
-          show lo-(t+1:Nat)+1=lo-t by omega, ih.1]
-      rfl
-    · intro i hi
-      change rule (evol x t (i-1)) (evol x t i) (evol x t (i+1)) = false
-      rw [ih.2 _ (by omega), ih.2 _ (by omega), ih.2 _ (by omega)]
-      rfl
-
-theorem same_pair_recover (x : Int → Bool) (s P M : Nat) (i : Int)
-    (h : ∀ t < M, evol x (s+t) i = evol x (s+P+t) i ∧
-      evol x (s+t) (i+1) = evol x (s+P+t) (i+1)) :
-    ∀ n t, n+t < M →
-      evol x (s+t) (i-n) = evol x (s+P+t) (i-n) ∧
-      evol x (s+t) (i-n+1) = evol x (s+P+t) (i-n+1) := by
-  intro n
-  induction n with
-  | zero => intro t ht; simpa using h t (by omega)
-  | succ n ih =>
-    intro t ht
-    have ht0 := ih t (by omega)
-    have ht1 := ih (t+1) (by omega)
-    constructor
-    · rw [show i-(n+1:Nat)=i-n-1 by omega]
-      have solve (a b c : Bool) : a = Bool.xor (rule a b c) (b || c) := by
-        cases a <;> cases b <;> cases c <;> rfl
-      have hL : evol x (s+t) (i-n-1) =
-          Bool.xor (evol x (s+t+1) (i-n)) (evol x (s+t) (i-n) || evol x (s+t) (i-n+1)) :=
-        solve _ _ _
-      have hR : evol x (s+P+t) (i-n-1) =
-          Bool.xor (evol x (s+P+t+1) (i-n)) (evol x (s+P+t) (i-n) || evol x (s+P+t) (i-n+1)) :=
-        solve _ _ _
-      rw [hL, hR, ht0.1, ht0.2,
-        show s+t+1=s+(t+1) by omega, show s+P+t+1=s+P+(t+1) by omega, ht1.1]
-    · simpa only [show i-(n+1:Nat)+1=i-n by omega] using ht0.1
-
 theorem adjacent_fit_bound (x : Int → Bool) (lo i : Int) (s P H : Nat)
     (black : x lo = true) (white : ∀ j < lo, x j = false)
     (hp : 0 < P) (inside : lo ≤ i+s)
@@ -297,13 +195,13 @@ theorem adjacent_fit_bound (x : Int → Bool) (lo i : Int) (s P H : Nat)
   let n := (i+(s: Int)+(P: Int)-lo).toNat
   have n_eq : (n:Int) = i+s+P-lo := by
     dsimp [n]; omega
-  have hh : n < H-P := by omega
-  have agree := (same_pair_recover x s P (H-P) i (fun t ht => h t (by omega)) n 0 (by omega)).1
-  have loc : i-(n:Int)=lo-(s+P:Nat) := by omega
-  rw [loc, Nat.add_zero, Nat.add_zero] at agree
-  rw [(left_edge x lo black white s).2 _ (by omega),
-      (left_edge x lo black white (s+P)).1] at agree
-  contradiction
+  apply Rule30FiniteMaskedJen.window_jen_col black white
+    (t₁ := s) (t₂ := s+P) (i := i) n (by omega) (by omega)
+  · intro t ht
+    exact (h t (by omega)).1
+  · intro t ht
+    obtain ⟨h0,h1⟩ := h t (by omega)
+    simp only [Rule30FiniteMaskedJen.orCol, h0, h1]
 
 theorem exists_least_period {f : Nat → Bool} (p : Nat) (hp : 0<p) (h : Per f p) :
     ∃ q, 0<q ∧ q≤p ∧ Per f q ∧ (∀ n, 0<n → Per f n → q≤n) := by
@@ -319,9 +217,11 @@ theorem exists_least_period {f : Nat → Bool} (p : Nat) (hp : 0<p) (h : Per f p
       · exact False.elim (hsmall ⟨n,hn,z,hnper⟩)
       · omega
 
+/-- The sequence fits period p on the initial H dates. -/
 def Fit (f : Nat → Bool) (p H : Nat) : Prop :=
   ∀ t, t+p<H → f (t+p)=f t
 
+/-- Extend the first p values periodically, on all natural dates. -/
 def periodicExtension (f : Nat → Bool) (p : Nat) : Nat → Bool :=
   fun t => f (t%p)
 
@@ -345,63 +245,7 @@ theorem extension_agrees {f : Nat → Bool} {p H : Nat} (hp : 0<p) (h : Fit f p 
       have hper := extension_period f p (t-p)
       rwa [he] at hper
 
-theorem three_column_window_bound (x : Int → Bool) (lo i : Int) (s H B p q r : Nat)
-    (black : x lo = true) (white : ∀ j < lo, x j = false)
-    (inside : lo ≤ i-1+s) (hp : 0<p) (hq : 0<q) (hr : 0<r)
-    (hpB : p≤B) (hqB : q≤B) (hrB : r≤B)
-    (long : 3*B+1 ≤ H)
-    (ha : Fit (fun t => evol x (s+t) (i-1)) p H)
-    (hb : Fit (fun t => evol x (s+t) i) q H)
-    (hc : Fit (fun t => evol x (s+t) (i+1)) r H) :
-    ∃ P : Nat, 0<P ∧ P*P ≤ 2*B*B*B ∧ (H:Int) ≤ s+i-1-lo+2*P ∧
-      Fit (fun t => evol x (s+t) (i-1)) P H ∧ Fit (fun t => evol x (s+t) i) P H := by
-  let a := periodicExtension (fun t => evol x (s+t) (i-1)) p
-  let b := periodicExtension (fun t => evol x (s+t) i) q
-  let c := periodicExtension (fun t => evol x (s+t) (i+1)) r
-  have ha1 : Per a p := extension_period _ _
-  have hb1 : Per b q := extension_period _ _
-  have hc1 : Per c r := extension_period _ _
-  have ha2 : ∀ t<H, a t = evol x (s+t) (i-1) := extension_agrees hp ha
-  have hb2 : ∀ t<H, b t = evol x (s+t) i := extension_agrees hq hb
-  have hc2 : ∀ t<H, c t = evol x (s+t) (i+1) := extension_agrees hr hc
-  have ident := extends_effective_identity x s i a b c p q r hp hq hr ha1 hb1 hc1
-      (fun t ht => ha2 t (by omega)) (fun t ht => hb2 t (by omega)) (fun t ht => hc2 t (by omega))
-  obtain ⟨p',hp',hpp,hap,hminp⟩ := exists_least_period p hp ha1
-  obtain ⟨q',hq',hqq,hbq,hminq⟩ := exists_least_period q hq hb1
-  let P := p'.lcm q'
-  have hP : 0<P := Nat.lcm_pos hp' hq'
-  have P2 : P*P ≤ 2*p'*q'*r := three_least_periods a b c p' q' r hp' hq' hr hap hbq hc1 hminp hminq ident
-  have pB : p'≤B := by omega
-  have qB : q'≤B := by omega
-  refine ⟨P,hP, Nat.le_trans P2 (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.le_refl 2) pB) qB) hrB),?_⟩
-  have ap : Per a P := per_multiple hap (Nat.dvd_lcm_left _ _)
-  have bp : Per b P := per_multiple hbq (Nat.dvd_lcm_right _ _)
-  have hh : ∀ t, t+P<H → evol x (s+t) (i-1)=evol x (s+P+t) (i-1) ∧
-      evol x (s+t) (i-1+1)=evol x (s+P+t) (i-1+1) := by
-    intro t ht
-    rw [show i-1+1=i by omega, show s+P+t=s+(t+P) by omega,
-      ← ha2 t (by omega), ← ha2 (t+P) ht, ← hb2 t (by omega), ← hb2 (t+P) ht, ap t, bp t]
-    exact ⟨rfl,rfl⟩
-  have res := adjacent_fit_bound x lo (i-1) s P H black white hP inside hh
-  refine ⟨by omega, ?_, ?_⟩
-  · intro t ht
-    have hm := (hh t ht).1
-    rw [show s+P+t=s+(t+P) by omega] at hm
-    exact hm.symm
-  · intro t ht
-    have hm := (hh t ht).2
-    rw [show i-1+1=i by omega, show s+P+t=s+(t+P) by omega] at hm
-    exact hm.symm
-
-
-
-
-
-
-
-
-/-- A positive common period of two sites propagates west through the
-effective identities. -/
+/-- The separated Rule 30 identity across every consecutive triple of columns. -/
 def Identity (u : Nat → Nat → Bool) (k : Nat) : Prop :=
   ∀ i, i+2 < k → ∀ t, u i t =
     Bool.xor (Bool.xor (u (i+1) t) (u (i+1) (t+1)))
@@ -418,61 +262,6 @@ theorem propagate_west {u : Nat → Nat → Bool} {k : Nat}
     intro t
     rw [h i (by omega) (t+D), h i (by omega) t,
       ha t, hb t, show t+D+1=t+1+D by omega, ha (t+1), hb (t+1)]
-
-/-- Binary code of n successive bits. -/
-def bitsCode (f : Nat → Bool) : Nat → Nat
-  | 0 => 0
-  | n+1 => 2 * bitsCode f n + (if f n then 1 else 0)
-
-theorem bitsCode_bound (f : Nat → Bool) (n : Nat) :
-    bitsCode f n < 2^n := by
-  induction n with
-  | zero => simp [bitsCode]
-  | succ n ih =>
-    simp only [bitsCode, Nat.pow_succ]
-    split <;> omega
-
-theorem bitsCode_eq {f g : Nat → Bool} {n : Nat} (h : bitsCode f n = bitsCode g n) :
-    ∀ v < n, f v = g v := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    simp only [bitsCode] at h
-    have he : f n = g n := by
-      cases hf : f n <;> cases hg : g n <;> simp [hf,hg] at h ⊢ <;> omega
-    rw [he] at h
-    have hprev : bitsCode f n = bitsCode g n := by omega
-    intro v hv
-    by_cases hvn : v=n
-    · rwa [hvn]
-    · exact ih hprev v (by omega)
-
-/-- Pigeonhole principle for a sequence of N+1 bounded naturals. -/
-theorem bounded_repeat (f : Nat → Nat) (N : Nat)
-    (h : ∀ i ≤ N, f i < N) :
-    ∃ a b, a < b ∧ b ≤ N ∧ f a = f b := by
-  classical
-  apply Classical.byContradiction
-  intro hn
-  let xs := (List.range (N+1)).map f
-  have hd : xs.Nodup := by
-    apply List.nodup_iff_eq_of_getElem_eq.mpr
-    intro i j hi hj he
-    have hi' : i ≤ N := by simp [xs] at hi; omega
-    have hj' : j ≤ N := by simp [xs] at hj; omega
-    have he' : f i = f j := by simpa [xs] using he
-    by_cases hij : i=j
-    · exact hij
-    · by_cases hlt : i<j
-      · exact False.elim (hn ⟨i,j,hlt,hj',he'⟩)
-      · exact False.elim (hn ⟨j,i,by omega,hi',he'.symm⟩)
-  have hsub : xs ⊆ List.range N := by
-    intro v hv
-    simp only [xs, List.mem_map, List.mem_range] at hv ⊢
-    obtain ⟨i,hi,rfl⟩ := hv
-    exact h i (by omega)
-  have hle := List.Nodup.length_le_of_subset hd hsub
-  simp [xs] at hle <;> omega
 
 /-- Two equal internal states with equal endpoint histories stay equal. -/
 theorem strip_step {u : Nat → Nat → Bool} {k : Nat} (h : Identity u k)
@@ -504,7 +293,6 @@ theorem strip_step {u : Nat → Nat → Bool} {k : Nat} (h : Identity u k)
   have he := descend (j-v) (by omega)
   rwa [show j-(j-v)=v by omega] at he
 
-
 /-- For a periodic sequence, an eventual period is already a period. -/
 theorem eventual_per {f : Nat → Bool} {Q D A : Nat} (hq : 0<Q) (hQ : Per f Q)
     (hd : ∀ t, A≤t → f (t+D)=f t) : Per f D := by
@@ -527,8 +315,21 @@ theorem strip_lap {u : Nat → Nat → Bool} {k : Nat} (h : Identity u k)
     ∃ m, 0<m ∧ m≤2^(j-i-1) ∧
       Per (u 0) (m*L) ∧ Per (u 1) (m*L) := by
   let N := 2^(j-i-1)
-  let code := fun t => bitsCode (fun v => u (i+1+v) (t*L)) (j-i-1)
-  obtain ⟨a,b,hab,hb,he⟩ := bounded_repeat code N (fun _ _ => bitsCode_bound _ _)
+  let code := fun t => Rule30LeftUnbounded.code (fun v => u (i+1+v) (t*L)) (j-i-1)
+  have hrepeat : ∃ a b, a<b ∧ b≤N ∧ code a=code b := by
+    apply Classical.byContradiction
+    intro hn
+    have hinj : ∀ a b, a<N+1 → b<N+1 → code a=code b → a=b := by
+      intro a b ha hb he
+      apply Classical.byContradiction
+      intro hab
+      rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
+      · exact hn ⟨a,b,hlt,by omega,he⟩
+      · exact hn ⟨b,a,hgt,by omega,he.symm⟩
+    have hle := Rule30LeftUnbounded.pigeonhole N (N+1) code
+      (fun t _ => Rule30LeftUnbounded.code_lt _ _) hinj
+    omega
+  obtain ⟨a,b,hab,hb,he⟩ := hrepeat
   let m := b-a
   let D := m*L
   have hm : 0<m := by dsimp [m]; omega
@@ -549,7 +350,7 @@ theorem strip_lap {u : Nat → Nat → Bool} {k : Nat} (h : Identity u k)
       · rw [hvi]; exact hleft _
       by_cases hve : v=j
       · rw [hve]; exact hright _
-      have hc := bitsCode_eq he (v-i-1) (by omega)
+      have hc := Rule30LeftUnbounded.code_inj _ _ (j-i-1) he (v-i-1) (by omega)
       change u (i+1+(v-i-1)) (a*L)=u (i+1+(v-i-1)) (b*L) at hc
       rw [show i+1+(v-i-1)=v by omega] at hc
       rw [htime]
@@ -585,7 +386,6 @@ theorem strip_lap {u : Nat → Nat → Bool} {k : Nat} (h : Identity u k)
     simpa only [show a*L+(t-a*L+D)=t+D by omega,
       show a*L+(t-a*L)=t by omega] using hs
 
-
 def missingFactor (P a : Nat) : Nat := P / P.gcd a
 
 theorem missing_dvd (P a : Nat) : (missingFactor P a ∣ P) :=
@@ -618,7 +418,7 @@ theorem missing_pair_dvd (P a b m : Nat) (ha : 0<a) (hb : 0<b)
       (Nat.lcm_dvd h (Nat.dvd_trans (Nat.dvd_lcm_right _ _) (Nat.dvd_mul_left _ _)))
   exact (Nat.mul_dvd_mul_iff_right (Nat.lcm_pos ha hb)).mp (Nat.dvd_trans hd hd')
 
-/-- Product over first n natural indices. -/
+/-- Product over the first n natural indices. -/
 def prod (a : Nat → Nat) : Nat → Nat
   | 0 => 1
   | n+1 => prod a n * a n
@@ -705,7 +505,6 @@ theorem prod_le_lc (a : Nat → Nat) (n : Nat)
       _ = lc a (n+1) * 2^(tripleCount (n+1)) := by
         rw [tripleCount, Nat.pow_add, lc]
         ac_rfl
-
 
 theorem missing_pos (P a : Nat) (hp : 0<P) : 0 < missingFactor P a :=
   Nat.div_gcd_pos_of_pos_left a hp
@@ -795,22 +594,12 @@ theorem tripleCount_formula (k : Nat) : 6*tripleCount k = k*(k-1)*(k-2) := by
         simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one]
         omega
 
-
 theorem tripleCount_closed (k : Nat) : tripleCount k = k*(k-1)*(k-2)/6 := by
   rw [← tripleCount_formula, Nat.mul_comm]
   simp
 
-theorem prod_le_pow (p : Nat → Nat) (k B : Nat) (h : ∀ i<k, p i ≤ B) :
-    prod p k ≤ B^k := by
-  induction k with
-  | zero => simp [prod]
-  | succ k ih =>
-    rw [prod, Nat.pow_succ]
-    exact Nat.mul_le_mul (ih (fun i hi => h i (by omega))) (h k (by omega))
-
 /-- All-width bound for unrelated periods fitted to the same window.
-P is the least joint period of the western two periodic extensions.
-tripleCount k = k*(k-1)*(k-2)/6. -/
+P is the least joint period of the western two periodic extensions. -/
 theorem all_column_window_bound (x : Int → Bool) (lo i : Int) (s H B k : Nat)
     (p : Nat → Nat)
     (black : x lo = true) (white : ∀ j < lo, x j = false)
@@ -818,8 +607,7 @@ theorem all_column_window_bound (x : Int → Bool) (lo i : Int) (s H B k : Nat)
     (hp : ∀ j<k, 0<p j) (hpB : ∀ j<k, p j≤B)
     (long : 3*B+1≤H)
     (fit : ∀ j<k, Fit (fun t => evol x (s+t) (i+j)) (p j) H) :
-    ∃ P : Nat, 0<P ∧ P^(k-1)≤2^(tripleCount k)*prod p k ∧
-      P^(k-1)≤2^(tripleCount k)*B^k ∧
+    ∃ P : Nat, 0<P ∧ P^(k-1)≤2^(k*(k-1)*(k-2)/6)*prod p k ∧
       (H:Int)≤s+i-lo+2*P ∧
       Fit (fun t => evol x (s+t) i) P H ∧
       Fit (fun t => evol x (s+t) (i+1)) P H ∧
@@ -865,7 +653,7 @@ theorem all_column_window_bound (x : Int → Bool) (lo i : Int) (s H B k : Nat)
     exact ⟨m,hm,hmB,Nat.lcm_dvd (least_divides hq0 per0 min0 _ h0)
       (least_divides hq1 per1 min1 _ h1)⟩
   have bound := all_period_arithmetic P p k (by omega) hP hp lap
-  have boundB := Nat.le_trans bound (Nat.mul_le_mul_left _ (prod_le_pow p k B hpB))
+  rw [tripleCount_closed] at bound
   have hf0 : Fit (fun t => evol x (s+t) i) P H := by
     intro t ht
     have a := hu 0 (by omega) (t+P) ht
@@ -881,7 +669,7 @@ theorem all_column_window_bound (x : Int → Bool) (lo i : Int) (s H B k : Nat)
     have c := w1 t
     rw [c,b] at a
     simpa using a.symm
-  refine ⟨P,hP,bound,boundB,adjacent_fit_bound x lo i s P H black white hP inside
+  refine ⟨P,hP,bound,adjacent_fit_bound x lo i s P H black white hP inside
     (fun t ht => by
       rw [show s+P+t=s+(t+P) by omega]
       exact ⟨(hf0 t ht).symm,(hf1 t ht).symm⟩),hf0,hf1,?_,?_,?_⟩
@@ -892,4 +680,25 @@ theorem all_column_window_bound (x : Int → Bool) (lo i : Int) (s H B k : Nat)
     have h1' : Per (u 1) Q := by simpa [u] using h1
     exact Nat.le_of_dvd hQ (Nat.lcm_dvd (least_divides hq0 per0 min0 _ h0') (least_divides hq1 per1 min1 _ h1'))
 
+/-- Bound the excess window length n directly, without the joint period P. -/
+theorem all_column_excess_bound (x : Int → Bool) (lo i : Int) (s H B k n : Nat)
+    (p : Nat → Nat)
+    (black : x lo = true) (white : ∀ j < lo, x j = false)
+    (inside : lo ≤ i+s) (hk : 2≤k)
+    (hp : ∀ j<k, 0<p j) (hpB : ∀ j<k, p j≤B)
+    (long : 3*B+1≤H)
+    (fit : ∀ j<k, Fit (fun t => evol x (s+t) (i+j)) (p j) H)
+    (length : (H:Int) = s+i-lo+(n:Int)) :
+    n^(k-1) ≤ 2^(k-1)*2^(k*(k-1)*(k-2)/6)*prod p k := by
+  obtain ⟨P,_,hP,hH,_,_,_,_,_⟩ :=
+    all_column_window_bound x lo i s H B k p black white inside hk hp hpB long fit
+  have hn : n≤2*P := by omega
+  calc
+    n^(k-1) ≤ (2*P)^(k-1) := Nat.pow_le_pow_left hn _
+    _ = 2^(k-1)*P^(k-1) := Nat.mul_pow _ _ _
+    _ ≤ 2^(k-1)*(2^(k*(k-1)*(k-2)/6)*prod p k) :=
+      Nat.mul_le_mul_left _ hP
+    _ = _ := by ac_rfl
+
 end Rule30DifferentPeriods
+end Ruliology.CellularAutomata
