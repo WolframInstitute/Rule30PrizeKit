@@ -38,7 +38,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesEightEarl
 The center column of the single seed is never eventually the repeating word `0^r u`, a white run
 of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `u`.
 `paddedBound u` combines bit-parallel parametric strip certificates (`fparamStripCert`, checked by
-the kernel with `decide +kernel` on strips of width `6` to `13`), stratified strip certificates
+the kernel with `decide +kernel` on strips of width `6` to `14`), stratified strip certificates
 from `Rule30StratifiedStripCertificates`, and a left-finite lift of the `W(17)` ranked-envelope
 theorem (`not_eventually_long_white_runs_leftmost`) and strip trees (`Rule30StripTrees`) to lower the
 bounds:
