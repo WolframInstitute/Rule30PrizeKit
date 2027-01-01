@@ -25,9 +25,10 @@ extraction ⟹ c is not automatic ⟹ Problem 1".
 
 The kit's statements in `Rule30Problem3` use a machine with numbered states and symbols that halts
 by a transition. `OfTM.ofTM M zero` runs a machine `M` of this file there, one step slower
-(`OfTM.computes_ofTM`). So the kit's statements imply the ones here (`problem3_of_kit`,
-`problem3Verbal_of_kit`), and even its model-independent `Problem3Robust` implies that `c` is not
-`2`-automatic, hence Problem 1 (`problem1_of_problem3Robust`).
+(`OfTM.computes_ofTM`), and `ofKitMachine M` runs a kit machine here with no loss of time
+(`decidesBinInTime_ofKitMachine`). So the kit's statements and the ones here are equivalent
+(`problem3_iff_kit`, `problem3Verbal_iff_kit`), and even its model-independent `Problem3Robust`
+implies that `c` is not `2`-automatic, hence Problem 1 (`problem1_of_problem3Robust`).
 -/
 
 @[expose] public section
@@ -361,6 +362,118 @@ end OfTM
 
 open OfTM
 
+/-- Translate a kit machine `M : Rule30Problem3.Machine` into `OneTapeGap.TM` with the exact same
+step count (`Sum.inl p` for active states, `Sum.inr b` for halted answer `b`). -/
+def ofKitMachine (M : Rule30Problem3.Machine) : TM where
+  Q := Fin (M.q + 1) ⊕ Bool
+  Γ := Fin (M.s + 3)
+  blank := ⟨0, by omega⟩
+  one := ⟨2, by omega⟩
+  start := Sum.inl ⟨0, by omega⟩
+  halt := Sum.isRight
+  accept := Sum.elim (fun _ => false) id
+  δ := fun q a => match q with
+    | Sum.inl p => match M.δ p a with
+      | .inl b => (Sum.inr b, a, .stay)
+      | .inr (p', a', .left) => (Sum.inl p', a', .left)
+      | .inr (p', a', .stay) => (Sum.inl p', a', .stay)
+      | .inr (p', a', .right) => (Sum.inl p', a', .right)
+    | Sum.inr b => (Sum.inr b, a, .stay)
+  instFintype := inferInstance
+  instFintypeΓ := inferInstance
+
+theorem decidesBinInTime_ofKitMachine (M : Rule30Problem3.Machine) {f : ℕ → Bool} {T : ℕ → ℕ}
+    (hM : Rule30Problem3.Computes M f T) :
+    DecidesBinInTime (ofKitMachine M).toMachine ⟨1, by omega⟩ f T := by
+  intro n
+  let M' := (ofKitMachine M).toMachine
+  have hrel : ∀ t, match M.run n t with
+      | .inl b => (runW M' id (binWord M' ⟨1, by omega⟩ n) t).q = Sum.inr b
+      | .inr c => runW M' id (binWord M' ⟨1, by omega⟩ n) t = ⟨Sum.inl c.state, c.head, c.tape⟩ := by
+    intro t
+    induction t with
+    | zero =>
+      show initW M' id (binWord M' ⟨1, by omega⟩ n) = ⟨Sum.inl ⟨0, _⟩, 0, (M.init n).tape⟩
+      refine Cfg.ext' rfl rfl (funext fun i => ?_)
+      have key : (0 ≤ i ∧ 2 ^ i.toNat ≤ n) ↔
+          (0 ≤ i ∧ i < ((binWord M' ⟨1, by omega⟩ n).length : ℤ)) := by
+        simp only [binWord, List.length_map, List.length_range]
+        exact ⟨fun ⟨h0, h1⟩ => ⟨h0, by have := Nat.lt_size.2 h1; omega⟩,
+               fun ⟨h0, h1⟩ => ⟨h0, Nat.lt_size.1 (by omega)⟩⟩
+      simp only [initW, Rule30Problem3.Machine.init]
+      by_cases h1 : 0 ≤ i ∧ 2 ^ i.toNat ≤ n
+      · rw [dite_eq_left_of_eq_true (eq_true (key.1 h1)), ite_eq_left_of_eq_true _ _ (eq_true h1)]
+        simp only [binWord, id, List.getElem_map, List.getElem_range]
+        cases n.testBit i.toNat <;> rfl
+      · rw [dite_eq_right_of_eq_false (eq_false fun h => h1 (key.2 h)),
+            ite_eq_right_of_eq_false _ _ (eq_false h1)]
+        rfl
+    | succ t ih =>
+      rw [(isRun_runW (M := M') id _) t]
+      dsimp only [Rule30Problem3.Machine.run]
+      cases hr : M.run n t with
+      | inl b =>
+        rw [hr] at ih
+        have hh : M'.halt (runW M' id (binWord M' ⟨1, by omega⟩ n) t).q = true := by
+          rw [ih]; rfl
+        rw [step_of_halt hh, ih]
+      | inr c =>
+        rw [hr] at ih
+        rw [ih]
+        dsimp only [Rule30Problem3.Cfg.step]
+        cases hδ : M.δ c.state (c.tape c.head) with
+        | inl b =>
+          rw [step_eq rfl]
+          simp [M', ofKitMachine, hδ]
+        | inr val =>
+          rcases val with ⟨p', a', mv⟩
+          rw [step_eq rfl]
+          refine Cfg.ext' ?_ ?_ ?_
+          · cases mv <;> simp [M', ofKitMachine, hδ]
+          · cases mv <;> simp [M', ofKitMachine, hδ, Rule30Problem3.Move.apply, Move.shift,
+              sub_eq_add_neg]
+          · funext i
+            cases mv <;> by_cases hi : i = c.head <;>
+              simp [M', ofKitMachine, hδ, hi, Function.update_apply]
+  have hT := hrel (T n)
+  rw [hM n] at hT
+  rw [hT]
+  exact ⟨rfl, rfl⟩
+
+/-- Time `C · (n + 1)` is `O(n)`. -/
+theorem isBigO_mul_succ (C : ℕ) :
+    (fun n : ℕ => ((C * (n + 1) : ℕ) : ℝ)) =O[atTop] (fun n : ℕ => (n : ℝ)) := by
+  refine Asymptotics.IsBigO.of_bound (2 * C : ℝ) ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
+    abs_of_nonneg (by positivity)]
+  have h1 : C * (n + 1) ≤ 2 * C * n := by nlinarith
+  exact_mod_cast h1
+
+/-- Time `T n` with `k · T n ≤ n` eventually for every `k` is `o(n)`. -/
+theorem isLittleO_of_forall_exists_mul_le {T : ℕ → ℕ}
+    (hT : ∀ k, ∃ N, ∀ n, N ≤ n → k * T n ≤ n) :
+    (fun n => (T n : ℝ)) =o[atTop] (fun n => (n : ℝ)) := by
+  refine Asymptotics.isLittleO_iff.2 fun ε hε => ?_
+  set k := ⌈1 / ε⌉₊ + 1
+  have hk_pos : (0 : ℝ) < k := by positivity
+  have hk_inv : (1 : ℝ) / k ≤ ε := by
+    rw [div_le_iff₀ hk_pos]
+    have hceil : 1 / ε ≤ ⌈1 / ε⌉₊ := Nat.le_ceil (1 / ε)
+    have hlt : (⌈1 / ε⌉₊ : ℝ) ≤ k := by exact_mod_cast Nat.le_succ _
+    have hmul : (1 / ε) * ε ≤ (k : ℝ) * ε := mul_le_mul_of_nonneg_right (hceil.trans hlt) hε.le
+    rw [one_div_mul_cancel hε.ne'] at hmul
+    linarith
+  obtain ⟨N, hN⟩ := hT k
+  filter_upwards [eventually_ge_atTop N] with n hn
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
+    abs_of_nonneg (by positivity)]
+  have hkn : (k : ℝ) * (T n : ℝ) ≤ (n : ℝ) := by exact_mod_cast hN n hn
+  have hTn : (T n : ℝ) ≤ (1 / (k : ℝ)) * (n : ℝ) := by
+    rw [one_div_mul_eq_div, le_div_iff₀' hk_pos]
+    exact hkn
+  exact hTn.trans (mul_le_mul_of_nonneg_right hk_inv (by positivity))
+
 /-- Time `O(n)` as a real bound gives `T n + 1 ≤ C · (n + 1)` for every `n`. -/
 theorem exists_succ_le_mul_of_isBigO {T : ℕ → ℕ}
     (hT : (fun n => (T n : ℝ)) =O[atTop] (fun n => (n : ℝ))) :
@@ -417,6 +530,26 @@ theorem problem3Verbal_of_kit (h : Rule30Problem3.Problem3Verbal) : Problem3Verb
   rintro ⟨M, zero, T, hT, hM⟩
   exact h ⟨ofTM M zero, fun n => T n + 1, computes_ofTM M zero hM,
     exists_mul_succ_le_of_isLittleO hT⟩
+
+/-- **The literal statement here implies the kit's formal statement.** -/
+theorem kit_of_problem3 (h : Problem3) : Rule30Problem3.Problem3 := by
+  rintro ⟨M, C, hM⟩
+  exact h ⟨ofKitMachine M, ⟨1, by omega⟩, fun n => C * (n + 1), isBigO_mul_succ C,
+    decidesBinInTime_ofKitMachine M hM⟩
+
+/-- **Equivalence with the kit's formal `Problem3`.** -/
+theorem problem3_iff_kit : Problem3 ↔ Rule30Problem3.Problem3 :=
+  ⟨kit_of_problem3, problem3_of_kit⟩
+
+/-- **The verbal statement here implies the kit's verbal statement.** -/
+theorem kit_of_problem3Verbal (h : Problem3Verbal) : Rule30Problem3.Problem3Verbal := by
+  rintro ⟨M, T, hM, hT⟩
+  exact h ⟨ofKitMachine M, ⟨1, by omega⟩, T, isLittleO_of_forall_exists_mul_le hT,
+    decidesBinInTime_ofKitMachine M hM⟩
+
+/-- **Equivalence with the kit's `Problem3Verbal`.** -/
+theorem problem3Verbal_iff_kit : Problem3Verbal ↔ Rule30Problem3.Problem3Verbal :=
+  ⟨kit_of_problem3Verbal, problem3Verbal_of_kit⟩
 
 /-- **The model-independent Problem 3 implies that `c` is not `2`-automatic**: an automatic
 sequence takes `|bin n| + 2` steps, which is `n^o(1)`. -/

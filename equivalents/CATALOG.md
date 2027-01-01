@@ -2676,9 +2676,10 @@ with Turing machines reading n. Notes:
   [Rule30Problem3](../lean/Ruliology/CellularAutomata/Rule30Problem3.lean), use a machine with
   numbered states and symbols that halts by a transition, and add `Problem3Robust`, no machine in
   time n^o(1), the version that does not depend on the model. `OfTM.ofTM` runs a machine of
-  OneTapeGap there one step slower (`OfTM.computes_ofTM`), so the kit's statements imply the ones
-  here (`problem3_of_kit`, `problem3Verbal_of_kit`), and `Problem3Robust` implies Problem 1
-  (`problem1_of_problem3Robust`).
+  OneTapeGap there one step slower (`OfTM.computes_ofTM`), and `ofKitMachine` runs a kit machine
+  here with no loss of time (`decidesBinInTime_ofKitMachine`), so the kit's `Problem3` and
+  `Problem3Verbal` are equivalent to the ones here (`problem3_iff_kit`, `problem3Verbal_iff_kit`),
+  and `Problem3Robust` implies Problem 1 (`problem1_of_problem3Robust`).
 - *Circuits for automatic sequences, machine simulation, and the Lupanov ceiling.*
   [MachineToCircuit](Rule30Equivalents/MachineToCircuit.lean) constructs straight-line programs
   `Circuits.Prog` of size `3mk + 3` for every 2-automatic sequence with 2-kernel of size `m` on
