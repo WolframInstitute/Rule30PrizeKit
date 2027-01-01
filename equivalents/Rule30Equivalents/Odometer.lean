@@ -9,9 +9,13 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 /-!
 # The right edge of rule 30 is a 2-adic odometer
 
-In the frame of the right edge, the orbit closure of the single seed is the 2-adic odometer
-(E. M. Coven, M. Pivato and R. Yassawi, *Prevalence of odometers in cellular automata*, Proc.
-Amer. Math. Soc. 135 (2007) 815–821). This holds for every nonzero finite configuration, not only the seed.
+In the frame of the right edge, the orbit closure of the single seed is the 2-adic odometer, and
+so is that of every other nonzero finite configuration. This is a case of Theorem 4 of
+E. M. Coven, M. Pivato and R. Yassawi, *Prevalence of odometers in cellular automata*, Proc.
+Amer. Math. Soc. 135 (2007) 815–821: for a rule `t₀ + θ(t₁, …, t_r)` over `ℤ/p`, `p` prime, the
+orbit closure of a configuration with infinite orbit and fixed right tail is the `p`-adic
+odometer. Here `p = 2`, `θ` is the OR of two cells, the right tail is white, and the orbit is
+infinite because `Φ` strictly increases every nonzero number.
 
 `TFunction` writes rule 30 on finite configurations, in the frame of the right edge, as the map
 `Φ` on `ℕ`: row `t` of `TFunction.row a`, read leftward from its right edge, is the binary

@@ -88,6 +88,7 @@ public import Ruliology.CellularAutomata.Rule30MaskedRepeatLags
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancy
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancySix
 public import Ruliology.CellularAutomata.Rule30LightCone
+public import Ruliology.CellularAutomata.Rule30CenterPrefixPass
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30RadiusTwoClock
 public import Ruliology.CellularAutomata.Rule30DividedDifference
@@ -170,10 +171,17 @@ public import Ruliology.CellularAutomata.Rule30FeedbackErasure
 public import Ruliology.CellularAutomata.Rule30ClockMask
 public import Ruliology.CellularAutomata.Rule30FiniteClockCertificate
 public import Ruliology.CellularAutomata.Rule30FiniteClockSixteen
+public import Ruliology.CellularAutomata.Rule30RunBit
+public import Ruliology.CellularAutomata.Rule30WhiteRunSides
+public import Ruliology.CellularAutomata.Rule30EvenRunsFold
 public import Ruliology.CellularAutomata.Rule30TerminalClock
 public import Ruliology.CellularAutomata.Rule30CenterRuns
 public import Ruliology.CellularAutomata.Rule30FourBondAperiodicity
+public import Ruliology.CellularAutomata.Rule30EdgeFold
+public import Ruliology.CellularAutomata.Rule30BlackPairs
 public import Ruliology.CellularAutomata.Rule30MirrorPairs
+public import Ruliology.CellularAutomata.Rule30MirrorSums
+public import Ruliology.CellularAutomata.Rule30UnbalancedMirror
 public import Ruliology.CellularAutomata.Rule30MirrorRecovery
 public import Ruliology.CellularAutomata.Rule30NortheastDoubleWhite
 public import Ruliology.CellularAutomata.Rule30RunReadoutFactors
@@ -208,6 +216,7 @@ public import Ruliology.CellularAutomata.Rule30BlackRunErosion
 public import Ruliology.CellularAutomata.Rule30LeftReset
 public import Ruliology.CellularAutomata.Rule30LeftUnbounded
 public import Ruliology.CellularAutomata.Rule30LeftAntiPeriod
+public import Ruliology.CellularAutomata.Rule30PassagePhases
 public import Ruliology.CellularAutomata.Rule30ZeroWallDiagonals
 public import Ruliology.CellularAutomata.Rule30SettledBarrier
 public import Ruliology.CellularAutomata.Rule30FrontLaw
@@ -245,6 +254,7 @@ public import Ruliology.CellularAutomata.Rule30GateTrapLift
 public import Ruliology.CellularAutomata.Rule30EtherGrounding
 public import Ruliology.CellularAutomata.Rule30Problem3Bounds
 public import Ruliology.CellularAutomata.Rule30PrizeHierarchy
+public import Ruliology.CellularAutomata.Rule30ChangeRegister
 public import Ruliology.CellularAutomata.Rule30EtherWallWitness
 public import Ruliology.CellularAutomata.Rule30ZeroBoundaryPeriodLanes
 public import Ruliology.CellularAutomata.Rule30EtherEpisode
@@ -467,6 +477,7 @@ public import Ruliology.CellularAutomata.Rule30FreeCubeTriangle
 public import Ruliology.CellularAutomata.Rule30TransitionVocabulary
 public import Ruliology.CellularAutomata.Rule30RepeatRecurrence
 public import Ruliology.CellularAutomata.Rule30MaskedPacking
+public import Ruliology.CellularAutomata.Rule30NeighbourReadout
 public import Ruliology.CellularAutomata.Rule30EtherLockTower
 public import Ruliology.CellularAutomata.Rule30PureEtherEscape
 public import Ruliology.CellularAutomata.Rule30TwoColumnEntropy
@@ -544,6 +555,7 @@ public import Ruliology.CellularAutomata.Rule30LocalOperations
 public import Ruliology.CellularAutomata.Rule30ChiralMoveBounds
 public import Ruliology.CellularAutomata.Rule30SubluminalRealization
 public import Ruliology.CellularAutomata.Rule30NineStepQuadruple
+public import Ruliology.CellularAutomata.Rule30OnsetCost
 public import Ruliology.CellularAutomata.Rule30LightSpeedEntropy
 public import Ruliology.CellularAutomata.Rule30DrivenWindow
 public import Ruliology.CellularAutomata.Rule30DrivenLogWindow
@@ -581,6 +593,12 @@ public import Ruliology.CellularAutomata.Rule30OpenEastCapture
 public import Ruliology.CellularAutomata.Rule30AutomatonGroupFractal
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30DiagramAutomaticity
+public import Ruliology.CellularAutomata.Rule30KernelLineTransfer
+public import Ruliology.CellularAutomata.Rule30LeftKernelTransfer
+public import Ruliology.CellularAutomata.Rule30BackwardKernelTransfer
+public import Ruliology.CellularAutomata.Rule30WhiteDiagonalGaps
+public import Ruliology.CellularAutomata.Rule30DiagramLineKernel
+public import Ruliology.CellularAutomata.Rule30KernelDepthCeiling
 public import Ruliology.CellularAutomata.Rule30LiftedSaturation
 public import Ruliology.CellularAutomata.Rule30LiftedShortSeeds
 public import Ruliology.CellularAutomata.Rule30LiftedArity
@@ -723,6 +741,7 @@ public import Ruliology.CellularAutomata.Rule30FactorBalanceAndSurjectivity
 public import Ruliology.CellularAutomata.Rule30QuadraticTails
 public import Ruliology.CellularAutomata.Rule30FixedWalsh
 public import Ruliology.CellularAutomata.Rule30AutomaticColumns
+public import Ruliology.CellularAutomata.Rule30AutomaticBridge
 public import Ruliology.CellularAutomata.Rule30CanonicalFactors
 public import Ruliology.CellularAutomata.Rule30BiclosingFactors
 public import Ruliology.CellularAutomata.Rule30ChristolTranscendence
@@ -858,6 +877,9 @@ public import Ruliology.CellularAutomata.Rule30MetallicClockCollapse
 public import Ruliology.CellularAutomata.Rule30GenuineEasternRightHalf
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearPeriodBounds
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111TiledBlocks
+public import Ruliology.CellularAutomata.Rule30FallingTrees
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111TileDelay
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111TileStacks
 public import Ruliology.CellularAutomata.Rule30MultiPulseMetallicCollapse
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearWeight
 public import Ruliology.CellularAutomata.Rule30IgnitionRelay
@@ -867,13 +889,23 @@ public import Ruliology.CellularAutomata.Rule30EastLucasAnf
 public import Ruliology.CellularAutomata.Rule30DiagonalWaits
 public import Ruliology.CellularAutomata.Rule30TwoSidedSidewaysLocks
 public import Ruliology.CellularAutomata.Rule30SidewaysLeftFrontDuality
+public import Ruliology.CellularAutomata.Rule30CenterLayer
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111WhiteWall
 public import Ruliology.CellularAutomata.Rule30LeftBand
+public import Ruliology.CellularAutomata.Rule30SelfCopy
+public import Ruliology.CellularAutomata.Rule30SwitchLadder
+public import Ruliology.CellularAutomata.Rule30SwitchLadderCarries
+public import Ruliology.CellularAutomata.Rule30TwoLayers
 public import Ruliology.CellularAutomata.Rule30LeftRichnessEight
 public import Ruliology.CellularAutomata.Rule30SmallWidthFactors
 public import Ruliology.CellularAutomata.Rule30WidthFiveFactors
 public import Ruliology.CellularAutomata.Rule30AsymmetricReversibleFactors
 public import Ruliology.CellularAutomata.Rule30AnyOffsetWalsh
+public import Ruliology.CellularAutomata.Rule30WestControl
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111WallFreeBlanks
+public import Ruliology.CellularAutomata.Rule30ManyColors
+public import Ruliology.CellularAutomata.Rule30StartRepair
+public import Ruliology.CellularAutomata.Rule30EveryColor
 
 /-!
 # Rule 30 Prize: Lean snapshot

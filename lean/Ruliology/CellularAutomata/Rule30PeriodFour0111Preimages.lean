@@ -170,7 +170,7 @@ theorem no_lower_entry {x : Nat → Bool} {d t : Nat} (h : AtWall x d t)
     ((winDrv w0111 (widthAt 2 d) x T).drop (widthAt 2 e)) hz
   rw [← hv, ← heq, ← ht, List.take_append_drop]
 
-private theorem wall_bit_zero (x t : Nat) :
+theorem wall_bit_zero (x t : Nat) :
     AtWall (rowOfNat x) 0 t ↔
       ((t % 4 + 2) % 4, seg (packed (wordAt w0111) x t).testBit 13) ∈ wallStates := by
   unfold AtWall

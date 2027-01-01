@@ -31,7 +31,9 @@ the Möbius transform `coef Φ_t S = ∑_{U ⊆ S} Φ_t(1_U)`.
     induction on the length (`coef_side_top`).
 * `eq_Icc_of_coef_ne_zero`: for `t ≥ 3` this is the only monomial of degree `2t − 1`.
 * `coef_center_singleton`: the coefficient of `x_0` is the center column `c(t)`, so Problem 1
-  concerns the linear part of `Φ_t`.
+  concerns the linear part of `Φ_t`. By definition the coefficient is `Φ_t(0) + Φ_t(e_0)`, and
+  `Φ_t(0) = 0`, so reading it off means evaluating `Φ_t` at the seed. The identity says nothing
+  about the cost of computing `c(t)`, which is Problem 3.
 * `walsh_center_eq_zero`, `card_center_true`: `Φ_t` is balanced, and uncorrelated with every affine
   function that does not involve `x_{-t}`: its Walsh coefficient there is `0`, because `Φ_t` flips
   with `x_{-t}`.

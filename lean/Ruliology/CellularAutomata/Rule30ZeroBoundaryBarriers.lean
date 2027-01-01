@@ -820,6 +820,64 @@ theorem evol_local {x x' : Int → Bool} {a b : Int} (h : ∀ p, a ≤ p → p �
     rw [evol_succ, evol_succ, ih (p - 1) (by omega) (by omega), ih p (by omega) (by omega),
       ih (p + 1) (by omega) (by omega)]
 
+/-- Reconstruct the bit at `c+1-k` of a parent row. The two starting bits come from
+the fixed eastern tail `r`. Each further bit is determined by the desired output `x`
+and the two bits already known immediately to its east. -/
+def parentBit (x r : Int → Bool) (c : Int) : Nat → Bool
+  | 0 => r (c+1)
+  | 1 => r c
+  | k+2 => xor (x (c-k)) (parentBit x r c (k+1) || parentBit x r c k)
+
+/-- Choose a parent of `x` through site `c`, keeping the parent equal to `r`
+at `c` and everywhere east of it. -/
+theorem parent (x r : Int → Bool) (c : Int) :
+    ∃ y : Int → Bool, (∀ p, p < c+1 → evol y 1 p = x p) ∧ ∀ p, c ≤ p → y p = r p := by
+  let y : Int → Bool := fun p =>
+    if c+1 < p then r p else parentBit x r c (c+1-p).toNat
+  have f (k : Nat) : y (c+1-k) = parentBit x r c k := by
+    dsimp only [y]
+    rw [ite_eq_right (by omega), show (c+1-(c+1-(k:Int))).toNat = k by omega]
+  refine ⟨y,?_,?_⟩
+  · intro p hp
+    obtain ⟨k,rfl⟩ : ∃ k : Nat, p = c-k := ⟨(c-p).toNat,by omega⟩
+    show rule (y (c-k-1)) (y (c-k)) (y (c-k+1)) = _
+    rw [show c-(k:Int)-1 = c+1-((k+2:Nat):Int) by omega,
+      show c-(k:Int)+1 = c+1-(k:Int) by omega,
+      show c-(k:Int) = c+1-((k+1:Nat):Int) by omega, f, f, f, parentBit,
+      show c+1-((k+1:Nat):Int) = c-k by omega, rule]
+    exact Rule30Realization.xor_xor_cancel _ _
+  · intro p hp
+    by_cases h : c+1 < p
+    · simp [y,h]
+    rcases (show p=c ∨ p=c+1 by omega) with rfl|rfl
+    · simpa [parentBit] using f 1
+    · simpa [parentBit] using f 0
+
+/-- Prescribe every output strictly west of `B` after `i` ticks while fixing
+the initial row at and east of `B-i`. The prescribed row and tail are arbitrary. -/
+theorem prescribe (x r : Int → Bool) (B : Int) (i : Nat) :
+    ∃ y : Int → Bool, (∀ p, p < B → evol y i p = x p) ∧ ∀ p, B-i ≤ p → y p = r p := by
+  induction i generalizing B r x with
+  | zero =>
+    refine ⟨fun p => if p < B then x p else r p, fun p h => ite_eq_left h, ?_⟩
+    intro p h
+    exact ite_eq_right (by omega)
+  | succ k ih =>
+    obtain ⟨z,hz,hr⟩ := parent x (evol r k) (B-1)
+    obtain ⟨y,hy,he⟩ := ih z r (B-1)
+    -- The intermediate row must be z on the west.
+    have eq : evol y k = z := by
+      funext p
+      by_cases h : p < B-1
+      · exact hy _ h
+      rw [hr p (by omega)]
+      simpa using evol_local_ge (x:=r) (x':=y) (d:=0) (a:=B-1-k)
+        (fun p hp => by simpa using he p hp) k p (by omega)
+    refine ⟨y,?_,fun p hp => he p (by omega)⟩
+    intro p hp
+    rw [← evol_restart y k 1 p, eq]
+    exact hz p (by omega)
+
 /-- The leftmost black cell moves left by one per step. -/
 theorem left_edge {x : Int → Bool} {lo : Int} (h1 : x lo = true) (h0 : ∀ p, p < lo → x p = false) :
     ∀ t : Nat, evol x t (lo - t) = true ∧ ∀ p, p < lo - t → evol x t p = false := by

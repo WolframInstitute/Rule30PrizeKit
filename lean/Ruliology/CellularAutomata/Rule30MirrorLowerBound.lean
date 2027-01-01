@@ -2,6 +2,7 @@ module
 
 public import Ruliology.CellularAutomata.Rule30TwoColumnNotRegular
 public import Ruliology.CellularAutomata.Rule30MirrorRecovery
+public import Ruliology.CellularAutomata.Rule30ZeroBoundaryBarriers
 
 /-!
 # One bit per date cannot drive a finite-state four-mirror decoder
@@ -17,6 +18,7 @@ open Rule30Realization (evol)
 open Rule30Jen (rule)
 open Rule30MirrorRecovery
 open Rule30TwoColumnNotRegular
+open Rule30ZeroBoundaryBarriers (prescribe)
 
 set_option maxHeartbeats 3000000
 
@@ -62,59 +64,6 @@ theorem later (g : Decoder n) (q : Fin n) (u v : Stream) (i : Nat)
     | succ k ih => rw [Nat.add_succ,state,state,ih,h]
   unfold label
   rw [z,h]
-
-/-- With the eastern tail fixed arbitrarily, prescribe the entire
-half-line to its west at the next date, through the shifted cut. -/
-private def parentBit (x r : Line) (c : Int) : Nat → Bool
-  | 0 => r (c+1)
-  | 1 => r c
-  | k+2 => xor (x (c-k)) (parentBit x r c (k+1) || parentBit x r c k)
-
-private theorem parent (x r : Line) (c : Int) :
-    ∃ y : Line, (∀ p, p < c+1 → evol y 1 p = x p) ∧ ∀ p, c ≤ p → y p = r p := by
-  let y : Line := fun p =>
-    if c+1 < p then r p else parentBit x r c (c+1-p).toNat
-  have f (k : Nat) : y (c+1-k) = parentBit x r c k := by
-    dsimp only [y]
-    rw [ite_eq_right (by omega), show (c+1-(c+1-(k:Int))).toNat = k by omega]
-  refine ⟨y,?_,?_⟩
-  · intro p hp
-    obtain ⟨k,rfl⟩ : ∃ k : Nat, p = c-k := ⟨(c-p).toNat,by omega⟩
-    show rule (y (c-k-1)) (y (c-k)) (y (c-k+1)) = _
-    rw [show c-(k:Int)-1 = c+1-((k+2:Nat):Int) by omega,
-      show c-(k:Int)+1 = c+1-(k:Int) by omega,
-      show c-(k:Int) = c+1-((k+1:Nat):Int) by omega, f, f, f, parentBit,
-      show c+1-((k+1:Nat):Int) = c-k by omega, rule]
-    exact Rule30Realization.xor_xor_cancel _ _
-  · intro p hp
-    by_cases h : c+1 < p
-    · simp [y,h]
-    rcases (show p=c ∨ p=c+1 by omega) with rfl|rfl
-    · simpa [parentBit] using f 1
-    · simpa [parentBit] using f 0
-
-private theorem prescribe (x r : Line) (B : Int) (i : Nat) :
-    ∃ y : Line, (∀ p, p < B → evol y i p = x p) ∧ ∀ p, B-i ≤ p → y p = r p := by
-  induction i generalizing B r x with
-  | zero =>
-    refine ⟨fun p => if p < B then x p else r p, fun p h => ite_eq_left h, ?_⟩
-    intro p h
-    exact ite_eq_right (by omega)
-  | succ k ih =>
-    obtain ⟨z,hz,hr⟩ := parent x (evol r k) (B-1)
-    obtain ⟨y,hy,he⟩ := ih z r (B-1)
-    -- The intermediate row must be z on the west.
-    have eq : evol y k = z := by
-      funext p
-      by_cases h : p < B-1
-      · exact hy _ h
-      rw [hr p (by omega)]
-      simpa using Rule30ZeroBoundaryBarriers.evol_local_ge (x:=r) (x':=y) (d:=0) (a:=B-1-k)
-        (fun p hp => by simpa using he p hp) k p (by omega)
-    refine ⟨y,?_,fun p hp => he p (by omega)⟩
-    intro p hp
-    rw [evol_add y k 1 p, eq]
-    exact hz p (by omega)
 
 private theorem shift (x : Line) (i t : Nat) :
     reports x (i+t) = reports (evol x i) t := by
