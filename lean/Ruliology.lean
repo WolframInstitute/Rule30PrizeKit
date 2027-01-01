@@ -948,6 +948,9 @@ public import Ruliology.CellularAutomata.Rule30TailRigidity
 public import Ruliology.CellularAutomata.Rule30TailRigidityLimits
 public import Ruliology.CellularAutomata.Rule30GrayCells
 public import Ruliology.CellularAutomata.Rule30RightHalfReach
+public import Ruliology.CellularAutomata.Rule30MergingPairs
+public import Ruliology.CellularAutomata.Rule30LeftEdgeEnds
+public import Ruliology.CellularAutomata.Rule30Rule210Coins
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 
 /-!
