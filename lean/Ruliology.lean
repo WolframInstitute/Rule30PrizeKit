@@ -14,6 +14,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteDegree
 public import Ruliology.CellularAutomata.Rule30RemoteParity
 public import Ruliology.CellularAutomata.Rule30ClockEntry
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30CenterRecognition
 public import Ruliology.CellularAutomata.Rule30CommonGauge
 public import Ruliology.CellularAutomata.Rule30LocalConservation
 public import Ruliology.CellularAutomata.Rule30IterateConservation
