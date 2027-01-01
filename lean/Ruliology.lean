@@ -901,6 +901,8 @@ public import Ruliology.CellularAutomata.Rule30PeriodFour0111TileDelay
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111TileStacks
 public import Ruliology.CellularAutomata.Rule30FarFolds
 public import Ruliology.CellularAutomata.Rule30AllFolds
+public import Ruliology.CellularAutomata.Rule30OneFoldSearch
+public import Ruliology.CellularAutomata.Rule30ShortPeriodFolds
 public import Ruliology.CellularAutomata.Rule30MultiPulseMetallicCollapse
 public import Ruliology.CellularAutomata.Rule30SidewaysLinearWeight
 public import Ruliology.CellularAutomata.Rule30IgnitionRelay
