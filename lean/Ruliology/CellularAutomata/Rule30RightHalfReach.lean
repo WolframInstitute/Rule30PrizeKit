@@ -2,38 +2,45 @@ module
 
 public import Ruliology.CellularAutomata.Rule30FiniteMaskedJen
 public import Ruliology.CellularAutomata.Rule30FiniteRoots
+public import Ruliology.CellularAutomata.Rule30LeftUnbounded
+public import Ruliology.CellularAutomata.Rule30TailRigidity
 
 /-!
 # Which repeating columns can the right half alone exclude?
 
 Many exclusions of a repeating word have one mechanism. The column `c` drives the cells to its right until what the column
 sees of them (`seen`, the right neighbor at the white ticks) repeats. Masked Jen forbids that in a row with a leftmost
-black cell. This module treats the mechanism for all columns at once.
+black cell. This module describes the limit of this method, for all columns at once.
 
 * `reach`, `fake_row`: for a repeating column `c` exactly one of two things holds. Every right half makes what `c` sees of it
   repeat, and then no column of a row with a leftmost black cell ends in `c` (`excluded`). Or there is a row of Rule 30 on
-  the whole line whose column `0` is `c` and in which no other column ever repeats.
+  the whole line whose column `0` is `c` and in which no other column ever repeats. This is short: put the left half of
+  `Rule30Realization.realize` beside a right half of which `c` sees something that never repeats.
 * `jen_alone`: so "Rule 30 on the whole line", "column `0` is `c`" and "no two columns repeat" contradict each other exactly in
   the first case. In the second case an exclusion of `c` has to use more, for example the left edge or a finite right side.
-* `settled_iff`: a *trap* is a beginning `1, …, n` of the right half that forces one period from one tick on, whatever lies
-  beyond. A beginning is *settled* if it is in the least family with this rule: one tick and one period do for all right
-  halves that have this beginning and no beginning in the family. A beginning is settled exactly if what the column sees
-  repeats for every right half with this beginning.
+* `settled_iff`: the first case always has a certificate. A *trap* is a beginning `1, …, n` of the right half that forces one
+  period from one tick on, whatever lies beyond. A beginning is *settled* if it is in the least family with this rule: one
+  tick and one period do for all right halves that have this beginning and no beginning in the family. A beginning is
+  settled exactly if what the column sees repeats for every right half with this beginning.
 * `dichotomy`, `traps_dense`: either every beginning can be continued to a trap, or beyond some beginning every longer one
   can be continued to a right half beside which the column sees something that never repeats. The first case does not make
   the mechanism work for every causal observation (`dense_traps_not_enough`; the example is not Rule 30).
 * `never_of_heard`, `fake_row_of_heard`: if beyond some beginning the column can always still tell two continuations apart,
   then beyond it there is a right half for which what it sees never repeats.
-* `ninety_never`: under Rule 90 the second case holds for every column with white ticks arbitrarily late. So the mechanism
+* `ninety_never`: under Rule 90 the first case fails for every column with white ticks arbitrarily late. So the mechanism
   needs the OR.
 
-**Method.** A diagonal construction over the finite beginnings (`never_of_family`), and `Rule30Realization.realize`, which puts
-a left half beside any right half and any column. The part before "Rule 30 beside a column" holds for every rule whose
-right half is driven cell by cell.
+**Method of `settled_iff`.** A diagonal construction over the finite beginnings (`never_of_family`). It and the rest of the part
+before "Rule 30 beside a column" hold for every rule whose right half is driven cell by cell.
 
-**What this does not show.** It does not say for which words the first case holds, and it excludes no new word. A word of the
-second case need not occur in a row with a leftmost black cell. The row in `fake_row` may have infinitely many black
-cells on both sides, so arguments that use a finite start are not covered.
+**What this does not show.** It excludes no new word, and **no word is proved here to be in the second case**. If no repeating
+word were in it, `excluded` would rule out every repeating column and so give Problem 1. Computation suggests that the second case is
+common: beside 17 of the 23 classes of primitive words with at most six letters, for example `01` and `011`, what the column
+sees showed no period up to 4,000 for any of 12 random right halves in the second half of 200,000 ticks. It repeated in all runs
+beside `0`, `1` (period 1), `0011` (1 or 4), `0001`, `0111` (4) and `001` (21, often only after more than 16,000 ticks). Such runs prove
+neither case: beside `01111` stretches of period 10 lasted more than 30,000 ticks and ended again. A word of the second case need not
+occur in a row with a leftmost black cell. The row in `fake_row` may have infinitely many black cells on both sides, so
+arguments that use a finite start are not covered.
 
 **Related work.** Masked Jen is `Rule30FiniteMaskedJen.orCol_not_eventuallyPeriodic`. Certificates for single words are in
 `Rule30DecidedNeighbor`, `Rule30PrefixTraps` and `Rule30RankedWords`. `Rule30TemporalPairs.aperiodic_control` is a diagonal
@@ -45,6 +52,9 @@ construction for rows in which no column repeats.
 namespace Ruliology.CellularAutomata.Rule30RightHalfReach
 
 open Rule30Jen Rule30Realization Rule30FiniteConfigs Rule30FiniteMaskedJen
+open Rule30LeftUnbounded (lcmAll lcmAll_pos dvd_lcmAll)
+open Rule30TailRigidity (eventuallyPeriodic_of_add)
+open Rule30SingleRowComplexity (r90Cell)
 
 /-! ## Beginnings of a right half -/
 
@@ -101,26 +111,6 @@ theorem Settled.repeats (h : Settled f R n) : ∀ S, Agree n R S → EventuallyP
 
 /-! ## The diagonal -/
 
-/-- A common multiple of `1, …, k`. -/
-def mult : Nat → Nat
-  | 0 => 1
-  | k + 1 => (k + 1) * mult k
-
-theorem mult_pos : ∀ k, 0 < mult k
-  | 0 => by decide
-  | k + 1 => Nat.mul_pos (Nat.succ_pos k) (mult_pos k)
-
-theorem dvd_mult {P : Nat} (hP : 0 < P) : ∀ k, P ≤ k → P ∣ mult k
-  | 0, h => by omega
-  | k + 1, h => by
-    by_cases e : P = k + 1
-    · subst e; exact Nat.dvd_mul_right ..
-    · exact Nat.dvd_trans (dvd_mult hP k (by omega)) (Nat.dvd_mul_left ..)
-
-theorem beats_mul {g : Nat → Bool} {T P : Nat} (h : ∀ t, T ≤ t → g (t + P) = g t) : ∀ m t, T ≤ t → g (t + P * m) = g t
-  | 0, _, _ => rfl
-  | m + 1, t, ht => by rw [Nat.mul_succ, ← Nat.add_assoc, h _ (by omega), beats_mul h m t ht]
-
 /-- **The diagonal construction.** Let `B` be a family of beginnings such that beside each of them no tick and period do: some right
 half with this beginning breaks the period later, and all its longer beginnings are in `B`. Then every beginning in `B` has a right
 half whose colors never repeat. -/
@@ -129,13 +119,13 @@ theorem never_of_family (hf : Causal f) {B : (Int → Bool) → Nat → Prop}
     (h : B R n) : ∃ S, Agree n R S ∧ ¬ EventuallyPeriodic (f S) ∧ ∀ k, ∃ m Q, k ≤ m ∧ Agree m Q S ∧ B Q m := by
   let St := { q : (Int → Bool) × Nat // B q.1 q.2 }
   have step : ∀ (k : Nat) (a : St), ∃ b : St, Agree a.1.2 a.1.1 b.1.1 ∧ a.1.2 < b.1.2 ∧
-      ∃ t, k ≤ t ∧ t + mult k < b.1.2 ∧ f b.1.1 (t + mult k) ≠ f b.1.1 t := by
+      ∃ t, k ≤ t ∧ t + lcmAll k < b.1.2 ∧ f b.1.1 (t + lcmAll k) ≠ f b.1.1 t := by
     rintro k ⟨⟨Q, m⟩, hQ⟩
-    obtain ⟨S, hS, ⟨t, ht, ne⟩, long⟩ := go Q m hQ k (mult k) (mult_pos k)
-    exact ⟨⟨(S, m + (t + mult k) + 1), long _ (by omega)⟩, hS, by simp only; omega, t, ht, by simp only; omega, ne⟩
+    obtain ⟨S, hS, ⟨t, ht, ne⟩, long⟩ := go Q m hQ k (lcmAll k) (lcmAll_pos k)
+    exact ⟨⟨(S, m + (t + lcmAll k) + 1), long _ (by omega)⟩, hS, by simp only; omega, t, ht, by simp only; omega, ne⟩
   let s : Nat → St := fun k => Nat.rec ⟨(R, n), h⟩ (fun k a => Classical.choose (step k a)) k
   have hs : ∀ k, Agree (s k).1.2 (s k).1.1 (s (k + 1)).1.1 ∧ (s k).1.2 < (s (k + 1)).1.2 ∧
-      ∃ t, k ≤ t ∧ t + mult k < (s (k + 1)).1.2 ∧ f (s (k + 1)).1.1 (t + mult k) ≠ f (s (k + 1)).1.1 t :=
+      ∃ t, k ≤ t ∧ t + lcmAll k < (s (k + 1)).1.2 ∧ f (s (k + 1)).1.1 (t + lcmAll k) ≠ f (s (k + 1)).1.1 t :=
     fun k => Classical.choose_spec (step k (s k))
   have up : ∀ d k, (s k).1.2 + d ≤ (s (k + d)).1.2 ∧ Agree (s k).1.2 (s k).1.1 (s (k + d)).1.1 := by
     intro d
@@ -161,11 +151,11 @@ theorem never_of_family (hf : Causal f) {B : (Int → Bool) → Nat → Prop}
   refine ⟨S, lim 0, ?_, fun k => ⟨_, _, ?_, lim k, (s k).2⟩⟩
   · rintro ⟨T, P, hP, per⟩
     obtain ⟨-, -, t, ht, small, ne⟩ := hs (T + P)
-    obtain ⟨d, hd⟩ := dvd_mult hP (T + P) (by omega)
+    obtain ⟨d, hd⟩ := dvd_lcmAll (T + P) P hP (by omega)
     have same := hf _ _ _ (lim (T + P + 1))
     apply ne
-    rw [← same _ small, ← same t (by omega), hd]
-    exact beats_mul per d t (by omega)
+    rw [← same _ small, ← same t (by omega), hd, Nat.mul_comm]
+    exact Rule30LeftReset.periodic_iter per d t (by omega)
   · have := (up k 0).1
     rw [Nat.zero_add] at this; omega
 
@@ -252,22 +242,12 @@ end
 
 /-! ## Dense traps are not enough -/
 
-theorem squares_never (g : Nat → Bool) (h : ∀ t, g t = true ↔ ∃ k, k * k = t) : ¬ EventuallyPeriodic g := by
-  rintro ⟨T, P, hP, per⟩
-  have big : T ≤ (T + P) * (T + P) := Nat.le_trans (by omega) (Nat.le_mul_of_pos_right (T + P) (by omega))
-  obtain ⟨k, hk⟩ := (h _).1 ((per _ big).trans ((h _).2 ⟨T + P, rfl⟩))
-  rcases Nat.lt_or_ge (T + P) k with l | l
-  · have := Nat.mul_le_mul l l
-    rw [hk, Nat.succ_mul_succ] at this; omega
-  · have := Nat.mul_le_mul l l
-    omega
-
 /-- **Traps beyond every beginning do not make everything repeat.** For this causal observation every beginning can be continued to a trap,
 yet beside the white right half the colors never repeat. So the first case of `dichotomy` is weaker than `Settled` at the empty beginning. -/
 theorem dense_traps_not_enough : ∃ f : (Int → Bool) → Nat → Bool, Causal f ∧
     (∀ R n, ∃ S m, n ≤ m ∧ Agree n R S ∧ Trap f S m) ∧ ∃ R, ¬ EventuallyPeriodic (f R) := by
   classical
-  refine ⟨fun S t => decide ((∀ p : Int, 1 ≤ p → p ≤ t + 1 → S p = false) ∧ ∃ k, k * k = t), ?_, ?_, fun _ => false, ?_⟩
+  refine ⟨fun S t => decide ((∀ p : Int, 1 ≤ p → p ≤ t + 1 → S p = false) ∧ r90Cell t (-1) = true), ?_, ?_, fun _ => false, ?_⟩
   · intro n R S h t ht
     have : (∀ p : Int, 1 ≤ p → p ≤ t + 1 → S p = false) ↔ ∀ p : Int, 1 ≤ p → p ≤ t + 1 → R p = false :=
       ⟨fun a p h1 hp => (h p h1 (by omega)).symm.trans (a p h1 hp), fun a p h1 hp => (h p h1 (by omega)).trans (a p h1 hp)⟩
@@ -280,7 +260,7 @@ theorem dense_traps_not_enough : ∃ f : (Int → Bool) → Nat → Bool, Causal
       have := a (n + 1) (by omega) (by omega)
       rw [black] at this; cases this
     simp only [no t (by omega), no (t + 1) (by omega), false_and, decide_false]
-  · exact squares_never _ fun t => by simp
+  · simpa using Rule30SelfCopy.r90_side_not_periodic
 
 /-! ## Rule 30 beside a column -/
 
@@ -364,12 +344,8 @@ theorem excluded {c : Nat → Bool} (hc : EventuallyPeriodic c) (h : RightHalfFo
   intro e
   let y : Int → Bool := shiftConfig (evol x T) i
   have hy : ∀ t, evol y t 0 = c t := fun t => by rw [evol_move, Int.zero_add, e]
-  have back : ∀ g : Nat → Bool, (EventuallyPeriodic fun t => g (T + t)) → EventuallyPeriodic g := by
-    rintro g ⟨U, P, hP, per⟩
-    refine ⟨T + U, P, hP, fun t ht => ?_⟩
-    have := per (t - T) (by omega)
-    simpa only [show T + (t - T + P) = t + P by omega, show T + (t - T) = t by omega] using this
-  refine orCol_not_eventuallyPeriodic hlo hzero i (back _ (by simpa only [e] using hc)) (back _ ?_)
+  refine orCol_not_eventuallyPeriodic hlo hzero i (eventuallyPeriodic_of_add T (by simpa only [e] using hc))
+    (eventuallyPeriodic_of_add T ?_)
   have := h y
   have same : ∀ t, seen c y t = orCol x i (T + t) := fun t => by
     rw [← seen_eq hy]
@@ -378,20 +354,16 @@ theorem excluded {c : Nat → Bool} (hc : EventuallyPeriodic c) (h : RightHalfFo
   obtain ⟨U, P, hP, per⟩ := this
   exact ⟨U, P, hP, fun t ht => by show orCol x i (T + (t + P)) = orCol x i (T + t); rw [← same, ← same]; exact per t ht⟩
 
-/-- **The fake world.** If the beginning `R 1, …, R n` beside the repeating column `c` is not settled, there is a row of Rule 30 with this
-beginning whose column `0` is `c` from the first tick, while **no other column ever repeats**. -/
-theorem fake_row {c : Nat → Bool} (hc : EventuallyPeriodic c) {R : Int → Bool} {n : Nat} (h : ¬ Settled (seen c) R n) :
-    ∃ x : Int → Bool, Agree n R x ∧ (∀ t, evol x t 0 = c t) ∧ ∀ j, j ≠ 0 → ¬ EventuallyPeriodic fun t => evol x t j := by
-  obtain ⟨S, e, ne, -⟩ := never_of_not_settled (causal_seen c) h
-  have real := realize S c
-  refine ⟨conf S c, fun p h1 hp => (real.1 p h1).trans (e p h1 hp), real.2, only_column (by simpa only [real.2] using hc) fun per => ne ?_⟩
-  obtain ⟨T, P, hP, per⟩ := per
-  refine ⟨T, P, hP, fun t ht => ?_⟩
-  have same : ∀ t, seen c S t = orCol (conf S c) 0 t := fun t => by
+/-- **The row of the second case.** If what the repeating column `c` sees of the right half `R` does not repeat, there is a row of Rule 30 with
+this right half whose column `0` is `c` from the first tick, while **no other column ever repeats**. -/
+theorem fake_row {c : Nat → Bool} (hc : EventuallyPeriodic c) {R : Int → Bool} (h : ¬ EventuallyPeriodic (seen c R)) :
+    ∃ x : Int → Bool, (∀ p, 1 ≤ p → x p = R p) ∧ (∀ t, evol x t 0 = c t) ∧ ∀ j, j ≠ 0 → ¬ EventuallyPeriodic fun t => evol x t j := by
+  have real := realize R c
+  have same : orCol (conf R c) 0 = seen c R := funext fun t => by
     rw [seen_eq real.2]
     unfold seen
     rw [rh_agree c t 1 (by omega) fun q a _ => real.1 q a]
-  rw [same, same]; exact per t ht
+  exact ⟨conf R c, real.1, real.2, only_column (by simpa only [real.2] using hc) (by rwa [same])⟩
 
 /-- **The reach of the mechanism.** For a repeating column `c` exactly one of two things holds: what `c` sees of its right half always
 repeats, or some row of Rule 30 has column `0` equal to `c` and no other column that ever repeats. -/
@@ -399,8 +371,8 @@ theorem reach {c : Nat → Bool} (hc : EventuallyPeriodic c) : ¬ RightHalfForce
     ∃ x : Int → Bool, (∀ t, evol x t 0 = c t) ∧ ∀ j, j ≠ 0 → ¬ EventuallyPeriodic fun t => evol x t j := by
   constructor
   · intro h
-    rw [forces_iff_settled c fun _ => false] at h
-    obtain ⟨x, -, a, b⟩ := fake_row hc h
+    obtain ⟨R, hR⟩ := Classical.not_forall.1 h
+    obtain ⟨x, -, a, b⟩ := fake_row hc hR
     exact ⟨x, a, b⟩
   · rintro ⟨x, h0, h⟩ all
     obtain ⟨T, P, hP, per⟩ := all x
@@ -415,8 +387,9 @@ apart at some tick, then `c` stands in a row of Rule 30 beside which no other co
 theorem fake_row_of_heard {c : Nat → Bool} (hc : EventuallyPeriodic c) {R : Int → Bool} {n : Nat}
     (hear : ∀ S m, n ≤ m → Agree n R S → ∃ Q Q', Agree m S Q ∧ Agree m S Q' ∧ ∃ t, seen c Q t ≠ seen c Q' t) :
     ∃ x : Int → Bool, Agree n R x ∧ (∀ t, evol x t 0 = c t) ∧ ∀ j, j ≠ 0 → ¬ EventuallyPeriodic fun t => evol x t j :=
-  let ⟨Q, e, ne⟩ := never_of_heard (causal_seen c) hear
-  fake_row hc fun h => ne (h.repeats Q e)
+  let ⟨_, e, ne⟩ := never_of_heard (causal_seen c) hear
+  let ⟨x, a, b⟩ := fake_row hc ne
+  ⟨x, fun p h1 hp => (a p h1).trans (e p h1 hp), b⟩
 
 /-- **Jen's theorem as a black box.** Take as the only facts: the row obeys Rule 30 on the whole line, its column `0` is `c`, and no two of its
 columns repeat. They contradict each other exactly if the right half alone forces what `c` sees to repeat. For every other repeating column
