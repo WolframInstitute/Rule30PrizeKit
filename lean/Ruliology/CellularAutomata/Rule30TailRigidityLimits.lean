@@ -1,26 +1,22 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30TailRigidity
+public import Ruliology.CellularAutomata.Rule30Tower
 
 /-!
-# Two facts about tail rigidity: near copies of Rule 30 that lack it, and a weaker condition that is enough
+# Near copies of Rule 30 that are not tail rigid
 
 `TailRigid` (`Rule30TailRigidity`) speaks of two rows that are equal far to the left and have the same periodic column
-`0`. For Rule 30 it implies Problem 1, and it is open. This module has two facts about it.
+`0`. For Rule 30 it implies Problem 1, and it is open.
 
-* **Near copies.** `near w` follows Rule 30 at every cell up to `w`; beyond `w` every cell copies its right neighbor.
-  `near_not_tailRigid`: `near 14` is not tail rigid. `free_choice` is stronger. For every sequence `s` of colors there
-  are two rows that are equal left of `-14`, with the same column `0`, which repeats every 291 ticks. Their columns `-1`
-  show `s k` and the opposite color at tick `873 * k + 582`. So a proof that Rule 30 is tail rigid has to use the rule
-  at some cell beyond `14`, although the condition speaks of columns `0` and `-1` only.
-* **A weaker condition.** `SelfRigid` compares a row only with its own later row, one period of column `0` later. It
-  follows from `TailRigid` (`selfRigid_of_tailRigid`) and it still implies Problem 1 (`problem1_of_selfRigid`). Rule 90
-  does not have it (`rule90_not_selfRigid`). `settles_of_bounded`: for Rule 30 its conclusion holds when the two rows
-  are equal at one cell left of `0` from some tick on. So what is open is a difference that visits every cell left of
-  `0` at arbitrarily late ticks.
+`near w` follows Rule 30 at every cell up to `w`; beyond `w` every cell copies its right neighbor.
+`near_not_tailRigid`: `near 14` is not tail rigid. `free_choice` is stronger. For every sequence `s` of colors there
+are two rows that are equal left of `-14`, with the same column `0`, which repeats every 291 ticks. Their columns `-1`
+show `!s k` and `s k` at tick `873 * k + 582`. So a proof that Rule 30 is tail rigid has to use the rule at some cell
+beyond `14`, although the condition speaks of columns `0` and `-1` only.
 
-**What is not proved.** Nothing here decides whether Rule 30 is tail rigid or self rigid, or whether `near 14` is
-self rigid. Nothing is claimed about the far left of the rows of `free_choice`.
+**What is not proved.** Nothing here decides whether Rule 30 is tail rigid, or whether `near 14` is self rigid. Nothing
+is claimed about the far left of the rows of `free_choice`.
 -/
 
 @[expose] public section
@@ -28,73 +24,9 @@ self rigid. Nothing is claimed about the far left of the rows of `free_choice`.
 namespace Ruliology.CellularAutomata.Rule30TailRigidityLimits
 
 open Rule30Jen (EventuallyPeriodic rule)
-open Rule30Realization (evol seed evol_seed)
-open Rule30Rule210Clock (run90)
 open Rule30SingleRowComplexity (r90Cell)
-open Rule30SelfCopy (r90_zero r90_outside r90_side_not_periodic)
-open Rule30TailRigidity (TailRigid eventuallyPeriodic_of_add run90_r90Cell)
-
-/-! ## A weaker condition that is enough -/
-
-/-- If column `0` repeats with period `P`, and the row is equal to the row `P` ticks later far to the left, then
-column `-1` is eventually periodic. -/
-def SelfRigid (E : (Int → Bool) → Nat → Int → Bool) : Prop :=
-  ∀ (x : Int → Bool) (P : Nat), 0 < P → (∀ t, E x (t + P) 0 = E x t 0) →
-    (∃ n : Int, ∀ p, p < n → E x P p = x p) → EventuallyPeriodic fun t => E x t (-1)
-
-private theorem evol_add (x : Int → Bool) (a t : Nat) (i : Int) : evol (evol x a) t i = evol x (a + t) i :=
-  congrFun (Rule30FiniteRoots.evol_add x a t) i
-
-/-- The condition is weaker than tail rigidity. -/
-theorem selfRigid_of_tailRigid (h : TailRigid evol) : SelfRigid evol := by
-  intro x P hP per ⟨n, far⟩
-  rcases h x (evol x P) ⟨n, fun p hp => (far p hp).symm⟩ (fun t => by rw [evol_add, Nat.add_comm, per]) ⟨P, hP, per⟩
-    with ⟨T, e⟩ | e | e
-  · exact ⟨T, P, hP, fun t ht => by
-      have := e t ht
-      rw [evol_add, Nat.add_comm] at this
-      exact this.symm⟩
-  · exact e
-  · exact eventuallyPeriodic_of_add P (by simpa only [evol_add] using e)
-
-/-- **The weaker condition is enough.** If Rule 30 is self rigid, then column `0` of a row with a leftmost black cell
-never repeats. -/
-theorem no_periodic_zero (h : SelfRigid evol) {x : Int → Bool} {lo : Int} (hlo : x lo = true)
-    (hzero : ∀ p, p < lo → x p = false) : ¬ EventuallyPeriodic fun t => evol x t 0 := by
-  rintro ⟨T, P, hP, per⟩
-  have white {t : Nat} {p : Int} := Rule30FiniteConfigs.evol_eq_false_of_lt hzero t p
-  refine Rule30FiniteConfigs.jen hlo hzero (-1) 0 (by decide) ⟨eventuallyPeriodic_of_add T ?_, T, P, hP, per⟩
-  have := h (evol x T) P hP (fun t => by rw [evol_add, evol_add, ← Nat.add_assoc]; exact per _ (by omega))
-    ⟨lo - (T + P : Nat), fun p hp => by rw [evol_add, white (by omega), white (by omega)]⟩
-  simpa only [evol_add] using this
-
-/-- **If Rule 30 is self rigid, then Problem 1 holds.** -/
-theorem problem1_of_selfRigid (h : SelfRigid evol) : Rule30Prize.Problem1 := by
-  have := no_periodic_zero h (x := seed) (lo := 0) (by decide) (fun p hp => decide_eq_false (by omega))
-  simp only [evol_seed] at this
-  exact this
-
-/-- **The bounded case.** If column `0` repeats with period `P`, and the rows `t` and `t + P` are equal at one cell
-`-K - 1` from tick `T` on, then every column from `-K` to `-1` is eventually periodic. -/
-theorem settles_of_bounded {x : Int → Bool} {P K T : Nat} (hP : 0 < P) (per : ∀ t, evol x (t + P) 0 = evol x t 0)
-    (far : ∀ t, T ≤ t → evol x (t + P) (-(K : Int) - 1) = evol x t (-(K : Int) - 1)) :
-    ∀ m, m < K → EventuallyPeriodic fun t => evol x t (-(K : Int) + m)
-  | 0, _ => by
-    have := Rule30FiniteConfigs.between_periodic (x := x) (j := -(K : Int) - 1) (k := 0) (by omega)
-      ⟨T, P, hP, far⟩ ⟨0, P, hP, fun t _ => per t⟩
-    rwa [show -(K : Int) - 1 + 1 = -(K : Int) + (0 : Nat) by omega] at this
-  | m + 1, h => by
-    have := Rule30FiniteConfigs.between_periodic (x := x) (by omega) (settles_of_bounded hP per far m (by omega))
-      ⟨0, P, hP, fun t _ => per t⟩
-    rwa [show -(K : Int) + m + 1 = -(K : Int) + (m + 1 : Nat) by omega] at this
-
-/-- **Rule 90 is not self rigid**: the row at tick 1 of its triangle. -/
-theorem rule90_not_selfRigid : ¬ SelfRigid run90 := by
-  intro h
-  have zero (t : Nat) : run90 (r90Cell 1) t 0 = false := by rw [run90_r90Cell, Nat.add_comm, r90_zero]
-  have := h (r90Cell 1) 1 (by decide) (fun t => by rw [zero, zero])
-    ⟨-2, fun p hp => by rw [run90_r90Cell, r90_outside 2 p (by omega), r90_outside 1 p (by omega)]⟩
-  exact r90_side_not_periodic (eventuallyPeriodic_of_add 1 (by simpa only [run90_r90Cell] using this))
+open Rule30SelfCopy (r90_side_not_periodic)
+open Rule30TailRigidity (TailRigid)
 
 /-! ## Near copies of Rule 30 -/
 
@@ -334,18 +266,12 @@ theorem near_not_tailRigid : ¬ TailRigid (near 14) := by
   intro h
   obtain ⟨x, y, far, same, per, show_⟩ := free_choice fun k => r90Cell k (-1)
   have never {f : Nat → Bool} (b : Bool) (hf : ∀ k, f (873 * k + 582) = xor b (r90Cell k (-1))) : ¬ EventuallyPeriodic f := by
-    rintro ⟨T, p, hp, e⟩
+    intro e
+    obtain ⟨T, p, hp, e⟩ := Rule30Tower.sub e (a := 873) (by decide) 582
     refine r90_side_not_periodic ⟨T, p, hp, fun k hk => ?_⟩
-    have many : ∀ n, f (873 * k + 582 + n * p) = f (873 * k + 582) := by
-      intro n
-      induction n with
-      | zero => rw [Nat.zero_mul, Nat.add_zero]
-      | succ n ih => rw [Nat.succ_mul n p, ← Nat.add_assoc, e _ (by omega), ih]
-    have m := many 873
-    rw [show 873 * k + 582 + 873 * p = 873 * (k + p) + 582 by rw [Nat.mul_add]; omega, hf, hf] at m
-    revert m
-    show _ → r90Cell (k + p) (-1) = r90Cell k (-1)
-    cases b <;> cases r90Cell (k + p) (-1) <;> cases r90Cell k (-1) <;> decide
+    have := e k hk
+    simp only [hf] at this
+    exact Bool.xor_right_inj.1 this
   rcases h x y ⟨-14, far⟩ same ⟨291, by decide, per⟩ with ⟨T, e⟩ | e | e
   · have := e (873 * T + 582) (by omega)
     rw [(show_ T).1, (show_ T).2] at this
