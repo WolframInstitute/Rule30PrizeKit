@@ -889,7 +889,7 @@ theorem eight_pairs_between_long (hlo : x lo = true) (hzero : ∀ p, p < lo → 
       exact ⟨⟨fun e => absurd e (sep c h₁), fun _ => this.1, h₂⟩,
         fun s hs => by rw [this.2 s hs]; simp [sep c h₁]⟩
 
-/-- All six classes for the center column of the single black cell. -/
+/-- All the classes of this module for the center column of the single black cell. -/
 theorem center_not_repeated (bs : List (Nat × Nat)) (ne : bs ≠ [])
     (g : Good (· ∈ bs) ∨ ∀ c ∈ bs, c = (8, 2) ∨ (36 ≤ c.1 ∧ 1 ≤ c.2)) :
     ¬ ∃ T, ∀ t, T ≤ t → Rule30Prize.center t = (words bs).getD ((t - T) % (words bs).length) false := by
