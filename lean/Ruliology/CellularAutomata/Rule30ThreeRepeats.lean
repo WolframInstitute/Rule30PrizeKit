@@ -17,8 +17,8 @@ neighbor has an explicit formula (`r`). Two conditions at every tick remain (`Go
 earlier (`back'`), or, near a power of two, four levels lower (`down`), because `2^(i+2) - 2^i` is a multiple of 1536 for `i ≥ 9`. The first `2^16` ticks are two equations between
 numbers of 65,536 bits (`check_one`, `check_two`), which the kernel evaluates. The cells from `2` on are read off sideways (`east`).
 
-**Limits.** The first row is special: a program searched for the word. Nothing is said about whether the row has finitely many black cells. A start with one black cell
-stays open, and so does the machine with Rule 30 at every cell from `-1` on.
+**Limits.** The first row is special: a program searched for the word. Nothing is said about whether the row has finitely many black cells. From one black cell, at the
+center, the center never repeats (`Rule30MixedOneCell`). The machine with Rule 30 at every cell from `-1` on stays open.
 -/
 
 @[expose] public section
