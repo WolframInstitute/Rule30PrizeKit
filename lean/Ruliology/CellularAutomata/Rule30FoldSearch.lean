@@ -5,8 +5,8 @@ public import Ruliology.CellularAutomata.Rule30FoldPairs
 /-!
 # A search for folds that cannot repeat together
 
-The fold of column `i` at distance `d` is the XOR of the cells `i - d` and `i + d`. `Rule30FoldPairs` shows for sets of distances up to 4 that the
-folds do not all repeat. This module has the same argument for every list of distances, with a search that the kernel runs by itself.
+The fold of column `i` at distance `d` is the XOR of the cells `i - d` and `i + d`. `Rule30FoldPairs` shows for some sets of distances up to 4 that
+the folds do not all repeat. This module has the same argument for every list of distances, with a search that the kernel runs by itself.
 
 Take two rows, each with its next row, that agree on the cells `-m, …, m` at two ticks and have the same data (the column, if it is given, and the
 folds) in between. `check` goes back in time from all pairs of rows that agree one tick later. If it succeeds, such a pair was never in agreement
