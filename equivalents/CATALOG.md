@@ -2298,7 +2298,7 @@ so they are strictly stronger.
 | **Not a zero set in characteristic p** (new): S is not the zero set of a linear recurrence sequence over an infinite field of characteristic p, such as F_p(x) | if c is EP, S is the zero set of 1 − c, which is EP and so linear-recurrent | Strictly stronger: over F_p(x), u(n) = (x + 1)ⁿ − xⁿ − 1 has the non-EP zero set {pᵏ : k ≥ 0}. Derksen showed that such zero sets are p-automatic of a special form, so "c is not p-automatic" implies this statement. Over F_p(x), and over every countable field, it holds for almost every configuration, since such zero sets are countably many (`TypicalConditions.ae_not_zero_set_ratFunc_trace`). | [Der07] |
 | **Π⁰₁ defect bound**: for all T and P ≥ 1, some t ∈ [T, T + 3·log₂(T + P + 1)] has c(t + P) ≠ c(t) | an EP c has arbitrarily long stretches without a defect | Holds for T + P ≤ 65536, with maximum defect distance 29 (own computation, logic survey). | logic survey |
 | **Th(ℕ, +, S) is undecidable** | if c is EP, S is Presburger-definable and the theory is decidable | It would follow from disjunctiveness (own reasoning, below). In definable form: if multiplication is definable in (ℕ, 0, 1, +, S), with any parameters, Problem 1 holds (`PresburgerExpansion.problem1_of_mul_definable`): for an EP c every set definable in (ℕ, +, S) is semilinear, and the graph of multiplication is not. | logic survey, critic; [KNO26] |
-| **Problem 3 and its relatives**: no polylog-time digit extraction; circuit lower bounds for n ↦ c(n) | EP or automatic ⟹ O(log n) time | Beyond current techniques: the best general-circuit lower bound for any explicit function is about 3.1n. For almost every configuration, by Shannon's counting argument, no circuit with at most 2ᵏ/(8k) gates computes t ↦ c(t) on t < 2ᵏ from the k binary digits of t, for all large k (`Circuits.ae_circuit_lower_bound_trace`). | [W19], [LY22], [FGHK16] |
+| **Problem 3 and its relatives**: no polylog-time digit extraction; circuit lower bounds for n ↦ c(n) | EP or automatic ⟹ O(log n) time, O(k) gates | Beyond current techniques: the strongest known fan-in-2 (B₂) circuit lower bound for an explicit k-bit function is 3.1k − o(k), proved specifically for affine dispersers [LY22] (building on (3 + 1/86)k − o(k) for affine dispersers against B₂ circuits [FGHK16]). Every 2-automatic sequence with 2-kernel of size m has circuits of size 3mk + 3 (`MachineToCircuit.automatic_circuit_bound`), giving a conditional reduction from superlinear circuit lower bounds on x ↦ c(index k x) (`∀ C, ∃ᶠ k`, size > Ck) to Problem 1 (`problem1_of_superlinear_circuits`; open hypothesis). Exponential circuit lower bounds (`∃ᶠ k`, size > 2^(k/d) for some d ≥ 1; true almost surely at d = 2, `ae_exp_circuits_trace`) exclude n^o(1)-time one-tape machines (`not_decidesBin_subpoly_of_exp_circuits`) and imply `Problem3Robust` (`problem3Robust_of_exp_circuits`). For almost every configuration, by Shannon's counting argument, no circuit with at most 2ᵏ/(8k) gates computes t ↦ c(t) on t < 2ᵏ from the k binary digits of t, for all large k (`Circuits.ae_circuit_lower_bound_trace`). | [W19], [LY22], [FGHK16], [Lup58] |
 
 **Undecidability from disjunctiveness** (logic survey and critic, own reasoning). Suppose every
 finite word occurs in c. Then, as x ranges over ℕ, the windows S ∩ [x, x + k) − x realize every
@@ -2679,8 +2679,27 @@ with Turing machines reading n. Notes:
   OneTapeGap there one step slower (`OfTM.computes_ofTM`), so the kit's statements imply the ones
   here (`problem3_of_kit`, `problem3Verbal_of_kit`), and `Problem3Robust` implies Problem 1
   (`problem1_of_problem3Robust`).
-- Its circuit-complexity strengthenings are beyond current lower-bound techniques [LY22], [FGHK16],
-  and natural proofs are a barrier [RR97].
+- *Circuits for automatic sequences, machine simulation, and the Lupanov ceiling.*
+  [MachineToCircuit](Rule30Equivalents/MachineToCircuit.lean) constructs straight-line programs
+  `Circuits.Prog` of size `3mk + 3` for every 2-automatic sequence with 2-kernel of size `m` on
+  `k ≥ 1` binary digits (`automatic_circuit_bound`, reading digits from most to least significant
+  with one 3-gate multiplexer per kernel state). Everything downstream of that bound is a
+  conditional reduction whose hypothesis is open (the strongest known fan-in-2 `B₂` circuit
+  lower bound—the model `Circuits.Prog`—for an explicit `k`-bit function is `3.1k − o(k)`,
+  proved specifically for affine dispersers [LY22], building on `(3 + 1/86)k − o(k)` for
+  affine dispersers against `B₂` circuits [FGHK16]): a single `k ≥ 1`
+  requiring more than `3mk + 3` gates excludes any 2-kernel for `c` of size at most `m`
+  (`center_not_isAutomatic_card_le_of_circuit_lower_bound`), and superlinear circuit complexity
+  (`∀ C, ∃ᶠ k`, no `Prog` of size `≤ Ck`) implies `¬ IsAutomatic 2 c` and hence Problem 1
+  (`problem1_of_superlinear_circuits`). For general one-tape machines, unrolling `T(n) ≤ T_max`
+  steps on `n < 2ᵏ` gives circuits of size at most `simGateConst M · (T_max + k + 1)²`
+  (`stepProgN_gate_bound`). Consequently, exponential circuit lower bounds (`∃ᶠ k`, no `Prog` of size `≤ 2^(k/d)` for some `d ≥ 1`—which hold for `d = 2` on almost every configuration by `ae_exp_circuits_trace`) exclude `n^o(1)`-time one-tape machines (`not_decidesBin_subpoly_of_exp_circuits`) and imply `Rule30Problem3.Problem3Robust` (`problem3Robust_of_exp_circuits`). By Lupanov's theorem [Lup58] *every* `k`-bit Boolean function has
+  circuits of size `(1 + o(1)) 2ᵏ/k`, so gate-count lower bounds on `x ↦ c(index k x)` top out at
+  `Θ(2ᵏ/k)`: combined with the quadratic `O(T²)` simulation they rule out at most time
+  `o(√(n / log n))`, and with an `O(T log T)` simulation the limit of this route is about
+  `n / (log n)²` (which rules out `n^0.6`, for instance, and reaches `Problem3Robust`, while this
+  route cannot give `Problem3` or `Problem3Verbal`). Even the superlinear hypothesis for Problem 1 is beyond current fan-in-2 (`B₂`) circuit
+  lower-bound techniques [LY22], [FGHK16], and natural proofs are a barrier [RR97].
 - In the query model the t-step map is provably linear. A decision tree that reads cells of the
   initial row one at a time and computes the center cell after t ≥ 2 steps has depth at least
   2t − 1, since a tree of depth d computes a function of algebraic degree at most d over 𝔽₂ and
@@ -3472,6 +3491,8 @@ Logic, automata and computation
 - [FGHK16] M. G. Find, A. Golovnev, E. A. Hirsch, A. S. Kulikov, A better-than-3n lower bound for the
   circuit complexity of an explicit function, FOCS 2016.
 - [RR97] A. A. Razborov, S. Rudich, Natural proofs, J. Comput. System Sci. 55 (1997) 24–35.
+- [Lup58] O. B. Lupanov, A method of circuit synthesis, Izv. Vyssh. Uchebn. Zaved. Radiofizika 1(1)
+  (1958) 120–140.
 
 Analysis
 
