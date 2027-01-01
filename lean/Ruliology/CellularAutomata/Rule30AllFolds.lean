@@ -12,7 +12,7 @@ arbitrary. Fold the diagram along the column, or halfway between the columns `i 
 * Beside `0111` no such XOR is eventually periodic, at any distance: `center_0111` for the cells `i - b`, `i + b` and `between_0111` for the
   cells `i - b - 1`, `i + b`, for every `b ≥ 1`.
 * Beside `01` the same holds for every `b ≥ 1` on the column (`center_01`) and for `b ≥ 2` between the columns (`between_01`). The XOR of the
-  cells `i - 2` and `i + 1` is not decided.
+  cells `i - 2` and `i + 1` is in `Rule30ForkFold`.
 * Beside `011` and `001` the same holds, for `b ≥ 2` on the column and for `b ≥ 1` between the columns (`center_011`, `between_011`,
   `center_001`, `between_001`).
 * From `b = 3` (`0111`), `b = 4` (`011`) or `b = 5` (`001`, `01`) on, the XOR of the cell `i + b` with any function of the cells

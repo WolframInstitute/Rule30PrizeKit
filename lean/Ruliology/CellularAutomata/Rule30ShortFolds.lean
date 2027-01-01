@@ -67,6 +67,16 @@ theorem encRow_mod (x : Int → Bool) (t : Nat) (j : Int) {k n : Nat} (h : k ≤
   simp only [← Bool.decide_and, decide_eq_decide]
   omega
 
+theorem encRow_step (x : Int → Bool) (t : Nat) (i : Int) (K : Nat) :
+    encRow x (t + 1) i K = stripStep K (evol x t i) (evol x t (i + 1 + K)) (encRow x t i K) := by
+  have e := enc_step (enc_encRow (x := x) K t i)
+  apply Nat.eq_of_testBit_eq
+  intro m
+  by_cases hm : m < K
+  · rw [e.2 m hm, (enc_encRow K _ i).2 m hm]
+  · have p : 2 ^ K ≤ 2 ^ m := Nat.pow_le_pow_right (by decide) (by omega)
+    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (enc_encRow K _ i).1 p), Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le e.1 p)]
+
 variable {x : Int → Bool} {i : Int} {w : List Bool} {T : Nat}
 
 theorem run_mem {H t : Nat} : ∀ n, (∀ s, s < n → evol x (t + s) i = letter w s) →
@@ -74,16 +84,7 @@ theorem run_mem {H t : Nat} : ∀ n, (∀ s, s < n → evol x (t + s) i = letter
   | 0, _ => by rw [run, testBit_fullSet]; exact decide_eq_true (enc_encRow H _ i).1
   | n + 1, h => by
     have ih := run_mem (H := H) n fun s hs => h s (by omega)
-    have e := enc_step (enc_encRow (x := x) H (t + n) i)
-    have same : encRow x (t + (n + 1)) i H = stripStep H (letter w n) (evol x (t + n) (i + 1 + H)) (encRow x (t + n) i H) := by
-      rw [← h n (by omega)]
-      apply Nat.eq_of_testBit_eq
-      intro m
-      by_cases hm : m < H
-      · rw [e.2 m hm, (enc_encRow H _ i).2 m hm]; rfl
-      · have p : 2 ^ H ≤ 2 ^ m := Nat.pow_le_pow_right (by decide) (by omega)
-        rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (enc_encRow H _ i).1 p), Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le e.1 p)]
-    rw [run, same]
+    rw [run, show t + (n + 1) = t + n + 1 from rfl, encRow_step, h n (by omega)]
     exact fimage_mem (enc_encRow H _ i).1 ih _
 
 /-- Column `i` reads the word `w` from tick `T` on. -/
@@ -232,17 +233,6 @@ def ranked (w : List Bool) (base : List Nat) (k a b n table mask : Nat) : Bool :
         decide (rank k n table ((p + 1) % w.length) (stripStep k (letter w p) (z.testBit 0) r)
           (stripStep k (letter w p) (z.testBit 1) s) ≤ rank k n table p r s)) 4)) (2 ^ k)) (2 ^ k)) w.length
 
-theorem encRow_step (h : Reads x i w T) {t : Nat} (ht : T ≤ t) (K : Nat) :
-    encRow x (t + 1) i K = stripStep K (letter w (t - T)) (evol x t (i + 1 + K)) (encRow x t i K) := by
-  have e := enc_step (enc_encRow (x := x) K t i)
-  rw [h t ht] at e
-  apply Nat.eq_of_testBit_eq
-  intro m
-  by_cases hm : m < K
-  · rw [e.2 m hm, (enc_encRow K _ i).2 m hm]
-  · have p : 2 ^ K ≤ 2 ^ m := Nat.pow_le_pow_right (by decide) (by omega)
-    rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (enc_encRow K _ i).1 p), Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le e.1 p)]
-
 section
 variable {lo : Int} (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (hw : 0 < w.length) (h : Reads x i w T)
 include hlo hzero hw h
@@ -285,8 +275,10 @@ theorem not_periodic_of_ranked {S : Nat} {k a b n table mask : Nat} {base : List
       (by have := (evol x t (i + 1 + k)).toNat_lt; have := (evol x (t + d) (i + 1 + k)).toNat_lt; omega)
     have bits : ∀ a b : Bool, (a.toNat + 2 * b.toNat).testBit 0 = a ∧ (a.toNat + 2 * b.toNat).testBit 1 = b := by decide
     have lt : letter w ((t - T) % w.length) = letter w (t - T) := letter_mod w _ 0
-    have e1 := encRow_step h (t := t) (by omega) k
-    have e2 := encRow_step h (t := t + d) (by omega) k
+    have e1 := encRow_step x t i k
+    rw [h _ (by omega)] at e1
+    have e2 := encRow_step x (t + d) i k
+    rw [h _ (by omega)] at e2
     have l2 : letter w (t + d - T) = letter w (t - T) := by
       rw [← lt, ← place t (by omega)]; exact (letter_mod w _ 0).symm
     rw [l2, show t + d + 1 = t + 1 + d by omega] at e2

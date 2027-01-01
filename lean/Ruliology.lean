@@ -1,9 +1,15 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30Certificates.ForkLeaves
+public import Ruliology.CellularAutomata.Rule30Certificates.ForkTree
+public import Ruliology.CellularAutomata.Rule30Certificates.ForkTreeBlack
+public import Ruliology.CellularAutomata.Rule30Certificates.ForkTwins
+public import Ruliology.CellularAutomata.Rule30ForkFold
 public import Ruliology.CellularAutomata.Rule30Predecessors
 public import Ruliology.CellularAutomata.Rule30PredecessorCounts
 public import Ruliology.CellularAutomata.Rule30Blocks
 public import Ruliology.CellularAutomata.Rule30Jen
+public import Ruliology.CellularAutomata.Rule30TwinPaths
 public import Ruliology.CellularAutomata.Rule30WhiteDegree
 public import Ruliology.CellularAutomata.Rule30RemoteParity
 public import Ruliology.CellularAutomata.Rule30ClockEntry
