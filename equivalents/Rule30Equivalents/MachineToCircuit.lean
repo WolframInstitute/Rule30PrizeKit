@@ -6,8 +6,10 @@ public import Rule30Equivalents.ProblemThree
 /-!
 # Turing Machine to Boolean Circuit (`Prog`) Simulation
 
-Step 1: `Prog` combinators (`addGate`, `mux`, `andAll`) and one-step machine simulation.
-Step 2: `T`-step unrolling into an `O(T^2)`-gate `Prog` (forthcoming).
+Step 1: `Prog` combinators (`addGate`, `mux`, `andAll`) and one-step machine simulation
+  (`stepProg`, `step_preserves_valid`).
+Step 2: `T_max`-step unrolling (`initProg`, `stepProgN`, `acceptProg`, `simProg`,
+  `stepProgN_gate_bound`) with explicit gate bound `simGateConst M * (T_max + k + 1) ^ 2`.
 -/
 
 @[expose] public section
@@ -2278,5 +2280,657 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
     exact hcw.outside_blank i hi
 
 end Step1
+
+section Step2
+
+open OneTapeGap ProblemThree
+
+/-- The 0-gate `Prog` on `k` inputs, kept opaque as `Prog k 0` so `implicit`-transparency
+rewrites do not see raw `()` : `Unit`. -/
+def emptyProg (k : ℕ) : Prog k 0 := ()
+
+@[simp]
+theorem wire_emptyProg (k : ℕ) (x : Fin k → Bool) (w : Fin (k + 0)) :
+    (emptyProg k).wire x w = x w := rfl
+
+theorem wire_constGate_zero {k : ℕ} (P : Prog k 0) (b : Bool) (u : Fin (k + 0))
+    (x : Fin k → Bool) :
+    (constGate P b u).wire x ⟨k, by omega⟩ = b :=
+  wire_constGate_last P b u x
+
+theorem stepProg_fst (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Prog k s)
+    (cw : CfgWires M W k s) :
+    (stepProg M W hW P cw).1 = stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W := rfl
+
+theorem CfgWires.valid_progCast {M : TM} {W k a b : ℕ} (h : a = b)
+    (cw : CfgWires M W k a) (P : Prog k a) (x : Fin k → Bool)
+    (c : Cfg M.toMachine) (lo : ℤ) (hv : cw.Valid P x c lo) :
+    (cw.cast (le_of_eq h)).Valid (progCast h P) x c lo := by
+  subst h
+  exact hv
+
+/-- `t` folds of `stepProg`. Each fold adds `stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W`
+gates, so the total size is `s + t * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W`. -/
+noncomputable def stepProgN (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Prog k s)
+    (cw : CfgWires M W k s) :
+    (t : ℕ) → Prog k (s + t * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W) ×
+      CfgWires M W k (s + t * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W)
+  | 0 => (progCast (by simp) P, cw.cast (by simp))
+  | t + 1 =>
+    let prev := stepProgN M W hW P cw t
+    let nxt := stepProg M W hW prev.1 prev.2
+    have hsz : s + t * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W + nxt.1 =
+        s + (t + 1) * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W := by
+      change s + t * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W +
+          stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) W = _
+      ring
+    (progCast hsz nxt.2.1, nxt.2.2.cast (le_of_eq hsz))
+
+/-- Invariant after `t` folds: the wires encode `step^[t] c₀` in the window `[lo, lo + W)`. -/
+theorem stepProgN_valid (M : TM) (T_max W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Prog k s)
+    (cw : CfgWires M W k s) (x : Fin k → Bool) (c₀ : Cfg M.toMachine) (lo : ℤ)
+    (hlo : lo = -(T_max : ℤ)) (hWdef : W = 2 * T_max + k + 1) (hhead : c₀.h = 0)
+    (h₀ : cw.Valid P x c₀ lo) :
+    ∀ t ≤ T_max, (stepProgN M W hW P cw t).2.Valid (stepProgN M W hW P cw t).1 x
+      (step^[t] c₀) lo
+  | 0, _ => CfgWires.valid_progCast (by simp) cw P x c₀ lo h₀
+  | t + 1, ht => by
+    have ih := stepProgN_valid M T_max W hW P cw x c₀ lo hlo hWdef hhead h₀ t (by omega)
+    have hbd_t := step_iter_h_bound M.toMachine c₀ t
+    have hstep_h := step_h (step^[t] c₀)
+    have hc : lo ≤ (step^[t] c₀).h ∧ (step^[t] c₀).h < lo + W := by omega
+    have hnext : lo ≤ (step (step^[t] c₀)).h ∧ (step (step^[t] c₀)).h < lo + W := by omega
+    have hstep := step_preserves_valid M W hW _ _ x (step^[t] c₀) lo ih hc hnext
+    dsimp only [stepProgN]
+    rw [Function.iterate_succ_apply' step t c₀]
+    exact CfgWires.valid_progCast _ _ _ x _ lo hstep
+
+theorem sum_two_pow_lt (n : ℕ) : (∑ i ∈ Finset.range n, 2 ^ i) < 2 ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, pow_succ]
+    omega
+
+theorem sum_filter_lt_pow_lt {k : ℕ} (x : Fin k → Bool) (i : ℕ) :
+    (∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i),
+      (if x m then 1 else 0) * 2 ^ m.1) < 2 ^ i := by
+  calc (∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i),
+        (if x m then 1 else 0) * 2 ^ m.1)
+      ≤ ∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i), 2 ^ m.1 := by
+        refine Finset.sum_le_sum fun m _ => ?_; cases x m <;> simp
+    _ = ∑ t ∈ (Finset.univ.filter (fun m : Fin k => m.1 < i)).image Fin.val, 2 ^ t := by
+        rw [Finset.sum_image (fun a _ b _ hab => Fin.ext hab)]
+    _ ≤ ∑ t ∈ Finset.range i, 2 ^ t := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => Nat.zero_le _)
+        intro t ht
+        rcases Finset.mem_image.mp ht with ⟨m, hm, rfl⟩
+        exact Finset.mem_range.mpr (Finset.mem_filter.mp hm).2
+    _ < 2 ^ i := sum_two_pow_lt i
+
+/-- Explicit `n = 0` case: `index k x` has value `0` iff all `k` input bits are `false`. -/
+theorem index_val_eq_zero_iff (k : ℕ) (x : Fin k → Bool) :
+    (index k x : ℕ) = 0 ↔ ∀ m : Fin k, x m = false := by
+  rw [index_apply, Finset.sum_eq_zero_iff]
+  constructor
+  · intro h m
+    have hm := h m (Finset.mem_univ m)
+    cases hxm : x m
+    · rfl
+    · simp [hxm] at hm
+  · intro h m _
+    simp [h m]
+
+/-- Explicit `n = 0` tape case: when all bits of `x` are `false`, `binWord` is empty and every
+cell of `initW` is `M.blank` (never `zero`). -/
+theorem initW_binWord_index_of_all_false (M : TM) (zero : M.Γ) (k : ℕ) (x : Fin k → Bool)
+    (hx : ∀ m : Fin k, x m = false) (p : ℤ) :
+    (initW M.toMachine id (binWord M.toMachine zero (index k x))).tape p = M.blank := by
+  have h0 : (index k x : ℕ) = 0 := (index_val_eq_zero_iff k x).mpr hx
+  simp [h0, binWord, initW]
+
+/-- Suffix-OR characterization of `i < (index k x).size`: bit position `i : Fin k` lies inside
+`binWord` iff some input bit `m ≥ i` is `true`. -/
+theorem lt_size_index_iff (k : ℕ) (x : Fin k → Bool) (i : Fin k) :
+    i.1 < (index k x : ℕ).size ↔ ∃ m : Fin k, i.1 ≤ m.1 ∧ x m = true := by
+  rw [Nat.lt_size]
+  constructor
+  · intro hle
+    by_contra hno
+    have hno' : ∀ m : Fin k, i.1 ≤ m.1 → x m = false := by
+      intro m him
+      cases hxm : x m
+      · rfl
+      · exact False.elim (hno ⟨m, him, hxm⟩)
+    have hsub : (index k x : ℕ) =
+        ∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i.1),
+          (if x m then 1 else 0) * 2 ^ m.1 := by
+      rw [index_apply]
+      symm
+      refine Finset.sum_subset (Finset.filter_subset _ _) ?_
+      intro m _ hm
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hm
+      simp [hno' m hm]
+    have hlt := sum_filter_lt_pow_lt x i.1
+    omega
+  · rintro ⟨m, him, hxm⟩
+    rw [index_apply]
+    have hterm : 2 ^ m.1 ≤ ∑ t : Fin k, (if x t then 1 else 0) * 2 ^ (t : ℕ) := by
+      have hsingle := Finset.single_le_sum
+        (f := fun t : Fin k => (if x t then 1 else 0) * 2 ^ (t : ℕ))
+        (fun _ _ => Nat.zero_le _) (Finset.mem_univ m)
+      simpa [hxm] using hsingle
+    exact (Nat.pow_le_pow_right (by omega) him).trans hterm
+
+/-- Bit `i` of `(index k x : ℕ)` equals `x i` for every `i : Fin k`. -/
+theorem testBit_index (k : ℕ) (x : Fin k → Bool) (i : Fin k) :
+    (index k x : ℕ).testBit i.1 = x i := by
+  have hsplit : (index k x : ℕ) =
+      (∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i.1),
+        (if x m then 1 else 0) * 2 ^ m.1) +
+      ((if x i then 1 else 0) * 2 ^ i.1 +
+       2 ^ (i.1 + 1) * ∑ m ∈ Finset.univ.filter (fun m : Fin k => i.1 < m.1),
+        (if x m then 1 else 0) * 2 ^ (m.1 - (i.1 + 1))) := by
+    rw [index_apply]
+    have huniv : (Finset.univ : Finset (Fin k)) =
+        Finset.univ.filter (fun m : Fin k => m.1 < i.1) ∪
+        ({i} ∪ Finset.univ.filter (fun m : Fin k => i.1 < m.1)) := by
+      ext m
+      simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, Finset.mem_singleton,
+        true_and, true_iff]
+      rcases lt_trichotomy m.1 i.1 with h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl (Fin.ext h))
+      · exact Or.inr (Or.inr h)
+    have hdisj1 : Disjoint (Finset.univ.filter (fun m : Fin k => m.1 < i.1))
+        ({i} ∪ Finset.univ.filter (fun m : Fin k => i.1 < m.1)) := by
+      simp only [Finset.disjoint_left, Finset.mem_filter, Finset.mem_univ, true_and,
+        Finset.mem_union, Finset.mem_singleton]
+      rintro m hlt (rfl | hgt) <;> omega
+    have hdisj2 : Disjoint ({i} : Finset (Fin k))
+        (Finset.univ.filter (fun m : Fin k => i.1 < m.1)) := by simp
+    conv_lhs => rw [huniv]
+    rw [Finset.sum_union hdisj1, Finset.sum_union hdisj2, Finset.sum_singleton, Finset.mul_sum]
+    congr 2
+    refine Finset.sum_congr rfl fun m hm => ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
+    have hexp : m.1 = (i.1 + 1) + (m.1 - (i.1 + 1)) := by omega
+    conv_lhs => rw [hexp, pow_add]
+    ring
+  have hlow_lt := sum_filter_lt_pow_lt x i.1
+  rw [Nat.testBit_eq_decide_div_mod_eq, hsplit]
+  set low := ∑ m ∈ Finset.univ.filter (fun m : Fin k => m.1 < i.1),
+      (if x m then 1 else 0) * 2 ^ m.1
+  set hi_sum := ∑ m ∈ Finset.univ.filter (fun m : Fin k => i.1 < m.1),
+      (if x m then 1 else 0) * 2 ^ (m.1 - (i.1 + 1))
+  have hpos : 0 < 2 ^ i.1 := by positivity
+  have hrew : low + ((if x i then 1 else 0) * 2 ^ i.1 + 2 ^ (i.1 + 1) * hi_sum) =
+      low + ((if x i then 1 else 0) + 2 * hi_sum) * 2 ^ i.1 := by
+    rw [pow_succ]; ring
+  rw [hrew, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hlow_lt, Nat.zero_add]
+  cases x i <;> simp [Nat.add_mul_mod_self_left]
+
+theorem size_index_le (k : ℕ) (x : Fin k → Bool) : (index k x : ℕ).size ≤ k :=
+  Nat.size_le.mpr (index k x).isLt
+
+theorem initW_binWord_tape_out (M : TM) (zero : M.Γ) (k : ℕ) (x : Fin k → Bool)
+    (p : ℤ) (hp : p < 0 ∨ (k : ℤ) ≤ p) :
+    (initW M.toMachine id (binWord M.toMachine zero (index k x))).tape p = M.blank := by
+  have hsize : (index k x : ℕ).size ≤ k := size_index_le k x
+  have hlen : (binWord M.toMachine zero (index k x)).length = (index k x : ℕ).size := by
+    simp [binWord]
+  simp only [initW]
+  rw [dite_eq_right_of_eq_false (eq_false (by omega))]
+
+theorem initW_binWord_tape_in (M : TM) (zero : M.Γ) (k : ℕ) (x : Fin k → Bool)
+    (i : Fin k) :
+    (initW M.toMachine id (binWord M.toMachine zero (index k x))).tape (i.1 : ℤ) =
+      if i.1 < (index k x : ℕ).size then
+        (if x i then M.one else zero)
+      else M.blank := by
+  have hlen : (binWord M.toMachine zero (index k x)).length = (index k x : ℕ).size := by
+    simp [binWord]
+  by_cases hi : i.1 < (index k x : ℕ).size
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hi)]
+    simp only [initW]
+    rw [dite_eq_left_of_eq_true (eq_true ⟨Nat.cast_nonneg i.1, by omega⟩)]
+    simp only [binWord, id, List.getElem_map, List.getElem_range, Int.toNat_natCast]
+    rw [testBit_index k x i]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false hi)]
+    simp only [initW]
+    rw [dite_eq_right_of_eq_false (eq_false (by omega))]
+
+/-- Gate count of `initProg`: `2 + k^2 + 4k + 3(k · |Γ|)`. -/
+abbrev initS (nΓ k : ℕ) : ℕ :=
+  1 + 1 + k * k + k + k + k + k + (k * nΓ) * 3
+
+/-- Initial circuit encoding `initW M.toMachine id (binWord M.toMachine zero (index k x))`
+on window `[-(T_max : ℤ), -(T_max : ℤ) + (2 * T_max + k + 1))` via the suffix-OR over `x`. -/
+noncomputable def initProg (M : TM) (zero : M.Γ) (T_max k : ℕ) (hk : 0 < k) :
+    Prog k (initS (Fintype.card M.Γ) k) ×
+      CfgWires M (2 * T_max + k + 1) k (initS (Fintype.card M.Γ) k) :=
+  let nΓ := Fintype.card M.Γ
+  haveI : Nonempty M.Q := ⟨M.start⟩
+  haveI : Nonempty M.Γ := ⟨M.blank⟩
+  let eQ := Fintype.equivFin M.Q
+  let eΓ := Fintype.equivFin M.Γ
+  let P0 : Prog k 0 := emptyProg k
+  let P1 : Prog k 1 := progCast (by omega : 0 + 1 = 1) (constGate P0 false ⟨0, by omega⟩)
+  let P2 : Prog k (1 + 1) := constGate P1 true ⟨0, by omega⟩
+  let P3 := batchOrAll P2 ⟨k, by omega⟩ k k
+    (fun i m => if i.1 ≤ m.1 then ⟨m.1, by omega⟩ else ⟨k, by omega⟩)
+  let inBoundsW (i : Fin k) : Fin (k + (1 + 1 + k * k)) :=
+    ⟨k + (1 + 1) + i.1 * k + (k - 1), by
+      have := idx_mul_add_lt' hk i.isLt; omega⟩
+  let P4 := mapNot P3 k (fun i => ⟨i.1, by omega⟩)
+  let P5 := mapAnd P4 k
+    (fun i => ⟨(inBoundsW i).1, by omega⟩)
+    (fun i => ⟨i.1, by omega⟩)
+  let P6 := mapAnd P5 k
+    (fun i => ⟨(inBoundsW i).1, by omega⟩)
+    (fun i => ⟨k + (1 + 1 + k * k) + i.1, by omega⟩)
+  let P7 := mapNot P6 k (fun i => ⟨(inBoundsW i).1, by omega⟩)
+  let P8 := batchOrAll P7 ⟨k, by omega⟩ (k * nΓ) 3
+    (fun ia t =>
+      let i_val := ia.1 / nΓ
+      let a : Fin nΓ := ⟨ia.1 % nΓ, Nat.mod_lt _ Fintype.card_pos⟩
+      have hi_lt : i_val < k :=
+        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq ia.isLt (mul_comm _ _))
+      match t.1 with
+      | 0 =>
+        if eΓ M.one = a then ⟨k + (1 + 1 + k * k + k) + i_val, by omega⟩
+        else ⟨k, by omega⟩
+      | 1 =>
+        if eΓ zero = a then ⟨k + (1 + 1 + k * k + k + k) + i_val, by omega⟩
+        else ⟨k, by omega⟩
+      | _ =>
+        if eΓ M.blank = a then ⟨k + (1 + 1 + k * k + k + k + k) + i_val, by omega⟩
+        else ⟨k, by omega⟩)
+  let S := initS nΓ k
+  let falseW : Fin (k + S) := ⟨k, by dsimp [S, initS]; omega⟩
+  let trueW : Fin (k + S) := ⟨k + 1, by dsimp [S, initS]; omega⟩
+  let cw : CfgWires M (2 * T_max + k + 1) k S :=
+    { q := fun q0 => if eQ M.start = q0 then trueW else falseW
+      h := fun j => if j.1 = T_max then trueW else falseW
+      tape := fun j a =>
+        if hj : T_max ≤ j.1 ∧ j.1 < T_max + k then
+          let i_val := j.1 - T_max
+          ⟨k + (1 + 1 + k * k + k + k + k + k) + (i_val * nΓ + a.1) * 3 + 2, by
+            have hi : i_val < k := by omega
+            have hia : i_val * nΓ + a.1 < k * nΓ := idx_mul_add_lt hi a.isLt
+            have h3 : (i_val * nΓ + a.1) * 3 + 2 < (k * nΓ) * 3 :=
+              idx_mul_add_lt' (by omega : 0 < 3) hia
+            dsimp [S, initS]; omega⟩
+        else
+          if eΓ M.blank = a then trueW else falseW }
+  (P8, cw)
+
+theorem initProg_valid (M : TM) (zero : M.Γ) (T_max k : ℕ) (hk : 0 < k) (x : Fin k → Bool) :
+    (initProg M zero T_max k hk).2.Valid (initProg M zero T_max k hk).1 x
+      (initW M.toMachine id (binWord M.toMachine zero (index k x))) (-(T_max : ℤ)) := by
+  have : Nonempty M.Q := ⟨M.start⟩
+  have : Nonempty M.Γ := ⟨M.blank⟩
+  have hfalse : (initProg M zero T_max k hk).1.wire x
+      ⟨k, by dsimp [initS]; omega⟩ = false := by
+    dsimp only [initProg]
+    rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+        wire_mapNot_lt _ _ _ x (by omega),
+        wire_mapAnd_lt _ _ _ _ x (by omega),
+        wire_mapAnd_lt _ _ _ _ x (by omega),
+        wire_mapNot_lt _ _ _ x (by omega),
+        wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+        wire_constGate_lt _ _ _ x (by omega),
+        wire_progCast,
+        wire_constGate_zero]
+  have htrue : (initProg M zero T_max k hk).1.wire x
+      ⟨k + 1, by dsimp [initS]; omega⟩ = true := by
+    dsimp only [initProg]
+    rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+        wire_mapNot_lt _ _ _ x (by omega),
+        wire_mapAnd_lt _ _ _ _ x (by omega),
+        wire_mapAnd_lt _ _ _ _ x (by omega),
+        wire_mapNot_lt _ _ _ x (by omega),
+        wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+        wire_constGate_last]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro q0
+    change (initProg M zero T_max k hk).1.wire x
+        (if (Fintype.equivFin M.Q) M.start = q0 then
+          ⟨k + 1, by dsimp [initS]; omega⟩
+        else ⟨k, by dsimp [initS]; omega⟩) =
+      decide ((Fintype.equivFin M.Q) M.start = q0)
+    by_cases hq : (Fintype.equivFin M.Q) M.start = q0
+    · simp [hq, htrue]
+    · simp [hq, hfalse]
+  · intro j
+    change (initProg M zero T_max k hk).1.wire x
+        (if j.1 = T_max then
+          ⟨k + 1, by dsimp [initS]; omega⟩
+        else ⟨k, by dsimp [initS]; omega⟩) =
+      decide ((0 : ℤ) = -(T_max : ℤ) + (j.1 : ℤ))
+    by_cases hj : j.1 = T_max
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hj), htrue, Eq.comm, decide_eq_true_eq]
+      omega
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false hj), hfalse, Eq.comm, decide_eq_false_iff_not]
+      omega
+  · intro j a
+    by_cases hj : T_max ≤ j.1 ∧ j.1 < T_max + k
+    · have hout_eq : (-(T_max : ℤ) + (j.1 : ℤ)) = ((j.1 - T_max : ℕ) : ℤ) := by omega
+      let i_idx : Fin k := ⟨j.1 - T_max, by omega⟩
+      rw [hout_eq, show (j.1 - T_max : ℕ) = i_idx.1 from rfl, initW_binWord_tape_in]
+      let ia_idx : Fin (k * Fintype.card M.Γ) :=
+        ⟨i_idx.1 * Fintype.card M.Γ + a.1, idx_mul_add_lt i_idx.isLt a.isLt⟩
+      have hia_div : ia_idx.1 / Fintype.card M.Γ = i_idx.1 := by
+        dsimp [ia_idx]
+        rw [Nat.add_comm, Nat.add_mul_div_right _ _ Fintype.card_pos,
+            Nat.div_eq_of_lt a.isLt, Nat.zero_add]
+      have hia_mod : (⟨ia_idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩ :
+          Fin (Fintype.card M.Γ)) = a := by
+        ext; dsimp [ia_idx]
+        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt a.isLt]
+      have hwire_in : (initProg M zero T_max k hk).2.tape j a =
+          ⟨k + (1 + 1 + k * k + k + k + k + k) + ia_idx.1 * 3 + (3 - 1), by
+            have := idx_mul_add_lt' (by omega : 0 < 3) ia_idx.isLt
+            dsimp [initS]; omega⟩ := by
+        dsimp only [initProg]
+        rw [dite_eq_left_of_eq_true (eq_true hj)]
+      rw [hwire_in]
+      dsimp only [initProg]
+      rw [Bool.eq_iff_iff, decide_eq_true_eq]
+      rw [wire_batchOrAll_at _ _ _ _ (by omega : 0 < 3) _ x (by
+        rw [wire_mapNot_lt _ _ _ x (by omega),
+            wire_mapAnd_lt _ _ _ _ x (by omega),
+            wire_mapAnd_lt _ _ _ _ x (by omega),
+            wire_mapNot_lt _ _ _ x (by omega),
+            wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+            wire_constGate_lt _ _ _ x (by omega),
+            wire_progCast,
+            wire_constGate_zero])]
+      rw [Fin.exists_fin_succ, Fin.exists_fin_succ, Fin.exists_fin_one]
+      simp only [Fin.val_zero, Fin.val_succ, hia_mod]
+      have hP3 : (batchOrAll
+          (constGate (progCast (by omega : 0 + 1 = 1) (constGate (emptyProg k) false ⟨0, by omega⟩))
+            true ⟨0, by omega⟩)
+          ⟨k, by omega⟩ k k
+          (fun i m => if i.1 ≤ m.1 then ⟨m.1, by omega⟩ else ⟨k, by omega⟩)).wire x
+          ⟨k + (1 + 1) + i_idx.1 * k + (k - 1), by
+            have := idx_mul_add_lt' hk i_idx.isLt; omega⟩ =
+          decide (i_idx.1 < (index k x : ℕ).size) := by
+        rw [Bool.eq_iff_iff, decide_eq_true_eq,
+            wire_batchOrAll_at _ _ _ _ hk _ x (by
+              rw [wire_constGate_lt _ _ _ x (by omega), wire_progCast, wire_constGate_zero]),
+            lt_size_index_iff]
+        constructor
+        · rintro ⟨m, hm⟩
+          by_cases him : i_idx.1 ≤ m.1
+          · rw [ite_eq_left_of_eq_true _ _ (eq_true him),
+                wire_constGate_lt _ _ _ x (by omega),
+                wire_progCast,
+                wire_constGate_lt _ _ _ x (by omega),
+                wire_emptyProg] at hm
+            exact ⟨m, him, hm⟩
+          · rw [ite_eq_right_of_eq_false _ _ (eq_false him),
+                wire_constGate_lt _ _ _ x (by omega),
+                wire_progCast,
+                wire_constGate_zero] at hm
+            cases hm
+        · rintro ⟨m, him, hxm⟩
+          refine ⟨m, ?_⟩
+          rw [ite_eq_left_of_eq_true _ _ (eq_true him),
+              wire_constGate_lt _ _ _ x (by omega),
+              wire_progCast,
+              wire_constGate_lt _ _ _ x (by omega),
+              wire_emptyProg]
+          exact hxm
+      have hfalse7 : (mapNot
+          (mapAnd
+            (mapAnd
+              (mapNot
+                (batchOrAll
+                  (constGate (progCast (by omega : 0 + 1 = 1)
+                    (constGate (emptyProg k) false ⟨0, by omega⟩))
+                    true ⟨0, by omega⟩)
+                  ⟨k, by omega⟩ k k
+                  (fun i m => if i.1 ≤ m.1 then ⟨m.1, by omega⟩ else ⟨k, by omega⟩))
+                k (fun i => ⟨i.1, by omega⟩))
+              k
+              (fun i => ⟨k + (1 + 1) + i.1 * k + (k - 1), by
+                have := idx_mul_add_lt' hk i.isLt; omega⟩)
+              (fun i => ⟨i.1, by omega⟩))
+            k
+            (fun i => ⟨k + (1 + 1) + i.1 * k + (k - 1), by
+              have := idx_mul_add_lt' hk i.isLt; omega⟩)
+            (fun i => ⟨k + (1 + 1 + k * k) + i.1, by omega⟩))
+          k
+          (fun i => ⟨k + (1 + 1) + i.1 * k + (k - 1), by
+            have := idx_mul_add_lt' hk i.isLt; omega⟩)).wire x ⟨k, by omega⟩ = false := by
+        rw [wire_mapNot_lt _ _ _ x (by omega),
+            wire_mapAnd_lt _ _ _ _ x (by omega),
+            wire_mapAnd_lt _ _ _ _ x (by omega),
+            wire_mapNot_lt _ _ _ x (by omega),
+            wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+            wire_constGate_lt _ _ _ x (by omega),
+            wire_progCast,
+            wire_constGate_zero]
+      trans ((Fintype.equivFin M.Γ M.one = a ∧ (i_idx.1 < (index k x : ℕ).size ∧ x i_idx = true)) ∨
+        ((Fintype.equivFin M.Γ zero = a ∧ (i_idx.1 < (index k x : ℕ).size ∧ x i_idx = false)) ∨
+          (Fintype.equivFin M.Γ M.blank = a ∧ ¬(i_idx.1 < (index k x : ℕ).size))))
+      · refine Iff.or ?_ (Iff.or ?_ ?_)
+        · by_cases h1 : (Fintype.equivFin M.Γ) M.one = a
+          · rw [ite_eq_left_of_eq_true _ _ (eq_true h1)]
+            rw [wire_mapNot_lt _ _ _ x (by have := i_idx.isLt; rw [hia_div]; omega),
+                wire_mapAnd_lt _ _ _ _ x (by have := i_idx.isLt; rw [hia_div]; omega)]
+            rw [show (⟨k + (1 + 1 + k * k + k) + ia_idx.1 / Fintype.card M.Γ, by
+                  have := i_idx.isLt; rw [hia_div]; omega⟩ :
+                Fin (k + (1 + 1 + k * k + k + k))) =
+              ⟨k + (1 + 1 + k * k + k) + i_idx.1, by have := i_idx.isLt; omega⟩ from
+              Fin.ext (by simp [hia_div])]
+            rw [wire_mapAnd_at, Bool.and_eq_true,
+                wire_mapNot_lt _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                hP3, decide_eq_true_eq,
+                wire_mapNot_lt _ _ _ x (by have := i_idx.isLt; omega),
+                wire_batchOrAll_lt _ _ _ _ _ x (by have := i_idx.isLt; omega),
+                wire_constGate_lt _ _ _ x (by have := i_idx.isLt; omega),
+                wire_progCast,
+                wire_constGate_lt _ _ _ x (by have := i_idx.isLt; omega),
+                wire_emptyProg]
+            exact ⟨fun h => ⟨h1, h⟩, fun h => h.2⟩
+          · rw [ite_eq_right_of_eq_false _ _ (eq_false h1), hfalse7]
+            simp [h1]
+        · by_cases h2 : (Fintype.equivFin M.Γ) zero = a
+          · rw [ite_eq_left_of_eq_true _ _ (eq_true h2)]
+            rw [wire_mapNot_lt _ _ _ x (by have := i_idx.isLt; rw [hia_div]; omega)]
+            rw [show (⟨k + (1 + 1 + k * k + k + k) + ia_idx.1 / Fintype.card M.Γ, by
+                  have := i_idx.isLt; rw [hia_div]; omega⟩ :
+                Fin (k + (1 + 1 + k * k + k + k + k))) =
+              ⟨k + (1 + 1 + k * k + k + k) + i_idx.1, by have := i_idx.isLt; omega⟩ from
+              Fin.ext (by simp [hia_div])]
+            rw [wire_mapAnd_at, Bool.and_eq_true,
+                wire_mapAnd_lt _ _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                wire_mapNot_lt _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                hP3, decide_eq_true_eq,
+                wire_mapAnd_lt _ _ _ _ x (by have := i_idx.isLt; omega),
+                wire_mapNot_at, Bool.not_eq_true',
+                wire_batchOrAll_lt _ _ _ _ _ x (by have := i_idx.isLt; omega),
+                wire_constGate_lt _ _ _ x (by have := i_idx.isLt; omega),
+                wire_progCast,
+                wire_constGate_lt _ _ _ x (by have := i_idx.isLt; omega),
+                wire_emptyProg]
+            exact ⟨fun h => ⟨h2, h⟩, fun h => h.2⟩
+          · rw [ite_eq_right_of_eq_false _ _ (eq_false h2), hfalse7]
+            simp [h2]
+        · by_cases h3 : (Fintype.equivFin M.Γ) M.blank = a
+          · rw [ite_eq_left_of_eq_true _ _ (eq_true h3)]
+            rw [show (⟨k + (1 + 1 + k * k + k + k + k) + ia_idx.1 / Fintype.card M.Γ, by
+                  have := i_idx.isLt; rw [hia_div]; omega⟩ :
+                Fin (k + (1 + 1 + k * k + k + k + k + k))) =
+              ⟨k + (1 + 1 + k * k + k + k + k) + i_idx.1, by have := i_idx.isLt; omega⟩ from
+              Fin.ext (by simp [hia_div])]
+            rw [wire_mapNot_at, Bool.not_eq_true',
+                wire_mapAnd_lt _ _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                wire_mapAnd_lt _ _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                wire_mapNot_lt _ _ _ x (by have := idx_mul_add_lt' hk i_idx.isLt; omega),
+                hP3, decide_eq_false_iff_not]
+            exact ⟨fun h => ⟨h3, h⟩, fun h => h.2⟩
+          · rw [ite_eq_right_of_eq_false _ _ (eq_false h3), hfalse7]
+            simp [h3]
+      · by_cases hi : i_idx.1 < (index k x : ℕ).size
+        · cases hxi : x i_idx
+          · simp [hi]
+          · simp [hi]
+        · simp [hi]
+    · have hout : -(T_max : ℤ) + (j.1 : ℤ) < 0 ∨ (k : ℤ) ≤ -(T_max : ℤ) + (j.1 : ℤ) := by omega
+      rw [initW_binWord_tape_out M zero k x _ hout]
+      have hwire_out : (initProg M zero T_max k hk).2.tape j a =
+          if (Fintype.equivFin M.Γ) M.blank = a then
+            ⟨k + 1, by dsimp [initS]; omega⟩
+          else ⟨k, by dsimp [initS]; omega⟩ := by
+        dsimp only [initProg]
+        rw [dite_eq_right_of_eq_false (eq_false hj)]
+      rw [hwire_out]
+      by_cases hb : (Fintype.equivFin M.Γ) M.blank = a
+      · simp [hb, htrue]
+      · simp [hb, hfalse]
+  · intro p hp
+    have hout : p < 0 ∨ (k : ℤ) ≤ p := by omega
+    exact initW_binWord_tape_out M zero k x p hout
+
+/-- Disjunction over the accepting states of `M`, followed by one terminal output gate so the
+returned circuit has syntactic shape `Prog k (_ + 1)` for `Prog.Computes`. -/
+noncomputable def acceptProg (M : TM) (W : ℕ) {k s : ℕ} (P : Prog k s)
+    (cw : CfgWires M W k s) : Prog k ((s + 1 + Fintype.card M.Q) + 1) :=
+  haveI : Nonempty M.Q := ⟨M.start⟩
+  let nQ := Fintype.card M.Q
+  let eQ := Fintype.equivFin M.Q
+  let P1 := constGate P false (cw.q ⟨0, Fintype.card_pos⟩)
+  let falseW : Fin (k + (s + 1)) := ⟨k + s, by omega⟩
+  let P2 := foldGate (· || ·) P1 falseW nQ
+    (fun q0 => if M.accept (eQ.symm q0) then ⟨(cw.q q0).1, by omega⟩ else falseW)
+  let outW : Fin (k + (s + 1 + nQ)) := ⟨k + (s + 1) + nQ - 1, by
+    have : 0 < nQ := Fintype.card_pos; omega⟩
+  addGate P2 (fun b _ => b) outW outW
+
+theorem acceptProg_wire (M : TM) (W : ℕ) {k s : ℕ} (P : Prog k s)
+    (cw : CfgWires M W k s) (x : Fin k → Bool) (c : Cfg M.toMachine) (lo : ℤ)
+    (hcw : cw.Valid P x c lo) :
+    (acceptProg M W P cw).wire x ⟨k + (s + 1 + Fintype.card M.Q), by omega⟩ = M.accept c.q := by
+  have : Nonempty M.Q := ⟨M.start⟩
+  dsimp only [acceptProg]
+  rw [wire_addGate_last, Bool.eq_iff_iff]
+  have hlast : (⟨k + (s + 1) + Fintype.card M.Q - 1, by
+        have : 0 < Fintype.card M.Q := Fintype.card_pos; omega⟩ :
+      Fin (k + (s + 1 + Fintype.card M.Q))) =
+      if hn0 : Fintype.card M.Q = 0 then ⟨k + s, by omega⟩
+      else ⟨k + (s + 1) + Fintype.card M.Q - 1, by
+        have : 0 < Fintype.card M.Q := Fintype.card_pos; omega⟩ := by
+    rw [dite_eq_right_of_eq_false (eq_false Fintype.card_ne_zero)]
+  rw [hlast, wire_orAll _ _ _ (wire_constGate_last _ _ _ _)]
+  constructor
+  · rintro ⟨q0, hq0⟩
+    by_cases hacc : M.accept ((Fintype.equivFin M.Q).symm q0) = true
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hacc),
+          wire_constGate_lt _ _ _ x (cw.q q0).isLt, hcw.q_eq, decide_eq_true_eq] at hq0
+      rw [← hq0, Equiv.symm_apply_apply] at hacc
+      exact hacc
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false hacc), wire_constGate_last] at hq0
+      cases hq0
+  · intro hacc
+    refine ⟨Fintype.equivFin M.Q c.q, ?_⟩
+    have hacc' : M.accept ((Fintype.equivFin M.Q).symm (Fintype.equivFin M.Q c.q)) = true := by
+      simpa using hacc
+    rw [ite_eq_left_of_eq_true _ _ (eq_true hacc'),
+        wire_constGate_lt _ _ _ x (cw.q _).isLt, hcw.q_eq]
+    simp
+
+/-- Machine-only constant bounding the gate count of `T_max`-step circuit simulation. -/
+def simGateConst (M : TM) : ℕ :=
+  let nQ := Fintype.card M.Q
+  let nΓ := Fintype.card M.Γ
+  26 + 2 * nQ + 13 * nΓ + nQ * nΓ * (nQ + nΓ + 4)
+
+/-- Non-terminal gate count of the full `T_max`-step simulator (total gates = `simGates + 1`). -/
+abbrev simGates (M : TM) (T_max k : ℕ) : ℕ :=
+  initS (Fintype.card M.Γ) k +
+    T_max * stepS9 (Fintype.card M.Q) (Fintype.card M.Γ) (2 * T_max + k + 1) +
+    1 + Fintype.card M.Q
+
+/-- Full `T_max`-step circuit simulator: `initProg`, `T_max` folds of `stepProg`, and `acceptProg`. -/
+noncomputable def simProg (M : TM) (zero : M.Γ) (T_max k : ℕ) (hk : 0 < k) :
+    Prog k (simGates M T_max k + 1) :=
+  let W := 2 * T_max + k + 1
+  have hW : 0 < W := by omega
+  let init := initProg M zero T_max k hk
+  let unrolled := stepProgN M W hW init.1 init.2 T_max
+  acceptProg M W unrolled.1 unrolled.2
+
+theorem simProg_computes (M : TM) (zero : M.Γ) (T_max k : ℕ) (hk : 0 < k) :
+    (simProg M zero T_max k hk).Computes
+      (fun x => M.accept (runW M.toMachine id (binWord M.toMachine zero (index k x)) T_max).q) := by
+  intro x
+  dsimp only [simProg, runW]
+  have hvalid := stepProgN_valid M T_max (2 * T_max + k + 1) (by omega)
+    (initProg M zero T_max k hk).1 (initProg M zero T_max k hk).2 x
+    (initW M.toMachine id (binWord M.toMachine zero (index k x))) (-(T_max : ℤ))
+    rfl rfl rfl (initProg_valid M zero T_max k hk x) T_max le_rfl
+  exact acceptProg_wire M (2 * T_max + k + 1) _ _ x _ (-(T_max : ℤ)) hvalid
+
+theorem simGates_succ_le (M : TM) (T_max k : ℕ) :
+    simGates M T_max k + 1 ≤ simGateConst M * (T_max + k + 1) ^ 2 := by
+  set nQ := Fintype.card M.Q
+  set nΓ := Fintype.card M.Γ
+  set X := T_max + k + 1
+  set W := 2 * T_max + k + 1
+  set A := nQ * nΓ * (nQ + nΓ + 4)
+  have hX1 : 1 ≤ X := by omega
+  have hX2 : 1 ≤ X ^ 2 := by nlinarith
+  have hkX : k ≤ X := by omega
+  have hTX : T_max ≤ X := by omega
+  have hWX : W ≤ 2 * X := by omega
+  have hinit : initS nΓ k ≤ (7 + 3 * nΓ) * X ^ 2 := by
+    have hk2 : k * k ≤ X ^ 2 := by nlinarith
+    have hk1 : k ≤ X ^ 2 := le_trans hkX (by nlinarith)
+    have hkn : k * nΓ ≤ X ^ 2 * nΓ := Nat.mul_le_mul_right nΓ hk1
+    dsimp only [initS]
+    linarith
+  have hS9_eq : stepS9 nQ nΓ W = 1 + nQ + A + (5 * nΓ + 8) * W := by
+    dsimp only [stepS9, stepS8, stepS7, stepS6, stepS5, stepS4, stepS3, stepS2, A]
+    ring
+  have hS9_le : stepS9 nQ nΓ W ≤ (17 + nQ + 10 * nΓ + A) * X := by
+    rw [hS9_eq]
+    have h1 : 1 + nQ + A ≤ (1 + nQ + A) * X := Nat.le_mul_of_pos_right _ (by omega)
+    have h2 : (5 * nΓ + 8) * W ≤ (5 * nΓ + 8) * (2 * X) := Nat.mul_le_mul_left _ hWX
+    linarith
+  have hT_S9 : T_max * stepS9 nQ nΓ W ≤ (17 + nQ + 10 * nΓ + A) * X ^ 2 := by
+    calc T_max * stepS9 nQ nΓ W
+        ≤ X * ((17 + nQ + 10 * nΓ + A) * X) := Nat.mul_le_mul hTX hS9_le
+      _ = (17 + nQ + 10 * nΓ + A) * X ^ 2 := by ring
+  have hacc : 1 + nQ + 1 ≤ (2 + nQ) * X ^ 2 := by
+    calc 1 + nQ + 1 = (2 + nQ) * 1 := by ring
+      _ ≤ (2 + nQ) * X ^ 2 := Nat.mul_le_mul_left _ hX2
+  change initS nΓ k + T_max * stepS9 nQ nΓ W + 1 + nQ + 1 ≤
+    (26 + 2 * nQ + 13 * nΓ + A) * X ^ 2
+  linarith
+
+/-- **Step 2 (`TM → Prog`)**: if `M` decides `f` from binary digits in time `T`, and
+`T n ≤ T_max` for all `n < 2 ^ k` (with `0 < k`), then some circuit `P : Prog k (s + 1)` of size
+`s + 1 ≤ simGateConst M * (T_max + k + 1) ^ 2` computes `x ↦ f (index k x)`. -/
+theorem stepProgN_gate_bound (M : TM) (zero : M.Γ) (f : ℕ → Bool) (T : ℕ → ℕ)
+    (hM : DecidesBinInTime M.toMachine zero f T)
+    {k : ℕ} (hk : 0 < k) (T_max : ℕ) (hT : ∀ n < 2 ^ k, T n ≤ T_max) :
+    ∃ s : ℕ, s + 1 ≤ simGateConst M * (T_max + k + 1) ^ 2 ∧
+      ∃ P : Prog k (s + 1), P.Computes (fun x => f (index k x)) := by
+  refine ⟨simGates M T_max k, simGates_succ_le M T_max k, simProg M zero T_max k hk, ?_⟩
+  intro x
+  have hcomp := simProg_computes M zero T_max k hk x
+  dsimp only at hcomp
+  rw [hcomp]
+  have hn : (index k x : ℕ) < 2 ^ k := (index k x).isLt
+  have hRun : IsRun (runW M.toMachine id (binWord M.toMachine zero (index k x))) :=
+    isRun_runW id _
+  have hfrz := eq_of_halt hRun (hM (index k x)).1 (hT (index k x) hn)
+  rw [hfrz]
+  exact (hM (index k x)).2
+
+end Step2
 
 end Rule30Equivalents.MachineToCircuit
