@@ -1408,7 +1408,7 @@ theorem two_pow_le_easternStripObs_32 (n : Nat) :
   refine ⟨hmlen, hobs, fun lookahead => ?_⟩
   exact (easternStripObs_lookahead_invariant 32 _ lookahead _ hmlen).mpr hobs
 
-private theorem exp_contradiction_of_bound {P C p q : Nat} (hP : 0 < P) (hq : 0 < q)
+theorem exp_contradiction_of_bound {P C p q : Nat} (hP : 0 < P) (hq : 0 < q)
     (hrate : p ^ P < 2 * q ^ P) (hstep : ∀ n, (2 * q ^ P) ^ n ≤ C * (p ^ P) ^ n) : False := by
   by_cases hp0 : p = 0
   · subst hp0

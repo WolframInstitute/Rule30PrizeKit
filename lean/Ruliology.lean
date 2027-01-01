@@ -863,6 +863,7 @@ public import Ruliology.CellularAutomata.Rule30MaskedHeadComplexity
 public import Ruliology.CellularAutomata.Rule30CheckerboardSeparatedLists
 public import Ruliology.CellularAutomata.Rule30SidewaysOrSensitization
 public import Ruliology.CellularAutomata.Rule30EasternChannelBarriers
+public import Ruliology.CellularAutomata.Rule30EveryWidth
 public import Ruliology.CellularAutomata.Rule30SidewaysPairCeilings
 public import Ruliology.CellularAutomata.Rule30StripTrees
 public import Ruliology.CellularAutomata.Rule30LinearWhitePadding
