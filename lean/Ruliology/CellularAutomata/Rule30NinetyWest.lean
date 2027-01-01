@@ -568,11 +568,11 @@ structure Hybrid (x : Nat → Int → Bool) : Prop where
 
 variable {x : Nat → Int → Bool} {M : Nat}
 
-theorem jump (m : Hybrid x) (k t i : Nat) :
+theorem jump (west : ∀ t p, p < 0 → x (t+1) p = xor (x t (p-1)) (x t (p+1))) (k t i : Nat) :
     x (t+2^k) (-((i+2^k : Nat) : Int)) = xor (x t (-(i:Int))) (x t (-((i+2*2^k : Nat) : Int))) := by
   induction k generalizing t i with
   | zero =>
-    rw [Nat.pow_zero, m.west t (-((i+1 : Nat) : Int)) (by omega), Bool.xor_comm,
+    rw [Nat.pow_zero, west t (-((i+1 : Nat) : Int)) (by omega), Bool.xor_comm,
       show -((i+1 : Nat) : Int) + 1 = -(i:Int) by omega, show -((i+1 : Nat) : Int) - 1 = -((i+2*1 : Nat) : Int) by omega]
   | succ k ih =>
     have a := ih (t+2^k) (i+2^k)
@@ -583,11 +583,12 @@ theorem jump (m : Hybrid x) (k t i : Nat) :
       show i+2^k+2*2^k = i+2*2^k+2^k by omega, c, show i+2*2^k+2*2^k = i+2*2^(k+1) by omega]
     cases x t (-(i:Int)) <;> cases x t (-((i+2*2^k : Nat) : Int)) <;> cases x t (-((i+2*2^(k+1) : Nat) : Int)) <;> rfl
 
-theorem outside (m : Hybrid x) (white : ∀ p : Int, p < -(M:Int) → x 0 p = false) (t i : Nat) (h : t + M < i) : x t (-(i:Int)) = false := by
+theorem outside (west : ∀ t p, p < 0 → x (t+1) p = xor (x t (p-1)) (x t (p+1)))
+    (white : ∀ p : Int, p < -(M:Int) → x 0 p = false) (t i : Nat) (h : t + M < i) : x t (-(i:Int)) = false := by
   induction t generalizing i with
   | zero => exact white _ (by omega)
   | succ t ih =>
-    rw [m.west t _ (by omega), show -(i:Int)-1 = -((i+1 : Nat):Int) by omega, show -(i:Int)+1 = -((i-1 : Nat):Int) by omega,
+    rw [west t _ (by omega), show -(i:Int)-1 = -((i+1 : Nat):Int) by omega, show -(i:Int)+1 = -((i-1 : Nat):Int) by omega,
       ih _ (by omega), ih _ (by omega)]; rfl
 
 /-- xor of `f (t+1-2^i)` for `1 ≤ i ≤ k` -/
@@ -595,20 +596,20 @@ def echo (f : Nat → Bool) : Nat → Nat → Bool
   | 0, _ => false
   | k+1, t => xor (echo f k t) (f (t+1-2^(k+1)))
 
-theorem rest (m : Hybrid x) (k t : Nat) (h : 2^k ≤ t+1) :
+theorem rest (west : ∀ t p, p < 0 → x (t+1) p = xor (x t (p-1)) (x t (p+1))) (k t : Nat) (h : 2^k ≤ t+1) :
     x t (-1) = xor (echo (fun s => x s 0) k t) (x (t+1-2^k) (-((2^k : Nat) : Int))) := by
   induction k with
   | zero => simp [echo]
   | succ k ih =>
     have p : 2^(k+1) = 2*2^k := by rw [Nat.pow_succ]; omega
-    have j := jump m k (t+1-2^(k+1)) 0
+    have j := jump west k (t+1-2^(k+1)) 0
     rw [show t+1-2^(k+1)+2^k = t+1-2^k by omega, show 0+2*2^k = 2^(k+1) by omega, Nat.zero_add] at j
     rw [ih (by omega), j, echo, Bool.xor_assoc]; simp
 
-/-- The left neighbor of the center is the xor of the center at the delays `1, 3, 7, …`. -/
-theorem left_echo (m : Hybrid x) (white : ∀ p : Int, p < -(M:Int) → x 0 p = false) {k t : Nat} (lo : 2^k ≤ t+1) (hi : t+1+M < 2^(k+1)) :
-    x t (-1) = echo (fun s => x s 0) k t := by
-  rw [rest m k t lo, outside m white _ _ (by rw [Nat.pow_succ] at hi; omega), Bool.xor_false]
+/-- The left neighbor of the center is the xor of the center at the delays `1, 3, 7, …`. Only the cells left of `0` have to follow Rule 90. -/
+theorem left_echo (west : ∀ t p, p < 0 → x (t+1) p = xor (x t (p-1)) (x t (p+1)))
+    (white : ∀ p : Int, p < -(M:Int) → x 0 p = false) {k t : Nat} (lo : 2^k ≤ t+1) (hi : t+1+M < 2^(k+1)) : x t (-1) = echo (fun s => x s 0) k t := by
+  rw [rest west k t lo, outside west white _ _ (by rw [Nat.pow_succ] at hi; omega), Bool.xor_false]
 
 /-- the echo read from the repeating word -/
 def L (w : Int → Bool) : Nat → Int → Bool
@@ -668,7 +669,7 @@ theorem at_black (m : Hybrid x) (white : ∀ p : Int, p < -(M:Int) → x 0 p = f
   obtain ⟨t, q, h1, h2, e⟩ := pick hP hK a
   have p : 0 < 2^K := Nat.pow_pos (by decide)
   have z := m.zero t
-  rw [left_echo m white (k := K) (by omega) (by omega), echo_word h h1, h t (by omega), h (t+1) (by omega), Int.natCast_succ, e, L_per per,
+  rw [left_echo m.west white (k := K) (by omega) (by omega), echo_word h h1, h t (by omega), h (t+1) (by omega), Int.natCast_succ, e, L_per per,
     show a + P*q + 1 = a + 1 + P*q by omega, per_mul per, per_mul per, b] at z
   rw [z]; cases L w K a <;> rfl
 
@@ -677,7 +678,7 @@ theorem at_white (m : Hybrid x) (white : ∀ p : Int, p < -(M:Int) → x 0 p = f
     x t 1 = xor (L w K t) (w (t+1)) := by
   have p : 0 < 2^K := Nat.pow_pos (by decide)
   have z := m.zero t
-  rw [left_echo m white (k := K) (by omega) h2, echo_word h h1, h t (by omega), b, h (t+1) (by omega), Int.natCast_succ] at z
+  rw [left_echo m.west white (k := K) (by omega) h2, echo_word h h1, h t (by omega), b, h (t+1) (by omega), Int.natCast_succ] at z
   rw [z]; cases L w K t <;> cases x t 1 <;> rfl
 
 /-- the right neighbor of the center, read at the white cells of the word -/
@@ -779,7 +780,7 @@ theorem black_not_periodic (m : Hybrid x) (white : ∀ p, p < 0 → x 0 p = fals
   have near : ∀ k j : Nat, j ≤ 2 → x (2^(k+k1+1) - 1 + j) (-1) = xor (L w (k+k1) ((j:Int) - 1 + Hh k1 k)) (x j 0) := by
     intro k j hj
     have a := big k
-    rw [left_echo m white' (k := k+k1+1) (by omega) (by omega), echo, echo_word h (by omega), cast]
+    rw [left_echo m.west white' (k := k+k1+1) (by omega) (by omega), echo, echo_word h (by omega), cast]
     congr 2; omega
   have col : ∀ k, k0 ≤ k → ∀ j : Nat, x (2^(k+k1+1) - 1 + j) 0 = w ((j:Int) - 1) := by
     intro k hk j; have := big k
