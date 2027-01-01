@@ -1,5 +1,6 @@
 module
 
+public import Ruliology.CellularAutomata.Rule30Diagonals
 public import Ruliology.CellularAutomata.Rule30Jen
 public import Ruliology.CellularAutomata.Rule30Prize
 
@@ -158,13 +159,8 @@ theorem doubles (k : Nat) : ∃ F, Window (2 ^ k) F ∧ (∀ m t r, run two (2 ^
 
 /-! ### The stretched row -/
 
-theorem right (n : Nat) : cell n n = true ∧ ∀ i : Int, n < i → cell n i = false := by
-  induction n with
-  | zero => exact ⟨rfl, fun i h => by simp [cell]; omega⟩
-  | succ n ih =>
-    refine ⟨?_, fun i h => ?_⟩
-    · rw [cell, show ((n + 1 : Nat) : Int) - 1 = n by omega, ih.1, ih.2 _ (by omega), ih.2 _ (by omega)]; rfl
-    · rw [cell, ih.2 _ (by omega), ih.2 _ (by omega), ih.2 _ (by omega)]; rfl
+theorem right (n : Nat) : cell n n = true ∧ ∀ i : Int, n < i → cell n i = false :=
+  ⟨(Rule30Diagonals.cell_congr (by omega)).trans (Rule30Diagonals.R_zero n), Rule30Diagonals.cell_eq_false_of_gt n⟩
 
 /-- Row `n` of Rule 30 read from its leading cell to the left, each cell stretched over `K` depths: the depth `d` shows the
 cell `n - c` if `K (c - 1) < d ≤ K c`. Before the depth `K` only the leading cell, at depth 0, is black. -/
