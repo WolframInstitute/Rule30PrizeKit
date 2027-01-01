@@ -1440,8 +1440,6 @@ theorem excluded_1111111 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded30
     · exact Rule30Certificates.PaddedTreesShort.excluded14_1111111.rule30
     · exact Rule30Certificates.PaddedTreesShort.excluded15_1111111.rule30
 
-/-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
-
 /-! ## Tails of seven and eight cells
 
 Most of the 96 black-ended tails of seven or eight cells need no stored data: `fparamStripCert` computes the
@@ -1582,7 +1580,9 @@ theorem excluded_eight (q : List Bool × Nat) (hq : q ∈ eightBounds) (r : Nat)
 def eightBound (v : List Bool) : Nat :=
   ((eightBounds.find? (fun q => q.1 == v)).map (·.2)).getD 74
 
-/-- Core-specific sharpened white-padding bound for black-ended cores of length `≤ 6`. -/
+/-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
+
+/-- White-padding bound for black-ended cores of at most eight cells (`eightBound` for seven and eight). -/
 def sharpenedCoreBound (v : List Bool) : Nat :=
   if v = [true, true, true, true] then 7
   else if v = [true, true] then 8

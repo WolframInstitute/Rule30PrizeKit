@@ -27,7 +27,7 @@ black cell (and hence for the single-seed center column `Rule30Prize.center`):
    `4`) is unconditionally excluded (`not_eventually_white6_101111011_mixture_leftFinite`,
    `not_eventually_white6_101111011_leftFinite`, `not_eventually_white6_101111011_center`),
    lowering the white-padding bound for `101111011` from `Rule30ArbitraryWhitePadding.paddingThreshold 9` to `6`
-   (also wired into `Rule30PaddedWords.paddedBound` alongside `1000011` and `1111011` at `q ≥ 8`).
+   (also in `Rule30PaddedWords.paddedBound`).
 
 3. **Unified `col+1 = 1` white-diode multi-parameter mixture grammars (`K = 9`, `|Aw8| = 69`).**
    Under `d = 0`, `col+1 = 1` is permanently invariant for all `0^q` (`q ≥ 1`) with all-`1`
