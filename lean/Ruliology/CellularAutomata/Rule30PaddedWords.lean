@@ -1503,8 +1503,8 @@ private theorem rowsF_check : rowsF.all rowOK = true := by decide +kernel
 theorem eightRows_check : eightRows.all rowOK = true := by
   simp only [eightRows, List.all_append, rowsA_check, rowsB_check, rowsC_check, rowsD_check, rowsE_check, rowsF_check, Bool.and_self]
 
-/-- The tails that are settled by strip trees, with their bounds. -/
-def eightTrees : List (List Bool × Nat) := [
+/-- The tails with strip trees in which a white tick may repeat, with their bounds. -/
+def treeTails : List (List Bool × Nat) := [
   ([true, false, true, false, false, false, true], 16),
   ([true, false, true, true, true, true, true], 9),
   ([true, true, false, false, false, false, true], 33),
@@ -1516,16 +1516,43 @@ def eightTrees : List (List Bool × Nat) := [
   ([true, true, true, false, false, false, false, true], 24),
   ([true, true, true, false, true, true, true, true], 21),
   ([true, true, true, true, false, false, false, true], 21),
-  ([true, true, true, true, true, true, true], 12),
-  ([true, true, false, true, false, false, true], 6),
-  ([true, false, true, true, false, true, true], 6),
-  ([true, true, false, true, true, false, false, true], 8),
   ([true, false, false, false, true, true, true], 24),
   ([true, false, true, true, true, false, true], 16),
   ([true, false, true, false, false, true, false, true], 22),
   ([true, false, true, false, true, true, false, true], 20),
   ([true, false, true, true, false, true, true, true], 30),
   ([true, true, false, true, false, false, false, true], 17)]
+
+/-- Each tail in `treeTails` is excluded from its bound on, also if the white runs differ from block to block. -/
+theorem excluded_blocks_trees (q : List Bool × Nat) (hq : q ∈ treeTails) (rs : List Nat) (hne : rs ≠ [])
+    (hrs : ∀ r, r ∈ rs → q.2 ≤ r) : Rule30StripTrees.Excluded (Rule30StripTrees.blocks q.1 rs) := by
+  simp only [treeTails, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_1010001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks9_1011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTrees1100001.blocks33_1100001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks20_10000111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks15_10011101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_10011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_10110001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks9_11011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks24_11100001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks21_11101111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks21_11110001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks24_1000111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks16_1011101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks22_10100101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks20_10101101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks30_10110111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks17_11010001 rs hne hrs
+
+/-- The tails of seven and eight cells that are not in `eightRows`, with their bounds. -/
+def eightTrees : List (List Bool × Nat) := treeTails ++ [
+  ([true, true, true, true, true, true, true], 12),
+  ([true, true, false, true, false, false, true], 6),
+  ([true, false, true, true, false, true, true], 6),
+  ([true, true, false, true, true, false, false, true], 8)]
 
 /-- All black-ended tails of seven and eight cells with their bounds. -/
 def eightBounds : List (List Bool × Nat) :=
@@ -1550,31 +1577,14 @@ theorem excluded_eight (q : List Bool × Nat) (hq : q ∈ eightBounds) (r : Nat)
     simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
     exact fun _ _ hlo hzero i =>
       not_eventually_fparam_word_leftmost hlo hzero i false p.2.1 _ _ _ h.1.2 h.1.1 h.2 r hr
-  · simp only [eightTrees, List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks16_1010001 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks9_1011111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTrees1100001.blocks33_1100001 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks20_10000111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks15_10011101 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks16_10011111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks16_10110001 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks9_11011111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks24_11100001 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks21_11101111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEight.blocks21_11110001 r hr
-    · exact excluded_1111111 r hr
-    · exact excluded_1101001 r hr
-    · exact excluded_1011011 r hr
-    · exact (excluded_11011001 r hr).rule30
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks24_1000111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks16_1011101 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks22_10100101 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks20_10101101 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks30_10110111 r hr
-    · exact excluded30_of_blocks Rule30Certificates.PaddedTreesEightEarly.blocks17_11010001 r hr
+  · rcases List.mem_append.mp hq with hq | hq
+    · exact excluded30_of_blocks (excluded_blocks_trees q hq) r hr
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl
+      · exact excluded_1111111 r hr
+      · exact excluded_1101001 r hr
+      · exact excluded_1011011 r hr
+      · exact (excluded_11011001 r hr).rule30
 
 /-- The bound of a tail in `eightBounds`. -/
 def eightBound (v : List Bool) : Nat :=
@@ -1962,44 +1972,6 @@ theorem no_six_tail_leftFinite_24 {x : Int → Bool} {lo : Int}
       · exact no_five_core_leftFinite_24 hlo hzero j v hv _ (by omega) hrot
     · exact no_six_core_leftFinite_20 hlo hzero j v hv _ (by omega) hrot
 
-/-- **Every tail of at most eight cells** after a white run of at least 33 ticks, in every column of
-every configuration with a leftmost black cell. The bound 33 comes from `1100001` alone. -/
-theorem no_eight_tail_leftFinite_33 {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
-    (u : List Bool) (hu : u.length ≤ 8) (r : Nat) (hr : 33 ≤ r) :
-    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ u) := by
-  by_cases h6 : u.length ≤ 6
-  · exact no_six_tail_leftFinite_24 hlo hzero j u h6 r (by omega)
-  by_cases hall : u.all (! ·) = true
-  · intro hword
-    have hz : ∀ b ∈ u, b = false := fun b hb => by
-      have := List.all_eq_true.mp hall b hb
-      cases b <;> simp_all
-    refine no_short_tail_leftFinite_17 hlo hzero j [] (by decide) (r + u.length) (by omega) ?_
-    rwa [List.eq_replicate_of_mem hz, List.replicate_append_replicate,
-      ← List.append_nil (List.replicate _ _)] at hword
-  · obtain ⟨hv, hvpos, a, b, heq⟩ := trim_core hu hall
-    have hle := paddedBound_le_33_of_len_le_8 u hu
-    have hb : paddedBound u = sharpenedCoreBound (trimFalse u) := by simp [paddedBound, hu, hall]
-    rw [hb] at hle
-    generalize trimFalse u = v at hv hvpos heq hle
-    intro hword
-    rw [heq] at hword
-    have hw : Rule30FiniteStrips.EventuallyWord x j
-        ((List.replicate r false ++ List.replicate a false ++ v) ++ List.replicate b false) := by
-      simpa only [List.append_assoc] using hword
-    have hrot := Rule30WordRotation.eventuallyWord_swap (by simp; omega) hw
-    rw [show List.replicate b false ++ (List.replicate r false ++ List.replicate a false ++ v) =
-        List.replicate (b + (r + a)) false ++ v by
-      rw [List.replicate_append_replicate, ← List.append_assoc,
-        List.replicate_append_replicate]] at hrot
-    rcases hv with hv | ⟨q, hq, rfl, hb⟩
-    · refine no_six_tail_leftFinite_24 hlo hzero j v ?_ _ (by omega) hrot
-      have h : ((shortCores ++ fiveCores) ++ sixCores).all (fun w => decide (w.length ≤ 6)) = true := by
-        decide
-      exact decide_eq_true_eq.mp (List.all_eq_true.mp h v hv)
-    · exact excluded_eight q hq _ (by omega) hlo hzero j hrot
-
 /-! ## White runs of different lengths -/
 
 section VariedRuns
@@ -2255,26 +2227,9 @@ theorem blockRows_check : blockRows.all rowOK = true := by
   rw [blockRows, List.all_append, List.all_append, shortRows_check, shortRowsWide_check, eightRows_check]; rfl
 
 /-- The other tails, which have strip trees. -/
-def blockTrees : List (List Bool × Nat) := [
+def blockTrees : List (List Bool × Nat) := treeTails ++ [
   ([true, false, true, false, true], 24),
-  ([true, false, true, false, false, false, true], 16),
-  ([true, false, true, true, true, true, true], 9),
-  ([true, true, false, false, false, false, true], 33),
-  ([true, false, false, false, false, true, true, true], 20),
-  ([true, false, false, true, true, true, false, true], 15),
-  ([true, false, false, true, true, true, true, true], 16),
-  ([true, false, true, true, false, false, false, true], 16),
-  ([true, true, false, true, true, true, true, true], 9),
-  ([true, true, true, false, false, false, false, true], 24),
-  ([true, true, true, false, true, true, true, true], 21),
-  ([true, true, true, true, false, false, false, true], 21),
-  ([true, true, false, true, true, false, false, true], 9),
-  ([true, false, false, false, true, true, true], 24),
-  ([true, false, true, true, true, false, true], 16),
-  ([true, false, true, false, false, true, false, true], 22),
-  ([true, false, true, false, true, true, false, true], 20),
-  ([true, false, true, true, false, true, true, true], 30),
-  ([true, true, false, true, false, false, false, true], 17)]
+  ([true, true, false, true, true, false, false, true], 9)]
 
 /-- All black-ended tails of at most eight cells, with a bound for white runs of different lengths. -/
 def blockBounds : List (List Bool × Nat) := blockRows.map (fun q => (ofDigits q.1, q.2.1)) ++ blockTrees
@@ -2287,28 +2242,12 @@ theorem excluded_blocks_bounds (q : List Bool × Nat) (hq : q ∈ blockBounds) (
     have h := List.all_eq_true.mp blockRows_check p hp
     simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
     exact excluded_blocks_of_fparam h.1.2 h.1.1 h.2 rs hne hrs
-  · simp only [blockTrees, List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (excluded_blocks_10101 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks16_1010001 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks9_1011111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTrees1100001.blocks33_1100001 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks20_10000111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks15_10011101 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks16_10011111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks16_10110001 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks9_11011111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks24_11100001 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks21_11101111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEight.blocks21_11110001 rs hne hrs).rule30
-    · exact (excluded_blocks_11011001 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks24_1000111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks16_1011101 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks22_10100101 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks20_10101101 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks30_10110111 rs hne hrs).rule30
-    · exact (Rule30Certificates.PaddedTreesEightEarly.blocks17_11010001 rs hne hrs).rule30
+  · rcases List.mem_append.mp hq with hq | hq
+    · exact (excluded_blocks_trees q hq rs hne hrs).rule30
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · exact (excluded_blocks_10101 rs hne hrs).rule30
+      · exact (excluded_blocks_11011001 rs hne hrs).rule30
 
 private theorem blockBounds_check : ((List.range 9).flatMap Rule30Jen.allLists).all (fun u =>
     u.all (! ·) || (blockBounds.any (fun q => q.1 == trimFalse u && decide (q.2 ≤ 33)) &&
@@ -2367,7 +2306,7 @@ theorem no_eight_tail_blocks (u : List Bool) (h8 : u.length ≤ 8) (rs : List Na
     have := hrs r hr
     have := h2 r hr
     rw [h1] at hword
-    exact no_eight_tail_leftFinite_33 hlo hzero j [] (by simp) m (by omega) (by simpa using hword)
+    exact no_short_tail_leftFinite_17 hlo hzero j [] (by simp) m (by omega) (by simpa using hword)
   · simp only [hall, Bool.false_or, Bool.and_eq_true, List.any_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
     obtain ⟨⟨q, hq, hqv, hq33⟩, a, _, b, _, heq⟩ := hc
     generalize trimFalse u = v at hqv heq
@@ -2386,6 +2325,16 @@ theorem no_eight_tail_blocks (u : List Bool) (h8 : u.length ≤ 8) (rs : List Na
     obtain ⟨r, rs, rfl⟩ := List.exists_cons_of_ne_nil hne
     have := hrs r (by simp)
     simp only [blocks, padded, List.flatMap_cons, List.length_append, List.length_replicate]; omega
+
+/-- **Every tail of at most eight cells** after a white run of at least 33 ticks, in every column of
+every configuration with a leftmost black cell. The bound 33 comes from `1100001` alone. -/
+theorem no_eight_tail_leftFinite_33 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (u : List Bool) (hu : u.length ≤ 8) (r : Nat) (hr : 33 ≤ r) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ u) := by
+  have h := no_eight_tail_blocks u hu [r] (by simp) (by simpa using hr) hlo hzero j
+  simp only [blocks, padded, List.flatMap_cons, List.flatMap_nil, List.append_nil] at h
+  exact h
 
 end VariedRuns
 
