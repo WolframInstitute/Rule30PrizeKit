@@ -1,5 +1,7 @@
-import Rule30Equivalents.Circuits
-import Rule30Equivalents.ProblemThree
+module
+
+public import Rule30Equivalents.Circuits
+public import Rule30Equivalents.ProblemThree
 
 /-!
 # Turing Machine to Boolean Circuit (`Prog`) Simulation
@@ -7,6 +9,8 @@ import Rule30Equivalents.ProblemThree
 Step 1: `Prog` combinators (`addGate`, `mux`, `andAll`) and one-step machine simulation.
 Step 2: `T`-step unrolling into an `O(T^2)`-gate `Prog` (forthcoming).
 -/
+
+@[expose] public section
 
 namespace Rule30Equivalents.MachineToCircuit
 
@@ -1096,21 +1100,17 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
           constructor
           · rintro ⟨idx, hidx⟩
             by_cases hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.stay => true
-                  | _ => false) = true
-            · simp only [m₀] at hidx
-              rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)] at hidx
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.stay
+            · simp only [m₀, hcond, ↓reduceIte] at hidx
               rw [wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_foldGate_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega)] at hidx
@@ -1162,19 +1162,37 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               have ha0' : (⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩ :
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := ha0
               rw [hq0, ha0'] at hcond
-              simp only [Equiv.symm_apply_apply] at hcond
-              cases hmv_val : (if M.halt c.q = true then Move.stay else (M.δ c.q (c.tape c.h)).2.2) <;>
-                simp [hmv_val] at hcond ⊢
-            · simp only [m₀] at hidx
-              rw [ite_eq_right_of_eq_false _ _ (eq_false hcond)] at hidx
-              rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_foldGate_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_constGate_last] at hidx
-              cases hidx
+              simpa only [Equiv.symm_apply_apply] using hcond
+            ·
+              rcases hmv_bad : (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) with _ | _ | _
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
+              · exact absurd hmv_bad hcond
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
           · intro hmv_eq
             let idx₀ : Fin (Fintype.card M.Q * Fintype.card M.Γ) :=
               ⟨(eQ c.q).1 * Fintype.card M.Γ + (eΓ (c.tape c.h)).1,
@@ -1188,19 +1206,16 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               dsimp [idx₀]
               rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (eΓ _).isLt]
             have hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx₀.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx₀.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.stay => true
-                  | _ => false) = true := by
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx₀.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx₀.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.stay := by
               have hq0 : (⟨idx₀.1 / Fintype.card M.Γ,
                   Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩ :
                   Fin (Fintype.card M.Q)) = Fintype.equivFin M.Q c.q := by
@@ -1209,10 +1224,8 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := by
                 ext; exact hmod
               rw [hq0, ha0]
-              simp only [Equiv.symm_apply_apply]
-              rw [hmv_eq]
-            simp only [m₀]
-            rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
+              simpa only [Equiv.symm_apply_apply] using hmv_eq
+            simp only [m₀, hcond, ↓reduceIte]
             rw [wire_batchOrAll_lt _ _ _ _ _ x (by
                   have := idx₀.isLt; dsimp only [stepS2]; omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by
@@ -1341,21 +1354,17 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
           constructor
           · rintro ⟨idx, hidx⟩
             by_cases hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.right => true
-                  | _ => false) = true
-            · simp only [m₀] at hidx
-              rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)] at hidx
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.right
+            · simp only [m₀, hcond, ↓reduceIte] at hidx
               rw [wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_foldGate_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega)] at hidx
@@ -1407,19 +1416,37 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               have ha0' : (⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩ :
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := ha0
               rw [hq0, ha0'] at hcond
-              simp only [Equiv.symm_apply_apply] at hcond
-              cases hmv_val : (if M.halt c.q = true then Move.stay else (M.δ c.q (c.tape c.h)).2.2) <;>
-                simp [hmv_val] at hcond ⊢
-            · simp only [m₀] at hidx
-              rw [ite_eq_right_of_eq_false _ _ (eq_false hcond)] at hidx
-              rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_foldGate_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_constGate_last] at hidx
-              cases hidx
+              simpa only [Equiv.symm_apply_apply] using hcond
+            ·
+              rcases hmv_bad : (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) with _ | _ | _
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
+              · exact absurd hmv_bad hcond
           · intro hmv_eq
             let idx₀ : Fin (Fintype.card M.Q * Fintype.card M.Γ) :=
               ⟨(eQ c.q).1 * Fintype.card M.Γ + (eΓ (c.tape c.h)).1,
@@ -1433,19 +1460,16 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               dsimp [idx₀]
               rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (eΓ _).isLt]
             have hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx₀.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx₀.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.right => true
-                  | _ => false) = true := by
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx₀.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx₀.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.right := by
               have hq0 : (⟨idx₀.1 / Fintype.card M.Γ,
                   Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩ :
                   Fin (Fintype.card M.Q)) = Fintype.equivFin M.Q c.q := by
@@ -1454,10 +1478,8 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := by
                 ext; exact hmod
               rw [hq0, ha0]
-              simp only [Equiv.symm_apply_apply]
-              rw [hmv_eq]
-            simp only [m₀]
-            rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
+              simpa only [Equiv.symm_apply_apply] using hmv_eq
+            simp only [m₀, hcond, ↓reduceIte]
             rw [wire_batchOrAll_lt _ _ _ _ _ x (by
                   have := idx₀.isLt; dsimp only [stepS2]; omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by
@@ -1590,21 +1612,17 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
           constructor
           · rintro ⟨idx, hidx⟩
             by_cases hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.left => true
-                  | _ => false) = true
-            · simp only [m₀] at hidx
-              rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)] at hidx
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.left
+            · simp only [m₀, hcond, ↓reduceIte] at hidx
               rw [wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_batchOrAll_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega),
                   wire_foldGate_lt _ _ _ _ _ x (by have := idx.isLt; dsimp only [stepS2]; omega)] at hidx
@@ -1656,19 +1674,37 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               have ha0' : (⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩ :
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := ha0
               rw [hq0, ha0'] at hcond
-              simp only [Equiv.symm_apply_apply] at hcond
-              cases hmv_val : (if M.halt c.q = true then Move.stay else (M.δ c.q (c.tape c.h)).2.2) <;>
-                simp [hmv_val] at hcond ⊢
-            · simp only [m₀] at hidx
-              rw [ite_eq_right_of_eq_false _ _ (eq_false hcond)] at hidx
-              rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_foldGate_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_batchOrAll_lt _ _ _ _ _ x (by omega),
-                  wire_mapAnd_lt _ _ _ _ x (by omega),
-                  wire_constGate_last] at hidx
-              cases hidx
+              simpa only [Equiv.symm_apply_apply] using hcond
+            ·
+              rcases hmv_bad : (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) with _ | _ | _
+              · exact absurd hmv_bad hcond
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
+              · simp only [m₀, Bool.false_eq_true, ↓reduceIte] at hidx
+                rw [wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_foldGate_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_batchOrAll_lt _ _ _ _ _ x (by omega),
+                    wire_mapAnd_lt _ _ _ _ x (by omega),
+                    wire_constGate_last] at hidx
+                cases hidx
           · intro hmv_eq
             let idx₀ : Fin (Fintype.card M.Q * Fintype.card M.Γ) :=
               ⟨(eQ c.q).1 * Fintype.card M.Γ + (eΓ (c.tape c.h)).1,
@@ -1682,19 +1718,16 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
               dsimp [idx₀]
               rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (eΓ _).isLt]
             have hcond :
-                (match
-                    if M.halt ((Fintype.equivFin M.Q).symm
-                        ⟨idx₀.1 / Fintype.card M.Γ,
-                          Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
-                      Move.stay
-                    else
-                      (M.δ ((Fintype.equivFin M.Q).symm
-                          ⟨idx₀.1 / Fintype.card M.Γ,
-                            Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
-                        ((Fintype.equivFin M.Γ).symm
-                          ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2 with
-                  | Move.left => true
-                  | _ => false) = true := by
+                (if M.halt ((Fintype.equivFin M.Q).symm
+                    ⟨idx₀.1 / Fintype.card M.Γ,
+                      Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩) = true then
+                  Move.stay
+                else
+                  (M.δ ((Fintype.equivFin M.Q).symm
+                      ⟨idx₀.1 / Fintype.card M.Γ,
+                        Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩)
+                    ((Fintype.equivFin M.Γ).symm
+                      ⟨idx₀.1 % Fintype.card M.Γ, Nat.mod_lt _ Fintype.card_pos⟩)).2.2) = Move.left := by
               have hq0 : (⟨idx₀.1 / Fintype.card M.Γ,
                   Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq idx₀.isLt (mul_comm _ _))⟩ :
                   Fin (Fintype.card M.Q)) = Fintype.equivFin M.Q c.q := by
@@ -1703,10 +1736,8 @@ theorem step_preserves_valid (M : TM) (W : ℕ) (hW : 0 < W) {k s : ℕ} (P : Pr
                   Fin (Fintype.card M.Γ)) = Fintype.equivFin M.Γ (c.tape c.h) := by
                 ext; exact hmod
               rw [hq0, ha0]
-              simp only [Equiv.symm_apply_apply]
-              rw [hmv_eq]
-            simp only [m₀]
-            rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
+              simpa only [Equiv.symm_apply_apply] using hmv_eq
+            simp only [m₀, hcond, ↓reduceIte]
             rw [wire_batchOrAll_lt _ _ _ _ _ x (by
                   have := idx₀.isLt; dsimp only [stepS2]; omega),
                 wire_batchOrAll_lt _ _ _ _ _ x (by

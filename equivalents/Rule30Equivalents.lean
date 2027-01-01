@@ -122,5 +122,6 @@ public import Rule30Equivalents.FrozenBoundaryStripe
 public import Rule30Equivalents.FrozenBoundaryOrbitAgreement
 public import Rule30Equivalents.ApexSensitivity
 public import Rule30Equivalents.AllGapContraction
+public import Rule30Equivalents.MachineToCircuit
 
 @[expose] public section
