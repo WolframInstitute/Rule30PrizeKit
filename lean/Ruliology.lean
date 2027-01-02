@@ -871,6 +871,8 @@ public import Ruliology.CellularAutomata.Rule30EveryWidth
 public import Ruliology.CellularAutomata.Rule30SidewaysPairCeilings
 public import Ruliology.CellularAutomata.Rule30StripTrees
 public import Ruliology.CellularAutomata.Rule30LinearWhitePadding
+public import Ruliology.CellularAutomata.Rule30MixedWhitePadding
+public import Ruliology.CellularAutomata.Rule30EndingsOfEveryLength
 public import Ruliology.CellularAutomata.Rule30SingletonSupport
 public import Ruliology.CellularAutomata.Rule30SupportResidues
 public import Ruliology.CellularAutomata.Rule30TwoSupportJump
