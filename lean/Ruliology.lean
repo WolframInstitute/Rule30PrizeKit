@@ -89,6 +89,7 @@ public import Ruliology.CellularAutomata.Rule30WestTripleWeight
 public import Ruliology.CellularAutomata.Rule30WestSixReading
 public import Ruliology.CellularAutomata.Rule30WhiteRunEight
 public import Ruliology.CellularAutomata.Rule30PeriodTwoSideways
+public import Ruliology.CellularAutomata.Rule30SidewaysDyadic
 public import Ruliology.CellularAutomata.Rule30GapRepetitions
 public import Ruliology.CellularAutomata.Rule30MaskedRepeatLags
 public import Ruliology.CellularAutomata.Rule30LagDiscrepancy
@@ -314,6 +315,7 @@ public import Ruliology.CellularAutomata.Rule30PeriodTwoNoFloor
 public import Ruliology.CellularAutomata.Rule30ConeTip
 public import Ruliology.CellularAutomata.Rule30PeriodTwoLadder
 public import Ruliology.CellularAutomata.Rule30PeriodTwoWidth13
+public import Ruliology.CellularAutomata.Rule30Gap42
 public import Ruliology.CellularAutomata.Rule30SparseEscape
 public import Ruliology.CellularAutomata.Rule30GE2Returns
 public import Ruliology.CellularAutomata.Rule30PeriodTwoExclusions
