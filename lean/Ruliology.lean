@@ -14,6 +14,7 @@ public import Ruliology.CellularAutomata.Rule30WhiteDegree
 public import Ruliology.CellularAutomata.Rule30RemoteParity
 public import Ruliology.CellularAutomata.Rule30ClockEntry
 public import Ruliology.CellularAutomata.Rule30Prize
+public import Ruliology.CellularAutomata.Rule30CenterRecognition
 public import Ruliology.CellularAutomata.Rule30CommonGauge
 public import Ruliology.CellularAutomata.Rule30LocalConservation
 public import Ruliology.CellularAutomata.Rule30IterateConservation
@@ -582,6 +583,8 @@ public import Ruliology.CellularAutomata.Rule30DensePairs
 public import Ruliology.CellularAutomata.Rule30ThreeRepeats
 public import Ruliology.CellularAutomata.Rule30MixedOneCell
 public import Ruliology.CellularAutomata.Rule30MixedDensity
+public import Ruliology.CellularAutomata.Rule30SpecialBlock
+public import Ruliology.CellularAutomata.Rule30SpecialCell
 public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
 public import Ruliology.CellularAutomata.Rule30CompletePacket
@@ -948,7 +951,11 @@ public import Ruliology.CellularAutomata.Rule30TailRigidity
 public import Ruliology.CellularAutomata.Rule30TailRigidityLimits
 public import Ruliology.CellularAutomata.Rule30GrayCells
 public import Ruliology.CellularAutomata.Rule30RightHalfReach
+public import Ruliology.CellularAutomata.Rule30MergingPairs
+public import Ruliology.CellularAutomata.Rule30LeftEdgeEnds
+public import Ruliology.CellularAutomata.Rule30Rule210Coins
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
+public import Ruliology.CellularAutomata.Rule30PeriodFour0111BlankRepeat
 
 /-!
 # Rule 30 Prize: Lean snapshot

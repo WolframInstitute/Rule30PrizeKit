@@ -71,7 +71,7 @@ def NextBlackSample (u : Nat → Bool) (i g : Nat) : Prop :=
 def testWord (x : Nat → Bool) (m : Nat) : Nat :=
   packed (wordAt w0111) (prefixMask x (4 * m + 7)) (4 * m) % 128
 
-private theorem sampleRow_add (x : Nat → Bool) (m k : Nat) :
+theorem sampleRow_add (x : Nat → Bool) (m k : Nat) :
     sampleRow (sampleRow x m) k = sampleRow x (m + k) := by
   funext p
   unfold sampleRow
@@ -80,7 +80,7 @@ private theorem sampleRow_add (x : Nat → Bool) (m k : Nat) :
     simpa [Nat.add_comm] using wordAt_period w0111 t m
   simpa [Nat.mul_add, hper] using (drv_shift (wordAt w0111) x (4 * m) (4 * k) p).symm
 
-private theorem prefixMask_succ (y : Nat → Bool) (n : Nat) :
+theorem prefixMask_succ (y : Nat → Bool) (n : Nat) :
     prefixMask y (n + 1) = prefixMask y n + (if y (n + 1) then 2 ^ n else 0) := by
   unfold prefixMask
   rw [code]

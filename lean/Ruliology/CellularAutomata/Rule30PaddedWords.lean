@@ -27,6 +27,10 @@ public import Ruliology.CellularAutomata.Rule30Certificates.Padded110001Ten
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees101101
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees1101001
 public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees111011
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees1100001
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesCopies
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesEight
+public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTreesEightEarly
 
 /-!
 # Padded words: one bound for every tail
@@ -34,7 +38,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.PaddedTrees111011
 The center column of the single seed is never eventually the repeating word `0^r u`, a white run
 of length `r` followed by a tail `u`, once `r` reaches a bound that depends on `u`.
 `paddedBound u` combines bit-parallel parametric strip certificates (`fparamStripCert`, checked by
-the kernel with `decide +kernel` on strips of width `6` to `12`), stratified strip certificates
+the kernel with `decide +kernel` on strips of width `6` to `14`), stratified strip certificates
 from `Rule30StratifiedStripCertificates`, and a left-finite lift of the `W(17)` ranked-envelope
 theorem (`not_eventually_long_white_runs_leftmost`) and strip trees (`Rule30StripTrees`) to lower the
 bounds:
@@ -46,6 +50,14 @@ bounds:
   `10001`, `11011`), `18` (`11001`) and `24` (`10101`).
 - Every tail with at most six cells is excluded for `r ≥ 24` in every column of every left-finite
   configuration (`no_six_tail_leftFinite_24`).
+- Every tail with at most eight cells is excluded for `r ≥ 33` in every column of every left-finite
+  configuration (`no_eight_tail_leftFinite_33`), and has `paddedBound u ≤ 33`
+  (`paddedBound_le_33_of_len_le_8`). The bounds of the 96 black-ended tails of seven and eight cells are
+  in `eightBounds`, each for every column of every left-finite configuration (`excluded_eight`). They
+  lie between `6` and `33`; only `1100001` has a bound above `30`.
+- The white runs may differ from block to block: for a tail `u` of at most eight cells, every repeating list
+  of blocks `0^r u` with all `r ≥ 33` is excluded (`no_eight_tail_blocks`). `excluded_blocks_of_fparam` proves
+  this for every tail that passes `fparamStripCert`, so most tails need no stored data.
 - The sixteen six-cell black-ended cores have bounds from `7` to `20` (`sharpenedCoreBound_le_20`),
   and each is excluded at its bound in every column of every left-finite configuration
   (`no_six_core_leftFinite`, `no_six_core_leftFinite_22`; centre column: `no_six_core_ge_22`).
@@ -54,18 +66,14 @@ bounds:
   (`100101`), `17` (`100001`, `100111`) and `20` (`111101`).
 - Lists of blocks `0^r u` with different `r` are excluded for `10101` (`r ≥ 24`), `10001` and
   `11011001` (`r ≥ 9`), `101111111001` and `101111111011` (`r ≥ 5`), by `excluded_blocks_10101` and
-  its companions.
+  its companions. One repeating word `0^r u` is excluded for `11011001` from `r = 8`, for
+  `101111111001` from `r = 2` and for `101111111011` from `r = 3` on.
 - `0^q 1011` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Mixed1011.no_single`). The same bound feeds `no_padded_word` through `sharpenedCoreBound`.
 - `0^q 1111` is excluded for `q ≥ 7` in every column of every left-finite configuration
   (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1111_ge7`).
-- Longer tails: `1^8` has bound `16`
-  (`Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16`), `1^7` has `12`
-  (`excluded_1111111`), `1101001` has `6` (`excluded_1101001`, from `9` on by
-  `not_eventually_zeros_1101001_ge9_leftmost`), `1011011` has `6` (`excluded_1011011`),
-  `1000011` and `1111011` have `8`, and `101111011` has `6` (`Rule30ShieldDiodeMixtures`).
-- Other pure black tails `1^k` (`k ≥ 9`) have bound `17`, and all other tails of length `≥ 7` use
-  `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
+- `101111011` has bound `6` (`Rule30ShieldDiodeMixtures`), other pure black tails `1^k` (`k ≥ 9`) have
+  `17`, and all other tails of length `≥ 9` use `Rule30ArbitraryWhitePadding.paddingThreshold u.length`.
 - Every tail `u` satisfies `6 ≤ paddedBound u` (`six_le_paddedBound`).
 
 For tails of every length ending in `011`, `001001` or `111001`, `Rule30SuffixFamilies` gives the
@@ -1267,11 +1275,14 @@ theorem excluded_blocks_11011001 (rs : List Nat) (hne : rs ≠ []) (hrs : ∀ r,
       (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
     Rule30Certificates.PaddedTreesLong.loop9_11011001 rs hne hrs
 
-/-- `0^r 11011001` for `r ≥ 9`. -/
-theorem excluded_11011001 (r : Nat) (hr : 9 ≤ r) : Rule30StripTrees.Excluded
+/-- `0^r 11011001` for `r ≥ 8`. -/
+theorem excluded_11011001 (r : Nat) (hr : 8 ≤ r) : Rule30StripTrees.Excluded
     (List.replicate r false ++ [true, true, false, true, true, false, false, true]) := by
-  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
-    excluded_blocks_11011001 [r] (by simp) (by simpa using hr)
+  by_cases h : 9 ≤ r
+  · simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+      excluded_blocks_11011001 [r] (by simp) (by simpa using h)
+  · obtain rfl : r = 8 := by omega
+    exact Rule30Certificates.PaddedTreesCopies.excluded8_11011001
 
 /-- Every repeating list of blocks `0^r 101111111001` with `r ≥ 5` is excluded, in every column of every
 left-finite configuration. The white runs of the blocks may differ. -/
@@ -1283,11 +1294,16 @@ theorem excluded_blocks_101111111001 (rs : List Nat) (hne : rs ≠ []) (hrs : �
       (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
     Rule30Certificates.PaddedTreesLong.loop5_101111111001 rs hne hrs
 
-/-- `0^r 101111111001` for `r ≥ 5`. -/
-theorem excluded_101111111001 (r : Nat) (hr : 5 ≤ r) : Rule30StripTrees.Excluded
+/-- `0^r 101111111001` for `r ≥ 2`. -/
+theorem excluded_101111111001 (r : Nat) (hr : 2 ≤ r) : Rule30StripTrees.Excluded
     (List.replicate r false ++ [true, false, true, true, true, true, true, true, true, false, false, true]) := by
-  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
-    excluded_blocks_101111111001 [r] (by simp) (by simpa using hr)
+  by_cases h : 5 ≤ r
+  · simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+      excluded_blocks_101111111001 [r] (by simp) (by simpa using h)
+  · obtain rfl | rfl | rfl : r = 2 ∨ r = 3 ∨ r = 4 := by omega
+    · exact Rule30Certificates.PaddedTreesCopies.excluded2_101111111001
+    · exact Rule30Certificates.PaddedTreesCopies.excluded3_101111111001
+    · exact Rule30Certificates.PaddedTreesCopies.excluded4_101111111001
 
 /-- Every repeating list of blocks `0^r 101111111011` with `r ≥ 5` is excluded, in every column of every
 left-finite configuration. The white runs of the blocks may differ. -/
@@ -1299,11 +1315,15 @@ theorem excluded_blocks_101111111011 (rs : List Nat) (hne : rs ≠ []) (hrs : �
       (Nat.zero_le _) (by rw [Nat.zero_add]; exact hp))
     Rule30Certificates.PaddedTreesLong.loop5_101111111011 rs hne hrs
 
-/-- `0^r 101111111011` for `r ≥ 5`. -/
-theorem excluded_101111111011 (r : Nat) (hr : 5 ≤ r) : Rule30StripTrees.Excluded
+/-- `0^r 101111111011` for `r ≥ 3`. -/
+theorem excluded_101111111011 (r : Nat) (hr : 3 ≤ r) : Rule30StripTrees.Excluded
     (List.replicate r false ++ [true, false, true, true, true, true, true, true, true, false, true, true]) := by
-  simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
-    excluded_blocks_101111111011 [r] (by simp) (by simpa using hr)
+  by_cases h : 5 ≤ r
+  · simpa [Rule30StripTrees.blocks, Rule30StripTrees.padded] using
+      excluded_blocks_101111111011 [r] (by simp) (by simpa using h)
+  · obtain rfl | rfl : r = 3 ∨ r = 4 := by omega
+    · exact Rule30Certificates.PaddedTreesCopies.excluded3_101111111011
+    · exact Rule30Certificates.PaddedTreesCopies.excluded4_101111111011
 
 /-- `0^r 111` for `r ≥ 15`. -/
 theorem excluded_111 (r : Nat) (hr : 15 ≤ r) : Rule30StripTrees.Excluded30
@@ -1420,9 +1440,159 @@ theorem excluded_1111111 (r : Nat) (hr : 12 ≤ r) : Rule30StripTrees.Excluded30
     · exact Rule30Certificates.PaddedTreesShort.excluded14_1111111.rule30
     · exact Rule30Certificates.PaddedTreesShort.excluded15_1111111.rule30
 
+/-! ## Tails of seven and eight cells
+
+Most of the 96 black-ended tails of seven or eight cells need no stored data: `fparamStripCert` computes the
+strip sets in the kernel from the tail, the white run, the strip width and the number of periods before
+the sets are stable. The other tails have strip trees. -/
+
+/-- The cells of a tail, written as a binary number that starts with a black cell. -/
+def ofDigits (m : Nat) : List Bool := (List.range (m.log2 + 1)).reverse.map m.testBit
+
+/-- The check for a tail, a least white run, a strip width and a number of periods. -/
+def rowOK (q : Nat × Nat × Nat × Nat) : Bool :=
+  decide (1 ≤ q.2.1) && decide (1 ≤ q.2.2.1) &&
+    fparamStripCert false q.2.1 (ofDigits q.1) q.2.2.1 q.2.2.2
+
+def rowsA : List (Nat × Nat × Nat × Nat) := [
+  (0b1000001, 16, 12, 4), (0b1000011, 8, 9, 3), (0b1000101, 17, 8, 2), (0b1001001, 18, 8, 2),
+  (0b1001011, 16, 8, 3), (0b1001101, 17, 8, 3), (0b1001111, 10, 10, 2), (0b1010011, 9, 6, 2),
+  (0b1010101, 11, 13, 3)]
+
+def rowsB : List (Nat × Nat × Nat × Nat) := [
+  (0b1010111, 16, 8, 3), (0b1011001, 17, 9, 3)]
+
+def rowsC : List (Nat × Nat × Nat × Nat) := [
+  (0b1100011, 15, 8, 2), (0b1100101, 14, 9, 3), (0b1100111, 17, 12, 4), (0b1101011, 9, 12, 3),
+  (0b1101101, 18, 10, 2), (0b1101111, 9, 7, 2), (0b1110001, 18, 12, 2), (0b1110011, 19, 10, 4)]
+
+def rowsD : List (Nat × Nat × Nat × Nat) := [
+  (0b1110101, 17, 8, 3), (0b1110111, 15, 8, 3), (0b1111001, 16, 8, 3), (0b1111011, 8, 6, 2),
+  (0b1111101, 17, 12, 3), (0b10000001, 18, 10, 2), (0b10000011, 13, 8, 3),
+  (0b10000101, 16, 10, 3), (0b10001001, 17, 8, 2), (0b10001011, 16, 8, 3),
+  (0b10001101, 18, 10, 2), (0b10001111, 16, 9, 2), (0b10010001, 18, 9, 2),
+  (0b10010011, 13, 11, 3), (0b10010101, 18, 10, 2), (0b10010111, 16, 8, 3),
+  (0b10011001, 23, 10, 3), (0b10011011, 16, 8, 2), (0b10100001, 17, 12, 3), (0b10100011, 8, 7, 3)]
+
+def rowsE : List (Nat × Nat × Nat × Nat) := [
+  (0b10100111, 9, 9, 4), (0b10101001, 16, 9, 3), (0b10101011, 16, 11, 3), (0b10101111, 16, 9, 3),
+  (0b10110011, 14, 9, 3), (0b10110101, 16, 8, 2), (0b10111001, 9, 9, 3), (0b10111011, 8, 9, 4),
+  (0b10111101, 25, 10, 2), (0b10111111, 9, 8, 2), (0b11000001, 17, 10, 3), (0b11000011, 8, 9, 3),
+  (0b11000101, 16, 11, 3), (0b11000111, 17, 11, 3)]
+
+def rowsF : List (Nat × Nat × Nat × Nat) := [
+  (0b11001001, 16, 8, 4), (0b11001011, 18, 8, 2), (0b11001101, 18, 10, 2), (0b11001111, 13, 9, 4),
+  (0b11010011, 15, 8, 3), (0b11010101, 15, 11, 3), (0b11010111, 17, 9, 3), (0b11011011, 8, 8, 3),
+  (0b11011101, 17, 11, 4), (0b11100011, 15, 8, 3), (0b11100101, 18, 10, 2),
+  (0b11100111, 16, 8, 3), (0b11101001, 18, 10, 2), (0b11101011, 16, 8, 3),
+  (0b11101101, 16, 11, 3), (0b11110011, 13, 9, 4), (0b11110101, 14, 11, 4),
+  (0b11110111, 18, 8, 2), (0b11111001, 15, 9, 4), (0b11111011, 16, 8, 2), (0b11111101, 24, 10, 3),
+  (0b11111111, 16, 8, 2)]
+
+/-- Tail, least white run, strip width and number of periods, in 6 parts to save memory. -/
+def eightRows : List (Nat × Nat × Nat × Nat) :=
+  rowsA ++ rowsB ++ rowsC ++ rowsD ++ rowsE ++ rowsF
+
+private theorem rowsA_check : rowsA.all rowOK = true := by decide +kernel
+private theorem rowsB_check : rowsB.all rowOK = true := by decide +kernel
+private theorem rowsC_check : rowsC.all rowOK = true := by decide +kernel
+private theorem rowsD_check : rowsD.all rowOK = true := by decide +kernel
+private theorem rowsE_check : rowsE.all rowOK = true := by decide +kernel
+private theorem rowsF_check : rowsF.all rowOK = true := by decide +kernel
+
+theorem eightRows_check : eightRows.all rowOK = true := by
+  simp only [eightRows, List.all_append, rowsA_check, rowsB_check, rowsC_check, rowsD_check, rowsE_check, rowsF_check, Bool.and_self]
+
+/-- The tails with strip trees in which a white tick may repeat, with their bounds. -/
+def treeTails : List (List Bool × Nat) := [
+  ([true, false, true, false, false, false, true], 16),
+  ([true, false, true, true, true, true, true], 9),
+  ([true, true, false, false, false, false, true], 33),
+  ([true, false, false, false, false, true, true, true], 20),
+  ([true, false, false, true, true, true, false, true], 15),
+  ([true, false, false, true, true, true, true, true], 16),
+  ([true, false, true, true, false, false, false, true], 16),
+  ([true, true, false, true, true, true, true, true], 9),
+  ([true, true, true, false, false, false, false, true], 24),
+  ([true, true, true, false, true, true, true, true], 21),
+  ([true, true, true, true, false, false, false, true], 21),
+  ([true, false, false, false, true, true, true], 24),
+  ([true, false, true, true, true, false, true], 16),
+  ([true, false, true, false, false, true, false, true], 22),
+  ([true, false, true, false, true, true, false, true], 20),
+  ([true, false, true, true, false, true, true, true], 30),
+  ([true, true, false, true, false, false, false, true], 17)]
+
+/-- Each tail in `treeTails` is excluded from its bound on, also if the white runs differ from block to block. -/
+theorem excluded_blocks_trees (q : List Bool × Nat) (hq : q ∈ treeTails) (rs : List Nat) (hne : rs ≠ [])
+    (hrs : ∀ r, r ∈ rs → q.2 ≤ r) : Rule30StripTrees.Excluded (Rule30StripTrees.blocks q.1 rs) := by
+  simp only [treeTails, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_1010001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks9_1011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTrees1100001.blocks33_1100001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks20_10000111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks15_10011101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_10011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks16_10110001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks9_11011111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks24_11100001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks21_11101111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEight.blocks21_11110001 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks24_1000111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks16_1011101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks22_10100101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks20_10101101 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks30_10110111 rs hne hrs
+  · exact Rule30Certificates.PaddedTreesEightEarly.blocks17_11010001 rs hne hrs
+
+/-- The tails of seven and eight cells that are not in `eightRows`, with their bounds. -/
+def eightTrees : List (List Bool × Nat) := treeTails ++ [
+  ([true, true, true, true, true, true, true], 12),
+  ([true, true, false, true, false, false, true], 6),
+  ([true, false, true, true, false, true, true], 6),
+  ([true, true, false, true, true, false, false, true], 8)]
+
+/-- All black-ended tails of seven and eight cells with their bounds. -/
+def eightBounds : List (List Bool × Nat) :=
+  eightRows.map (fun q => (ofDigits q.1, q.2.1)) ++ eightTrees
+
+private theorem excluded30_of_blocks {u : List Bool} {R : Nat}
+    (h : ∀ rs : List Nat, rs ≠ [] → (∀ r, r ∈ rs → R ≤ r) →
+      Rule30StripTrees.Excluded (Rule30StripTrees.blocks u rs)) (r : Nat) (hr : R ≤ r) :
+    Rule30StripTrees.Excluded30 (List.replicate r false ++ u) := by
+  have := h [r] (by simp) (by simpa using hr)
+  simp only [Rule30StripTrees.blocks, Rule30StripTrees.padded, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil] at this
+  exact this.rule30
+
+/-- **Tails of seven and eight cells in every column.** Each black-ended tail is excluded from its bound
+in `eightBounds` on, in every column of every row with a leftmost black cell. -/
+theorem excluded_eight (q : List Bool × Nat) (hq : q ∈ eightBounds) (r : Nat) (hr : q.2 ≤ r) :
+    Rule30StripTrees.Excluded30 (List.replicate r false ++ q.1) := by
+  rcases List.mem_append.mp hq with hq | hq
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+    have h := List.all_eq_true.mp eightRows_check p hp
+    simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact fun _ _ hlo hzero i =>
+      not_eventually_fparam_word_leftmost hlo hzero i false p.2.1 _ _ _ h.1.2 h.1.1 h.2 r hr
+  · rcases List.mem_append.mp hq with hq | hq
+    · exact excluded30_of_blocks (excluded_blocks_trees q hq) r hr
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl
+      · exact excluded_1111111 r hr
+      · exact excluded_1101001 r hr
+      · exact excluded_1011011 r hr
+      · exact (excluded_11011001 r hr).rule30
+
+/-- The bound of a tail in `eightBounds`. -/
+def eightBound (v : List Bool) : Nat :=
+  ((eightBounds.find? (fun q => q.1 == v)).map (·.2)).getD 74
+
 /-! ## Part 5: Unified `paddedBound` for All Tails `u : List Bool` -/
 
-/-- Core-specific sharpened white-padding bound for black-ended cores of length `≤ 6`. -/
+/-- White-padding bound for black-ended cores of at most eight cells (`eightBound` for seven and eight). -/
 def sharpenedCoreBound (v : List Bool) : Nat :=
   if v = [true, true, true, true] then 7
   else if v = [true, true] then 8
@@ -1456,28 +1626,20 @@ def sharpenedCoreBound (v : List Bool) : Nat :=
   else if v = [true, true, false, false, true] then 18
   else if v = [true, true, true, true, false, true] then 20
   else if v = [true, false, true, false, true] then 24
-  else 74
+  else eightBound v
 
 /-- Strip leading and trailing `false` cells from a Boolean word to recover its black-ended core. -/
 def trimFalse (u : List Bool) : List Bool :=
   ((u.dropWhile (! ·)).reverse.dropWhile (! ·)).reverse
 
 /-- A white-padding bound for every tail `u : List Bool`:
-- tails of at most six cells use `sharpenedCoreBound` of their black-ended core (`7` if all white);
-- `1^8` has `16`, `1^7` has `12`, `1000011` and `1111011` have `8`, and `1101001`, `1011011` and
-  `101111011` have `6`;
-- other pure black tails have `17`, and every other tail has
+- tails of at most eight cells use `sharpenedCoreBound` of their black-ended core (`7` if all white);
+- `101111011` has `6`, other pure black tails have `17`, and every other tail has
   `Rule30ArbitraryWhitePadding.paddingThreshold u.length`. -/
 def paddedBound (u : List Bool) : Nat :=
-  if u.length ≤ 6 then
+  if u.length ≤ 8 then
     if u.all (! ·) then 7
     else sharpenedCoreBound (trimFalse u)
-  else if u = [true, true, true, true, true, true, true] then 12
-  else if u = [true, true, true, true, true, true, true, true] then 16
-  else if u = [true, true, false, true, false, false, true] then 6
-  else if u = [true, false, true, true, false, true, true] then 6
-  else if u = [true, false, false, false, false, true, true] then 8
-  else if u = [true, true, true, true, false, true, true] then 8
   else if u = [true, false, true, true, true, true, false, true, true] then 6
   else if u = List.replicate u.length true then 17
   else Rule30ArbitraryWhitePadding.paddingThreshold u.length
@@ -1525,58 +1687,66 @@ theorem no_sharpened_core_seed (v : List Bool)
   · exact (excluded_111101 r (by simpa [sharpenedCoreBound] using hr)).center
   · exact Rule30Certificates.PaddedStratifiedSix.not_eventually_0q_111111_ge14_center r (by simpa [sharpenedCoreBound] using hr)
 
-private def wordsLe6 : List (List Bool) := (List.range 7).flatMap Rule30Jen.allLists
+private def wordsLe8 : List (List Bool) := (List.range 9).flatMap Rule30Jen.allLists
 
-private theorem trim_core_check : wordsLe6.all (fun u =>
+private theorem mem_wordsLe8 {u : List Bool} (h : u.length ≤ 8) : u ∈ wordsLe8 :=
+  List.mem_flatMap.mpr ⟨u.length, List.mem_range.mpr (by omega), Rule30Jen.mem_allLists u⟩
+
+/-- White cells before the first black cell. -/
+private def lead (u : List Bool) : Nat := (u.takeWhile (! ·)).length
+
+private theorem trim_core_check : wordsLe8.all (fun u =>
     u.all (! ·) ||
       let v := trimFalse u
-      (((shortCores ++ fiveCores) ++ sixCores).any (fun w => v == w) &&
-        (List.range 7).any (fun a => (List.range 7).any (fun b =>
-          u == List.replicate a false ++ v ++ List.replicate b false)))) = true := by
+      (((shortCores ++ fiveCores) ++ sixCores).contains v ||
+          eightBounds.any (fun q => q.1 == v && sharpenedCoreBound v == q.2)) &&
+        decide (0 < v.length) &&
+        u == List.replicate (lead u) false ++ v ++
+          List.replicate (u.length - lead u - v.length) false) = true := by
   decide +kernel
 
-private theorem all_cores_pos :
-    (((shortCores ++ fiveCores) ++ sixCores).all (fun w => decide (0 < w.length))) = true := by
-  decide +kernel
+private theorem trim_core {u : List Bool} (h8 : u.length ≤ 8) (hall : ¬ u.all (! ·) = true) :
+    (trimFalse u ∈ (shortCores ++ fiveCores) ++ sixCores ∨
+      ∃ q ∈ eightBounds, q.1 = trimFalse u ∧ sharpenedCoreBound (trimFalse u) = q.2) ∧
+    0 < (trimFalse u).length ∧
+    ∃ a b, u = List.replicate a false ++ trimFalse u ++ List.replicate b false := by
+  have hc := List.all_eq_true.mp trim_core_check u (mem_wordsLe8 h8)
+  simp only [hall, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
+    List.contains_iff_mem, List.any_eq_true, beq_iff_eq] at hc
+  exact ⟨hc.1.1, hc.1.2, _, _, hc.2⟩
 
-private theorem seven_le_paddedBound_le6_check : wordsLe6.all (fun u =>
-    decide (7 ≤ paddedBound u)) = true := by
+private theorem six_le_paddedBound_le8_check : wordsLe8.all (fun u =>
+    decide (6 ≤ paddedBound u)) = true := by
   decide +kernel
 
 private theorem paddedBound_le_17_le4_check : ((List.range 5).flatMap Rule30Jen.allLists).all (fun u =>
     decide (paddedBound u ≤ 17)) = true := by
   decide +kernel
 
+private theorem paddedBound_le_33_le8_check : wordsLe8.all (fun u =>
+    decide (paddedBound u ≤ 33)) = true := by
+  decide +kernel
+
 /-- Universal lower bound `6 ≤ paddedBound u` for every tail `u : List Bool`. -/
 theorem six_le_paddedBound (u : List Bool) : 6 ≤ paddedBound u := by
-  by_cases h6 : u.length ≤ 6
-  · have hmem : u ∈ wordsLe6 := List.mem_flatMap.mpr
-      ⟨u.length, List.mem_range.mpr (by omega), Rule30Jen.mem_allLists u⟩
-    have h7 : 7 ≤ paddedBound u :=
-      decide_eq_true_eq.mp (List.all_eq_true.mp seven_le_paddedBound_le6_check u hmem)
-    omega
+  by_cases h8 : u.length ≤ 8
+  · exact decide_eq_true_eq.mp
+      (List.all_eq_true.mp six_le_paddedBound_le8_check u (mem_wordsLe8 h8))
   · unfold paddedBound
-    rw [ite_eq_right h6]
+    rw [ite_eq_right h8]
     split
     · omega
     · split
       · omega
-      · split
-        · omega
-        · split
-          · omega
-          · split
-            · omega
-            · split
-              · omega
-              · split
-                · omega
-                · split
-                  · omega
-                  · unfold Rule30ArbitraryWhitePadding.paddingThreshold
-                      Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
-                      Rule30ArbitraryWhitePadding.stripeWidth
-                    omega
+      · unfold Rule30ArbitraryWhitePadding.paddingThreshold
+          Rule30ArbitraryWhitePadding.Physical.warmup Rule30ArbitraryWhitePadding.Physical.bound
+          Rule30ArbitraryWhitePadding.stripeWidth
+        omega
+
+/-- Every tail `u` of at most eight cells satisfies `paddedBound u ≤ 33`. -/
+theorem paddedBound_le_33_of_len_le_8 (u : List Bool) (h8 : u.length ≤ 8) :
+    paddedBound u ≤ 33 :=
+  decide_eq_true_eq.mp (List.all_eq_true.mp paddedBound_le_33_le8_check u (mem_wordsLe8 h8))
 
 /-- Every tail `u` of length `≤ 4` satisfies `paddedBound u ≤ 17`. -/
 theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
@@ -1589,27 +1759,18 @@ theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
 eventually the repeating word `0^r u` once `paddedBound u ≤ r`, whatever the transient. -/
 theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
     ¬ EventuallyWord (List.replicate r false ++ u) := by
-  by_cases h6 : u.length ≤ 6
-  · have hmem : u ∈ wordsLe6 := List.mem_flatMap.mpr
-      ⟨u.length, List.mem_range.mpr (by omega), Rule30Jen.mem_allLists u⟩
-    have hc := List.all_eq_true.mp trim_core_check u hmem
-    by_cases hall : u.all (! ·) = true
+  by_cases h8 : u.length ≤ 8
+  · by_cases hall : u.all (! ·) = true
     · apply not_eventuallyWord_all_white
       intro b hb
       rcases List.mem_append.mp hb with hb | hb
       · exact (List.mem_replicate.mp hb).2
       · have := List.all_eq_true.mp hall b hb
         cases b <;> simp_all
-    · simp only [hall, Bool.false_or, Bool.and_eq_true] at hc
-      let v := trimFalse u
-      obtain ⟨w0, hw0, hvw0⟩ := List.any_eq_true.mp hc.1
-      have hv : v ∈ (shortCores ++ fiveCores) ++ sixCores := by
-        dsimp only [v]; rw [beq_iff_eq.mp hvw0]; exact hw0
-      obtain ⟨a, _, ha⟩ := List.any_eq_true.mp hc.2
-      obtain ⟨b, _, hb⟩ := List.any_eq_true.mp ha
-      have heq : u = List.replicate a false ++ v ++ List.replicate b false := beq_iff_eq.mp hb
-      have hr_v : sharpenedCoreBound v ≤ r := by
-        simpa [paddedBound, h6, hall, v] using hr
+    · obtain ⟨hv, hvpos, a, b, heq⟩ := trim_core h8 hall
+      have hr_v : sharpenedCoreBound (trimFalse u) ≤ r := by
+        simpa [paddedBound, h8, hall] using hr
+      generalize trimFalse u = v at hv hvpos heq hr_v
       intro hword
       rw [heq] at hword
       have hw : EventuallyWord
@@ -1617,99 +1778,53 @@ theorem no_padded_word (u : List Bool) (r : Nat) (hr : paddedBound u ≤ r) :
         simpa only [List.append_assoc] using hword
       have hpos : 0 < ((List.replicate r false ++ List.replicate a false ++ v) ++
           List.replicate b false).length := by
-        have hvpos : 0 < v.length :=
-          decide_eq_true_eq.mp (List.all_eq_true.mp all_cores_pos v hv)
         simp only [List.length_append, List.length_replicate]; omega
       have hrot := eventuallyWord_swap hpos hw
       have hlist : List.replicate b false ++ (List.replicate r false ++ List.replicate a false ++ v) =
           List.replicate (b + (r + a)) false ++ v := by
         rw [replicate_append_false, ← List.append_assoc, replicate_append_false]
       rw [hlist] at hrot
-      exact no_sharpened_core_seed v hv (b + (r + a)) (by omega) hrot
-  · by_cases h7b : u = [true, true, true, true, true, true, true]
-    · subst h7b
-      have hq : 12 ≤ r := by
+      rcases hv with hv | ⟨q, hq, rfl, hb⟩
+      · exact no_sharpened_core_seed v hv (b + (r + a)) (by omega) hrot
+      · exact (excluded_eight q hq (b + (r + a)) (by omega)).center hrot
+  · by_cases h9a : u = [true, false, true, true, true, true, false, true, true]
+    · subst h9a
+      have hq : 6 ≤ r := by
         unfold paddedBound at hr
         simpa using hr
-      exact (excluded_1111111 r hq).center
-    · by_cases h8b : u = [true, true, true, true, true, true, true, true]
-      · subst h8b
-        have hq : 16 ≤ r := by
+      simpa [Rule30ShieldDiodeMixtures.tail101111011] using
+        Rule30ShieldDiodeMixtures.not_eventually_white6_101111011_center r hq
+    · by_cases hb : u = List.replicate u.length true
+      · have hq : 17 ≤ r := by
           unfold paddedBound at hr
-          simpa using hr
-        exact Rule30Certificates.PaddedStratifiedShort.not_eventually_0q_1pow8_ge16_center r hq
-      · by_cases h7a : u = [true, true, false, true, false, false, true]
-        · subst h7a
-          have hq : 6 ≤ r := by
-            unfold paddedBound at hr
-            simpa using hr
-          exact (excluded_1101001 r hq).center
-        · by_cases h7c : u = [true, false, true, true, false, true, true]
-          · subst h7c
-            have hq : 6 ≤ r := by
-              unfold paddedBound at hr
-              simpa using hr
-            exact (excluded_1011011 r hq).center
-          · by_cases h7d : u = [true, false, false, false, false, true, true]
-            · subst h7d
-              have hq : 8 ≤ r := by
-                unfold paddedBound at hr
-                simpa using hr
-              have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
-                [.fixed r .t1000011] (by simp)
-                (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
-              simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
-                Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
-            · by_cases h7e : u = [true, true, true, true, false, true, true]
-              · subst h7e
-                have hq : 8 ≤ r := by
-                  unfold paddedBound at hr
-                  simpa using hr
-                have h := Rule30ShieldDiodeMixtures.not_eventually_diode_capturing_mixture_center
-                  [.fixed r .t1111011] (by simp)
-                  (fun b hb => by simp at hb; subst hb; exact ⟨hq, rfl⟩)
-                simpa [Rule30ShieldDiodeMixtures.DiodeBlock.word,
-                  Rule30ShieldDiodeMixtures.DiodeTail.bits] using h
-              · by_cases h9a : u = [true, false, true, true, true, true, false, true, true]
-                · subst h9a
-                  have hq : 6 ≤ r := by
-                    unfold paddedBound at hr
-                    simpa using hr
-                  simpa [Rule30ShieldDiodeMixtures.tail101111011] using
-                    Rule30ShieldDiodeMixtures.not_eventually_white6_101111011_center r hq
-                · by_cases hb : u = List.replicate u.length true
-                  · have hq : 17 ≤ r := by
-                      unfold paddedBound at hr
-                      rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h8b, ite_eq_right h7a,
-                        ite_eq_right h7c, ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a,
-                        ite_eq_left hb] at hr
-                    have hlen : 3 ≤ u.length := by omega
-                    have hno := no_padded_word_black u.length hlen r hq
-                    rwa [← hb] at hno
-                  · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
-                      unfold paddedBound at hr
-                      rwa [ite_eq_right h6, ite_eq_right h7b, ite_eq_right h8b, ite_eq_right h7a,
-                        ite_eq_right h7c, ite_eq_right h7d, ite_eq_right h7e, ite_eq_right h9a,
-                        ite_eq_right hb] at hr
-                    by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
-                    · intro hw
-                      have hpos : 0 < (List.replicate r false ++ u).length := by
-                        obtain ⟨j, hj, _⟩ := hblack
-                        simp only [List.length_append, List.length_replicate]
-                        omega
-                      exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
-                        (eventuallyWord_swap hpos hw)
-                    · apply not_eventuallyWord_all_white
-                      intro b hmem
-                      rcases List.mem_append.mp hmem with hmem | hmem
-                      · exact (List.mem_replicate.mp hmem).2
-                      · cases b with
-                        | false => rfl
-                        | true =>
-                            obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
-                            have hget : u.getD j false = true := by
-                              simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
-                            exact False.elim (hblack ⟨j, hj, hget⟩)
+          rwa [ite_eq_right h8, ite_eq_right h9a,
+            ite_eq_left hb] at hr
+        have hlen : 3 ≤ u.length := by omega
+        have hno := no_padded_word_black u.length hlen r hq
+        rwa [← hb] at hno
+      · have hq : Rule30ArbitraryWhitePadding.paddingThreshold u.length ≤ r := by
+          unfold paddedBound at hr
+          rwa [ite_eq_right h8, ite_eq_right h9a,
+            ite_eq_right hb] at hr
+        by_cases hblack : ∃ j, j < u.length ∧ u.getD j false = true
+        · intro hw
+          have hpos : 0 < (List.replicate r false ++ u).length := by
+            obtain ⟨j, hj, _⟩ := hblack
+            simp only [List.length_append, List.length_replicate]
+            omega
+          exact Rule30ArbitraryWhitePadding.not_eventually_padded_word u r hblack hq
+            (eventuallyWord_swap hpos hw)
+        · apply not_eventuallyWord_all_white
+          intro b hmem
+          rcases List.mem_append.mp hmem with hmem | hmem
+          · exact (List.mem_replicate.mp hmem).2
+          · cases b with
+            | false => rfl
+            | true =>
+                obtain ⟨j, hj, he⟩ := List.mem_iff_getElem.mp hmem
+                have hget : u.getD j false = true := by
+                  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, he]
+                exact False.elim (hblack ⟨j, hj, hget⟩)
 
 /-! ## Two-sided split and post-padded exclusions for `paddedBound u` -/
 
@@ -1856,5 +1971,371 @@ theorem no_six_tail_leftFinite_24 {x : Int → Bool} {lo : Int}
         exact no_short_tail_leftFinite_17 hlo hzero j v hlen _ (by omega) hrot
       · exact no_five_core_leftFinite_24 hlo hzero j v hv _ (by omega) hrot
     · exact no_six_core_leftFinite_20 hlo hzero j v hv _ (by omega) hrot
+
+/-! ## White runs of different lengths -/
+
+section VariedRuns
+open Rule30FiniteMaskedJen Rule30ParametricStripCertificates
+open Rule30StripTrees (Excluded30 blocks padded)
+
+/-- The strip of `K` cells right of column `j` at tick `t` is in the set `S`. -/
+def InAt (x : Int → Bool) (j : Int) (K t S : Nat) : Prop :=
+  ∃ c, EncAt x K t j c ∧ S.testBit c = true
+
+section
+variable {x : Int → Bool} {j : Int} {K r0 : Nat} {u : List Bool}
+
+theorem InAt.full (t : Nat) : InAt x j K t (fullSet K) := by
+  have h := encAt_encRowAt x K t j
+  exact ⟨_, h, by unfold fullSet; rw [Nat.testBit_two_pow_sub_one]; exact decide_eq_true h.1⟩
+
+theorem InAt.word {t S : Nat} {w : List Bool} (h : InAt x j K t S) (hw : ReadsAt x j t w) :
+    InAt x j K (t + w.length) (fapplyWord K w S) := by
+  obtain ⟨c, hc, hS⟩ := h
+  exact encAt_fapplyWord w t c S hc hS hw
+
+theorem InAt.white {t S n m : Nat} (h : InAt x j K t S) (hm : m ≤ n)
+    (hS : fsubsetB (fimage K false (fiterAtLeast K false m S)) (fiterAtLeast K false m S) = true)
+    (hw : ReadsAt x j t (List.replicate n false)) :
+    InAt x j K (t + n) (fiterAtLeast K false m S) := by
+  obtain ⟨c, hc, h⟩ := h
+  exact encAt_fiterAtLeast hm hS hc h fun s hs => by
+    rw [hw s (by simpa using hs), getD_replicate false n s hs]
+
+/-- One block takes the set at its start to `fabsPeriod`, whatever its white run is. -/
+theorem InAt.block {t S r : Nat} (h : InAt x j K t S) (hr : r0 ≤ r)
+    (hS : fsubsetB (fimage K false (fiterAtLeast K false r0 S)) (fiterAtLeast K false r0 S) = true)
+    (hw : ReadsAt x j t (padded r u)) :
+    InAt x j K (t + (padded r u).length) (fabsPeriod K false r0 u S) := by
+  have h2 := readsAt_right hw
+  rw [List.length_replicate] at h2
+  have := (h.white hr hS (readsAt_left hw)).word h2
+  rwa [Nat.add_assoc, show r + u.length = (padded r u).length by simp [padded]] at this
+
+/-- The strips at tick `s` of a block with white run `r`. -/
+def phaseSet (K r0 : Nat) (u : List Bool) (S r s : Nat) : Nat :=
+  if s < r0 - 1 then fapplyWord K (List.replicate s false) S
+  else if s < r then fiterAtLeast K false (r0 - 1) S
+  else fapplyWord K (u.take (s - r)) (fiterAtLeast K false r0 S)
+
+/-- "Column or right neighbor black" at tick `s` of a block with white run `r`. -/
+def reading (K r0 : Nat) (u : List Bool) (S r s : Nat) : Bool :=
+  (padded r u).getD s false || !fcolConst0 K (phaseSet K r0 u S r s)
+
+/-- The same along a list of blocks. -/
+def readings (K r0 : Nat) (u : List Bool) (S : Nat) : List Nat → Nat → Bool
+  | [], _ => false
+  | r :: rs, s => if s < (padded r u).length then reading K r0 u S r s
+      else readings K r0 u S rs (s - (padded r u).length)
+
+theorem InAt.orCol {t S : Nat} {b : Bool} (h : InAt x j K t S) (hK : 1 ≤ K) (hb : evol x t j = b)
+    (hc : (b || fcolConst0 K S || fcolConst1 K S) = true) : orCol x j t = (b || !fcolConst0 K S) := by
+  obtain ⟨c, hc', hS⟩ := h
+  have cell : evol x t (j + 1) = c.testBit 0 := by rw [hc'.2 0 (by omega)]; congr 1; omega
+  unfold Rule30FiniteMaskedJen.orCol
+  rw [hb, cell]
+  cases b
+  · rw [Bool.false_or] at hc
+    cases h0 : fcolConst0 K S
+    · rw [h0, Bool.false_or] at hc
+      rw [fcolConst1_spec hc hc'.1 hS]; rfl
+    · rw [fcolConst0_spec h0 hc'.1 hS]; rfl
+  · rfl
+
+theorem readsAt_white {t r n : Nat} (hw : ReadsAt x j t (padded r u)) (hn : n ≤ r) :
+    ReadsAt x j t (List.replicate n false) := by
+  intro i hi
+  rw [List.length_replicate] at hi
+  rw [hw i (by simp [padded]; omega), padded, getD_replicate_append_left false u r i (by omega),
+    getD_replicate false n i hi]
+
+/-- The conditions that `fparamStripCert` checks for the set `S` of strips at the start of a block. -/
+structure Settled (K r0 : Nat) (u : List Bool) (S : Nat) : Prop where
+  stay : fsubsetB (fimage K false (fiterAtLeast K false r0 S)) (fiterAtLeast K false r0 S) = true
+  back : fsubsetB (fapplyWord K u (fiterAtLeast K false r0 S)) S = true
+  run : frunPhasesForced K false r0 S = true
+  tail : ∀ i, i < u.length →
+    (u.getD i false || fcolConst0 K (fapplyWord K (u.take i) (fiterAtLeast K false r0 S)) ||
+      fcolConst1 K (fapplyWord K (u.take i) (fiterAtLeast K false r0 S))) = true
+
+theorem Settled.next {S t r : Nat} (c : Settled K r0 u S) (h : InAt x j K t S) (hr : r0 ≤ r)
+    (hw : ReadsAt x j t (padded r u)) : InAt x j K (t + (padded r u).length) S := by
+  obtain ⟨a, ha, hS⟩ := h.block hr c.stay hw
+  exact ⟨a, ha, fsubsetB_spec c.back hS⟩
+
+theorem Settled.reading {S t r s : Nat} (c : Settled K r0 u S) (hK : 1 ≤ K) (h : InAt x j K t S)
+    (hr : r0 ≤ r) (hw : ReadsAt x j t (padded r u)) (hs : s < (padded r u).length) :
+    orCol x j (t + s) = Rule30PaddedWords.reading K r0 u S r s := by
+  have hlen : (padded r u).length = r + u.length := by simp [padded]
+  obtain ⟨hstay, hpre, hcon⟩ := frunPhasesForced_of_ne_true c.run (by decide)
+  have hb := hw s hs
+  unfold Rule30PaddedWords.reading phaseSet
+  by_cases h1 : s < r0 - 1
+  · have hwhite : (padded r u).getD s false = false :=
+      getD_replicate_append_left false u r s (by omega)
+    have hi := h.word (readsAt_white (n := s) hw (by omega))
+    rw [List.length_replicate] at hi
+    rw [ite_eq_left h1]
+    refine hi.orCol hK hb ?_
+    rw [hwhite, Bool.false_or]
+    exact List.all_eq_true.mp hpre s (List.mem_range.mpr h1)
+  · rw [ite_eq_right h1]
+    by_cases h2 : s < r
+    · have hwhite : (padded r u).getD s false = false :=
+        getD_replicate_append_left false u r s h2
+      rw [ite_eq_left h2]
+      refine (h.white (n := s) (by omega) hstay (readsAt_white hw (by omega))).orCol hK hb ?_
+      rw [hwhite, Bool.false_or]
+      exact hcon
+    · rw [ite_eq_right h2]
+      have e : (padded r u).getD s false = u.getD (s - r) false := by
+        have := getD_replicate_append_right false u r (s - r)
+        rwa [show r + (s - r) = s by omega] at this
+      have hu := readsAt_right hw
+      rw [List.length_replicate] at hu
+      have hi := (h.white hr c.stay (readsAt_white hw (Nat.le_refl r))).word (readsAt_take hu (s - r))
+      rw [List.length_take, Nat.min_eq_left (by omega), show t + r + (s - r) = t + s by omega] at hi
+      refine hi.orCol hK hb ?_
+      rw [e]
+      exact c.tail (s - r) (by omega)
+
+/-- Along a list of blocks the readings depend on the list and the tick only. -/
+theorem Settled.list {S : Nat} (c : Settled K r0 u S) (hK : 1 ≤ K) : ∀ (rs : List Nat) (t : Nat),
+    InAt x j K t S → (∀ r, r ∈ rs → r0 ≤ r) → ReadsAt x j t (blocks u rs) →
+      ∀ s, s < (blocks u rs).length → orCol x j (t + s) = readings K r0 u S rs s
+  | [], _, _, _, _, s, hs => absurd hs (by simp [blocks])
+  | r :: rs, t, h, hr, hw, s, hs => by
+    have e : blocks u (r :: rs) = padded r u ++ blocks u rs := by simp [blocks]
+    rw [e] at hw hs
+    have hw1 := readsAt_left hw
+    have hr1 := hr r (by simp)
+    unfold readings
+    by_cases h1 : s < (padded r u).length
+    · rw [ite_eq_left h1]; exact c.reading hK h hr1 hw1 h1
+    · rw [ite_eq_right h1]
+      have := c.list hK rs (t + (padded r u).length) (c.next h hr1 hw1)
+        (fun q hq => hr q (by simp [hq])) (readsAt_right hw) (s - (padded r u).length)
+        (by rw [List.length_append] at hs; omega)
+      rwa [show t + (padded r u).length + (s - (padded r u).length) = t + s by omega] at this
+
+/-- At most `k` more blocks lead to the set `S`. -/
+def Within (x : Int → Bool) (j : Int) (K r0 : Nat) (u : List Bool) (S k t : Nat) : Prop :=
+  ∃ i A, i ≤ k ∧ InAt x j K t A ∧ fwarmupClosed K false r0 u i A = true ∧
+    fiterAbsPeriod K false r0 u i A = S
+
+theorem Within.next {S k t r : Nat} (c : Settled K r0 u S) (h : Within x j K r0 u S k t)
+    (hr : r0 ≤ r) (hw : ReadsAt x j t (padded r u)) :
+    Within x j K r0 u S (k - 1) (t + (padded r u).length) := by
+  obtain ⟨i, A, hi, hA, hc, hS⟩ := h
+  cases i with
+  | zero =>
+    have hS : A = S := hS
+    subst hS
+    exact ⟨0, A, by omega, c.next hA hr hw, rfl, rfl⟩
+  | succ i =>
+    unfold fwarmupClosed at hc
+    rw [Bool.and_eq_true] at hc
+    exact ⟨i, _, by omega, hA.block hr hc.1 hw, hc.2, hS⟩
+
+theorem Within.list {S : Nat} (c : Settled K r0 u S) : ∀ (rs : List Nat) (k t : Nat),
+    Within x j K r0 u S k t → (∀ r, r ∈ rs → r0 ≤ r) → ReadsAt x j t (blocks u rs) →
+      Within x j K r0 u S (k - rs.length) (t + (blocks u rs).length)
+  | [], _, _, h, _, _ => by simpa [blocks] using h
+  | r :: rs, k, t, h, hr, hw => by
+    have e : blocks u (r :: rs) = padded r u ++ blocks u rs := by simp [blocks]
+    rw [e] at hw ⊢
+    have := Within.list c rs (k - 1) _ (h.next c (hr r (by simp)) (readsAt_left hw))
+      (fun q hq => hr q (by simp [hq])) (readsAt_right hw)
+    rw [List.length_append, ← Nat.add_assoc, List.length_cons,
+      show k - (rs.length + 1) = k - 1 - rs.length by omega]
+    exact this
+
+end
+
+/-- **White runs of different lengths.** If `fparamStripCert` holds for the tail `u` from `r0` white ticks on,
+every nonempty list of blocks `0^r u` with `r ≥ r0` is excluded, in every column of every row with a
+leftmost black cell. The white runs of the blocks may differ. -/
+theorem excluded_blocks_of_fparam {r0 K k : Nat} {u : List Bool} (hK : 1 ≤ K) (hr0 : 1 ≤ r0)
+    (hcert : fparamStripCert false r0 u K k = true) (rs : List Nat) (hne : rs ≠ [])
+    (hrs : ∀ r, r ∈ rs → r0 ≤ r) : Excluded30 (blocks u rs) := by
+  intro x lo hlo hzero j ⟨T, hT⟩
+  let S := fiterAbsPeriod K false r0 u k (fullSet K)
+  unfold fparamStripCert at hcert
+  simp only [Bool.and_eq_true] at hcert
+  obtain ⟨⟨⟨⟨hwarm, hstay⟩, hback⟩, hrun⟩, htail⟩ := hcert
+  have c : Settled K r0 u S := ⟨hstay, hback, hrun, fun i hi =>
+    List.all_eq_true.mp htail i (List.mem_range.mpr hi)⟩
+  have hlen : 0 < (blocks u rs).length := by
+    cases rs with
+    | nil => exact absurd rfl hne
+    | cons r rs =>
+      have := hrs r (by simp)
+      simp only [blocks, padded, List.flatMap_cons, List.length_append, List.length_replicate]; omega
+  have hrl : 1 ≤ rs.length := by cases rs <;> simp_all
+  generalize hL : (blocks u rs).length = L at hlen
+  have reads : ∀ m, ReadsAt x j (T + m * L) (blocks u rs) := fun m i hi => by
+    rw [hL] at hi
+    rw [hT _ (by omega), hL, show T + m * L + i - T = i + m * L by omega, Nat.add_mul_mod_self_right,
+      Nat.mod_eq_of_lt hi]
+  have within : ∀ m, Within x j K r0 u S (k - m) (T + m * L) := by
+    intro m
+    induction m with
+    | zero => exact ⟨k, fullSet K, by omega, InAt.full _, hwarm, rfl⟩
+    | succ m ih =>
+      obtain ⟨i, A, hi, h⟩ := ih.list c rs _ _ hrs (reads m)
+      rw [hL] at h
+      exact ⟨i, A, by omega, by rwa [show T + (m + 1) * L = T + m * L + L by rw [Nat.succ_mul]; omega]⟩
+  have inS : ∀ m, k ≤ m → InAt x j K (T + m * L) S := fun m hm => by
+    obtain ⟨i, A, hi, hA, _, hS⟩ := within m
+    obtain rfl : i = 0 := by omega
+    have hS : A = S := hS
+    rwa [hS] at hA
+  have read : ∀ t, T + k * L ≤ t → orCol x j t = readings K r0 u S rs ((t - T) % L) := fun t ht => by
+    have hd := Nat.div_add_mod (t - T) L
+    have hm : k ≤ (t - T) / L := (Nat.le_div_iff_mul_le hlen).2 (by omega)
+    have := c.list hK rs _ (inS _ hm) hrs (reads _) ((t - T) % L) (by rw [hL]; exact Nat.mod_lt _ hlen)
+    rwa [Nat.mul_comm, show T + L * ((t - T) / L) + (t - T) % L = t by omega] at this
+  refine orCol_not_eventuallyPeriodic hlo hzero j ⟨T, L, hlen, fun t ht => ?_⟩
+    ⟨T + k * L, L, hlen, fun t ht => ?_⟩
+  · show evol x (t + L) j = evol x t j
+    rw [hT t ht, hT (t + L) (by omega), hL, show t + L - T = (t - T) + L by omega, Nat.add_mod_right]
+  · show orCol x j (t + L) = orCol x j t
+    rw [read t ht, read (t + L) (by omega), show t + L - T = (t - T) + L by omega, Nat.add_mod_right]
+
+/-- Tails of at most seven cells for `rowOK`, in two parts to save memory. With `eightRows` and `blockTrees` they are all
+black-ended tails of at most eight cells. -/
+def shortRows : List (Nat × Nat × Nat × Nat) := [
+  (0b1, 10, 8, 2), (0b11, 9, 6, 2), (0b101, 11, 9, 2), (0b1001, 18, 8, 2), (0b1011, 11, 6, 2),
+  (0b1101, 11, 7, 2), (0b1111, 12, 10, 2), (0b10001, 18, 11, 2), (0b10011, 9, 6, 2),
+  (0b10111, 11, 8, 2), (0b11001, 19, 9, 2), (0b11011, 9, 6, 2), (0b11101, 11, 9, 2),
+  (0b11111, 17, 10, 2), (0b100001, 18, 11, 2), (0b100011, 16, 8, 2), (0b100101, 18, 8, 2),
+  (0b100111, 18, 8, 2), (0b101001, 11, 8, 2), (0b101011, 11, 6, 2), (0b101101, 18, 10, 2),
+  (0b101111, 9, 6, 2), (0b110011, 9, 6, 2), (0b110101, 18, 8, 2), (0b110111, 11, 8, 2),
+  (0b111001, 18, 8, 2), (0b111011, 18, 8, 2), (0b111101, 26, 12, 2), (0b111111, 16, 8, 2),
+  (0b1011011, 9, 6, 2), (0b1101001, 18, 8, 2), (0b1111111, 19, 11, 2)]
+
+def shortRowsWide : List (Nat × Nat × Nat × Nat) := [
+  (0b111, 24, 14, 2), (0b110001, 24, 14, 2)]
+
+private theorem shortRows_check : shortRows.all rowOK = true := by decide +kernel
+private theorem shortRowsWide_check : shortRowsWide.all rowOK = true := by decide +kernel
+
+/-- Every tail that passes `rowOK`, with its bound. -/
+def blockRows : List (Nat × Nat × Nat × Nat) := shortRows ++ shortRowsWide ++ eightRows
+
+theorem blockRows_check : blockRows.all rowOK = true := by
+  rw [blockRows, List.all_append, List.all_append, shortRows_check, shortRowsWide_check, eightRows_check]; rfl
+
+/-- The other tails, which have strip trees. -/
+def blockTrees : List (List Bool × Nat) := treeTails ++ [
+  ([true, false, true, false, true], 24),
+  ([true, true, false, true, true, false, false, true], 9)]
+
+/-- All black-ended tails of at most eight cells, with a bound for white runs of different lengths. -/
+def blockBounds : List (List Bool × Nat) := blockRows.map (fun q => (ofDigits q.1, q.2.1)) ++ blockTrees
+
+/-- **White runs of different lengths, for every black-ended tail of at most eight cells.** -/
+theorem excluded_blocks_bounds (q : List Bool × Nat) (hq : q ∈ blockBounds) (rs : List Nat) (hne : rs ≠ [])
+    (hrs : ∀ r, r ∈ rs → q.2 ≤ r) : Excluded30 (blocks q.1 rs) := by
+  rcases List.mem_append.mp hq with hq | hq
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+    have h := List.all_eq_true.mp blockRows_check p hp
+    simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact excluded_blocks_of_fparam h.1.2 h.1.1 h.2 rs hne hrs
+  · rcases List.mem_append.mp hq with hq | hq
+    · exact (excluded_blocks_trees q hq rs hne hrs).rule30
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · exact (excluded_blocks_10101 rs hne hrs).rule30
+      · exact (excluded_blocks_11011001 rs hne hrs).rule30
+
+private theorem blockBounds_check : ((List.range 9).flatMap Rule30Jen.allLists).all (fun u =>
+    u.all (! ·) || (blockBounds.any (fun q => q.1 == trimFalse u && decide (q.2 ≤ 33)) &&
+      (List.range 9).any fun a => (List.range 9).any fun b =>
+        u == List.replicate a false ++ trimFalse u ++ List.replicate b false)) = true := by
+  decide +kernel
+
+private theorem blocks_trim (a b : Nat) (v : List Bool) : ∀ rs : List Nat,
+    List.replicate b false ++ blocks (List.replicate a false ++ v ++ List.replicate b false) rs =
+      blocks v (rs.map fun r => b + (r + a)) ++ List.replicate b false
+  | [] => by simp [blocks]
+  | r :: rs => by
+    have ih := blocks_trim a b v rs
+    simp only [blocks, List.flatMap_cons, List.map_cons, padded] at ih ⊢
+    rw [← List.replicate_append_replicate (n := b), ← List.replicate_append_replicate (n := r)]
+    simp only [List.append_assoc] at ih ⊢
+    rw [ih]
+
+private theorem blocks_end (w : List Bool) (b : Nat) : ∀ rs : List Nat, rs ≠ [] →
+    ∃ z, blocks (w ++ List.replicate b false) rs = z ++ List.replicate b false
+  | [], h => absurd rfl h
+  | [r], _ => ⟨List.replicate r false ++ w, by simp [blocks, padded]⟩
+  | r :: s :: rs, _ => by
+    obtain ⟨z, hz⟩ := blocks_end w b (s :: rs) (by simp)
+    exact ⟨padded r (w ++ List.replicate b false) ++ z, by
+      rw [blocks, List.flatMap_cons, List.append_assoc, ← hz]; rfl⟩
+
+private theorem blocks_white (n : Nat) : ∀ rs : List Nat,
+    ∃ m, blocks (List.replicate n false) rs = List.replicate m false ∧ ∀ r, r ∈ rs → r ≤ m
+  | [] => ⟨0, rfl, by simp⟩
+  | r :: rs => by
+    obtain ⟨m, h1, h2⟩ := blocks_white n rs
+    refine ⟨r + n + m, ?_, fun q hq => ?_⟩
+    · rw [blocks, List.flatMap_cons, padded, List.replicate_append_replicate]
+      change _ ++ blocks _ rs = _
+      rw [h1, List.replicate_append_replicate]
+    · rcases List.mem_cons.1 hq with rfl | hq
+      · omega
+      · have := h2 q hq; omega
+
+/-- **Every tail of at most eight cells, white runs of different lengths.** A repeating list of blocks `0^r u` with
+`|u| ≤ 8` is excluded if every white run `r` is at least `33`, in every column of every row with a leftmost black cell. -/
+theorem no_eight_tail_blocks (u : List Bool) (h8 : u.length ≤ 8) (rs : List Nat) (hne : rs ≠ [])
+    (hrs : ∀ r, r ∈ rs → 33 ≤ r) : Excluded30 (blocks u rs) := by
+  have hmem : u ∈ (List.range 9).flatMap Rule30Jen.allLists := List.mem_flatMap.mpr
+    ⟨u.length, List.mem_range.mpr (by omega), Rule30Jen.mem_allLists u⟩
+  have hc := List.all_eq_true.mp blockBounds_check u hmem
+  intro x lo hlo hzero j hword
+  by_cases hall : u.all (! ·) = true
+  · have hu : u = List.replicate u.length false := List.eq_replicate_iff.2 ⟨rfl, fun b hb => by
+      have := List.all_eq_true.mp hall b hb
+      cases b <;> simp_all⟩
+    obtain ⟨m, h1, h2⟩ := blocks_white u.length rs
+    rw [← hu] at h1
+    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil rs hne
+    have := hrs r hr
+    have := h2 r hr
+    rw [h1] at hword
+    exact no_short_tail_leftFinite_17 hlo hzero j [] (by simp) m (by omega) (by simpa using hword)
+  · simp only [hall, Bool.false_or, Bool.and_eq_true, List.any_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+    obtain ⟨⟨q, hq, hqv, hq33⟩, a, _, b, _, heq⟩ := hc
+    generalize trimFalse u = v at hqv heq
+    subst hqv
+    obtain ⟨z, hz⟩ := blocks_end (List.replicate a false ++ q.1) b rs hne
+    have ht := blocks_trim a b q.1 rs
+    rw [hz, ← List.append_assoc] at ht
+    have hY := List.append_cancel_right ht
+    rw [heq, hz] at hword
+    have h := excluded_blocks_bounds q hq (rs.map fun r => b + (r + a)) (by simpa using hne) (fun r hr => by
+      obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hr
+      have := hrs s hs; omega)
+    rw [← hY] at h
+    refine h hlo hzero j (Rule30WordRotation.eventuallyWord_swap ?_ hword)
+    rw [← hz]
+    obtain ⟨r, rs, rfl⟩ := List.exists_cons_of_ne_nil hne
+    have := hrs r (by simp)
+    simp only [blocks, padded, List.flatMap_cons, List.length_append, List.length_replicate]; omega
+
+/-- **Every tail of at most eight cells** after a white run of at least 33 ticks, in every column of
+every configuration with a leftmost black cell. The bound 33 comes from `1100001` alone. -/
+theorem no_eight_tail_leftFinite_33 {x : Int → Bool} {lo : Int}
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (j : Int)
+    (u : List Bool) (hu : u.length ≤ 8) (r : Nat) (hr : 33 ≤ r) :
+    ¬ Rule30FiniteStrips.EventuallyWord x j (List.replicate r false ++ u) := by
+  have h := no_eight_tail_blocks u hu [r] (by simp) (by simpa using hr) hlo hzero j
+  simp only [blocks, padded, List.flatMap_cons, List.flatMap_nil, List.append_nil] at h
+  exact h
+
+end VariedRuns
 
 end Ruliology.CellularAutomata.Rule30PaddedWords
