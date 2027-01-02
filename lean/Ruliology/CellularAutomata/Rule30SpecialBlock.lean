@@ -1,6 +1,7 @@
 module
 
 public import Ruliology.CellularAutomata.Rule30NinetyWest
+public import Ruliology.CellularAutomata.Rule30PeriodTwoSideways
 
 /-!
 # A block of special cells in a Rule 90 world: which words repeat
@@ -40,14 +41,12 @@ and `thirty_white`, and `thirty_white` needs all cells of the block to repeat, n
 namespace Ruliology.CellularAutomata.Rule30SpecialBlock
 
 open Rule30NinetyWest (echo left_echo outside echo_word L L_shift L_white per_mul pick exists_word)
+open Rule30PeriodTwoSideways (FinConfig)
 
 /-- The cells `0, …, m` follow a joint rule `F` of the left neighbor of the block, the colors of the block and its right neighbor. Every other cell follows Rule 90. -/
 structure Block (m : Nat) (F : Bool → (Nat → Bool) → Bool → Nat → Bool) (x : Nat → Int → Bool) : Prop where
   ninety : ∀ t p, p < 0 ∨ (m:Int) < p → x (t+1) p = xor (x t (p-1)) (x t (p+1))
   inside : ∀ t i, i ≤ m → x (t+1) (i:Int) = F (x t (-1)) (fun j => decide (j ≤ m) && x t (j:Int)) (x t (m+1)) i
-
-/-- finitely many black cells -/
-def Finite (r : Int → Bool) : Prop := ∃ M : Nat, ∀ p : Int, M < p.natAbs → r p = false
 
 /-- The word `w` makes its next step by the rule `F`, if both neighbors are the echoes of the word itself up to the delay `2^k - 1`. -/
 def Fits (m : Nat) (F : Bool → (Nat → Bool) → Bool → Nat → Bool) (w : Int → Nat → Bool) (k : Nat) : Prop :=
@@ -153,7 +152,7 @@ theorem reach {k0 : Nat} (fits : ∀ k, k0 ≤ k → Fits m F w k) :
 
 /-- **The law.** A repeating word is what the block shows in the end, from some start with finitely many black cells, if and only if it fits the rule for all long echoes. -/
 theorem reach_iff (hP : 0 < P) (per : ∀ a i, w (a+P) i = w a i) :
-    (∃ x, Block m F x ∧ Finite (x 0) ∧ ∃ T : Nat, ∀ t : Nat, T ≤ t → ∀ i, i ≤ m → x t (i:Int) = w t i) ↔ ∃ k0, ∀ k, k0 ≤ k → Fits m F w k := by
+    (∃ x, Block m F x ∧ FinConfig (x 0) ∧ ∃ T : Nat, ∀ t : Nat, T ≤ t → ∀ i, i ≤ m → x t (i:Int) = w t i) ↔ ∃ k0, ∀ k, k0 ≤ k → Fits m F w k := by
   constructor
   · rintro ⟨x, b, ⟨M, fin⟩, T, h⟩
     exact ⟨T + P + M + 2, fun k hk => fits_of_repeat b fin hP per h hk⟩
@@ -170,7 +169,7 @@ theorem L_far {v : Int → Bool} {n : Nat} (per : ∀ a, v (a + (2^(n+1) : Nat))
 
 /-- **For a power of two as period the condition is a finite check:** two levels are enough. -/
 theorem reach_pow_iff {n : Nat} (per : ∀ a i, w (a + (2^(n+1) : Nat)) i = w a i) :
-    (∃ x, Block m F x ∧ Finite (x 0) ∧ ∃ T : Nat, ∀ t : Nat, T ≤ t → ∀ i, i ≤ m → x t (i:Int) = w t i) ↔ Fits m F w n ∧ Fits m F w (n+1) := by
+    (∃ x, Block m F x ∧ FinConfig (x 0) ∧ ∃ T : Nat, ∀ t : Nat, T ≤ t → ∀ i, i ≤ m → x t (i:Int) = w t i) ↔ Fits m F w n ∧ Fits m F w (n+1) := by
   have two : ∀ k, n ≤ k → (Fits m F w (k+2) ↔ Fits m F w k) := fun k hk => by
     have l : ∀ i a, L (fun b => w b i) (k+2) a = L (fun b => w b i) k a := fun i a => by
       rw [L_far (n := n) (fun a => per a i) (by omega), L_far (n := n) (fun a => per a i) hk]; simp
@@ -229,7 +228,7 @@ theorem forced (h : Bool → Bool) (p q u v : Bool) (a : u = h p) (b : u = h (xo
 /-- **Nearest-neighbor rules do not remember more than their states.** Let every cell of a block of at least two cells follow its own rule of itself and its two neighbors. If the block
 repeats with a power of two as period, from a start with finitely many black cells, then from some tick on its colors determine its next colors. So the least period is at most the
 number of states, `2^(m+1)`. -/
-theorem own_rules {g : Nat → Bool → Bool → Bool → Bool} (wide : 1 ≤ m) (b : Block m (own m g) x) (fin : Finite (x 0)) {T n : Nat}
+theorem own_rules {g : Nat → Bool → Bool → Bool → Bool} (wide : 1 ≤ m) (b : Block m (own m g) x) (fin : FinConfig (x 0)) {T n : Nat}
     (rep : ∀ t, T ≤ t → ∀ i : Nat, i ≤ m → x (t + 2^(n+1)) i = x t i) {t u : Nat} (ht : T ≤ t) (hu : T ≤ u) (same : ∀ i : Nat, i ≤ m → x t i = x u i) :
     ∀ i : Nat, i ≤ m → x (t+1) i = x (u+1) i := by
   have hP := Nat.two_pow_pos (n+1)
@@ -265,7 +264,7 @@ def thirty (m : Nat) (l : Bool) (s : Nat → Bool) (r : Bool) (i : Nat) : Bool :
 
 /-- **Rule 30 at the cells `0, …, m`, Rule 90 everywhere else,** for every width with `m ≥ 1`. If the block repeats, from a start with finitely many black cells, then it is white from
 some tick on. (For `m = 0` see `Rule30SpecialCell.white_of_mirror`.) -/
-theorem thirty_white (wide : 1 ≤ m) (b : Block m (thirty m) x) (fin : Finite (x 0)) {T : Nat} (hP : 0 < P) (rep : ∀ t, T ≤ t → ∀ i : Nat, i ≤ m → x (t+P) i = x t i) :
+theorem thirty_white (wide : 1 ≤ m) (b : Block m (thirty m) x) (fin : FinConfig (x 0)) {T : Nat} (hP : 0 < P) (rep : ∀ t, T ≤ t → ∀ i : Nat, i ≤ m → x (t+P) i = x t i) :
     ∀ t : Nat, T ≤ t → ∀ i : Nat, i ≤ m → x t i = false := by
   obtain ⟨M, fin⟩ := fin
   obtain ⟨v, hv⟩ := word_of_repeat hP rep
@@ -659,7 +658,7 @@ structure Pair (x : Nat → Int → Bool) : Prop where
 
 /-- **Two cells, unlimited periods.** For every `e` the machine `Pair` has a start with finitely many black cells from which the cell `0` has period `16 * 2^e` from the first tick on,
 and no smaller period from any tick on. -/
-theorem unlimited (e : Nat) : ∃ x : Nat → Int → Bool, Pair x ∧ Finite (x 0) ∧ (∀ t, x (t + 16*2^e) 0 = x t 0 ∧ x (t + 16*2^e) 1 = x t 1) ∧
+theorem unlimited (e : Nat) : ∃ x : Nat → Int → Bool, Pair x ∧ FinConfig (x 0) ∧ (∀ t, x (t + 16*2^e) 0 = x t 0 ∧ x (t + 16*2^e) 1 = x t 1) ∧
     ∀ d, 0 < d → d < 16*2^e → ∀ T, ∃ t, T ≤ t ∧ x (t+d) 0 ≠ x t 0 := by
   have per : ∀ (c : Int) (i : Nat), word e (c + (2^(e+3+1) : Nat)) i = word e c i := fun c i => by rw [turn]; exact word_per _ c i
   obtain ⟨k0, fits⟩ := (reach_iff (Nat.two_pow_pos _) per).1 ((reach_pow_iff (n := e+3) per).2 (word_fits e))
