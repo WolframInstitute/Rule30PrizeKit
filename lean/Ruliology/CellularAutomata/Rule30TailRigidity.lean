@@ -4,6 +4,7 @@ public import Ruliology.CellularAutomata.Rule30FiniteRoots
 public import Ruliology.CellularAutomata.Rule30FiniteConfigs
 public import Ruliology.CellularAutomata.Rule30SelfCopy
 public import Ruliology.CellularAutomata.Rule30Rule210Clock
+public import Ruliology.CellularAutomata.Rule30CenterRuns
 
 /-!
 # Tail rigidity and self rigidity: sufficient conditions for Problem 1 that fail for rule 90
@@ -25,8 +26,23 @@ the row `P` ticks later is equal far to the left, then column `-1` is eventually
   arbitrarily late ticks.
 * `constant_of_constant`: for every row of Rule 30, if column `0` is constant, then column `-1` is
   constant from some time on. So both conditions hold for constant columns.
-* `rule90_not_selfRigid`, `rule90_not_tailRigid`: rule 90 has neither. The ticks 1 and 2 of its triangle
-  show it.
+* `west`, `run_west`, `run_diag`: one-step difference transport when two rows share the OR on
+  `p, p + 1`, agreement across the whole western triangle `s + k ≤ r` beside a shared black run of
+  length `r` (including tick `t + r`), and explicit closing-diagonal colors `s + k = r` (inside
+  the run `s + k < r` is `Rule30CenterRuns.black_triangle_evol`). Thus in `SelfRigid`, what remains
+  open is a periodic column with both colors and a difference visiting every cell left of `0` at
+  arbitrarily late ticks while avoiding the triangle beside each black run.
+* `fixed`, `same_column_other_left`: the white row and the odd-black stripe are fixed by Rule 30,
+  sharing column `0` and differing in column `-1` at every tick. Thus `TailRigid` needs its
+  far-left hypothesis, and while Rule 30 is rapidly left expansive at width 2 (J. Kopra,
+  arXiv:2202.13809, Definitions 3.1 and 3.4), width-1 left expansivity fails for arbitrary rows at
+  every delay and lookahead (neither fixed point has a leftmost black cell, by
+  `Rule30FiniteConfigs.no_column_eventually_constant`; for left-edged rows see
+  `Rule30TraceMerge.no_left_recovery_from_eventual_finiteness`).
+* `rule90_not_selfRigid`, `rule90_not_tailRigid`, `rule90_partner`: rule 90 has neither. The ticks
+  1 and 2 of its triangle show it, and under rule 90 every row `x` has a partner `y` equal left of
+  `-1` at `t = 0` with the same column `0` (including rows with an all-black column `0`, such as
+  `(110)^∞`), whose column `-1` differs from `x`'s at and only at the ticks `2 ^ k - 2` (`k ≥ 1`).
 
 **Whether Rule 30 is tail rigid or self rigid is open.** For rows that are white far to the left each
 condition is equivalent to the conclusion of `no_periodic_column` (if that holds, a periodic column `0`
@@ -43,9 +59,11 @@ namespace Ruliology.CellularAutomata.Rule30TailRigidity
 
 open Rule30Jen (EventuallyPeriodic rule)
 open Rule30Realization (evol seed evol_seed)
-open Rule30Rule210Clock (run90)
+open Rule30Rule210Clock (run90 run90_xor)
 open Rule30SingleRowComplexity (r90Cell)
-open Rule30SelfCopy (r90_zero r90_outside r90_side_not_periodic)
+open Rule30SelfCopy (r90_zero r90_outside r90_side r90_side_not_periodic)
+open Rule30FiniteConfigs (evol_left)
+open Rule30CenterRuns (black_triangle_evol ev)
 
 /-- Two rows equal far to the left, with the same periodic column `0`, have columns `-1` that are equal
 from some time on, unless one of these is eventually periodic. -/
@@ -148,6 +166,100 @@ theorem constant_of_constant {x : Int → Bool} {b : Bool} (h : ∀ t, evol x t 
     show evol x t (0 - 1) = false
     rw [left, h, h]; rfl
 
+/-- One step to the left: where two rows have the same OR on `p, p + 1`, their difference at
+`p - 1` equals their difference at `p` one tick later. -/
+theorem west {x y : Int → Bool} {t : Nat} {p : Int}
+    (same : (evol x t p || evol x t (p + 1)) = (evol y t p || evol y t (p + 1))) :
+    xor (evol x t (p - 1)) (evol y t (p - 1)) = xor (evol x (t + 1) p) (evol y (t + 1) p) := by
+  rw [evol_left, evol_left, same]
+  cases evol x (t + 1) p <;> cases evol y (t + 1) p <;>
+    cases (evol y t p || evol y t (p + 1)) <;> rfl
+
+/-- **Black-run western agreement.** Two rows that agree on column `i` over `[t, t + r]` across a
+black run of length `r` (`evol x (t + j) i = true` for `j < r`) agree on the whole triangle
+`s + k ≤ r` to its left. -/
+theorem run_west {x y : Int → Bool} {i : Int} {t r : Nat}
+    (same : ∀ j, j ≤ r → evol x (t + j) i = evol y (t + j) i)
+    (black : ∀ j, j < r → evol x (t + j) i = true) :
+    ∀ k s, s + k ≤ r → evol x (t + s) (i - (k : Int)) = evol y (t + s) (i - (k : Int))
+  | 0, s, h => by simpa using same s (by omega)
+  | k + 1, s, h => by
+    have e (z : Int → Bool) : evol z (t + s) (i - ((k + 1 : Nat) : Int)) =
+        xor (evol z (t + (s + 1)) (i - (k : Int)))
+          (evol z (t + s) (i - (k : Int)) || evol z (t + s) (i - (k : Int) + 1)) := by
+      have := evol_left z (t + s) (i - (k : Int))
+      rwa [show i - (k : Int) - 1 = i - ((k + 1 : Nat) : Int) by omega,
+        show t + s + 1 = t + (s + 1) by omega] at this
+    rw [e x, e y, run_west same black k (s + 1) (by omega),
+      run_west same black k s (by omega)]
+    cases k with
+    | zero =>
+      have hy : evol y (t + s) (i - ((0 : Nat) : Int)) = true := by
+        simpa using (same s (by omega)).symm.trans (black s (by omega))
+      rw [hy]; simp
+    | succ m =>
+      rw [show i - ((m + 1 : Nat) : Int) + 1 = i - (m : Int) by omega,
+        run_west same black m s (by omega)]
+
+/-- Along the closing diagonal `s + k = r` of a black run of length `r` at column `i`, each cell is
+the color `evol x (t + r) i` right after the run, flipped when `k` is odd. (Inside the run,
+`s + k < r`, the colors are `Rule30CenterRuns.black_triangle_evol`.) -/
+theorem run_diag {x : Int → Bool} {i : Int} {t r : Nat}
+    (black : ∀ j, j < r → evol x (t + j) i = true) :
+    ∀ k s, s + k = r →
+      evol x (t + s) (i - (k : Int)) = xor (evol x (t + r) i) (decide (k % 2 = 1))
+  | 0, s, h => by
+    rw [show t + s = t + r by omega]
+    simp
+  | k + 1, s, h => by
+    have e : evol x (t + s) (i - ((k + 1 : Nat) : Int)) =
+        xor (evol x (t + (s + 1)) (i - (k : Int)))
+          (evol x (t + s) (i - (k : Int)) || evol x (t + s) (i - (k : Int) + 1)) := by
+      have := evol_left x (t + s) (i - (k : Int))
+      rwa [show i - (k : Int) - 1 = i - ((k + 1 : Nat) : Int) by omega,
+        show t + s + 1 = t + (s + 1) by omega] at this
+    have hor : (evol x (t + s) (i - (k : Int)) || evol x (t + s) (i - (k : Int) + 1)) = true := by
+      have h1 := black_triangle_evol x i t r black k (t + s) (by omega) (by omega)
+      cases k with
+      | zero =>
+        simp [Int.sub_zero] at h1
+        simp [Int.sub_zero, h1, Rule30CenterRuns.ev_zero]
+      | succ m =>
+        have h2 := black_triangle_evol x i t r black m (t + s) (by omega) (by omega)
+        rw [show i - ((m + 1 : Nat) : Int) + 1 = i - (m : Int) by omega, h1, h2,
+          Rule30CenterRuns.ev_succ]
+        cases ev m <;> rfl
+    rw [e, run_diag black k (s + 1) (by omega), hor]
+    rcases (show k % 2 = 0 ∨ k % 2 = 1 by omega) with hk | hk
+    · have hk1 : (k + 1) % 2 = 1 := by omega
+      simp [hk, hk1]
+    · have hk1 : (k + 1) % 2 = 0 := by omega
+      simp [hk, hk1]
+
+/-- A fixed row of Rule 30 stays equal to itself at every tick. -/
+theorem fixed {x : Int → Bool} (h : ∀ p, rule (x (p - 1)) (x p) (x (p + 1)) = x p) :
+    ∀ t p, evol x t p = x p
+  | 0, _ => rfl
+  | t + 1, p => by rw [evol, fixed h t, fixed h t, fixed h t, h]
+
+/-- **Two fixed rows with the same column `0` and different columns `-1` at every tick.** The
+white row and the odd-black stripe show why `TailRigid` needs its far-left agreement hypothesis,
+and why width-1 left expansivity (J. Kopra, arXiv:2202.13809, Definition 3.1; Rule 30 has width 2
+under Definitions 3.1 and 3.4) fails for arbitrary rows at every delay and lookahead. Neither row
+has a leftmost black cell (`Rule30FiniteConfigs.no_column_eventually_constant`); for left-edged
+rows see `Rule30TraceMerge.no_left_recovery_from_eventual_finiteness`. -/
+theorem same_column_other_left :
+    ∃ x y : Int → Bool, ∀ t, evol x t 0 = evol y t 0 ∧ evol x t (-1) ≠ evol y t (-1) := by
+  refine ⟨fun _ => false, fun p => decide (p % 2 = 1), fun t => ?_⟩
+  rw [fixed (x := fun _ => false) (fun _ => rfl), fixed (x := fun _ => false) (fun _ => rfl)]
+  have h (p : Int) :
+      rule (decide ((p - 1) % 2 = 1)) (decide (p % 2 = 1)) (decide ((p + 1) % 2 = 1)) =
+        decide (p % 2 = 1) := by
+    rcases (show p % 2 = 0 ∨ p % 2 = 1 by omega) with e | e
+    · simp [rule, e, show (p - 1) % 2 = 1 by omega, show (p + 1) % 2 = 1 by omega]
+    · simp [rule, e, show (p - 1) % 2 = 0 by omega]
+  rw [fixed h, fixed h]; decide
+
 /-! ### Rule 90 -/
 
 /-- Rule 90 from tick `a` of the triangle of one black cell. -/
@@ -167,5 +279,18 @@ theorem rule90_not_selfRigid : ¬ SelfRigid run90 := by
 /-- **Rule 90 is not tail rigid.** -/
 theorem rule90_not_tailRigid : ¬ TailRigid run90 := fun h =>
   rule90_not_selfRigid (selfRigid_of_tailRigid Rule30Rule210Clock.run90_add h)
+
+/-- **Rule 90 partner.** Every row `x` has a partner `y` equal left of `-1` at `t = 0` and sharing
+column `0` at every tick (for example an all-black column `0`, as in `p ↦ decide (p % 3 ≠ 2)`),
+whose column `-1` differs from `x`'s at and only at the ticks `2 ^ k - 2` (`k ≥ 1`). -/
+theorem rule90_partner (x : Int → Bool) :
+    ∃ y : Int → Bool, (∀ p, p < -1 → y p = x p) ∧
+      (∀ t, run90 y t 0 = run90 x t 0) ∧
+      ∀ t, run90 y t (-1) ≠ run90 x t (-1) ↔ ∃ k, 0 < k ∧ t + 2 = 2 ^ k := by
+  refine ⟨fun p => xor (x p) (r90Cell 1 p),
+    fun p hp => by simp [r90_outside 1 p (by omega)], fun t => ?_, fun t => ?_⟩
+  · rw [run90_xor, run90_r90Cell, Nat.add_comm, r90_zero, Bool.xor_false]
+  · rw [run90_xor, run90_r90Cell, show t + 2 = 1 + t + 1 by omega, ← r90_side]
+    cases run90 x t (-1) <;> cases r90Cell (1 + t) (-1) <;> simp
 
 end Ruliology.CellularAutomata.Rule30TailRigidity
