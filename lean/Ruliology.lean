@@ -949,6 +949,8 @@ public import Ruliology.CellularAutomata.Rule30GrayCells
 public import Ruliology.CellularAutomata.Rule30RightHalfReach
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 
+public import Ruliology.CellularAutomata.Rule30GlobalRecognition
+
 /-!
 # Rule 30 Prize: Lean snapshot
 
