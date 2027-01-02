@@ -582,6 +582,7 @@ public import Ruliology.CellularAutomata.Rule30FewPairs
 public import Ruliology.CellularAutomata.Rule30DensePairs
 public import Ruliology.CellularAutomata.Rule30ThreeRepeats
 public import Ruliology.CellularAutomata.Rule30MixedOneCell
+public import Ruliology.CellularAutomata.Rule30MixedDensity
 public import Ruliology.CellularAutomata.Rule30SpecialBlock
 public import Ruliology.CellularAutomata.Rule30SpecialCell
 public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
