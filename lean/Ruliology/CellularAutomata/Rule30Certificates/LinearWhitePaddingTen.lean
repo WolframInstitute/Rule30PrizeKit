@@ -2,11 +2,18 @@ module
 
 public import Ruliology.CellularAutomata.Rule30Certificates.LinearWhitePaddingChecks
 
-/-! The steps and the last check for endings of at most `10` cells. Runs of white ticks on strips of `18` and `19` cells are computed in pieces.  -/
+/-! The checks for endings of at most `10` cells. `start10` bounds how long the neighbor can stay white after a block; its triples choose the strips.
+The steps `step10_14` to `step10_26` start from `14` to `26` ticks with a black neighbor, and `finish10` fixes the readings. Runs of white ticks on
+strips of `18` and `19` cells are computed in pieces. -/
 
 @[expose] public section
 namespace Ruliology.CellularAutomata.Rule30Certificates.LinearWhitePadding
 open Rule30FastImage Rule30StripCertificates
+
+def start10 : List (Nat × Nat × Nat) := [(12, 28, 0), (12, 28, 0), (12, 28, 0), (12, 28, 0), (10, 28, 4), (12, 28, 0), (14, 46, 0), (12, 28, 0), (14, 28, 0), (14, 46, 0)]
+
+set_option maxRecDepth 100000 in
+theorem start10_ok : ∀ l, l < 10 → clear 34 l (start10.getD l (0, 0, 0)) = true := by decide +kernel
 
 private def wide8 : Nat := nat_value% (roll 19 (fullSet 19) 8)
 set_option maxRecDepth 100000 in

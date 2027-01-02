@@ -9,7 +9,6 @@ public import Ruliology.CellularAutomata.Rule30WordRotation
 public import Ruliology.CellularAutomata.Rule30White17Runs
 public import Ruliology.CellularAutomata.Rule30GrammarRuns
 public import Ruliology.CellularAutomata.Rule30Realization
-public import Ruliology.CellularAutomata.Rule30ArbitraryWhitePadding
 public import Ruliology.CellularAutomata.Rule30MixedWhitePadding
 public import Ruliology.CellularAutomata.Rule30EndingsOfEveryLength
 public import Ruliology.CellularAutomata.Rule30BlocksBeforeWhite
@@ -81,8 +80,8 @@ bounds:
 - A tail of any length `N` that no row black on `B + 1` cells can stand beside is excluded from `7 ⌈N / 2⌉ + 1 + max B (2 ⌈N / 2⌉ + 1)` white ticks
   on (`Rule30EndingsOfEveryLength`, `paddedBound_le_safe`, `excluded_tailBound`). The bound uses this for the tails that pass the finite check
   `Safe` there, for `B = 15` or `118`; they are called harmless below.
-- Every tail of `N ≤ 300` cells has `paddedBound u ≤ 17 N / 2 + 38`, and `paddedBound u ≤ 21 N / 2` if `2 ≤ N` (`paddedBound_le_linear`).
-- If a column of a left-finite configuration has a period `P ≤ 3461` from some tick on, every white run there has fewer than `21 P / 23` ticks
+- Every tail of `N ≤ 300` cells has `paddedBound u ≤ 17 N / 2 + 38`, and `paddedBound u ≤ 23 N / 2` if `2 ≤ N` (`paddedBound_le_linear`).
+- If a column of a left-finite configuration has a period `P ≤ 3762` from some tick on, every white run there has fewer than `23 P / 25` ticks
   (`white_run_lt_of_period`; `no_period_with_long_white_run` for every `P`).
 - Every tail `u` satisfies `6 ≤ paddedBound u` (`six_le_paddedBound`).
 -/
@@ -1797,11 +1796,6 @@ theorem paddedBound_le_17_of_len_le_4 (u : List Bool) (h4 : u.length ≤ 4) :
 every left-finite configuration. -/
 theorem excluded_longTailBound {u : List Bool} {r : Nat} (h0 : 0 < u.length)
     (hr : longTailBound u.length ≤ r) : Rule30StripTrees.Excluded30 (List.replicate r false ++ u) := by
-  have one : ∀ {N : Nat} (v : List Bool) (q : Nat), 0 < N → N ≤ 300 → v.length ≤ N →
-      Rule30MixedWhitePadding.white N ≤ q → Rule30StripTrees.Excluded30 (List.replicate q false ++ v) :=
-    fun v q h0 h hv hq => by
-      have := Rule30MixedWhitePadding.excluded_blocks_white h0 h [(q, v)] (by simp) (by simpa using ⟨hq, hv⟩)
-      simpa [Rule30StripTrees.padded] using this.rule30
   -- the bound of `Rule30BlocksBeforeWhite`, for a tail with a black cell
   have far (hq : Rule30BlocksBeforeWhite.enough u.length ≤ r) (h17 : 17 ≤ r) :
       Rule30StripTrees.Excluded30 (List.replicate r false ++ u) := by
@@ -1814,14 +1808,13 @@ theorem excluded_longTailBound {u : List Bool} {r : Nat} (h0 : 0 < u.length)
         cases b with
         | false => rfl
         | true => exact absurd hbu hb⟩
-      have := one (N := 1) [false] (r+u.length-1) (by omega) (by omega) (by simp)
-        (Nat.le_trans (by decide : _ ≤ 17) (by omega))
-      rw [show [false] = List.replicate 1 false from rfl, replicate_append_false,
-        show r+u.length-1+1 = r+u.length by omega] at this
-      rwa [hu, replicate_append_false]
+      intro x lo hlo hzero i hw
+      rw [hu, replicate_append_false] at hw
+      exact no_short_tail_leftFinite_17 hlo hzero i [] (by simp) (r+u.length) (by omega) (by simpa using hw)
   unfold longTailBound at hr
   split at hr
-  · exact one u r h0 (by assumption) (Nat.le_refl _) hr
+  · have := Rule30MixedWhitePadding.excluded_blocks_white (by assumption) [(r, u)] (by simp) (by simpa using hr)
+    simpa [Rule30StripTrees.padded] using this.rule30
   split at hr
   · have := Rule30LinearWhitePadding.excluded_medium_blocks (by assumption) [(r, u)] (by simp) (by simpa using hr)
     simpa [Rule30StripTrees.padded] using this.rule30
@@ -1853,26 +1846,40 @@ theorem white_run_lt_period {x : Int → Bool} {lo : Int}
     have l := Nat.mod_lt (t-a) hP
     rw [show a+(t-a)%P+(t-a)/P*P = t by omega] at h
     exact h.trans (hwhite _ (by omega))
-  exact no_period_with_long_white_run hlo hzero i (T := a) (P := 18) (a := a) (r := 17)
+  exact no_period_with_long_white_run hlo hzero i (T := a) (P := 49) (a := a) (r := 48)
     (fun t ht => by rw [white _ ht, white _ (by omega)]) (Nat.le_refl _) (by decide) (by decide) fun s _ => white _ (by omega)
 
-/-- **Less than 21 of 23 ticks in one white run.** If a column of a left-finite configuration has a period `P ≤ 3461` from some tick on, then every
-white run from there on has fewer than `21 P / 23` ticks. This holds for every period if at most `300` ticks of it are outside the run. -/
+/-- **Less than 23 of 25 ticks in one white run.** If a column of a left-finite configuration has a period `P ≤ 3762` from some tick on, then every
+white run from there on has fewer than `23 P / 25` ticks. This holds for every period if at most `300` ticks of it are outside the run. -/
 theorem white_run_lt_of_period {x : Int → Bool} {lo : Int}
-    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (i : Int) {T P a r : Nat} (hP : 0 < P) (hP' : P ≤ 3461 ∨ P ≤ r + 300)
+    (hlo : x lo = true) (hzero : ∀ p, p < lo → x p = false) (i : Int) {T P a r : Nat} (hP : 0 < P) (hP' : P ≤ 3762 ∨ P ≤ r + 300)
     (hper : ∀ t, T ≤ t → evol x (t + P) i = evol x t i) (ha : T ≤ a)
-    (hwhite : ∀ s, s < r → evol x (a + s) i = false) : 23 * r < 21 * P := by
+    (hwhite : ∀ s, s < r → evol x (a + s) i = false) : 25 * r < 23 * P := by
   have hrP := white_run_lt_period hlo hzero i hP hper ha hwhite
   by_cases h : P - r ≤ 300
-  · refine Nat.lt_of_not_le fun hlt => no_period_with_long_white_run hlo hzero i hper ha hrP ?_ hwhite
+  · refine Nat.lt_of_not_le fun hlt => ?_
+    by_cases h1 : P - r = 1
+    · have word := eventuallyWord_of_period i hP hper ha (by omega) hwhite
+      have black : evol x (a+r) i = true := by
+        cases c : evol x (a+r) i
+        · refine absurd (white_run_lt_period hlo hzero i hP hper ha (r := r+1) fun s hs => ?_) (by omega)
+          by_cases e : s = r
+          · rw [e]; exact c
+          · exact hwhite s (by omega)
+        · rfl
+      have word : Rule30FiniteStrips.EventuallyWord x i (List.replicate r false ++ [true]) := by simpa [h1, black, List.range_succ] using word
+      exact not_eventually_fparam_word_leftmost hlo hzero i false 12 [true] 8 2 (by decide) (by decide) (by decide +kernel) r (by omega) word
+    by_cases h4 : P - r ≤ 4
+    · exact no_short_tail_leftFinite_17 hlo hzero i _ (by simpa using h4) r (by omega) (eventuallyWord_of_period i hP hper ha (by omega) hwhite)
+    refine no_period_with_long_white_run hlo hzero i hper ha hrP ?_ hwhite
     rw [longTailBound, ite_eq_left h]
     have := Rule30MixedWhitePadding.white_le (N := P - r) (by omega)
     omega
   · omega
 
-/-- Every tail `u` of `2` to `300` cells satisfies `paddedBound u ≤ 17 * u.length / 2 + 38` and `paddedBound u ≤ 21 * u.length / 2`. -/
+/-- Every tail `u` of `2` to `300` cells satisfies `paddedBound u ≤ 17 * u.length / 2 + 38` and `paddedBound u ≤ 23 * u.length / 2`. -/
 theorem paddedBound_le_linear (u : List Bool) (h0 : 1 < u.length) (hN : u.length ≤ 300) :
-    paddedBound u ≤ 17 * u.length / 2 + 38 ∧ paddedBound u ≤ 21 * u.length / 2 := by
+    paddedBound u ≤ 17 * u.length / 2 + 38 ∧ paddedBound u ≤ 23 * u.length / 2 := by
   by_cases h4 : u.length ≤ 4
   · have := paddedBound_le_17_of_len_le_4 u h4
     omega

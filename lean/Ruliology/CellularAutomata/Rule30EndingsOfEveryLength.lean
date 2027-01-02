@@ -17,8 +17,8 @@ one block. The result holds in every column of every row with a leftmost black c
 
 **The condition is a finite check on the last cells.** For one ending it is the condition of `Rule30ForbiddenSuffix` in another form: a row that is
 black on the cells `0, …, K` is white on the cells `1, …, K` one tick later. So every suffix that passes the check there can be used here, after any
-word (`noBlackRow_of_forbidden`, `excluded_suffix`), for instance `011`, `001001` and `111001` of `Rule30SuffixFamilies` and the ten words in
-`fiveSuffixes`. `Rule30ForbiddenSuffix` needs `10 N + 11` and `K + 9 N + 9` white ticks and one repeating block; here it is `9 N / 2 + 2` for
+word (`noBlackRow_of_forbidden`, `excluded_suffix`), for instance `011`, `001001` and `111001` of `Rule30SuffixFamilies`.
+`Rule30ForbiddenSuffix` needs `10 N + 11` and `K + 9 N + 9` white ticks and one repeating block; here it is `9 N / 2 + 2` for
 even `N ≥ B`, and one such ending among any others is enough. For endings in `011`, `Rule30IgnitionRelay` needs fewer white ticks.
 
 Few endings fail. Of the `2 ^ 20` words of 21 cells that end with a black cell, only `48` can stand beside a row that is black on 119 cells
@@ -278,14 +278,5 @@ theorem excluded_suffix {K B r : Nat} (lead : List Bool) {suffix : List Bool} (l
     (hK : K ≤ B) (hl : suffix.length ≤ B+1)
     (hr : 7*(((lead ++ suffix).length+1)/2)+1+max B (2*(((lead ++ suffix).length+1)/2)+1) ≤ r) : Excluded (padded r (lead ++ suffix)) :=
   excluded_tail (noBlackRow_of_forbidden lead last safe hK hl) hr
-
-/-- Ten words of five cells that pass the check, each with a width. -/
-def fiveSuffixes : List (Nat × List Bool) := [(5, [false, false, false, true, true]), (13, [false, false, true, false, true]),
-  (9, [false, true, false, false, true]), (5, [false, true, false, true, true]), (10, [false, true, true, false, true]),
-  (14, [false, true, true, true, true]), (5, [true, false, false, true, true]), (8, [true, false, true, true, true]),
-  (9, [true, true, false, false, true]), (5, [true, true, false, true, true])]
-
-theorem fiveSuffixes_check : fiveSuffixes.all (fun p => p.2.getLast? == some true && decide (p.1 ≤ 15) && decide (p.2.length ≤ 16) &&
-    !(Rule30StripCertificates.applyWord p.1 p.2 (Rule30StripCertificates.fullSet p.1)).testBit 0) = true := by decide +kernel
 
 end Ruliology.CellularAutomata.Rule30EndingsOfEveryLength

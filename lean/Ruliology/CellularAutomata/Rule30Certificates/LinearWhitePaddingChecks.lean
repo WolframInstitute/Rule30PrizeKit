@@ -4,15 +4,14 @@ public import Ruliology.CellularAutomata.Rule30Certificates.LinearWhitePadding
 public meta import Lean.Elab.Term
 
 /-!
-# White padding with endings of at most twelve cells: the checks
+# White padding with endings of at most ten cells: the checks
 
-Definitions for `LinearWhitePaddingShort`, `Six`, `Eight`, `Ten` and `Twelve`, used by `Rule30MixedWhitePadding`. Nothing is stored except what Lean computes.
+Definitions for `LinearWhitePaddingTen`, used by `Rule30MixedWhitePadding`. Nothing is stored except what Lean computes.
 
 * `clear`: after a long white run and a block of `l + 1` ticks, no row is black on `B + 1` cells. Going back from a black row, each tick brings two
   unknown cells, and the two cells fix the row before. So a row `t` ticks earlier is a list of numbers with `4 ^ t` bits, one bit for each choice,
   and all choices are computed together.
 * `clean`: the same if the neighbor was black for the last `a` ticks of the white run.
-* `fills`: a set of strips that holds all strips at the start of the next block.
 * `forced`: the column alone fixes the readings in the next block. This runs over all blocks with the strip sets of `Rule30FastImage`.
 -/
 
@@ -47,11 +46,6 @@ def dies (n l K S : Nat) : Nat → Nat → Nat → List Nat → Nat → Bool
 def clear (B l : Nat) (p : Nat × Nat × Nat) : Bool :=
   dies (2*(l+p.2.2)) l p.1 (strips p.1 p.2.1) (l+p.2.2) 0 B (List.replicate (B+1) (fullSet (2*(l+p.2.2)))) (fullSet (2*(l+p.2.2)))
 
-/-- `clear` for the strips whose last three cells are the number `q`. Eight small checks need less memory than one. -/
-def clearPart (B l : Nat) (p : Nat × Nat × Nat) (q : Nat) : Bool :=
-  Nat.ble 3 p.1 && dies (2*(l+p.2.2)) l p.1 (strips p.1 p.2.1 &&& (fullSet (p.1-3) <<< (q*2^(p.1-3)))) (l+p.2.2) 0 B
-    (List.replicate (B+1) (fullSet (2*(l+p.2.2)))) (fullSet (2*(l+p.2.2)))
-
 /-! ### The values -/
 
 /-- The strips of `S` after `n` more white ticks. -/
@@ -83,22 +77,6 @@ def settles (K : Nat) : Nat → Nat → Bool
 def forced (K f : Nat) : Nat → Nat → Bool
   | 0, S => settles K f S
   | n+1, S => (black0 K S || white0 K S) && (forced K f n (fimage K true S) && forced K f n (fimage K false S))
-
-/-- The strips after at most `n` ticks of any kind and one black tick. -/
-def pulses (K : Nat) : Nat → Nat → Nat
-  | 0, _ => 0
-  | n+1, U => fimage K true U ||| pulses K n (fimage K false U ||| fimage K true U)
-
-/-- The strips after a block of at most `n + 1` ticks, from the strips `S` before it. -/
-def after (K n S : Nat) : Nat := fimage K true S ||| pulses K n (fimage K true S)
-
-/-- `T` holds the strips of `S` after a block of at most `n + 1` ticks and `R` or more white ticks. -/
-def fills (K n R S T : Nat) : Bool := Nat.beq (roll K (after K n S) R ||| T) T && Nat.beq (fimage K false T ||| T) T
-
-/-- `S` with the strips after up to `f` more white ticks. -/
-def close (K : Nat) : Nat → Nat → Nat
-  | 0, S => S
-  | f+1, S => close K f (S ||| fimage K false S)
 
 open Lean Meta Elab Term in
 /-- The value of a closed number expression, computed by the kernel. -/

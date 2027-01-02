@@ -15,7 +15,7 @@ public import Ruliology.CellularAutomata.Rule30Certificates.LinearWhitePaddingTe
 A repeating list of blocks `0^r u` is excluded if every `u` has at most `N` cells and every `r` is at least
 
 * `width N + 47`, for `N ≤ 300` (`excluded_of_clears` with `clears_near`), which is at most `17 N / 2 + 38` from `25` cells on. `Rule30MixedWhitePadding`
-  improves this for at most twelve cells and states the result.
+  improves this for at most ten cells and states the result.
 * `44 N + 200`, for `N ≤ 5770` (`excluded_medium_blocks`).
 * `12 N + 1357269`, for `N ≤ 1000000` (`excluded_long_blocks`).
 
