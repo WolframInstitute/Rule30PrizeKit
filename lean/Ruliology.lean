@@ -955,6 +955,19 @@ public import Ruliology.CellularAutomata.Rule30LeftEdgeEnds
 public import Ruliology.CellularAutomata.Rule30Rule210Coins
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111BlankRepeat
+public import Ruliology.CellularAutomata.Rule30PeriodDivisibility
+public import Ruliology.CellularAutomata.Rule30TailWalk
+public import Ruliology.CellularAutomata.Rule30RankCert
+public import Ruliology.CellularAutomata.Rule30BackwardWalk
+public import Ruliology.CellularAutomata.Rule30BoundaryFront
+public import Ruliology.CellularAutomata.Rule30LeftSettlingGap7
+public import Ruliology.CellularAutomata.Rule30WhiteGapBridge
+public import Ruliology.CellularAutomata.Rule30Gaps9To12
+public import Ruliology.CellularAutomata.Rule30ZeroEntropyGaps15To31
+public import Ruliology.CellularAutomata.Rule30Gap7Light26To28
+public import Ruliology.CellularAutomata.Rule30BwdGaps13To29
+public import Ruliology.CellularAutomata.Rule30WhiteGapsLight
+public import Ruliology.CellularAutomata.Rule30MemoryPointFront
 
 /-!
 # Rule 30 Prize: Lean snapshot
