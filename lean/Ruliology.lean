@@ -955,6 +955,8 @@ public import Ruliology.CellularAutomata.Rule30LeftEdgeEnds
 public import Ruliology.CellularAutomata.Rule30Rule210Coins
 public import Ruliology.CellularAutomata.Rule30LagCollisionParabolicAndLorenz
 public import Ruliology.CellularAutomata.Rule30PeriodFour0111BlankRepeat
+public import Ruliology.CellularAutomata.Rule30CheckerboardFronts
+public import Ruliology.CellularAutomata.Rule30CheckerboardLockEntry
 
 /-!
 # Rule 30 Prize: Lean snapshot
