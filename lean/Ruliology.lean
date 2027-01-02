@@ -584,6 +584,8 @@ public import Ruliology.CellularAutomata.Rule30ThreeRepeats
 public import Ruliology.CellularAutomata.Rule30MixedOneCell
 public import Ruliology.CellularAutomata.Rule30SpecialBlock
 public import Ruliology.CellularAutomata.Rule30SpecialCell
+public import Ruliology.CellularAutomata.Rule30AnyWindow
+public import Ruliology.CellularAutomata.Rule30ThinSet
 public import Ruliology.CellularAutomata.Rule30PeriodThreeArithmeticH
 public import Ruliology.CellularAutomata.Rule30PeriodThreeCoupledArithmetic
 public import Ruliology.CellularAutomata.Rule30CompletePacket
