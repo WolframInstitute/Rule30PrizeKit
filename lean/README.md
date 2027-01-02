@@ -193,6 +193,8 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 | `Rule30Certificates/PaddedTrees1100001` | 15 s | 2.1 GB |
 | `Rule30Certificates/PaddedTreesCopies` | 11 s | 0.8 GB |
 | `Rule30Certificates/PaddedTreesEight` | 10 s | 0.7 GB |
+| `Rule30Certificates/PeriodFour0111RepeatCheck` | 30 s | 1.6 GB |
+| `Rule30PeriodFour0111BlankRepeat` | 14 s | 0.6 GB |
 | `Rule30Certificates/MarkerReturnBlackCheck` | 11 s | 1.0 GB |
 | `Rule30Certificates/MarkerReturnWhiteCheck` | 11 s | 1.0 GB |
 | `Rule30LeftAntiPeriod` | 689 s | 3.4 GB |
@@ -295,7 +297,7 @@ On 2026-10-15 this took 285 s in total on an Apple M3 Max with 48 GB; the four u
 
 The White17 and Grammar rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-10-28, each compiled alone with built imports. Their elapsed times cover the recorded command; memory is maximum resident set size from `/usr/bin/time -v`, converted from KiB to bytes.
 
-The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, the rows from WidthFiveFactors to TileStacksCheck on 2026-12-31, the LinearWhitePadding and FixedLeftWords rows and those from MirrorRanks to ThreeGapCapture on 2026-12-31 and 2027-01-01, the rows from FoldTripleHigh to OneLongRun on 2027-01-01, and the rows from PaddedWords to PaddedTreesEight on 2027-01-02, each with built imports.
+The SparseRay, SparseForcing, GateCover and NonSyncGenerations rows were measured on Linux x86-64 with Lean 4.35.0 on 2026-12-25, the OneStepWalsh, LightSpeedMaskCertificates, ApexNonlinearity, TwoColumnEntropyEight and AllDegWalshRigidity rows on 2026-12-26, the rows from SevenCellChannel to PeriodFourTenBitHealing on 2026-12-27, the rows from NineStepQuadruple to DynamicalGowersCubes and from TwoBlockLadder to BandWordsFour on 2026-12-28, the rows from BulkDensityPrices to DrivenLeftDepthTwo on 2026-12-29, the rows from PaddedTrees1101001 to WallPotential on 2026-12-30, the rows from WidthFiveFactors to TileStacksCheck on 2026-12-31, the LinearWhitePadding and FixedLeftWords rows and those from MirrorRanks to ThreeGapCapture on 2026-12-31 and 2027-01-01, the rows from FoldTripleHigh to OneLongRun on 2027-01-01, and the rows from PaddedWords to PeriodFour0111BlankRepeat on 2027-01-02, each with built imports.
 
 ### Contributed stripe-front modules
 
